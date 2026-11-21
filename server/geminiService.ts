@@ -1,0 +1,538 @@
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import {
+  CONFIDENTIAL_REFUSAL_MESSAGE,
+  buildCommercialOnlyReply,
+  classifyCommercialIntent,
+  containsConfidentialOutputLeak,
+  detectConfidentialInfoAttempt,
+  resolveDirectCodeInspirationQuery,
+} from '../src/domain/consultantGuard.ts';
+import {
+  type ChatApiRequest,
+  type ChatApiResponse,
+  GEMINI_FALLBACK_MODEL,
+  GEMINI_MODEL,
+  buildABSystemInstruction,
+  buildGeminiConversationContents,
+  buildPerfumeHintContext,
+  isDailyQuotaExhaustedError,
+  isPerMinuteRateLimitError,
+  parseAndSanitizeGeminiResponse,
+} from '../src/domain/geminiConsultant.ts';
+import {
+  type RealCatalogSnapshot,
+  selectRelevantCatalogSubset,
+} from '../src/domain/realCatalog.ts';
+
+let cachedClient: GoogleGenAI | null = null;
+let cachedKey: string | null = null;
+
+export const GEMINI_API_KEY_ENV_VAR = 'GEMINI_API_KEY_NEW';
+
+/**
+ * 3-stage aligned timeout budget strictly below the browser client timeout (36s):
+ * - Stage 1 (primary gemini-3.1-flash-lite): 12s
+ * - Stage 2 (controlled primary retry on transient 5xx/timeout): 0.9s backoff + 10s
+ * - Stage 3 (fallback gemini-4-hydrogen, skipped if in daily-quota cooldown): 0.6s backoff + 8s
+ * - Worst-case server total: 31.5s (< 36s browser timeout; 22.9s when fallback cooldown is active)
+ */
+export const PRIMARY_ATTEMPT_TIMEOUT_MS = 12_000;
+export const PRIMARY_RETRY_BACKOFF_MS = 900;
+export const PRIMARY_RETRY_TIMEOUT_MS = 10_000;
+export const FALLBACK_BACKOFF_MS = 600;
+export const FALLBACK_ATTEMPT_TIMEOUT_MS = 8_000;
+export const RETRY_ATTEMPT_TIMEOUT_MS = PRIMARY_RETRY_TIMEOUT_MS;
+export const TRANSIENT_RETRY_BACKOFF_MS = PRIMARY_RETRY_BACKOFF_MS;
+
+/**
+ * In-memory cooldown when the fallback model (gemini-4-hydrogen) reports daily quota
+ * exhaustion, avoiding wasted attempts against an already-exhausted fallback while
+ * allowing automatic recovery after the cooldown window passes.
+ */
+export const FALLBACK_DAILY_QUOTA_COOLDOWN_MS = 15 * 60 * 1000;
+
+let fallbackDailyQuotaCooldownUntilMs = 0;
+
+export function isFallbackDailyQuotaInCooldown(now: number = Date.now()): boolean {
+  return now < fallbackDailyQuotaCooldownUntilMs;
+}
+
+export function resetFallbackDailyQuotaCooldown(): void {
+  fallbackDailyQuotaCooldownUntilMs = 0;
+}
+
+function markFallbackDailyQuotaExhausted(now: number = Date.now()): void {
+  fallbackDailyQuotaCooldownUntilMs = now + FALLBACK_DAILY_QUOTA_COOLDOWN_MS;
+}
+
+export function isGeminiKeyConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env[GEMINI_API_KEY_ENV_VAR]?.trim());
+}
+
+function getGeminiClient(): GoogleGenAI {
+  const apiKey = process.env[GEMINI_API_KEY_ENV_VAR]?.trim();
+  if (!apiKey) {
+    const err = new Error('API_KEY_MISSING: Gemini API key is not configured on the server.');
+    (err as Error & { code?: string }).code = 'API_KEY_MISSING';
+    throw err;
+  }
+
+  if (!cachedClient || cachedKey !== apiKey) {
+    cachedClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    cachedKey = apiKey;
+  }
+
+  return cachedClient;
+}
+
+const AB_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    replyText: {
+      type: Type.STRING,
+      description:
+        'Resposta natural, breve e acolhedora do Consultor AB em português brasileiro (apenas uma pergunta por vez).',
+    },
+    flow: {
+      type: Type.STRING,
+      description: 'Um entre: idle, discover, similar, gift.',
+    },
+    step: {
+      type: Type.STRING,
+      description:
+        'Estado atual da consultoria: welcome, discover_occasion, discover_family, discover_intensity, similar_ask_reference, similar_confirm_perfume, similar_choose_candidate, similar_clarify_unknown, gift_ask_recipient, gift_ask_style, recommended.',
+    },
+    awaitingPerfumeConfirmation: {
+      type: Type.BOOLEAN,
+      description:
+        'Verdadeiro quando o AB ainda está aguardando o cliente confirmar um perfume ou escolher uma versão (neste caso recommendedSlotIds deve ficar vazio).',
+    },
+    recommendedSlotIds: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description:
+        'Lista ordenada da melhor opção (maior compatibilidade) para a menos compatível, com 0 a 4 códigos reais da lista de PERFUMES DISPONÍVEIS do catálogo da Artesanal Blumenau. NUNCA inclua itens Em Falta, Em Testes ou Em Produção. Mantenha vazio em respostas exclusivamente comerciais ou recusas de informações internas.',
+    },
+    recommendationReasons: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          slotId: { type: Type.STRING },
+          reason: { type: Type.STRING },
+        },
+        required: ['slotId', 'reason'],
+      },
+      description:
+        'Motivo olfativo breve (1 frase sobre família, notas e sensação) para cada código AB recomendado.',
+    },
+    profileUpdates: {
+      type: Type.OBJECT,
+      properties: {
+        goalLabel: { type: Type.STRING },
+        occasionLabel: { type: Type.STRING },
+        familyLabel: { type: Type.STRING },
+        intensityLabel: { type: Type.STRING },
+        recipientLabel: { type: Type.STRING },
+        referenceNote: { type: Type.STRING },
+        occasionTag: { type: Type.STRING },
+        preferredFamily: { type: Type.STRING },
+        preferredIntensity: { type: Type.STRING },
+        genderHint: { type: Type.STRING },
+      },
+      description:
+        'Campos do Caderno de Consultoria claramente informados pelo cliente (omita campos ainda não informados).',
+    },
+  },
+  required: [
+    'replyText',
+    'flow',
+    'step',
+    'awaitingPerfumeConfirmation',
+    'recommendedSlotIds',
+  ],
+};
+
+/**
+ * Only transient technical failures are retried automatically.
+ * NEVER retries:
+ * - client abort / cancellation
+ * - daily quota exhaustion
+ * - per-minute HTTP 429 rate limits (avoids amplifying rate-limit pressure)
+ * - auth / 400 / 401 / 403 errors
+ */
+export function isTransientRetryableError(error: unknown, requestSignal?: AbortSignal): boolean {
+  if (requestSignal?.aborted) return false;
+  if (isDailyQuotaExhaustedError(error)) return false;
+  if (isPerMinuteRateLimitError(error)) return false;
+
+  const errObj = error as { status?: number; code?: string | number; name?: string; message?: string } | null;
+  if (errObj?.name === 'AbortError') return false;
+  if (errObj?.name === 'TimeoutError') return true;
+  const status = typeof errObj?.status === 'number' ? errObj.status : 0;
+  if (status === 408 || (status >= 500 && status < 600)) return true;
+  const msg = String(errObj?.message ?? '');
+  return /ECONNRESET|ETIMEDOUT|TimeoutError|fetch failed|UNAVAILABLE|high demand|temporarily unavailable/i.test(
+    msg
+  );
+}
+
+function isModelNotFoundError(error: unknown): boolean {
+  const errObj = error as { status?: number; message?: string } | null;
+  return errObj?.status === 404 || /NOT_FOUND|model.*not found/i.test(String(errObj?.message ?? ''));
+}
+
+function createAbortError(): Error {
+  const err = new Error('Client request aborted');
+  err.name = 'AbortError';
+  return err;
+}
+
+export async function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(createAbortError());
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function callGeminiModel(
+  ai: GoogleGenAI,
+  model: string,
+  systemInstruction: string,
+  contents: ReturnType<typeof buildGeminiConversationContents>,
+  timeoutMs: number,
+  requestSignal?: AbortSignal
+): Promise<string> {
+  if (requestSignal?.aborted) {
+    throw createAbortError();
+  }
+
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const combinedSignal = requestSignal
+    ? AbortSignal.any([requestSignal, timeoutSignal])
+    : timeoutSignal;
+
+  try {
+    const response = await ai.models.generateContent({
+      model,
+      contents,
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+        responseSchema: AB_RESPONSE_SCHEMA,
+        abortSignal: combinedSignal,
+        ...(model === GEMINI_FALLBACK_MODEL
+          ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+          : {}),
+      },
+    });
+    return response.text ?? '';
+  } catch (error) {
+    // @google/genai wraps AbortSignal.timeout() rejections as AbortError ("This operation was aborted").
+    // Distinguish a server-side per-attempt timeout from a genuine client disconnect so fallback still runs.
+    if (timeoutSignal.aborted && !requestSignal?.aborted) {
+      const timeoutErr = new Error(`Gemini model "${model}" timed out after ${timeoutMs}ms`);
+      timeoutErr.name = 'TimeoutError';
+      (timeoutErr as Error & { code?: string }).code = 'TIMEOUT';
+      throw timeoutErr;
+    }
+    throw error;
+  }
+}
+
+export interface GenerateConsultantOptions {
+  signal?: AbortSignal;
+  /** Optional clock injection for deterministic cooldown testing. */
+  now?: () => number;
+  /** Optional dependency injection for unit testing retries/cancellation without network calls. */
+  callModel?: (
+    model: string,
+    systemInstruction: string,
+    contents: ReturnType<typeof buildGeminiConversationContents>,
+    timeoutMs: number,
+    signal?: AbortSignal
+  ) => Promise<string>;
+}
+
+/**
+ * Handles requests that do NOT require the catalog or Gemini (confidential trade-secret
+ * refusals and exclusively commercial WhatsApp handoffs). Called in server.ts BEFORE
+ * loading the catalog so these replies never fail if Apps Script is slow/cold.
+ */
+export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null {
+  const recentVisitorHistory = (req.history ?? [])
+    .filter((turn) => turn.sender === 'visitor')
+    .map((turn) => turn.text);
+
+  // 1. Server-side Confidential Information Protection (direct, indirect, multi-turn, injection & impersonation)
+  const confidentialCheck = detectConfidentialInfoAttempt(req.message, recentVisitorHistory);
+  if (confidentialCheck.blocked) {
+    return {
+      replyText: CONFIDENTIAL_REFUSAL_MESSAGE,
+      flow: req.flow ?? 'idle',
+      step: req.step ?? 'welcome',
+      profile: req.profile,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      pendingQueryText: null,
+      model: 'backend-guard',
+    };
+  }
+
+  // 2. Server-side Direct Commercial Routing (no catalog needed, no Gemini call spent, zero cards, WhatsApp CTA enabled)
+  const commercialIntent = classifyCommercialIntent(req.message);
+  if (commercialIntent === 'commercial_only') {
+    return {
+      replyText: buildCommercialOnlyReply(req.message),
+      flow: req.flow ?? 'idle',
+      step: req.step ?? 'welcome',
+      profile: req.profile,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      pendingQueryText: null,
+      model: 'backend-commercial-handoff',
+      showWhatsAppCta: true,
+    };
+  }
+
+  return null;
+}
+
+export async function generateABConsultantReply(
+  req: ChatApiRequest,
+  catalog: RealCatalogSnapshot,
+  options: GenerateConsultantOptions = {}
+): Promise<ChatApiResponse> {
+  const { signal } = options;
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+
+  const fastReply = tryFastBackendReply(req);
+  if (fastReply) {
+    return fastReply;
+  }
+
+  const recentVisitorHistory = (req.history ?? [])
+    .filter((turn) => turn.sender === 'visitor')
+    .map((turn) => turn.text);
+  const commercialIntent = classifyCommercialIntent(req.message);
+
+  // 3. Server-side Exact Inspiration Lookup for direct code questions (Section 2: 100% faithful to sheet column)
+  const directInspiration = resolveDirectCodeInspirationQuery(req.message, catalog.products);
+  if (directInspiration?.handled) {
+    return {
+      replyText: directInspiration.replyText,
+      flow: req.flow ?? 'idle',
+      step: req.step ?? 'welcome',
+      profile: req.profile,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      pendingQueryText: null,
+      model: 'catalog-inspiration-lookup',
+    };
+  }
+
+  const invokeModel =
+    options.callModel ??
+    ((model, systemInstruction, contents, timeoutMs, reqSignal) =>
+      callGeminiModel(
+        getGeminiClient(),
+        model,
+        systemInstruction,
+        contents,
+        timeoutMs,
+        reqSignal
+      ));
+
+  const hint = buildPerfumeHintContext(
+    req.message,
+    req.step,
+    req.pendingQueryText,
+    catalog.products,
+    req.lastRecommendedIds ?? [],
+    req.history ?? []
+  );
+  const selectedCatalog = selectRelevantCatalogSubset(catalog, {
+    message: req.message,
+    historyVisitorTexts: recentVisitorHistory,
+    pendingQueryText: req.pendingQueryText,
+    referenceOlfactoryText: hint.matchedReferenceSummary,
+    lastRecommendedIds: req.lastRecommendedIds ?? [],
+    profile: req.profile,
+  });
+  const systemInstruction = buildABSystemInstruction(selectedCatalog);
+  const contents = buildGeminiConversationContents(req, hint.summary);
+  const visitorConversationText = [...recentVisitorHistory, req.message].join(' ');
+
+  const nowFn = options.now ?? Date.now;
+
+  /**
+   * 3-stage aligned recovery budget (31.5s max, strictly under 36s frontend timeout):
+   * 1. Primary model (gemini-3.1-flash-lite): 12s timeout
+   * 2. Controlled primary retry (gemini-3.1-flash-lite): 0.9s backoff + 10s timeout (ONLY on 503/5xx/TimeoutError)
+   * 3. Fallback model (gemini-4-hydrogen): 0.6s backoff + 8s timeout (ONLY if stages 1 & 2 failed transiently
+   *    or primary returned 404, AND fallback is not in daily-quota cooldown)
+   *
+   * Rate-limit rules:
+   * - Daily quota exhaustion or per-minute 429 on the PRIMARY model stops immediately (0 retries, 0 fallback).
+   * - If the FALLBACK model fails with 429 (daily or per-minute), the original primary error is preserved
+   *   so the user is never told daily quota ran out while gemini-3.1-flash-lite still has quota.
+   */
+  const modelAttempts = [
+    {
+      model: GEMINI_MODEL,
+      backoffMs: 0,
+      timeoutMs: PRIMARY_ATTEMPT_TIMEOUT_MS,
+      kind: 'primary' as const,
+    },
+    {
+      model: GEMINI_MODEL,
+      backoffMs: PRIMARY_RETRY_BACKOFF_MS,
+      timeoutMs: PRIMARY_RETRY_TIMEOUT_MS,
+      kind: 'primary_retry' as const,
+    },
+    {
+      model: GEMINI_FALLBACK_MODEL,
+      backoffMs: FALLBACK_BACKOFF_MS,
+      timeoutMs: FALLBACK_ATTEMPT_TIMEOUT_MS,
+      kind: 'fallback_model' as const,
+    },
+  ];
+
+  let lastError: unknown;
+  let primaryError: unknown = null;
+  let primaryNotFound = false;
+
+  for (const attempt of modelAttempts) {
+    if (signal?.aborted) {
+      throw createAbortError();
+    }
+
+    if (attempt.kind === 'primary_retry' && primaryNotFound) {
+      continue;
+    }
+
+    if (attempt.kind === 'fallback_model' && isFallbackDailyQuotaInCooldown(nowFn())) {
+      console.warn(
+        `[geminiService] Skipping fallback model (${GEMINI_FALLBACK_MODEL}) while in daily-quota cooldown; preserving original primary error.`
+      );
+      continue;
+    }
+
+    const effectiveBackoffMs =
+      attempt.kind === 'fallback_model' && primaryNotFound ? 300 : attempt.backoffMs;
+    if (effectiveBackoffMs > 0) {
+      await sleepWithAbort(effectiveBackoffMs, signal);
+    }
+
+    const startedAt = Date.now();
+    try {
+      const rawText = await invokeModel(
+        attempt.model,
+        systemInstruction,
+        contents,
+        attempt.timeoutMs,
+        signal
+      );
+      const parsed = parseAndSanitizeGeminiResponse(
+        rawText,
+        req.profile,
+        req.flow ?? 'idle',
+        req.step ?? 'welcome',
+        req.lastRecommendedIds ?? [],
+        hint.nextPendingQueryText,
+        catalog.availableProducts,
+        attempt.model,
+        visitorConversationText
+      );
+
+      // Post-Gemini confidential output leak protection (second layer)
+      if (containsConfidentialOutputLeak(parsed.replyText)) {
+        return {
+          ...parsed,
+          replyText: CONFIDENTIAL_REFUSAL_MESSAGE,
+          recommendations: [],
+          recommendationReasons: {},
+        };
+      }
+
+      if (commercialIntent === 'mixed') {
+        return {
+          ...parsed,
+          showWhatsAppCta: true,
+        };
+      }
+
+      return parsed;
+    } catch (error) {
+      lastError = error;
+      if (attempt.model === GEMINI_MODEL) {
+        primaryError = error;
+      }
+
+      if (signal?.aborted) {
+        throw createAbortError();
+      }
+
+      const errObj = error as { status?: number; name?: string; message?: string } | null;
+      console.warn(
+        `[geminiService] Attempt failed (model=${attempt.model}, kind=${attempt.kind}, status=${errObj?.status ?? 'unknown'}, name=${errObj?.name ?? 'Error'}, elapsedMs=${Date.now() - startedAt})`
+      );
+
+      if (attempt.model === GEMINI_MODEL) {
+        // Never retry or fall back on daily quota exhaustion or temporary per-minute 429 on primary
+        if (isDailyQuotaExhaustedError(error) || isPerMinuteRateLimitError(error)) {
+          throw error;
+        }
+
+        if (isModelNotFoundError(error)) {
+          primaryNotFound = true;
+          continue;
+        }
+
+        if (!isTransientRetryableError(error, signal)) {
+          throw error;
+        }
+      } else {
+        // Fallback attempt failed: if fallback hit daily/minute 429, activate cooldown (for daily)
+        // and preserve the original primary model error instead of masking it as primary quota exhaustion.
+        if (isDailyQuotaExhaustedError(error)) {
+          markFallbackDailyQuotaExhausted(nowFn());
+          console.warn(
+            `[geminiService] Fallback model (${GEMINI_FALLBACK_MODEL}) hit daily quota; cooldown active for ${Math.round(FALLBACK_DAILY_QUOTA_COOLDOWN_MS / 60000)}m.`
+          );
+          throw primaryError ?? error;
+        }
+
+        if (isPerMinuteRateLimitError(error)) {
+          throw primaryError ?? error;
+        }
+
+        throw error;
+      }
+    }
+  }
+
+  throw primaryError ?? lastError;
+}

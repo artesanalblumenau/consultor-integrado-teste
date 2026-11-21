@@ -1,0 +1,636 @@
+import { ArrowLeft, RotateCcw, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AtelierDrawer } from './components/AtelierDrawer';
+import { CatalogProductPage } from './components/CatalogProductPage';
+import { ChatWorkspace } from './components/ChatWorkspace';
+import { FloatingSupportWidget } from './components/FloatingSupportWidget';
+import { MascotPanel } from './components/MascotPanel';
+import { StorefrontStage } from './components/StorefrontStage';
+import { DrawerSection, TopBar } from './components/TopBar';
+import {
+  CatalogProduct,
+  OFFICIAL_MASCOT_AB_IMAGE,
+  buildConsultantWhatsAppHref,
+  buildConversationWhatsAppHref,
+  getCatalogItemById,
+  parseProductIdFromHash,
+} from './domain/catalog';
+import { useVisualViewportLock } from './hooks/useVisualViewport';
+import {
+  ChatMessage,
+  ConsultationState,
+  MascotMood,
+  createInitialConsultationState,
+  formatTimeLabel,
+} from './domain/consultantEngine';
+import {
+  clearSavedConsultationState,
+  loadSavedConsultationState,
+  saveConsultationState,
+} from './domain/consultationStorage';
+import { buildChatHistoryFromMessages } from './domain/geminiConsultant';
+import {
+  ConsultantApiError,
+  fetchRealCatalog,
+  sendMessageToAB,
+} from './services/consultantApi';
+
+function clearProductHash() {
+  if (typeof window === 'undefined') return;
+  if (parseProductIdFromHash(window.location.hash)) {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
+}
+
+export default function App() {
+  const [consultation, setConsultation] = useState<ConsultationState>(() =>
+    loadSavedConsultationState()
+  );
+  const [isTyping, setIsTyping] = useState(false);
+  const [cooldownUntilMs, setCooldownUntilMs] = useState<number | null>(null);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [activeDrawer, setActiveDrawer] = useState<DrawerSection>(null);
+  const [mobileMascotOpen, setMobileMascotOpen] = useState(false);
+
+  // Direct catalog product page state synced with URL hash (#catalogo-produto/<id>)
+  const [activeProductId, setActiveProductId] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? parseProductIdFromHash(window.location.hash) : null
+  );
+
+  // Real Artesanal Blumenau catalog loaded read-only from /api/catalog
+  const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+
+  // Floating widget & consultation overlay state
+  const [launcherMenuOpen, setLauncherMenuOpen] = useState(false);
+  const [consultantOpen, setConsultantOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const mobileViewportStyle = useVisualViewportLock(consultantOpen);
+
+  const requestControllerRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
+  const isInFlightRef = useRef(false);
+  const cameFromConsultantRef = useRef(false);
+
+  useEffect(() => {
+    saveConsultationState(consultation);
+  }, [consultation]);
+
+  useEffect(() => {
+    if (!cooldownUntilMs) {
+      setCooldownSeconds(0);
+      return;
+    }
+
+    const updateRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((cooldownUntilMs - Date.now()) / 1000));
+      setCooldownSeconds(remaining);
+      if (remaining === 0) {
+        setCooldownUntilMs(null);
+      }
+    };
+
+    updateRemaining();
+    const intervalId = window.setInterval(updateRemaining, 500);
+    return () => window.clearInterval(intervalId);
+  }, [cooldownUntilMs]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setCatalogLoading(true);
+    fetchRealCatalog(controller.signal)
+      .then((data) => {
+        setCatalogProducts(data.products);
+        setCatalogError(null);
+      })
+      .catch((error) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        setCatalogError(
+          error instanceof ConsultantApiError
+            ? error.message
+            : 'Não foi possível carregar o catálogo atualizado da Artesanal Blumenau.'
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setCatalogLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+      requestControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const nextProductId = parseProductIdFromHash(window.location.hash);
+      setActiveProductId(nextProductId);
+      if (!nextProductId && cameFromConsultantRef.current) {
+        cameFromConsultantRef.current = false;
+        setConsultantOpen(true);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const handleCloseConsultant = () => {
+    saveConsultationState(consultation);
+    setConsultantOpen(false);
+  };
+
+  useEffect(() => {
+    if (!consultantOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !mobileMascotOpen && !activeDrawer) {
+        saveConsultationState(consultation);
+        setConsultantOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [consultantOpen, mobileMascotOpen, activeDrawer, consultation]);
+
+  const computeMood = (): MascotMood => {
+    if (isTyping) return 'thinking';
+    if (consultation.step === 'recommended') return 'recommending';
+    if (consultation.messages.length > 1) return 'listening';
+    return 'welcoming';
+  };
+
+  const handleOpenConsultant = () => {
+    setLauncherMenuOpen(false);
+    setCartOpen(false);
+    setConsultantOpen(true);
+  };
+
+  const handleOpenProduct = (product: CatalogProduct) => {
+    cameFromConsultantRef.current = consultantOpen;
+    setConsultantOpen(false);
+    setActiveDrawer(null);
+    setMobileMascotOpen(false);
+    setLauncherMenuOpen(false);
+    setCartOpen(false);
+    setActiveProductId(product.id);
+
+    const targetHash = `#catalogo-produto/${encodeURIComponent(product.id)}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const handleReturnToConsultant = () => {
+    cameFromConsultantRef.current = false;
+    setActiveProductId(null);
+    clearProductHash();
+    setLauncherMenuOpen(false);
+    setCartOpen(false);
+    setConsultantOpen(true);
+  };
+
+  const handleReturnToStorefront = () => {
+    cameFromConsultantRef.current = false;
+    setActiveProductId(null);
+    clearProductHash();
+    setConsultantOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const handleSendMessage = async (rawText: string) => {
+    const cleaned = rawText.trim();
+    if (!cleaned || isInFlightRef.current) return;
+    if (cooldownUntilMs && Date.now() < cooldownUntilMs) return;
+
+    if (!consultantOpen) {
+      setConsultantOpen(true);
+    }
+
+    isInFlightRef.current = true;
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
+    const currentSeq = ++requestSeqRef.current;
+
+    const currentSnapshot = consultation;
+    const nowTimestamp = formatTimeLabel();
+    const visitorMsg: ChatMessage = {
+      id: `visitor-${currentSnapshot.messages.length + 1}-${currentSeq}`,
+      sender: 'visitor',
+      text: cleaned,
+      timestamp: nowTimestamp,
+    };
+    const conversationWithVisitor = [...currentSnapshot.messages, visitorMsg];
+
+    setConsultation((prev) => {
+      const next: ConsultationState = {
+        ...prev,
+        messages: [...prev.messages, visitorMsg],
+      };
+      saveConsultationState(next);
+      return next;
+    });
+    setIsTyping(true);
+
+    try {
+      const apiResponse = await sendMessageToAB(
+        {
+          message: cleaned,
+          history: buildChatHistoryFromMessages(currentSnapshot.messages),
+          profile: currentSnapshot.profile,
+          flow: currentSnapshot.flow,
+          step: currentSnapshot.step,
+          lastRecommendedIds: currentSnapshot.lastRecommendedIds,
+          pendingQueryText: currentSnapshot.pendingQueryText,
+        },
+        controller.signal
+      );
+
+      if (currentSeq !== requestSeqRef.current) return;
+
+      const abMsg: ChatMessage = {
+        id: `ab-${currentSnapshot.messages.length + 2}-${currentSeq}`,
+        sender: 'ab',
+        text: apiResponse.replyText,
+        timestamp: formatTimeLabel(),
+        recommendations:
+          apiResponse.recommendations.length > 0 ? apiResponse.recommendations : undefined,
+        recommendationReasons:
+          apiResponse.recommendations.length > 0 ? apiResponse.recommendationReasons : undefined,
+        whatsappCta: apiResponse.showWhatsAppCta
+          ? {
+              href: buildConversationWhatsAppHref(
+                apiResponse.profile,
+                conversationWithVisitor
+              ),
+              label: 'Continuar pelo WhatsApp',
+            }
+          : undefined,
+      };
+
+      setConsultation((prev) => {
+        const next: ConsultationState = {
+          ...prev,
+          flow: apiResponse.flow,
+          step: apiResponse.step,
+          profile: apiResponse.profile,
+          lastRecommendedIds: apiResponse.lastRecommendedIds,
+          pendingQueryText: apiResponse.pendingQueryText,
+          messages: [...prev.messages, abMsg],
+        };
+        saveConsultationState(next);
+        return next;
+      });
+      setIsTyping(false);
+      isInFlightRef.current = false;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        isInFlightRef.current = false;
+        return;
+      }
+      if (currentSeq !== requestSeqRef.current) return;
+
+      const isApiError = error instanceof ConsultantApiError;
+      if (isApiError && error.retryAfterSeconds && error.retryAfterSeconds > 0) {
+        const clampedSeconds = Math.min(Math.max(Math.ceil(error.retryAfterSeconds), 5), 60);
+        setCooldownUntilMs(Date.now() + clampedSeconds * 1000);
+      }
+
+      const friendlyText = isApiError
+        ? error.message
+        : 'Desculpe, ocorreu uma falha técnica temporária no Consultor AB. Você pode tentar novamente em alguns instantes ou continuar seu atendimento pelo WhatsApp da Artesanal Blumenau.';
+
+      const shouldShowWhatsAppCta = !isApiError || error.showWhatsAppCta !== false;
+
+      const errorMsg: ChatMessage = {
+        id: `ab-error-${currentSnapshot.messages.length + 2}-${currentSeq}`,
+        sender: 'ab',
+        text: friendlyText,
+        timestamp: formatTimeLabel(),
+        whatsappCta: shouldShowWhatsAppCta
+          ? {
+              href: buildConversationWhatsAppHref(
+                currentSnapshot.profile,
+                conversationWithVisitor
+              ),
+              label: 'Continuar pelo WhatsApp',
+            }
+          : undefined,
+      };
+
+      setConsultation((prev) => {
+        const next: ConsultationState = {
+          ...prev,
+          messages: [...prev.messages, errorMsg],
+        };
+        saveConsultationState(next);
+        return next;
+      });
+      setIsTyping(false);
+      isInFlightRef.current = false;
+    }
+  };
+
+  const handleResetConversation = () => {
+    requestSeqRef.current += 1;
+    requestControllerRef.current?.abort();
+    requestControllerRef.current = null;
+    isInFlightRef.current = false;
+    setIsTyping(false);
+    setCooldownUntilMs(null);
+    setCooldownSeconds(0);
+    clearSavedConsultationState();
+    setConsultation(createInitialConsultationState());
+  };
+
+  const mood = computeMood();
+  const activeProduct = activeProductId
+    ? catalogProducts.find(
+        (item) =>
+          item.id.toUpperCase() === activeProductId.toUpperCase() ||
+          item.code?.toUpperCase() === activeProductId.toUpperCase()
+      ) ??
+      getCatalogItemById(activeProductId) ??
+      null
+    : null;
+
+  return (
+    <div className="min-h-dvh flex flex-col bg-[#F8F6F1] text-[#1F2421]">
+      <TopBar
+        activeDrawer={activeDrawer}
+        onSelectSection={setActiveDrawer}
+        onOpenConsultant={handleOpenConsultant}
+      />
+
+      {/* Direct Catalog Product Page OR Storefront Context */}
+      {activeProduct ? (
+        <CatalogProductPage
+          product={activeProduct}
+          hasActiveConversation={consultation.messages.length > 1}
+          onReturnToConsultant={handleReturnToConsultant}
+          onReturnToStorefront={handleReturnToStorefront}
+        />
+      ) : (
+        <StorefrontStage
+          catalogProducts={catalogProducts}
+          catalogLoading={catalogLoading}
+          catalogError={catalogError}
+          onOpenLauncherMenu={() => {
+            setCartOpen(false);
+            setLauncherMenuOpen(true);
+          }}
+          onOpenConsultant={handleOpenConsultant}
+          onOpenCatalogDrawer={() => setActiveDrawer('catalog')}
+          onOpenProduct={handleOpenProduct}
+        />
+      )}
+
+      {/* Floating Support Launcher (Official AB Mascot replacing WhatsApp button + Preserved Cart) */}
+      <FloatingSupportWidget
+        menuOpen={launcherMenuOpen}
+        consultantOpen={consultantOpen}
+        cartOpen={cartOpen}
+        hasActiveConversation={consultation.messages.length > 1}
+        onToggleMenu={() => {
+          setCartOpen(false);
+          setLauncherMenuOpen((open) => !open);
+        }}
+        onCloseMenu={() => setLauncherMenuOpen(false)}
+        onOpenConsultant={handleOpenConsultant}
+        onToggleCart={() => {
+          setLauncherMenuOpen(false);
+          setCartOpen((open) => !open);
+        }}
+        onCloseCart={() => setCartOpen(false)}
+      />
+
+      {/* Responsive AB Consultant Window: centered ~85% height on desktop, full visible viewport on mobile */}
+      {consultantOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Atendimento automático Consultor AB"
+          data-testid="ab-consultant-overlay"
+          style={mobileViewportStyle}
+          className="fixed inset-0 z-40 bg-[#1F2421]/55 flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden"
+          onClick={handleCloseConsultant}
+        >
+          <div
+            data-testid="ab-consultant-window"
+            className="w-full sm:max-w-[960px] lg:max-w-[1040px] h-full sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px] bg-[#F8F6F1] rounded-none sm:rounded-2xl border-0 sm:border border-[#E5E1D8] shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Always-Visible Header with Prominent "Voltar ao catálogo" & "Chamar no WhatsApp" */}
+            <header
+              data-testid="ab-consultant-header"
+              className="bg-[#FAF9F6] border-b border-[#E5E1D8] shrink-0"
+            >
+              {/* Primary Navigation Bar */}
+              <div className="px-3 sm:px-5 py-2 sm:py-0 sm:h-14 flex items-center justify-between gap-2 sm:gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <button
+                    type="button"
+                    data-testid="back-to-catalog-button"
+                    onClick={handleCloseConsultant}
+                    className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 h-10 sm:h-9 rounded-xl bg-[#234736] hover:bg-[#1A3629] active:bg-[#142A20] text-white text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#234736]"
+                  >
+                    <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Voltar ao catálogo</span>
+                  </button>
+
+                  <div className="hidden xl:flex items-baseline gap-2 min-w-0 pl-2 border-l border-[#E5E1D8]">
+                    <span className="font-display text-lg font-semibold text-[#1F2421] whitespace-nowrap">
+                      Artesanal Blumenau
+                    </span>
+                    <span className="text-xs text-[#6B746E] truncate">
+                      · Consultor AB
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  {/* Prominent Commercial WhatsApp Link (direct wa.me chat with official Artesanal Blumenau number) */}
+                  <a
+                    href={buildConsultantWhatsAppHref()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="header-whatsapp-button"
+                    aria-label="Chamar no WhatsApp da Artesanal Blumenau"
+                    className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 h-10 sm:h-9 rounded-xl bg-[#1E7E45] hover:bg-[#176437] active:bg-[#13522D] text-white text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E7E45]"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="w-4 h-4 fill-current shrink-0"
+                      aria-hidden="true"
+                    >
+                      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2Zm5.82 14.01c-.24.68-1.42 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.15.12.32.02.51-.1.2-.15.32-.29.49-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.1.98 2.02 1.28 2.31 1.43.29.14.46.12.63-.07.17-.2.72-.84.91-1.13.2-.29.39-.24.66-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.07.12.07.7-.17 1.38Z" />
+                    </svg>
+                    <span>Chamar no WhatsApp</span>
+                  </a>
+
+                  {/* Desktop/Tablet Mascote AB, Nova conversa & X */}
+                  <button
+                    type="button"
+                    onClick={() => setMobileMascotOpen(true)}
+                    aria-label="Ver mascote AB e caderno de consultoria"
+                    className="hidden sm:inline-flex lg:hidden items-center gap-1.5 pl-1 pr-2.5 h-9 rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-xs font-medium text-[#1F2421] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                  >
+                    <span className="w-7 h-7 rounded-lg overflow-hidden bg-white border border-[#EAE6DD] shrink-0">
+                      <img
+                        src={OFFICIAL_MASCOT_AB_IMAGE}
+                        alt="Mascote oficial AB"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-[50%_8%]"
+                      />
+                    </span>
+                    <span className="whitespace-nowrap">Mascote AB</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleResetConversation}
+                    aria-label="Iniciar nova conversa com o Consultor AB"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-xs font-medium text-[#1F2421] transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#234736] shrink-0" aria-hidden="true" />
+                    <span>Nova conversa</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCloseConsultant}
+                    aria-label="Fechar janela do Consultor AB"
+                    className="hidden sm:inline-flex w-9 h-9 rounded-xl items-center justify-center text-[#525C56] hover:text-[#1F2421] hover:bg-[#EFECE5] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Compact Mobile Secondary Strip: Mascote AB + Nova conversa + X */}
+              <div className="sm:hidden px-3 py-1.5 bg-white border-t border-[#EFECE5] flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMobileMascotOpen(true)}
+                  aria-label="Ver mascote AB e caderno de consultoria"
+                  className="inline-flex items-center gap-2 pr-2 py-0.5 rounded-lg text-xs font-medium text-[#1F2421] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                >
+                  <span className="w-7 h-7 rounded-lg overflow-hidden bg-white border border-[#EAE6DD] shrink-0">
+                    <img
+                      src={OFFICIAL_MASCOT_AB_IMAGE}
+                      alt="Mascote oficial AB"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-[50%_8%]"
+                    />
+                  </span>
+                  <span className="font-display text-base font-semibold text-[#1F2421] leading-none">
+                    Consultor AB
+                  </span>
+                </button>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleResetConversation}
+                    aria-label="Iniciar nova conversa com o Consultor AB"
+                    className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] active:bg-[#EFECE5] text-xs font-medium text-[#1F2421] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#234736] shrink-0" aria-hidden="true" />
+                    <span>Nova conversa</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCloseConsultant}
+                    aria-label="Fechar janela do Consultor AB"
+                    className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#525C56] active:bg-[#EFECE5] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            {/* 2-Column AB Consultation Studio (desktop) / Edge-to-Edge Stream (mobile) */}
+            <div className="flex-1 min-h-0 p-0 sm:p-4 grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-0 sm:gap-4 items-stretch overflow-hidden">
+              <div className="hidden lg:flex lg:flex-col h-full min-h-0 overflow-hidden">
+                <MascotPanel
+                  mood={mood}
+                  profile={consultation.profile}
+                  onOpenCatalog={() => {
+                    setConsultantOpen(false);
+                    setActiveDrawer('catalog');
+                  }}
+                />
+              </div>
+
+              <div className="h-full min-h-0 flex flex-col overflow-hidden">
+                <ChatWorkspace
+                  messages={consultation.messages}
+                  isTyping={isTyping}
+                  mood={mood}
+                  cooldownSeconds={cooldownSeconds}
+                  onSendMessage={handleSendMessage}
+                  onOpenProduct={handleOpenProduct}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Modal for AB Mascot Space & Consultation Profile */}
+      {mobileMascotOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Apresentação do mascote AB e perfil da consultoria"
+          className="lg:hidden fixed inset-0 z-50 bg-[#1F2421]/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setMobileMascotOpen(false)}
+        >
+          <div
+            className="bg-[#F8F6F1] w-full sm:max-w-md max-h-[88dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 border-t sm:border border-[#E5E1D8]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span className="font-display text-lg font-semibold text-[#1F2421]">
+                Consultor AB · Ateliê
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMascotOpen(false)}
+                aria-label="Fechar painel do mascote AB"
+                className="w-9 h-9 rounded-lg inline-flex items-center justify-center text-[#525C56] hover:bg-[#EFECE5] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <MascotPanel
+              mood={mood}
+              profile={consultation.profile}
+              onOpenCatalog={() => {
+                setMobileMascotOpen(false);
+                setActiveDrawer('catalog');
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Slide-Over Atelier Drawer (Catalog, Olfactory Families, About Store) */}
+      <AtelierDrawer
+        section={activeDrawer}
+        catalogProducts={catalogProducts}
+        catalogLoading={catalogLoading}
+        catalogError={catalogError}
+        onClose={() => setActiveDrawer(null)}
+        onOpenProduct={handleOpenProduct}
+        onSendPromptToAB={handleSendMessage}
+      />
+    </div>
+  );
+}

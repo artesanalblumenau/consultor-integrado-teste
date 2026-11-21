@@ -1,0 +1,6 @@
+{
+  "name": "AB · Consultor Olfativo — Artesanal Blumenau",
+  "description": "Consultor virtual especializado em perfumaria artesanal da Artesanal Blumenau. Descubra fragrâncias sob medida para seu gosto, personalidade e ocasião.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
