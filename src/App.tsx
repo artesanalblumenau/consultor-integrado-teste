@@ -43,6 +43,7 @@ function clearProductHash() {
 }
 
 export default function App() {
+  const isEmbed = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ab-embed') === '1';
   const [consultation, setConsultation] = useState<ConsultationState>(() =>
     loadSavedConsultationState()
   );
@@ -64,7 +65,7 @@ export default function App() {
 
   // Floating widget & consultation overlay state
   const [launcherMenuOpen, setLauncherMenuOpen] = useState(false);
-  const [consultantOpen, setConsultantOpen] = useState(false);
+  const [consultantOpen, setConsultantOpen] = useState(isEmbed);
   const [cartOpen, setCartOpen] = useState(false);
   const mobileViewportStyle = useVisualViewportLock(consultantOpen);
 
@@ -141,6 +142,9 @@ export default function App() {
   const handleCloseConsultant = () => {
     saveConsultationState(consultation);
     setConsultantOpen(false);
+    if (isEmbed && window.parent !== window) {
+      window.parent.postMessage({ type: 'AB_CONSULTANT_CLOSE' }, window.location.origin);
+    }
   };
 
   useEffect(() => {
@@ -148,7 +152,7 @@ export default function App() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !mobileMascotOpen && !activeDrawer) {
         saveConsultationState(consultation);
-        setConsultantOpen(false);
+        handleCloseConsultant();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -360,14 +364,16 @@ export default function App() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#F8F6F1] text-[#1F2421]">
-      <TopBar
-        activeDrawer={activeDrawer}
-        onSelectSection={setActiveDrawer}
-        onOpenConsultant={handleOpenConsultant}
-      />
+      {!isEmbed && (
+        <TopBar
+          activeDrawer={activeDrawer}
+          onSelectSection={setActiveDrawer}
+          onOpenConsultant={handleOpenConsultant}
+        />
+      )}
 
       {/* Direct Catalog Product Page OR Storefront Context */}
-      {activeProduct ? (
+      {!isEmbed && (activeProduct ? (
         <CatalogProductPage
           product={activeProduct}
           hasActiveConversation={consultation.messages.length > 1}
@@ -387,10 +393,10 @@ export default function App() {
           onOpenCatalogDrawer={() => setActiveDrawer('catalog')}
           onOpenProduct={handleOpenProduct}
         />
-      )}
+      ))}
 
       {/* Floating Support Launcher (Official AB Mascot replacing WhatsApp button + Preserved Cart) */}
-      <FloatingSupportWidget
+      {!isEmbed && <FloatingSupportWidget
         menuOpen={launcherMenuOpen}
         consultantOpen={consultantOpen}
         cartOpen={cartOpen}
@@ -406,7 +412,7 @@ export default function App() {
           setCartOpen((open) => !open);
         }}
         onCloseCart={() => setCartOpen(false)}
-      />
+      />}
 
       {/* Responsive AB Consultant Window: centered ~85% height on desktop, full visible viewport on mobile */}
       {consultantOpen && (
@@ -416,12 +422,12 @@ export default function App() {
           aria-label="Atendimento automático Consultor AB"
           data-testid="ab-consultant-overlay"
           style={mobileViewportStyle}
-          className="fixed inset-0 z-40 bg-[#1F2421]/55 flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden"
+          className={`fixed inset-0 z-40 ${isEmbed ? 'bg-transparent' : 'bg-[#1F2421]/55'} flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden`}
           onClick={handleCloseConsultant}
         >
           <div
             data-testid="ab-consultant-window"
-            className="w-full sm:max-w-[960px] lg:max-w-[1040px] h-full sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px] bg-[#F8F6F1] rounded-none sm:rounded-2xl border-0 sm:border border-[#E5E1D8] shadow-2xl flex flex-col overflow-hidden"
+            className={`w-full ${isEmbed ? 'h-full' : 'sm:max-w-[960px] lg:max-w-[1040px] sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px]'} bg-[#F8F6F1] rounded-none ${isEmbed ? '' : 'sm:rounded-2xl border-0 sm:border border-[#E5E1D8] shadow-2xl'} flex flex-col overflow-hidden`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Always-Visible Header with Prominent "Voltar ao catálogo" & "Chamar no WhatsApp" */}
