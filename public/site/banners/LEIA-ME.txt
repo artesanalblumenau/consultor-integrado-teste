@@ -1,0 +1,12 @@
+﻿PASTA DE BANNERS
+
+O carrossel está preparado para quatro imagens independentes:
+1.webp = banner principal (PC)
+2.webp = segundo banner (PC)
+3.webp = terceiro banner (PC)
+4.webp = quarto banner (PC)
+1-mobile.webp a 4-mobile.webp = versões para celular.
+
+As imagens foram otimizadas em WebP, mantendo dimensões e transparência.
+Para trocar uma imagem, mantenha o nome e a extensão .webp.
+Para adicionar ou remover slides além desses quatro, é necessário ajustar o HTML do carrossel.
