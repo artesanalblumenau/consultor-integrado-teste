@@ -44,3 +44,4 @@ O que foi adicionado (o `server.ts` do Express continua igual, para uso local/AI
 ### Teste local (opcional)
 
 Copie `.dev.vars.example` para `.dev.vars`, coloque a chave e rode `npm run cf:dev`.
+Atualização para disparar o deploy de teste na Cloudflare.
