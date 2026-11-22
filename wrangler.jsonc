@@ -10,7 +10,7 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // Só /api/* acorda o Worker; o site em si é servido direto (grátis e sem limite).
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/*"]
   },
   // No Worker o SDK do Google é trocado por um stub; o Gemini é chamado por fetch (worker/gemini.ts).
   "alias": { "@google/genai": "./worker/genai-shim.ts" },
