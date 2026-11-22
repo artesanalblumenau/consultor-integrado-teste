@@ -562,7 +562,7 @@ export default function App() {
             </header>
 
             {/* 2-Column AB Consultation Studio (desktop) / Edge-to-Edge Stream (mobile) */}
-            <div className="flex-1 min-h-0 p-0 sm:p-4 grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-0 sm:gap-4 items-stretch overflow-hidden">
+            <div className={`flex-1 min-h-0 p-0 ${isEmbed ? "grid-cols-1" : "sm:p-4 grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)]"} grid grid-rows-[minmax(0,1fr)] gap-0 sm:gap-4 items-stretch overflow-hidden`}>
               {!isEmbed && <div className="hidden lg:flex lg:flex-col h-full min-h-0 overflow-hidden">
                 <MascotPanel
                   mood={mood}
