@@ -168,20 +168,19 @@ export default {
       return json({ error: 'Rota não encontrada.' }, 404);
     }
 
-    // A loja estática original fica em public/site. A raiz do domínio de teste
-    // deve abrir essa loja, não a vitrine demonstrativa do app React.
-    if (path === '/' || path === '/site' || path === '/site/') {
-      const storeUrl = new URL('/site/index.html', request.url);
-      const storeResponse = await env.ASSETS.fetch(new Request(storeUrl, request));
+    // A raiz do Worker entrega o HTML da loja original. As URLs /site/* são servidas diretamente pelos assets.
+    if (path === '/') {
+      const storeUrl = new URL('/site/index.html', url.origin);
+      const storeRequest = new Request(storeUrl, {
+        method: 'GET',
+        headers: request.headers,
+      });
+      const storeResponse = await env.ASSETS.fetch(storeRequest);
       if (!storeResponse.ok) return storeResponse;
       const headers = new Headers(storeResponse.headers);
       headers.set('Cache-Control', 'no-store');
       headers.set('Content-Type', 'text/html; charset=utf-8');
-      const html = await storeResponse.text();
-      const withBase = /<head\\b[^>]*>/i.test(html)
-        ? html.replace(/<head\\b[^>]*>/i, (head) => head + '\\n    <base href="/site/">')
-        : html;
-      return new Response(withBase, { status: storeResponse.status, headers });
+      return new Response(storeResponse.body, { status: storeResponse.status, headers });
     }
 
     return env.ASSETS.fetch(request);
