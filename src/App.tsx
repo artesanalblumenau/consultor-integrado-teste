@@ -422,12 +422,12 @@ export default function App() {
           aria-label="Atendimento automático Consultor AB"
           data-testid="ab-consultant-overlay"
           style={mobileViewportStyle}
-          className={`fixed inset-0 z-40 ${isEmbed ? 'bg-transparent' : 'bg-[#1F2421]/55'} flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden`}
+          className={isEmbed ? 'fixed z-[100000] right-4 bottom-24 sm:right-6 sm:bottom-24 w-[min(420px,calc(100vw-2rem))] h-[min(620px,calc(100dvh-8rem))] flex items-stretch justify-stretch overflow-hidden' : 'fixed inset-0 z-40 bg-[#1F2421]/55 flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden'}
           onClick={handleCloseConsultant}
         >
           <div
             data-testid="ab-consultant-window"
-            className={`w-full ${isEmbed ? 'h-full' : 'sm:max-w-[960px] lg:max-w-[1040px] sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px]'} bg-[#F8F6F1] rounded-none ${isEmbed ? '' : 'sm:rounded-2xl border-0 sm:border border-[#E5E1D8] shadow-2xl'} flex flex-col overflow-hidden`}
+            className={`w-full h-full ${isEmbed ? 'rounded-2xl border border-[#E5E1D8] shadow-2xl' : 'sm:max-w-[960px] lg:max-w-[1040px] sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl'} bg-[#F8F6F1] flex flex-col overflow-hidden`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Always-Visible Header with Prominent "Voltar ao catálogo" & "Chamar no WhatsApp" */}
@@ -438,7 +438,7 @@ export default function App() {
               {/* Primary Navigation Bar */}
               <div className="px-3 sm:px-5 py-2 sm:py-0 sm:h-14 flex items-center justify-between gap-2 sm:gap-3">
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                  <button
+                  {!isEmbed && <button
                     type="button"
                     data-testid="back-to-catalog-button"
                     onClick={handleCloseConsultant}
@@ -446,7 +446,7 @@ export default function App() {
                   >
                     <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Voltar ao catálogo</span>
-                  </button>
+                  </button>}
 
                   <div className="hidden xl:flex items-baseline gap-2 min-w-0 pl-2 border-l border-[#E5E1D8]">
                     <span className="font-display text-lg font-semibold text-[#1F2421] whitespace-nowrap">
@@ -460,7 +460,7 @@ export default function App() {
 
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   {/* Prominent Commercial WhatsApp Link (direct wa.me chat with official Artesanal Blumenau number) */}
-                  <a
+                  {!isEmbed && <a
                     href={buildConsultantWhatsAppHref()}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -476,7 +476,7 @@ export default function App() {
                       <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2Zm5.82 14.01c-.24.68-1.42 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.15.12.32.02.51-.1.2-.15.32-.29.49-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.1.98 2.02 1.28 2.31 1.43.29.14.46.12.63-.07.17-.2.72-.84.91-1.13.2-.29.39-.24.66-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.07.12.07.7-.17 1.38Z" />
                     </svg>
                     <span>Chamar no WhatsApp</span>
-                  </a>
+                  </a>}
 
                   {/* Desktop/Tablet Mascote AB, Nova conversa & X */}
                   <button
@@ -563,7 +563,7 @@ export default function App() {
 
             {/* 2-Column AB Consultation Studio (desktop) / Edge-to-Edge Stream (mobile) */}
             <div className="flex-1 min-h-0 p-0 sm:p-4 grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-0 sm:gap-4 items-stretch overflow-hidden">
-              <div className="hidden lg:flex lg:flex-col h-full min-h-0 overflow-hidden">
+              {!isEmbed && <div className="hidden lg:flex lg:flex-col h-full min-h-0 overflow-hidden">
                 <MascotPanel
                   mood={mood}
                   profile={consultation.profile}
@@ -572,9 +572,9 @@ export default function App() {
                     setActiveDrawer('catalog');
                   }}
                 />
-              </div>
+              </div>}
 
-              <div className="h-full min-h-0 flex flex-col overflow-hidden">
+              <div className={`h-full min-h-0 flex flex-col overflow-hidden ${isEmbed ? 'col-span-1' : ''}`}>
                 <ChatWorkspace
                   messages={consultation.messages}
                   isTyping={isTyping}
