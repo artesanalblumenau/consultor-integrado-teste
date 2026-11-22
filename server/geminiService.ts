@@ -92,7 +92,7 @@ function getGeminiClient(): GoogleGenAI {
   return cachedClient;
 }
 
-const AB_RESPONSE_SCHEMA = {
+export const AB_RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
     replyText: {
@@ -370,8 +370,7 @@ export async function generateABConsultantReply(
     req.step,
     req.pendingQueryText,
     catalog.products,
-    req.lastRecommendedIds ?? [],
-    req.history ?? []
+    req.lastRecommendedIds ?? []
   );
   const selectedCatalog = selectRelevantCatalogSubset(catalog, {
     message: req.message,
