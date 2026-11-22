@@ -4048,10 +4048,10 @@
 #ab-consultor-launcher{position:fixed;right:22px;bottom:104px;z-index:99999;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:#234736;color:#fff;padding:7px 17px 7px 8px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 26px rgba(0,0,0,.28);font:600 13px/1.2 'Plus Jakarta Sans',Arial,sans-serif;cursor:pointer;transition:transform .18s,background .18s}
 #ab-consultor-launcher:hover{background:#1a3629;transform:translateY(-2px)}
 #ab-consultor-launcher img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #e5e1d8}
-#ab-consultor-overlay{position:fixed;inset:0;z-index:100000;background:rgba(31,36,33,.58);display:none;align-items:center;justify-content:center;padding:20px}
-#ab-consultor-overlay.is-open{display:flex}
-#ab-consultor-frame{width:min(100%,1040px);height:min(85dvh,780px);min-height:540px;border:0;border-radius:18px;background:transparent;box-shadow:0 24px 70px rgba(0,0,0,.28)}
-@media(max-width:640px){#ab-consultor-launcher{right:14px;bottom:100px;padding:6px 13px 6px 7px}#ab-consultor-launcher img{width:44px;height:44px}#ab-consultor-overlay{padding:0}#ab-consultor-frame{width:100%;height:100dvh;min-height:0;border-radius:0}}
+#ab-consultor-overlay{position:fixed;right:24px;bottom:96px;z-index:100000;display:none;align-items:stretch;justify-content:stretch;padding:0;width:min(420px,calc(100vw - 32px));height:min(620px,calc(100dvh - 120px));pointer-events:none}
+#ab-consultor-overlay.is-open{display:flex;pointer-events:auto}
+#ab-consultor-frame{width:100%;height:100%;min-height:0;border:0;border-radius:18px;background:transparent;box-shadow:0 12px 36px rgba(0,0,0,.28)}
+@media(max-width:640px){#ab-consultor-launcher{right:14px;bottom:100px;padding:6px 13px 6px 7px}#ab-consultor-launcher img{width:44px;height:44px}#ab-consultor-overlay{right:12px;bottom:88px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 108px))}}
 </style>
 <button id="ab-consultor-launcher" type="button" aria-label="Abrir Consultor AB">
   <img src="/assets/aistudio/ChatGPT_Image_21_de_dez._de_2025__10_11_28_48492b90.png" alt="Mascote AB">
@@ -4065,13 +4065,14 @@
   var button=document.getElementById('ab-consultor-launcher');
   var overlay=document.getElementById('ab-consultor-overlay');
   var frame=document.getElementById('ab-consultor-frame');
-  function close(){overlay.classList.remove('is-open');overlay.setAttribute('aria-hidden','true');frame.src='';document.body.style.overflow='';button.focus();}
-  button.addEventListener('click',function(){overlay.classList.add('is-open');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';if(!frame.src)frame.src='/consultor-embed.html?ab-embed=1';});
+  function close(){overlay.classList.remove('is-open');overlay.setAttribute('aria-hidden','true');frame.removeAttribute('src');button.focus();}
+  button.addEventListener('click',function(){overlay.classList.add('is-open');overlay.setAttribute('aria-hidden','false');if(!frame.getAttribute('src'))frame.src='/consultor-embed.html?ab-embed=1';});
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
   window.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.classList.contains('is-open'))close();});
   window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='AB_CONSULTANT_CLOSE')close();});
 })();
-</script>
+</script></script>
+<style>a[title="Falar no WhatsApp"]{display:none!important}</style>
 
 </body>
 </html>
