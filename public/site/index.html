@@ -4043,35 +4043,62 @@
 </script>
 
 
-<!-- Consultor AB: integração isolada exclusiva do endereço de teste -->
+<!-- Atendimento AB: menu flutuante com Consultor e WhatsApp (ambiente de teste) -->
 <style>
-#ab-consultor-launcher{position:fixed;right:22px;bottom:104px;z-index:99999;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:#234736;color:#fff;padding:7px 17px 7px 8px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 26px rgba(0,0,0,.28);font:600 13px/1.2 'Plus Jakarta Sans',Arial,sans-serif;cursor:pointer;transition:transform .18s,background .18s}
+#ab-consultor-launcher{position:fixed;right:22px;bottom:104px;z-index:100001;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:#234736;color:#fff;padding:7px 17px 7px 8px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 26px rgba(0,0,0,.28);font:600 13px/1.2 'Plus Jakarta Sans',Arial,sans-serif;cursor:pointer;transition:transform .18s,background .18s}
 #ab-consultor-launcher:hover{background:#1a3629;transform:translateY(-2px)}
 #ab-consultor-launcher img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #e5e1d8}
+#ab-atendimento-menu{position:fixed;right:22px;bottom:166px;z-index:100002;display:none;gap:9px;align-items:stretch}
+#ab-atendimento-menu.is-open{display:flex}
+.ab-atendimento-opcao{border:0;border-radius:999px;padding:12px 16px;display:flex;align-items:center;gap:9px;color:#fff;font:600 13px/1.2 'Plus Jakarta Sans',Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
+#ab-opcao-consultor{background:#234736}
+#ab-opcao-whatsapp{background:#16834a}
+.ab-atendimento-opcao svg{width:19px;height:19px;flex:none}
 #ab-consultor-overlay{position:fixed;right:24px;bottom:96px;z-index:100000;display:none;align-items:stretch;justify-content:stretch;padding:0;width:min(420px,calc(100vw - 32px));height:min(620px,calc(100dvh - 120px));pointer-events:none}
 #ab-consultor-overlay.is-open{display:flex;pointer-events:auto}
 #ab-consultor-frame{width:100%;height:100%;min-height:0;border:0;border-radius:18px;background:transparent;box-shadow:0 12px 36px rgba(0,0,0,.28)}
-@media(max-width:640px){#ab-consultor-launcher{right:14px;bottom:100px;padding:6px 13px 6px 7px}#ab-consultor-launcher img{width:44px;height:44px}#ab-consultor-overlay{right:12px;bottom:88px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 108px))}}
+@media(max-width:640px){
+#ab-consultor-launcher{right:14px;bottom:100px;padding:6px 13px 6px 7px}
+#ab-consultor-launcher img{width:44px;height:44px}
+#ab-atendimento-menu{right:14px;bottom:158px;flex-direction:column;align-items:flex-end}
+#ab-consultor-overlay{right:12px;bottom:88px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 108px))}
+}
 </style>
-<button id="ab-consultor-launcher" type="button" aria-label="Abrir Consultor AB">
+<button id="ab-consultor-launcher" type="button" aria-label="Abrir opções de atendimento" aria-expanded="false" aria-controls="ab-atendimento-menu">
   <img src="/assets/aistudio/ChatGPT_Image_21_de_dez._de_2025__10_11_28_48492b90.png" alt="Mascote AB">
-  <span>Consultor AB</span>
+  <span>Atendimento AB</span>
 </button>
+<div id="ab-atendimento-menu" aria-hidden="true">
+  <button class="ab-atendimento-opcao" id="ab-opcao-consultor" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg>
+    <span>Falar com Consultor</span>
+  </button>
+  <a class="ab-atendimento-opcao" id="ab-opcao-whatsapp" href="https://wa.me/5547999321202?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Artesanal%20Blumenau%20e%20gostaria%20de%20atendimento." target="_blank" rel="noopener noreferrer" style="text-decoration:none">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.8 11.8 0 0 0 12.13 0C5.6 0 .28 5.31.28 11.85c0 2.09.55 4.13 1.6 5.93L.18 24l6.38-1.67a11.85 11.85 0 0 0 5.57 1.42h.01c6.53 0 11.85-5.32 11.85-11.85 0-3.17-1.24-6.15-3.47-8.42ZM12.14 21.7h-.01a9.83 9.83 0 0 1-5.01-1.37l-.36-.21-3.79.99 1.01-3.7-.23-.38a9.82 9.82 0 0 1-1.51-5.18c0-5.44 4.43-9.87 9.88-9.87 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.43 9.88-9.86 9.88Zm5.42-7.4c-.3-.15-1.77-.87-2.05-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.08-.15-.68-1.63-.93-2.23-.24-.58-.49-.5-.68-.51h-.58c-.2 0-.52.07-.8.37-.28.3-1.05 1.02-1.05 2.48s1.08 2.88 1.23 3.08c.15.2 2.12 3.24 5.14 4.55.72.31 1.28.5 1.72.64.72.23 1.38.2 1.9.12.58-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg>
+    <span>Chamar no WhatsApp</span>
+  </a>
+</div>
 <div id="ab-consultor-overlay" aria-hidden="true">
   <iframe id="ab-consultor-frame" title="Consultor Olfativo AB" allow="clipboard-write"></iframe>
 </div>
 <script>
 (function(){
-  var button=document.getElementById('ab-consultor-launcher');
+  var launcher=document.getElementById('ab-consultor-launcher');
+  var menu=document.getElementById('ab-atendimento-menu');
+  var consultant=document.getElementById('ab-opcao-consultor');
   var overlay=document.getElementById('ab-consultor-overlay');
   var frame=document.getElementById('ab-consultor-frame');
-  function close(){overlay.classList.remove('is-open');overlay.setAttribute('aria-hidden','true');frame.removeAttribute('src');button.focus();}
-  button.addEventListener('click',function(){overlay.classList.add('is-open');overlay.setAttribute('aria-hidden','false');if(!frame.getAttribute('src'))frame.src='/consultor-embed.html?ab-embed=1';});
-  overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
-  window.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.classList.contains('is-open'))close();});
-  window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='AB_CONSULTANT_CLOSE')close();});
+  if(!launcher||!menu||!consultant||!overlay||!frame)return;
+  function menuOpen(open){menu.classList.toggle('is-open',open);menu.setAttribute('aria-hidden',String(!open));launcher.setAttribute('aria-expanded',String(open));}
+  function closeChat(){overlay.classList.remove('is-open');overlay.setAttribute('aria-hidden','true');frame.removeAttribute('src');}
+  launcher.addEventListener('click',function(){menuOpen(!menu.classList.contains('is-open'));});
+  consultant.addEventListener('click',function(){menuOpen(false);overlay.classList.add('is-open');overlay.setAttribute('aria-hidden','false');if(!frame.getAttribute('src'))frame.src='/consultor-embed.html?ab-embed=1';});
+  overlay.addEventListener('click',function(e){if(e.target===overlay)closeChat();});
+  window.addEventListener('keydown',function(e){if(e.key==='Escape'){menuOpen(false);if(overlay.classList.contains('is-open'))closeChat();}});
+  window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='AB_CONSULTANT_CLOSE')closeChat();});
+  document.addEventListener('click',function(e){if(!launcher.contains(e.target)&&!menu.contains(e.target)&&menu.classList.contains('is-open'))menuOpen(false);});
 })();
-</script></script>
+</script>
 <style>a[title="Falar no WhatsApp"]{display:none!important}</style>
 
 </body>
