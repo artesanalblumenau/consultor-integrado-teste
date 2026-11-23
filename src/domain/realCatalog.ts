@@ -488,7 +488,7 @@ export function resolveRealPerfumeImageUrl(
     if (!trimmed) return;
     const resolved = /^https?:\/\//i.test(trimmed)
       ? trimmed
-      : `${base}/${encodeRelativeAssetPath(trimmed)}`;
+      : `${base}/site/${encodeRelativeAssetPath(trimmed)}`;
     if (!seen.has(resolved)) {
       seen.add(resolved);
       candidates.push(resolved);
