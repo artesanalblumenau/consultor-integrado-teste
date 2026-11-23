@@ -779,16 +779,16 @@
   <section class="ab-banner-carousel" aria-label="Destaques e dicas de perfumaria" aria-roledescription="carrossel">
     <div class="ab-banner-slides">
       <div class="ab-banner-slide is-active" data-slide="0" aria-hidden="false">
-        <picture><source media="(max-width: 768px)" srcset="banners/1-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="banners/1.webp" alt="Banner principal da Artesanal Blumenau" fetchpriority="high"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/1-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/1.webp" alt="Banner principal da Artesanal Blumenau" fetchpriority="high"></picture>
       </div>
       <div class="ab-banner-slide" data-slide="1" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="banners/2-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="banners/2.webp" alt="Segundo banner da Artesanal Blumenau" loading="lazy"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/2-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/2.webp" alt="Segundo banner da Artesanal Blumenau" loading="lazy"></picture>
       </div>
       <div class="ab-banner-slide" data-slide="2" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="banners/3-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="banners/3.webp" alt="Terceiro banner da Artesanal Blumenau" loading="lazy"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/3-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/3.webp" alt="Terceiro banner da Artesanal Blumenau" loading="lazy"></picture>
       </div>
       <div class="ab-banner-slide ab-tip-slide ab-tip-novidades" data-slide="3" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="banners/4-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="banners/4.webp" alt="Banner com novidades do catálogo Artesanal Blumenau" loading="lazy"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/4-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/4.webp" alt="Banner com novidades do catálogo Artesanal Blumenau" loading="lazy"></picture>
         <div class="ab-banner-fallback"><div class="ab-tip-copy"><span class="ab-tip-kicker">ARTESANAL BLUMENAU</span><h2>NOVIDADES NO CATÁLOGO</h2><p>Conheça as fragrâncias disponíveis e encontre sua próxima inspiração olfativa. Use a busca ou filtre por feminino, masculino e unissex.</p><a class="ab-tip-link" href="#catalogo">EXPLORAR FRAGRÂNCIAS <span aria-hidden="true">→</span></a></div><div class="ab-tip-art ab-bottle-art" aria-hidden="true"><span>AB</span><span>✦</span><span>AB</span></div></div>
       </div>
     </div>
@@ -2396,7 +2396,10 @@
           candidates.push('imagens/' + folder + '/' + name + '.PNG');
         }
       }
-      return [...new Set(candidates)];
+      // A vitrine é servida na raiz, mas os arquivos estáticos estão publicados em /site/.
+      return [...new Set(candidates)].map(path =>
+        /^https?:\/\//i.test(path) || path.startsWith('/') ? path : '/site/' + path
+      );
     }
     function getPerfumeImage(perfume) {
       return getPerfumeImageCandidates(perfume)[0] || '';
@@ -2891,6 +2894,55 @@
       renderFilteredPerfumes();
     }
 
+    // Recebe o código do perfume clicado na recomendação do Consultor AB incorporado.
+    window.addEventListener('message', function(event) {
+      if (event.origin !== window.location.origin || !event.data || event.data.type !== 'AB_OPEN_CATALOG_PRODUCT') return;
+      const code = String(event.data.code || '').trim().toUpperCase();
+      if (!/^AB[MFU]\\d{2,4}$/.test(code)) return;
+
+      // Fecha o iframe do consultor e devolve o visitante à vitrine.
+      const overlay = document.getElementById('ab-consultor-overlay');
+      const frame = document.getElementById('ab-consultor-frame');
+      const launcher = document.getElementById('ab-consultor-launcher');
+      if (overlay) { overlay.classList.remove('is-open'); overlay.setAttribute('aria-hidden', 'true'); }
+      if (frame) frame.removeAttribute('src');
+      if (launcher) launcher.style.display = 'block';
+
+      let attempts = 0;
+      function openMatchingPerfume() {
+        attempts += 1;
+        const exists = allPerfumes.some(p => String(p.codigo || '').trim().toUpperCase() === code);
+        if (!exists) {
+          if (attempts < 50) window.setTimeout(openMatchingPerfume, 200);
+          else console.warn('O perfume recomendado não foi encontrado na vitrine:', code);
+          return;
+        }
+
+        currentFilter = 'todos';
+        currentArabicGender = 'todos';
+        currentSearchTerm = code;
+        visiblePerfumeCount = PERFUMES_PER_BATCH;
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) searchInput.value = code;
+        const clearBtn = document.getElementById('clearSearchBtn');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+        document.body.classList.add('ab-search-active');
+        renderFilteredPerfumes();
+
+        window.setTimeout(function() {
+          const trigger = Array.from(document.querySelectorAll('#perfumesListContainer [data-image-code]'))
+            .find(el => String(el.getAttribute('data-image-code') || '').trim().toUpperCase() === code);
+          if (trigger) {
+            trigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            trigger.click();
+          } else {
+            console.warn('Não foi possível abrir o detalhe do perfume recomendado:', code);
+          }
+        }, 120);
+      }
+      openMatchingPerfume();
+    });
+
     // ========================================================
     // INICIALIZAÇÃO AO CARREGAR A PÁGINA
     // ========================================================
@@ -3274,7 +3326,7 @@
   window.closeInfoTopic=function(){document.body.classList.remove('ab-info-view-active');menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');content.innerHTML='';if(/^#informacoes-(agendamento|comprar|entrega|duvidas|sobre-loja|frascos)$/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search);}window.scrollTo({top:0,behavior:'smooth'});};
   const topics={
     'sobre-loja':{title:'Sobre loja',intro:'',html:'<div class="ab-info-panel"><p>Não temos loja física, mas atendemos presencialmente em Blumenau somente com horário marcado. Assim, você pode conhecer e experimentar nossos perfumes antes de comprar. Entre em contato pelo WhatsApp para agendar sua visita!</p></div>'},
-    frascos:{title:'Nossos frascos',intro:'Conheça os detalhes das nossas embalagens e entenda como identificamos cada fragrância.',html:'<div class="ab-info-bottles"><div class="ab-info-bottles-grid"><img class="ab-info-bottle-image" src="imagens/informacoes/frasco-60ml-medidas.png" alt="Frasco de 60 ml: altura de 11 cm e largura de 4,5 cm" loading="lazy"><img class="ab-info-bottle-image" src="imagens/informacoes/frasco-100ml-medidas.png" alt="Frasco de 100 ml: altura de 13 cm e largura de 6,5 cm" loading="lazy"></div><img class="ab-info-code-image" src="imagens/informacoes/codigo-fragrancias.png" alt="Como funciona o código: ABF feminino, ABM masculino e ABU unissex" loading="lazy"></div>'},
+    frascos:{title:'Nossos frascos',intro:'Conheça os detalhes das nossas embalagens e entenda como identificamos cada fragrância.',html:'<div class="ab-info-bottles"><div class="ab-info-bottles-grid"><img class="ab-info-bottle-image" src="/site/imagens/informacoes/frasco-60ml-medidas.png" alt="Frasco de 60 ml: altura de 11 cm e largura de 4,5 cm" loading="lazy"><img class="ab-info-bottle-image" src="/site/imagens/informacoes/frasco-100ml-medidas.png" alt="Frasco de 100 ml: altura de 13 cm e largura de 6,5 cm" loading="lazy"></div><img class="ab-info-code-image" src="/site/imagens/informacoes/codigo-fragrancias.png" alt="Como funciona o código: ABF feminino, ABM masculino e ABU unissex" loading="lazy"></div>'},
     agendamento:{title:'Agendamento presencial',intro:'Experimente nossos perfumes com tranquilidade, em um horário combinado.',html:'<div class="ab-info-panel"><h3>Como funciona?</h3><p>Não temos uma loja física aberta ao público, mas você pode agendar um horário para experimentar nossos perfumes antes de comprar.</p><p>O atendimento é realizado com horário combinado em Blumenau.</p><a class="ab-info-action" href="https://wa.me/5547999321202?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20um%20hor%C3%A1rio%20para%20experimentar%20os%20perfumes." target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Agendar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a></div>'},
     comprar:{title:'Como comprar',intro:'Faça seu pedido de forma simples pelo catálogo e WhatsApp.',html:'<div class="ab-info-panel"><h3>Passo a passo</h3><ul><li>Escolha a fragrância no catálogo.</li><li>Selecione o tamanho desejado disponível no produto.</li><li>O WhatsApp será aberto para você confirmar seu pedido.</li><li>Combinaremos os detalhes do pedido e do pagamento pelo atendimento.</li></ul><h3 style="margin-top:22px">Formas de pagamento</h3><p>Aceitamos <strong style="color:#e5bd67">Pix, cartão de crédito e dinheiro.</strong></p><a class="ab-info-action" href="https://wa.me/5547999321202" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Falar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a></div>'},
     entrega:{title:'Entrega e retirada',intro:'Confira as opções para receber seu pedido ou combinar a retirada.',html:'<div class="ab-info-panel"><h3>Opções disponíveis</h3><ul><li><strong style="color:#e5bd67">Retirada no local:</strong> sem custo, com horário agendado.</li><li><strong style="color:#e5bd67">Entrega por motoboy:</strong> com taxa de entrega.</li><li><strong style="color:#e5bd67">Envio para outras cidades:</strong> por Correios ou transportadora, conforme o caso.</li></ul><p>O valor da entrega ou do frete é confirmado conforme o endereço e a opção escolhida.</p><a class="ab-info-action" href="https://wa.me/5547999321202?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20as%20op%C3%A7%C3%B5es%20de%20entrega%20e%20retirada." target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Consultar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a></div>'},
