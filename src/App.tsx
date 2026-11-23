@@ -510,9 +510,9 @@ export default function App() {
                     type="button"
                     onClick={handleCloseConsultant}
                     aria-label="Fechar janela do Consultor AB"
-                    className="hidden sm:inline-flex w-9 h-9 rounded-xl items-center justify-center text-[#525C56] hover:text-[#1F2421] hover:bg-[#EFECE5] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                    className="hidden sm:inline-flex w-10 h-10 rounded-xl items-center justify-center bg-[#C83B35] hover:bg-[#A92D29] active:bg-[#922722] text-white shadow-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83B35]"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-5 h-5" strokeWidth={2.8} />
                   </button>
                 </div>
               </div>
@@ -553,7 +553,7 @@ export default function App() {
                     type="button"
                     onClick={handleCloseConsultant}
                     aria-label="Fechar janela do Consultor AB"
-                    className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#525C56] active:bg-[#EFECE5] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                    className="w-9 h-9 rounded-lg inline-flex items-center justify-center bg-[#C83B35] active:bg-[#922722] text-white shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83B35]"
                   >
                     <X className="w-4 h-4" />
                   </button>
