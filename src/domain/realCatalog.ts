@@ -975,17 +975,22 @@ export function findOlfactoryCatalogAlternatives(
   }
   const activeFamilies = Array.from(activeFamilySet);
 
+  // Preserve short olfactory notes (e.g. "mel") and discard conversational/profile words.
   const noteTokens = norm
     .split(' ')
     .filter(
       (t) =>
-        t.length >= 4 &&
+        t.length >= 3 &&
         ![
-          'quero', 'perfume', 'perfumes', 'gosto', 'procuro', 'parecido', 'similar',
-          'opcoes', 'opcao', 'sugestoes', 'mais', 'outras', 'outros', 'catalogo',
-          'disponivel', 'disponiveis', 'algum', 'alguma', 'muito', 'pouco', 'para',
-          'como', 'esse', 'essa', 'aquele', 'aquela', 'pode', 'indicar', 'recomendar',
-          'mostrar', 'ver', 'novo', 'novas', 'novos', 'ajudar', 'ajuda',
+          'quero', 'queria', 'perfume', 'perfumes', 'gosto', 'procuro', 'busco',
+          'parecido', 'similar', 'opcoes', 'opcao', 'sugestoes', 'mais', 'outras',
+          'outros', 'catalogo', 'disponivel', 'disponiveis', 'algum', 'alguma',
+          'muito', 'pouco', 'para', 'com', 'tem', 'tenha', 'que', 'nota', 'notas',
+          'aroma', 'aromas', 'cheiro', 'como', 'esse', 'essa', 'aquele', 'aquela',
+          'pode', 'indicar', 'recomendar', 'mostrar', 'ver', 'novo', 'novas',
+          'novos', 'ajudar', 'ajuda', 'feminino', 'feminina', 'masculino',
+          'masculina', 'homem', 'mulher', 'dia', 'noite', 'trabalho', 'festa',
+          'suave', 'marcante', 'intenso', 'intensa', 'doce', 'adocicado',
         ].includes(t)
     );
 
@@ -1031,8 +1036,13 @@ export function findOlfactoryCatalogAlternatives(
       score += 12;
     }
 
+    const structuredNotes = [
+      ...(product.pyramid?.top ?? []),
+      ...(product.pyramid?.heart ?? []),
+      ...(product.pyramid?.base ?? []),
+    ].join(' ');
     const profileHaystack = normalizeSearchableText(
-      `${product.familyLabel} ${product.notesText ?? ''} ${product.occasionSummary}`
+      `${product.familyLabel} ${product.notesText ?? ''} ${product.description ?? ''} ${structuredNotes} ${product.occasionSummary}`
     );
 
     if (activeFamilies.includes(product.family)) {
@@ -1393,6 +1403,37 @@ export function selectRelevantCatalogSubset(
         if (selectedAvailable.length > before) {
           added100ml += 1;
         }
+      }
+    }
+  }
+
+  // 2c. Exact olfactory-note scan across EVERY available product before applying the Gemini context cap.
+  // This prevents short notes (e.g. "mel") or products outside the ranked subset from being missed.
+  const queryTerms = normalizeSearchableText(context.message)
+    .split(' ')
+    .filter((term) => term.length >= 3 && ![
+      'quero', 'queria', 'perfume', 'perfumes', 'com', 'tem', 'tenha', 'que',
+      'nota', 'notas', 'aroma', 'aromas', 'cheiro', 'procuro', 'busco', 'gosto',
+      'para', 'uma', 'umas', 'uns', 'dos', 'das', 'nos', 'nas', 'mais', 'algum',
+      'alguma', 'feminino', 'feminina', 'masculino', 'masculina', 'homem',
+      'mulher', 'suave', 'marcante', 'intenso', 'intensa', 'doce', 'adocicado',
+      'quais', 'qual', 'temos', 'existe', 'existem', 'catalogo', 'disponivel',
+      'disponiveis', 'mostrar', 'indicar', 'recomendar', 'sugestao', 'sugestoes',
+    ].includes(term));
+  if (queryTerms.length > 0) {
+    for (const product of snapshot.availableProducts) {
+      if (product.isDemo) continue;
+      if (product.availabilityStatus && product.availabilityStatus !== 'disponivel') continue;
+      const fullNoteText = normalizeSearchableText([
+        product.notesText ?? '',
+        product.description ?? '',
+        ...(product.pyramid?.top ?? []),
+        ...(product.pyramid?.heart ?? []),
+        ...(product.pyramid?.base ?? []),
+      ].join(' '));
+      const noteWords = new Set(fullNoteText.split(' '));
+      if (queryTerms.some((term) => noteWords.has(term))) {
+        addProduct(product, true);
       }
     }
   }
