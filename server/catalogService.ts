@@ -19,7 +19,7 @@ const UPSTREAM_TIMEOUT_MS = 10_000;
 const ALLOWED_CATALOG_HOSTS = new Set([
   'script.google.com',
   'script.googleusercontent.com',
-  'falling-wind-5265.artesanalblumenau.workers.dev',
+  'catalogo.artesanalblumenau.workers.dev',
 ]);
 
 function resolveAllowedUrl(envValue: string | undefined, fallbackUrl: string): string {
