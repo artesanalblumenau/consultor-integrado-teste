@@ -36,7 +36,7 @@ export interface ProductVolumePrice {
 }
 
 export const OFFICIAL_CATALOG_URL =
-  'https://falling-wind-5265.artesanalblumenau.workers.dev/';
+  'https://catalogo.artesanalblumenau.workers.dev/';
 
 /**
  * Official commercial WhatsApp number configured on the Artesanal Blumenau store catalog
