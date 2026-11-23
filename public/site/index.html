@@ -2898,7 +2898,7 @@
     window.addEventListener('message', function(event) {
       if (event.origin !== window.location.origin || !event.data || event.data.type !== 'AB_OPEN_CATALOG_PRODUCT') return;
       const code = String(event.data.code || '').trim().toUpperCase();
-      if (!/^AB[MFU]\\d{2,4}$/.test(code)) return;
+      if (!/^AB[MFU]\d{2,4}$/.test(code)) return;
 
       // Fecha o iframe do consultor e devolve o visitante à vitrine.
       const overlay = document.getElementById('ab-consultor-overlay');
