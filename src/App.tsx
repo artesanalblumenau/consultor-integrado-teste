@@ -485,12 +485,12 @@ export default function App() {
                     aria-label="Ver mascote AB e caderno de consultoria"
                     className="hidden sm:inline-flex lg:hidden items-center gap-1.5 pl-1 pr-2.5 h-9 rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-xs font-medium text-[#1F2421] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
                   >
-                    <span className="w-7 h-7 rounded-lg overflow-hidden bg-white border border-[#EAE6DD] shrink-0">
+                    <span className="w-10 h-10 rounded-xl overflow-hidden bg-white border border-[#EAE6DD] shrink-0 shadow-sm">
                       <img
                         src={OFFICIAL_MASCOT_AB_IMAGE}
                         alt="Mascote oficial AB"
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-[50%_8%]"
+                        className="w-full h-full object-cover object-[50%_3%] scale-110"
                       />
                     </span>
                     <span className="whitespace-nowrap">Mascote AB</span>
@@ -509,10 +509,11 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleCloseConsultant}
-                    aria-label="Fechar janela do Consultor AB"
-                    className="hidden sm:inline-flex w-10 h-10 rounded-xl items-center justify-center bg-[#C83B35] hover:bg-[#A92D29] active:bg-[#922722] text-white shadow-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83B35]"
+                    aria-label="Fechar chat do Consultor AB"
+                    className="hidden sm:inline-flex h-10 px-3 rounded-xl items-center justify-center gap-1.5 bg-[#C83B35] hover:bg-[#A92D29] active:bg-[#922722] text-white text-xs font-bold tracking-wide shadow-md transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83B35]"
                   >
-                    <X className="w-5 h-5" strokeWidth={2.8} />
+                    <X className="w-4 h-4" strokeWidth={2.8} />
+                    <span>FECHAR CHAT</span>
                   </button>
                 </div>
               </div>
@@ -525,12 +526,12 @@ export default function App() {
                   aria-label="Ver mascote AB e caderno de consultoria"
                   className="inline-flex items-center gap-2 pr-2 py-0.5 rounded-lg text-xs font-medium text-[#1F2421] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
                 >
-                  <span className="w-7 h-7 rounded-lg overflow-hidden bg-white border border-[#EAE6DD] shrink-0">
+                  <span className="w-10 h-10 rounded-xl overflow-hidden bg-white border border-[#EAE6DD] shrink-0 shadow-sm">
                     <img
                       src={OFFICIAL_MASCOT_AB_IMAGE}
                       alt="Mascote oficial AB"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-[50%_8%]"
+                      className="w-full h-full object-cover object-[50%_3%] scale-110"
                     />
                   </span>
                   <span className="font-display text-base font-semibold text-[#1F2421] leading-none">
@@ -552,10 +553,11 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleCloseConsultant}
-                    aria-label="Fechar janela do Consultor AB"
-                    className="w-9 h-9 rounded-lg inline-flex items-center justify-center bg-[#C83B35] active:bg-[#922722] text-white shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83B35]"
+                    aria-label="Fechar chat do Consultor AB"
+                    className="h-9 px-2.5 rounded-lg inline-flex items-center justify-center gap-1 bg-[#C83B35] active:bg-[#922722] text-white text-[10px] font-bold tracking-wide shadow-md whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83B35]"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4" strokeWidth={2.8} />
+                    <span>FECHAR CHAT</span>
                   </button>
                 </div>
               </div>
