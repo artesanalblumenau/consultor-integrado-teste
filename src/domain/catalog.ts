@@ -212,11 +212,15 @@ export function resolveProductCatalogTarget(
   product: Pick<CatalogProduct, 'id' | 'code' | 'productUrl'> & { isDemo?: boolean },
   configuredCatalogBaseUrl?: string | null
 ): ProductCatalogTarget {
+  const productRoute = `#catalogo-produto/${encodeURIComponent(product.id)}`;
   const directUrl = product.productUrl?.trim();
   if (directUrl && /^https?:\/\//i.test(directUrl)) {
+    const isGeneralCatalogRoot = /^https?:\/\/[^/?#]+\/?(?:[?#].*)?$/i.test(directUrl);
     return {
       mode: 'external',
-      href: directUrl,
+      href: isGeneralCatalogRoot
+        ? `${normalizeGeneralCatalogUrl(directUrl.split(/[?#]/, 1)[0]).replace(/\/$/, '')}${productRoute}`
+        : directUrl,
       productId: product.id,
     };
   }
@@ -225,7 +229,7 @@ export function resolveProductCatalogTarget(
   if (baseUrl && /^https?:\/\//i.test(baseUrl)) {
     return {
       mode: 'external',
-      href: normalizeGeneralCatalogUrl(baseUrl),
+      href: `${normalizeGeneralCatalogUrl(baseUrl).replace(/\/$/, '')}${productRoute}`,
       productId: product.id,
     };
   }
@@ -233,7 +237,7 @@ export function resolveProductCatalogTarget(
   if (product.isDemo === false) {
     return {
       mode: 'external',
-      href: OFFICIAL_CATALOG_URL,
+      href: `${OFFICIAL_CATALOG_URL.replace(/\/$/, '')}${productRoute}`,
       productId: product.id,
     };
   }
