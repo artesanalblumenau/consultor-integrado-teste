@@ -205,11 +205,11 @@ test('parseSheetRowsToCatalog normalizes gender, hides Visivel=nao, separates un
   ]);
   assert.equal(formatVolumesSummary(available.volumes), '60 ml: R$\u00a092,00 · 100 ml: Consultar valor');
 
-  // Clicking a real product opens the general catalog URL (never a fictitious /produto/<code> link)
+  // Clicking a real product opens its exact in-app catalog detail route.
   const target = resolveProductCatalogTarget(available, OFFICIAL_CATALOG_URL);
   assert.deepEqual(target, {
     mode: 'external',
-    href: OFFICIAL_CATALOG_URL,
+    href: `${OFFICIAL_CATALOG_URL.replace(/\/$/, '')}#catalogo-produto/ABM056`,
     productId: 'ABM056',
   });
 
