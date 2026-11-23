@@ -4082,20 +4082,50 @@
 </div>
 <script>
 (function(){
-  var launcher=document.getElementById('ab-consultor-launcher');
-  var menu=document.getElementById('ab-atendimento-menu');
-  var consultant=document.getElementById('ab-opcao-consultor');
-  var overlay=document.getElementById('ab-consultor-overlay');
-  var frame=document.getElementById('ab-consultor-frame');
-  if(!launcher||!menu||!consultant||!overlay||!frame)return;
-  function menuOpen(open){menu.classList.toggle('is-open',open);menu.setAttribute('aria-hidden',String(!open));launcher.setAttribute('aria-expanded',String(open));}
-  function closeChat(){overlay.classList.remove('is-open');overlay.setAttribute('aria-hidden','true');frame.removeAttribute('src');}
-  launcher.addEventListener('click',function(){menuOpen(!menu.classList.contains('is-open'));});
-  consultant.addEventListener('click',function(){menuOpen(false);overlay.classList.add('is-open');overlay.setAttribute('aria-hidden','false');if(!frame.getAttribute('src'))frame.src='/consultor-embed.html?ab-embed=1';});
-  overlay.addEventListener('click',function(e){if(e.target===overlay)closeChat();});
-  window.addEventListener('keydown',function(e){if(e.key==='Escape'){menuOpen(false);if(overlay.classList.contains('is-open'))closeChat();}});
-  window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='AB_CONSULTANT_CLOSE')closeChat();});
-  document.addEventListener('click',function(e){if(!launcher.contains(e.target)&&!menu.contains(e.target)&&menu.classList.contains('is-open'))menuOpen(false);});
+  function initABAtendimento(){
+    var launcher=document.getElementById('ab-consultor-launcher');
+    var menu=document.getElementById('ab-atendimento-menu');
+    var consultant=document.getElementById('ab-opcao-consultor');
+    var overlay=document.getElementById('ab-consultor-overlay');
+    var frame=document.getElementById('ab-consultor-frame');
+    if(!launcher||!menu||!consultant||!overlay||!frame)return;
+    function menuOpen(open){
+      menu.classList.toggle('is-open',open);
+      menu.setAttribute('aria-hidden',String(!open));
+      launcher.setAttribute('aria-expanded',String(open));
+    }
+    function closeChat(){
+      overlay.classList.remove('is-open');
+      overlay.setAttribute('aria-hidden','true');
+      frame.removeAttribute('src');
+    }
+    launcher.style.pointerEvents='auto';
+    launcher.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      menuOpen(!menu.classList.contains('is-open'));
+    },true);
+    consultant.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      menuOpen(false);
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden','false');
+      if(!frame.getAttribute('src'))frame.src='/consultor-embed.html?ab-embed=1';
+    });
+    overlay.addEventListener('click',function(e){if(e.target===overlay)closeChat();});
+    window.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){menuOpen(false);if(overlay.classList.contains('is-open'))closeChat();}
+    });
+    window.addEventListener('message',function(e){
+      if(e.origin===location.origin&&e.data&&e.data.type==='AB_CONSULTANT_CLOSE')closeChat();
+    });
+    document.addEventListener('click',function(e){
+      if(!launcher.contains(e.target)&&!menu.contains(e.target)&&menu.classList.contains('is-open'))menuOpen(false);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initABAtendimento,{once:true});
+  else initABAtendimento();
 })();
 </script>
 <style>a[title="Falar no WhatsApp"]{display:none!important}</style>
