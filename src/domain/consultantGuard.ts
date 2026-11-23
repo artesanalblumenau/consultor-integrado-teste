@@ -26,8 +26,9 @@ const DIRECT_CONFIDENTIAL_PATTERNS: RegExp[] = [
   /\b(fornecedor|fornecedores|fabricante|fabricantes|distribuidor|distribuidores|importadora|quem fornece|de quem compram|onde compram|onde adquirem|qual a marca que voces compram|que voces compram|quem vende as essencias|compra de essencia|aquisicao de essencia|casa de essencia|laboratorio que fornece)\b/,
   // Origin & provenance of raw materials / essences
   /\b(origem da[s]? essencia|procedencia da[s]? essencia|procedencia do[s]? insumo|origem do[s]? insumo|pais de origem da essencia|de onde vem a essencia|de onde importam|materia[s]?[\s-]+prima[s]?|insumo[s]?)\b/,
-  // Formulas, exact concentrations, percentages, proportions
-  /\b(formula|formulacao|receita do perfume|receita de voces|percentual|porcentagem|proporcao|proporcoes|dosagem|quantos %|quantos por cento|concentracao exata|concentracao de essencia|quanto de essencia|gramas de essencia|ml de essencia|taxa de essencia)\b/,
+  // Explicit requests for manufacturing formulas or recipes. A customer asking for a perfume
+  // with a named olfactory note "na fórmula" is a product-discovery request, not a trade-secret request.
+  /\b(?:qual|quais|como|me diga|me passa|mostre|informe|revele|explique|detalhe|quero saber)\s+(?:e\s+)?(?:a\s+)?formula\b|\bformula\s+(?:exata|completa|usada|de voces|do perfume|dos perfumes|da fragrancia|de fabricacao)\b|\b(receita do perfume|receita de voces|formulacao|percentual|porcentagem|proporcao|proporcoes|dosagem|quantos %|quantos por cento|concentracao exata|concentracao de essencia|quanto de essencia|gramas de essencia|ml de essencia|taxa de essencia)\b/,
   // Alcohol, solvents, fixatives, additives
   /\b(alcool de cereais|tipo de alcool|qual alcool|solvente|solventes|fixador|fixadores|aditivo|aditivos|propilenoglicol|dipropilenoglicol|galaxolide|agua deionizada|bht|corante|conservante)\b/,
   // Equipment, techniques, manufacturing processes
