@@ -1294,10 +1294,11 @@
           try{
             currentFilter='todos';
             currentArabicGender='todos';
-            currentSearchTerm=code;
-            visiblePerfumeCount=PERFUMES_PER_BATCH;
+            currentSearchTerm='';
+            window.abFeaturedPerfumeCode=code;
+            visiblePerfumeCount=Math.max(PERFUMES_PER_BATCH, 1);
             var searchInput=document.getElementById('searchInput');
-            if(searchInput)searchInput.value=code;
+            if(searchInput)searchInput.value='';
             if(typeof renderFilteredPerfumes==='function')renderFilteredPerfumes();
             window.setTimeout(function(){
               var trigger=Array.from(document.querySelectorAll('#perfumesListContainer [data-image-code]')).find(function(el){
@@ -2552,6 +2553,18 @@
 
         return (term ? true : matchGender) && matchSearch;
       });
+
+      // Quando o visitante vem de "Os Mais Vistos", coloca esse perfume primeiro,
+      // mas mantém o restante do catálogo visível logo abaixo.
+      if (window.abFeaturedPerfumeCode) {
+        const featuredCode = String(window.abFeaturedPerfumeCode).trim().toUpperCase();
+        filtered.sort((a, b) => {
+          const aMatch = String(a.codigo || '').trim().toUpperCase() === featuredCode;
+          const bMatch = String(b.codigo || '').trim().toUpperCase() === featuredCode;
+          return aMatch === bMatch ? 0 : (aMatch ? -1 : 1);
+        });
+        window.abFeaturedPerfumeCode = '';
+      }
 
       const loadMoreWrap = document.getElementById('loadMorePerfumesWrap');
       const loadMoreButton = document.getElementById('loadMorePerfumesBtn');
