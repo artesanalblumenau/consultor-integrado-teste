@@ -55,6 +55,15 @@ export function PerfumeCard({
   const isExternal = target.mode === 'external';
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // Inside the store iframe, ask the parent storefront to open its own real product viewer.
+    if (typeof window !== 'undefined' && window.parent !== window) {
+      event.preventDefault();
+      window.parent.postMessage(
+        { type: 'AB_OPEN_CATALOG_PRODUCT', code: displayCode },
+        window.location.origin
+      );
+      return;
+    }
     if (!isExternal) {
       event.preventDefault();
       onOpenProduct(perfume);
@@ -66,6 +75,7 @@ export function PerfumeCard({
         href: target.href,
         target: '_blank' as const,
         rel: 'noopener noreferrer',
+        onClick: handleLinkClick,
       }
     : {
         href: target.href,
