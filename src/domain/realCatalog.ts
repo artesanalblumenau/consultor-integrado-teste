@@ -804,25 +804,21 @@ export function parseSheetRowsToCatalog(
 }
 
 function compactNotesForManifest(product: CatalogProduct): string {
-  if (product.pyramid) {
-    const parts: string[] = [];
-    if (product.pyramid.top.length > 0) {
-      parts.push(`Topo: ${product.pyramid.top.slice(0, 4).join(', ')}`);
-    }
-    if (product.pyramid.heart.length > 0) {
-      parts.push(`Coração: ${product.pyramid.heart.slice(0, 4).join(', ')}`);
-    }
-    if (product.pyramid.base.length > 0) {
-      parts.push(`Fundo: ${product.pyramid.base.slice(0, 4).join(', ')}`);
-    }
-    if (parts.length > 0) {
-      return parts.join('; ');
-    }
+  const parts: string[] = [];
+  if (product.pyramid?.top.length) {
+    parts.push(`Topo: ${product.pyramid.top.join(', ')}`);
   }
-  if (product.notesText) {
-    return product.notesText.slice(0, 140);
+  if (product.pyramid?.heart.length) {
+    parts.push(`Coração: ${product.pyramid.heart.join(', ')}`);
   }
-  return 'Notas não informadas na planilha';
+  if (product.pyramid?.base.length) {
+    parts.push(`Fundo: ${product.pyramid.base.join(', ')}`);
+  }
+  // Keep the complete imported description too; relevant notes may appear late in the text.
+  if (product.notesText?.trim()) {
+    parts.push(`Descrição completa: ${product.notesText.trim()}`);
+  }
+  return parts.length > 0 ? parts.join('; ') : 'Notas não informadas na planilha';
 }
 
 export function buildProtectedOlfactorySummary(product: CatalogProduct): string {
@@ -1424,6 +1420,7 @@ export function selectRelevantCatalogSubset(
     for (const product of snapshot.availableProducts) {
       if (product.isDemo) continue;
       if (product.availabilityStatus && product.availabilityStatus !== 'disponivel') continue;
+      if (excludedUpper.has(product.id.toUpperCase())) continue;
       const fullNoteText = normalizeSearchableText([
         product.notesText ?? '',
         product.description ?? '',
