@@ -519,14 +519,14 @@ export default function App() {
               </div>
 
               {/* Compact Mobile Secondary Strip: Mascote AB + Nova conversa + X */}
-              <div className="sm:hidden px-3 py-1.5 bg-white border-t border-[#EFECE5] flex items-center justify-between gap-2">
+              <div className="sm:hidden px-2.5 py-1.5 bg-white border-t border-[#EFECE5] flex items-center justify-between gap-1.5">
                 <button
                   type="button"
                   onClick={() => setMobileMascotOpen(true)}
                   aria-label="Ver mascote AB e caderno de consultoria"
-                  className="inline-flex items-center gap-2 pr-2 py-0.5 rounded-lg text-xs font-medium text-[#1F2421] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                  className="inline-flex min-w-0 items-center gap-1.5 pr-1 py-0.5 rounded-lg text-xs font-medium text-[#1F2421] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
                 >
-                  <span className="w-10 h-10 rounded-xl overflow-hidden bg-white border border-[#EAE6DD] shrink-0 shadow-sm">
+                  <span className="w-9 h-9 rounded-xl overflow-hidden bg-white border border-[#EAE6DD] shrink-0 shadow-sm">
                     <img
                       src={OFFICIAL_MASCOT_AB_IMAGE}
                       alt="Mascote oficial AB"
@@ -534,19 +534,19 @@ export default function App() {
                       className="w-full h-full object-cover object-[50%_3%] scale-110"
                     />
                   </span>
-                  <span className="font-display text-base font-semibold text-[#1F2421] leading-none">
+                  <span className="font-display text-[13px] font-semibold text-[#1F2421] leading-none whitespace-nowrap">
                     Consultor AB
                   </span>
                 </button>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={handleResetConversation}
                     aria-label="Iniciar nova conversa com o Consultor AB"
-                    className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] active:bg-[#EFECE5] text-xs font-medium text-[#1F2421] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                    className="inline-flex items-center gap-1 px-1.5 h-8 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] active:bg-[#EFECE5] text-[10px] font-medium text-[#1F2421] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-[#234736] shrink-0" aria-hidden="true" />
+                    <RotateCcw className="w-3 h-3 text-[#234736] shrink-0" aria-hidden="true" />
                     <span>Nova conversa</span>
                   </button>
 
@@ -554,9 +554,8 @@ export default function App() {
                     type="button"
                     onClick={handleCloseConsultant}
                     aria-label="Fechar chat do Consultor AB"
-                    className="h-9 px-2.5 rounded-lg inline-flex items-center justify-center gap-1 bg-[#C83B35] active:bg-[#922722] text-white text-[10px] font-bold tracking-wide shadow-md whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83B35]"
+                    className="h-8 px-2 rounded-lg inline-flex items-center justify-center bg-[#C83B35] active:bg-[#922722] text-white text-[9px] font-bold tracking-wide shadow-md whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83B35]"
                   >
-                    <X className="w-4 h-4" strokeWidth={2.8} />
                     <span>FECHAR CHAT</span>
                   </button>
                 </div>
