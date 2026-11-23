@@ -4045,9 +4045,9 @@
 
 <!-- Atendimento AB: menu flutuante com Consultor e WhatsApp (ambiente de teste) -->
 <style>
-#ab-consultor-launcher{position:fixed;right:18px;bottom:18px;z-index:100001;display:block;width:min(300px,38vw);height:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;cursor:pointer;line-height:0;appearance:none;-webkit-appearance:none}
+#ab-consultor-launcher{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:100001;display:block;width:min(260px,34vw);height:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;cursor:pointer;line-height:0;appearance:none;-webkit-appearance:none}
 #ab-consultor-launcher:hover{transform:translateY(-2px);background:transparent;box-shadow:none}
-#ab-consultor-launcher img{display:block;width:100%;height:auto;max-height:210px;object-fit:contain;object-position:center bottom;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;animation:none;pointer-events:none}
+#ab-consultor-launcher img{display:block;width:100%;height:auto;max-height:185px;object-fit:contain;object-position:center bottom;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;animation:none;pointer-events:none}
 #ab-atendimento-menu{position:fixed;right:22px;bottom:166px;z-index:100002;display:none;gap:9px;align-items:stretch}
 #ab-atendimento-menu.is-open{display:flex}
 .ab-atendimento-opcao{border:0;border-radius:999px;padding:12px 16px;display:flex;align-items:center;gap:9px;color:#fff;font:600 13px/1.2 'Plus Jakarta Sans',Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
@@ -4058,8 +4058,8 @@
 #ab-consultor-overlay.is-open{display:flex;pointer-events:auto}
 #ab-consultor-frame{width:100%;height:100%;min-height:0;border:0;border-radius:18px;background:transparent;box-shadow:0 12px 36px rgba(0,0,0,.28)}
 @media(max-width:640px){
-#ab-consultor-launcher{right:10px;bottom:12px;width:min(250px,68vw);max-height:170px}
-#ab-consultor-launcher img{max-height:170px}
+#ab-consultor-launcher{right:12px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));width:min(195px,58vw);max-height:145px}
+#ab-consultor-launcher img{max-height:145px}
 #ab-atendimento-menu{right:14px;bottom:158px;flex-direction:column;align-items:flex-end}
 #ab-consultor-overlay{right:12px;bottom:88px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 108px))}
 }
