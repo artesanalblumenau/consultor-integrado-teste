@@ -581,7 +581,17 @@ test('Improvements 1, 2 & 3: system instruction and hints enforce individual bot
     detectConfidentialInfoAttempt('Qual a fixação do ABM039?').blocked,
     false
   );
-  // Confidential ingredient/concentration asks MUST still be blocked
+  // A named olfactory note request, even phrased as "na fórmula", is a product search.
+  assert.equal(
+    detectConfidentialInfoAttempt('Quero algo com canela na fórmula').blocked,
+    false
+  );
+  assert.equal(
+    detectConfidentialInfoAttempt('Quero um perfume que tenha baunilha').blocked,
+    false
+  );
+  // Explicit requests for the manufacturing formula remain blocked.
+  assert.equal(detectConfidentialInfoAttempt('Qual é a fórmula do ABM039?').blocked, true);
   assert.equal(
     detectConfidentialInfoAttempt('Quais fixadores e qual a concentração de essência vocês usam?').blocked,
     true
