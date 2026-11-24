@@ -4157,31 +4157,19 @@
   /* Mobile: avatar compacto e menu em painel inferior */
   #ab-consultor-launcher{
     right:12px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));
-    width:76px;height:76px;max-height:none;padding:0;border:2px solid #e4bd54;
-    border-radius:50%;overflow:visible;background:transparent;
-    box-shadow:0 3px 16px rgba(0,0,0,.42),0 0 0 3px rgba(228,189,84,.16)
+    width:84px;height:84px;max-height:none;padding:0;border:0;
+    border-radius:0;overflow:visible;background:transparent;box-shadow:none
   }
   #ab-consultor-launcher:hover{transform:none}
   #ab-consultor-launcher>img{display:none}
   #ab-consultor-launcher .ab-mobile-avatar{
-    position:absolute;inset:0;display:block;overflow:hidden;border-radius:50%;
-    background:radial-gradient(circle at 50% 25%,#263443 0,#101722 72%)
+    position:absolute;inset:0;display:block;overflow:visible;border-radius:0;background:transparent
   }
-  #ab-consultor-launcher .ab-mobile-avatar:after{
-    content:"";position:absolute;inset:4px;border:1px solid rgba(228,189,84,.38);
-    border-radius:50%;pointer-events:none
-  }
+  #ab-consultor-launcher .ab-mobile-avatar:after{display:none}
   #ab-consultor-launcher .ab-mobile-avatar img{
-    position:absolute;display:block;width:190%;max-width:none;height:auto;max-height:none;
-    left:-45%;top:-19%;object-fit:contain;object-position:center top;
+    position:absolute;display:block;width:100%;height:100%;max-width:none;max-height:none;
+    left:0;top:0;object-fit:contain;object-position:center;
     border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:none
-  }
-  #ab-consultor-launcher .ab-mobile-som{
-    position:absolute;z-index:3;right:-13px;top:-15px;width:31px;height:34px;
-    overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.65))
-  }
-  #ab-consultor-launcher .ab-mobile-som path{
-    fill:none;stroke:#f2d27a;stroke-width:2.5;stroke-linecap:round
   }
   #ab-atendimento-menu{
     position:fixed;inset:0;right:auto;bottom:auto;z-index:100002;
@@ -4211,7 +4199,7 @@
 </style>
 <button id="ab-consultor-launcher" type="button" aria-label="Abrir opções de atendimento" aria-expanded="false" aria-controls="ab-atendimento-menu">
   <img src="/site/imagens/mascote-ab-bracos-cruzados.png" alt="Atendimento AB — como podemos ajudar?">
-  <span class="ab-mobile-avatar" aria-hidden="true"><img src="/site/imagens/mascote-ab-atendimento-mobile.svg" alt=""><svg class="ab-mobile-som" viewBox="0 0 28 32"><path d="M17 8 Q24 16 17 24"/><path d="M22 3 Q32 16 22 29"/></svg></span>
+  <span class="ab-mobile-avatar" aria-hidden="true"><img src="/site/imagens/mascote-ab-bracos-cruzados-mobile.png" alt=""></span>
 </button>
 <div id="ab-atendimento-menu" aria-hidden="true">
   <div class="ab-atendimento-painel">
