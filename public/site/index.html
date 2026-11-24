@@ -4123,6 +4123,8 @@
 <style>
 #ab-consultor-launcher{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:100001;display:block;width:min(260px,34vw);height:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;cursor:pointer;line-height:0;appearance:none;-webkit-appearance:none}
 #ab-consultor-launcher:hover{transform:translateY(-2px);background:transparent;box-shadow:none}
+/* O avatar alternativo existe somente no mobile; nunca exibir no desktop. */
+#ab-consultor-launcher .ab-mobile-avatar{display:none}
 #ab-consultor-launcher img{display:block;width:100%;height:auto;max-height:185px;object-fit:contain;object-position:center bottom;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;animation:none;pointer-events:none}
 #ab-atendimento-menu{position:fixed;right:22px;bottom:166px;z-index:100002;display:none;gap:9px;align-items:stretch}
 #ab-atendimento-menu.is-open{display:flex}
