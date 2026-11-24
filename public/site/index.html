@@ -4151,17 +4151,56 @@
   #ab-opcao-whatsapp{background:#16834a}
 }
 @media(max-width:640px){
-#ab-consultor-launcher{right:12px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));width:min(195px,58vw);max-height:145px}
-#ab-consultor-launcher img{max-height:145px}
-#ab-atendimento-menu{right:14px;bottom:158px;flex-direction:column;align-items:flex-end}
-#ab-consultor-overlay{right:12px;bottom:88px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 108px))}
-.ab-atendimento-cabecalho{display:none}
+  /* Mobile: avatar compacto e menu em painel inferior */
+  #ab-consultor-launcher{
+    right:12px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+    width:76px;height:76px;max-height:none;padding:0;border:2px solid #e4bd54;
+    border-radius:50%;overflow:hidden;background:#101722;
+    box-shadow:0 3px 16px rgba(0,0,0,.42),0 0 0 3px rgba(228,189,84,.16)
+  }
+  #ab-consultor-launcher:hover{transform:none}
+  #ab-consultor-launcher>img{display:none}
+  #ab-consultor-launcher .ab-mobile-avatar{
+    position:absolute;inset:0;display:block;overflow:hidden;border-radius:50%;
+    background:radial-gradient(circle at 50% 25%,#263443 0,#101722 72%)
+  }
+  #ab-consultor-launcher .ab-mobile-avatar img{
+    position:absolute;display:block;width:158%;max-width:none;height:auto;max-height:none;
+    left:-29%;top:-2%;object-fit:contain;object-position:center top;
+    border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:none
+  }
+  #ab-atendimento-menu{
+    position:fixed;inset:0;right:auto;bottom:auto;z-index:100002;
+    width:100%;height:100%;box-sizing:border-box;padding:16px;
+    display:none;align-items:flex-end;justify-content:center;gap:0;
+    background:rgba(3,7,12,.58);backdrop-filter:blur(3px)
+  }
+  #ab-atendimento-menu.is-open{display:flex}
+  .ab-atendimento-painel{
+    width:100%;max-width:460px;box-sizing:border-box;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));
+    display:flex;flex-direction:column;align-items:stretch;gap:12px;
+    background:linear-gradient(160deg,#17202c 0%,#090e16 100%);
+    border:1px solid rgba(224,190,91,.9);border-radius:24px;
+    box-shadow:0 -8px 34px rgba(0,0,0,.4),0 0 22px rgba(224,190,91,.1)
+  }
+  .ab-atendimento-cabecalho{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:0 2px 4px;color:#f2dfaa;font:700 18px/1.25 'Plus Jakarta Sans',Arial,sans-serif
+  }
+  .ab-atendimento-fechar{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:23px;line-height:1;cursor:pointer}
+  .ab-atendimento-opcao{width:100%;box-sizing:border-box;justify-content:center;border-radius:14px;padding:15px 14px;font-size:15px;text-decoration:none}
+  #ab-opcao-consultor{background:#202d31;border:1px solid rgba(224,190,91,.45)}
+  #ab-opcao-whatsapp{background:#16834a}
+  .ab-atendimento-opcao svg{width:21px;height:21px}
+  #ab-consultor-overlay{right:12px;bottom:88px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 108px))}
 }
 </style>
 <button id="ab-consultor-launcher" type="button" aria-label="Abrir opções de atendimento" aria-expanded="false" aria-controls="ab-atendimento-menu">
   <img src="/site/imagens/mascote-ab-bracos-cruzados.png" alt="Atendimento AB — como podemos ajudar?">
+  <span class="ab-mobile-avatar" aria-hidden="true"><img src="/site/imagens/mascote-ab-bracos-cruzados.png" alt=""></span>
 </button>
 <div id="ab-atendimento-menu" aria-hidden="true">
+  <div class="ab-atendimento-painel">
   <div class="ab-atendimento-cabecalho">
     <span>Como podemos ajudar?</span>
     <button class="ab-atendimento-fechar" id="ab-atendimento-fechar" type="button" aria-label="Fechar opções">×</button>
@@ -4174,6 +4213,7 @@
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.8 11.8 0 0 0 12.13 0C5.6 0 .28 5.31.28 11.85c0 2.09.55 4.13 1.6 5.93L.18 24l6.38-1.67a11.85 11.85 0 0 0 5.57 1.42h.01c6.53 0 11.85-5.32 11.85-11.85 0-3.17-1.24-6.15-3.47-8.42ZM12.14 21.7h-.01a9.83 9.83 0 0 1-5.01-1.37l-.36-.21-3.79.99 1.01-3.7-.23-.38a9.82 9.82 0 0 1-1.51-5.18c0-5.44 4.43-9.87 9.88-9.87 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.43 9.88-9.86 9.88Zm5.42-7.4c-.3-.15-1.77-.87-2.05-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.08-.15-.68-1.63-.93-2.23-.24-.58-.49-.5-.68-.51h-.58c-.2 0-.52.07-.8.37-.28.3-1.05 1.02-1.05 2.48s1.08 2.88 1.23 3.08c.15.2 2.12 3.24 5.14 4.55.72.31 1.28.5 1.72.64.72.23 1.38.2 1.9.12.58-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg>
     <span>Chamar no WhatsApp</span>
   </a>
+  </div>
 </div>
 <div id="ab-consultor-overlay" aria-hidden="true">
   <iframe id="ab-consultor-frame" title="Consultor Olfativo AB" allow="clipboard-write"></iframe>
@@ -4199,6 +4239,9 @@
       frame.removeAttribute('src');
       launcher.style.display='block';
     }
+    menu.addEventListener('click',function(e){
+      if(e.target===menu)menuOpen(false);
+    });
     if(closeMenu)closeMenu.addEventListener('click',function(e){
       e.preventDefault();
       e.stopPropagation();
