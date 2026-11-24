@@ -4133,17 +4133,39 @@
 #ab-consultor-overlay{position:fixed;right:24px;bottom:96px;z-index:100000;display:none;align-items:stretch;justify-content:stretch;padding:0;width:min(420px,calc(100vw - 32px));height:min(620px,calc(100dvh - 120px));pointer-events:none}
 #ab-consultor-overlay.is-open{display:flex;pointer-events:auto}
 #ab-consultor-frame{width:100%;height:100%;min-height:0;border:0;border-radius:18px;background:transparent;box-shadow:0 12px 36px rgba(0,0,0,.28)}
+@media(min-width:641px){
+  /* Ajustes exclusivos para desktop: widget menor, mais à direita e menu em painel */
+  #ab-consultor-launcher{right:8px;bottom:12px;width:min(220px,25vw)}
+  #ab-consultor-launcher img{max-height:158px}
+  #ab-atendimento-menu{
+    right:18px;bottom:170px;width:min(310px,calc(100vw - 36px));
+    box-sizing:border-box;padding:12px;display:none;flex-direction:column;align-items:stretch;gap:8px;
+    background:rgba(12,18,28,.97);border:1px solid rgba(224,190,91,.95);border-radius:18px;
+    box-shadow:0 12px 34px rgba(0,0,0,.48),0 0 18px rgba(224,190,91,.12)
+  }
+  #ab-atendimento-menu.is-open{display:flex}
+  .ab-atendimento-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:1px 2px 5px;color:#f2dfaa;font:600 14px/1.2 'Plus Jakarta Sans',Arial,sans-serif}
+  .ab-atendimento-fechar{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+  .ab-atendimento-opcao{width:100%;box-sizing:border-box;justify-content:flex-start;border-radius:12px;padding:12px 14px;font-size:14px;text-decoration:none}
+  #ab-opcao-consultor{background:#202d31;border:1px solid rgba(255,255,255,.12)}
+  #ab-opcao-whatsapp{background:#16834a}
+}
 @media(max-width:640px){
 #ab-consultor-launcher{right:12px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));width:min(195px,58vw);max-height:145px}
 #ab-consultor-launcher img{max-height:145px}
 #ab-atendimento-menu{right:14px;bottom:158px;flex-direction:column;align-items:flex-end}
 #ab-consultor-overlay{right:12px;bottom:88px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 108px))}
+.ab-atendimento-cabecalho{display:none}
 }
 </style>
 <button id="ab-consultor-launcher" type="button" aria-label="Abrir opções de atendimento" aria-expanded="false" aria-controls="ab-atendimento-menu">
   <img src="/site/imagens/mascote-ab-bracos-cruzados.png" alt="Atendimento AB — como podemos ajudar?">
 </button>
 <div id="ab-atendimento-menu" aria-hidden="true">
+  <div class="ab-atendimento-cabecalho">
+    <span>Como podemos ajudar?</span>
+    <button class="ab-atendimento-fechar" id="ab-atendimento-fechar" type="button" aria-label="Fechar opções">×</button>
+  </div>
   <button class="ab-atendimento-opcao" id="ab-opcao-consultor" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg>
     <span>Falar com Consultor</span>
@@ -4162,6 +4184,7 @@
     var launcher=document.getElementById('ab-consultor-launcher');
     var menu=document.getElementById('ab-atendimento-menu');
     var consultant=document.getElementById('ab-opcao-consultor');
+    var closeMenu=document.getElementById('ab-atendimento-fechar');
     var overlay=document.getElementById('ab-consultor-overlay');
     var frame=document.getElementById('ab-consultor-frame');
     if(!launcher||!menu||!consultant||!overlay||!frame)return;
@@ -4176,6 +4199,11 @@
       frame.removeAttribute('src');
       launcher.style.display='block';
     }
+    if(closeMenu)closeMenu.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      menuOpen(false);
+    });
     launcher.style.pointerEvents='auto';
     launcher.addEventListener('click',function(e){
       e.preventDefault();
