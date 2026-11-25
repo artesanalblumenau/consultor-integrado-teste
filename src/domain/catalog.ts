@@ -227,6 +227,14 @@ export function resolveProductCatalogTarget(
 
   const baseUrl = configuredCatalogBaseUrl?.trim();
   if (baseUrl && /^https?:\/\//i.test(baseUrl)) {
+    // Demonstrative cards have no real product detail route; send them to the general catalog.
+    if (product.isDemo === true) {
+      return {
+        mode: 'external',
+        href: normalizeGeneralCatalogUrl(baseUrl),
+        productId: product.id,
+      };
+    }
     return {
       mode: 'external',
       href: `${normalizeGeneralCatalogUrl(baseUrl).replace(/\/$/, '')}${productRoute}`,
