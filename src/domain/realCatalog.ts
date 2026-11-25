@@ -805,17 +805,23 @@ export function parseSheetRowsToCatalog(
   };
 }
 
-function compactNotesForManifest(product: CatalogProduct): string {
+function compactNotesForManifest(product: CatalogProduct, compact: boolean): string {
   const parts: string[] = [];
-  // T/C/F retain the order of top, heart and base notes with minimal repeated wording.
-  if (product.pyramid?.top.length) parts.push(`T:${product.pyramid.top[0]}`);
-  if (product.pyramid?.heart.length) parts.push(`C:${product.pyramid.heart[0]}`);
-  if (product.pyramid?.base.length) parts.push(`F:${product.pyramid.base[0]}`);
-  // If there is no structured pyramid, retain a short excerpt of the original sheet description.
-  if (!product.pyramid && product.notesText?.trim()) {
-    parts.push(product.notesText.trim().slice(0, 120));
+  if (compact) {
+    // T/C/F retain the order of top, heart and base notes with minimal repeated wording.
+    if (product.pyramid?.top.length) parts.push(`T:${product.pyramid.top[0]}`);
+    if (product.pyramid?.heart.length) parts.push(`C:${product.pyramid.heart[0]}`);
+    if (product.pyramid?.base.length) parts.push(`F:${product.pyramid.base[0]}`);
+    if (!product.pyramid && product.notesText?.trim()) {
+      parts.push(product.notesText.trim().slice(0, 120));
+    }
+  } else {
+    if (product.pyramid?.top.length) parts.push(`Topo: ${product.pyramid.top.join(', ')}`);
+    if (product.pyramid?.heart.length) parts.push(`Coração: ${product.pyramid.heart.join(', ')}`);
+    if (product.pyramid?.base.length) parts.push(`Fundo: ${product.pyramid.base.join(', ')}`);
+    if (product.notesText?.trim()) parts.push(`Descrição completa: ${product.notesText.trim()}`);
   }
-  return parts.length > 0 ? parts.join('; ') : 'Notas não informadas';
+  return parts.length > 0 ? parts.join('; ') : 'Notas não informadas na planilha';
 }
 
 export function buildProtectedOlfactorySummary(product: CatalogProduct): string {
@@ -859,21 +865,21 @@ export function buildRealCatalogManifest(
     return `Inspiração: ${exactInspiration}${brand}`;
   };
 
+  const isFilteredAvailable =
+    typeof totals?.totalAvailable === 'number' && totals.totalAvailable > availableProducts.length;
   const availableLines = availableProducts.map((p) => {
     const tags = [p.isArabic ? 'Árabe' : null, p.isNew ? 'Novidade' : null]
       .filter(Boolean)
       .join(', ');
     const tagStr = tags ? ` | Tags: ${tags}` : '';
     const prices = formatIndividualVolumeAvailability(p.volumes);
-    return `${p.id} | ${formatInspirationColumn(p)} | ${p.genderLabel} | ${p.familyLabel}${tagStr} | ${prices} | ${compactNotesForManifest(p)}`;
+    return `${p.id} | ${formatInspirationColumn(p)} | ${p.genderLabel} | ${p.familyLabel}${tagStr} | ${prices} | ${compactNotesForManifest(p, isFilteredAvailable)}`;
   });
 
   const unavailableLines = unavailableProducts.map((p) => {
     return `${p.id} | ${formatInspirationColumn(p)} | ${p.genderLabel} | Status REAL: ${p.availability ?? 'Indisponível'}`;
   });
 
-  const isFilteredAvailable =
-    typeof totals?.totalAvailable === 'number' && totals.totalAvailable > availableProducts.length;
   const availableHeaderCount = isFilteredAvailable
     ? `${availableProducts.length} itens mais relevantes selecionados de ${totals.totalAvailable} disponíveis no catálogo completo`
     : `${availableProducts.length} itens`;
