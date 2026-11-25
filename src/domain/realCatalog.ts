@@ -816,9 +816,10 @@ function compactNotesForManifest(product: CatalogProduct): string {
   if (product.pyramid?.base.length) {
     parts.push(`Fundo: ${product.pyramid.base.join(', ')}`);
   }
-  // Keep the complete imported description too; relevant notes may appear late in the text.
-  if (product.notesText?.trim()) {
-    parts.push(`Descrição completa: ${product.notesText.trim()}`);
+  // The structured pyramid already captures the useful olfactory notes.
+  // Keep the raw description only when no pyramid was extracted, avoiding duplicated prompt context.
+  if (!product.pyramid && product.notesText?.trim()) {
+    parts.push(`Descrição: ${product.notesText.trim()}`);
   }
   return parts.length > 0 ? parts.join('; ') : 'Notas não informadas na planilha';
 }
