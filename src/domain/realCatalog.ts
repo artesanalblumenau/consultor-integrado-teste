@@ -1432,7 +1432,9 @@ export function selectRelevantCatalogSubset(
       ].join(' '));
       const noteWords = new Set(fullNoteText.split(' '));
       if (queryTerms.some((term) => noteWords.has(term))) {
-        addProduct(product, true);
+        // Keep the exhaustive scan for matching, but respect the context cap.
+        // Otherwise a common note in a shared description can pull the entire catalog into Gemini.
+        addProduct(product, false);
       }
     }
   }
