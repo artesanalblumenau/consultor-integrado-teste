@@ -807,21 +807,21 @@ export function parseSheetRowsToCatalog(
 
 function compactNotesForManifest(product: CatalogProduct): string {
   const parts: string[] = [];
+  // Keep representative notes from every available pyramid stage in a compact format.
   if (product.pyramid?.top.length) {
-    parts.push(`Topo: ${product.pyramid.top.join(', ')}`);
+    parts.push(`T: ${product.pyramid.top.slice(0, 2).join(', ')}`);
   }
   if (product.pyramid?.heart.length) {
-    parts.push(`Coração: ${product.pyramid.heart.join(', ')}`);
+    parts.push(`C: ${product.pyramid.heart.slice(0, 2).join(', ')}`);
   }
   if (product.pyramid?.base.length) {
-    parts.push(`Fundo: ${product.pyramid.base.join(', ')}`);
+    parts.push(`F: ${product.pyramid.base.slice(0, 2).join(', ')}`);
   }
-  // The structured pyramid already captures the useful olfactory notes.
-  // Keep the raw description only when no pyramid was extracted, avoiding duplicated prompt context.
+  // Use the imported description only when no structured pyramid exists.
   if (!product.pyramid && product.notesText?.trim()) {
-    parts.push(`Descrição: ${product.notesText.trim()}`);
+    parts.push(product.notesText.trim().slice(0, 180));
   }
-  return parts.length > 0 ? parts.join('; ') : 'Notas não informadas na planilha';
+  return parts.length > 0 ? parts.join(' · ') : 'Notas não informadas';
 }
 
 export function buildProtectedOlfactorySummary(product: CatalogProduct): string {
