@@ -241,6 +241,36 @@ test('parseSheetRowsToCatalog normalizes gender, hides Visivel=nao, separates un
   assert.equal(khamrahHits[0]?.product.availability, 'Em Testes');
 });
 
+test('filtered manifest preserves every source olfactory note and complete unstructured description', () => {
+  const completePyramidText =
+    'As notas de topo são: Bergamota, Limão e Toranja. As notas de coração são: Sálvia e Lavanda. As notas de fundo são: Cedro e Vetiver. A descrição também informa um acorde seco e mineral.';
+  const longUnstructuredNotes =
+    'Descrição olfativa detalhada: acorde aromático verde com nuances herbais, frescor cítrico inicial, corpo limpo e fundo amadeirado seco com presença persistente de vetiver e cedro.';
+  const rows = [
+    SAMPLE_HEADERS,
+    [
+      'ABM901', 'Casa A', 'Referência A', 'Masculino', '', 'Cítrico Amadeirado',
+      completePyramidText, 'SIM', '', '92', '', '', '', '',
+    ],
+    [
+      'ABU902', 'Casa B', 'Referência B', 'Unissex', '', 'Aromático',
+      longUnstructuredNotes, 'SIM', '', '92', '', '', '', '',
+    ],
+  ];
+  const snapshot = parseSheetRowsToCatalog(rows, { byCode: {}, unisexByName: {} });
+  const manifest = buildRealCatalogManifest(snapshot.availableProducts, [], {
+    totalAvailable: 10,
+  });
+
+  for (const note of [
+    'Bergamota', 'Limão', 'Toranja', 'Sálvia', 'Lavanda', 'Cedro', 'Vetiver',
+    'acorde seco e mineral',
+  ]) {
+    assert.ok(manifest.includes(note), `Filtered manifest omitted olfactory detail: ${note}`);
+  }
+  assert.ok(manifest.includes(longUnstructuredNotes), 'Filtered manifest truncated unstructured notes');
+});
+
 test('parseSheetRowsToCatalog marks inspirationName as null when spreadsheet Inspiração cell is empty', () => {
   const rows = [
     SAMPLE_HEADERS,

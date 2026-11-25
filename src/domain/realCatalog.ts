@@ -808,12 +808,14 @@ export function parseSheetRowsToCatalog(
 function compactNotesForManifest(product: CatalogProduct, compact: boolean): string {
   const parts: string[] = [];
   if (compact) {
-    // T/C/F retain the order of top, heart and base notes with minimal repeated wording.
-    if (product.pyramid?.top.length) parts.push(`T:${product.pyramid.top[0]}`);
-    if (product.pyramid?.heart.length) parts.push(`C:${product.pyramid.heart[0]}`);
-    if (product.pyramid?.base.length) parts.push(`F:${product.pyramid.base[0]}`);
-    if (!product.pyramid && product.notesText?.trim()) {
-      parts.push(product.notesText.trim().slice(0, 120));
+    // Keep the complete source description: the parsed pyramid is derived from notesText,
+    // and taking only its first item would hide real olfactory details from Gemini.
+    if (product.notesText?.trim()) {
+      parts.push(product.notesText.trim());
+    } else {
+      if (product.pyramid?.top.length) parts.push(`T:${product.pyramid.top.join(', ')}`);
+      if (product.pyramid?.heart.length) parts.push(`C:${product.pyramid.heart.join(', ')}`);
+      if (product.pyramid?.base.length) parts.push(`F:${product.pyramid.base.join(', ')}`);
     }
   } else {
     if (product.pyramid?.top.length) parts.push(`Topo: ${product.pyramid.top.join(', ')}`);
