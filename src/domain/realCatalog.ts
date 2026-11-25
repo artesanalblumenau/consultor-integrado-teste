@@ -807,10 +807,10 @@ export function parseSheetRowsToCatalog(
 
 function compactNotesForManifest(product: CatalogProduct): string {
   const parts: string[] = [];
-  // Preserve one representative note from each stage to keep the olfactory profile recognizable.
-  if (product.pyramid?.top.length) parts.push(`Topo: ${product.pyramid.top[0]}`);
-  if (product.pyramid?.heart.length) parts.push(`Coração: ${product.pyramid.heart[0]}`);
-  if (product.pyramid?.base.length) parts.push(`Fundo: ${product.pyramid.base[0]}`);
+  // T/C/F retain the order of top, heart and base notes with minimal repeated wording.
+  if (product.pyramid?.top.length) parts.push(`T:${product.pyramid.top[0]}`);
+  if (product.pyramid?.heart.length) parts.push(`C:${product.pyramid.heart[0]}`);
+  if (product.pyramid?.base.length) parts.push(`F:${product.pyramid.base[0]}`);
   // If there is no structured pyramid, retain a short excerpt of the original sheet description.
   if (!product.pyramid && product.notesText?.trim()) {
     parts.push(product.notesText.trim().slice(0, 120));
