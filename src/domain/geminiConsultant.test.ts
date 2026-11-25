@@ -476,7 +476,7 @@ test('Proposal B: dynamic subset keeps the 195-item catalog context within a 24k
   );
   const reducedInstruction = buildABSystemInstruction(subset);
 
-  // Verify the full catalog remains intact while the per-turn subset stays within a conservative prompt budget
+  // The 24k-character ceiling is a CI regression guard, not a Gemini API context limit.
   assert.ok(fullInstruction.length > 45_000, `Expected full prompt > 45k, got ${fullInstruction.length}`);
   assert.ok(
     reducedInstruction.length >= 12_500 && reducedInstruction.length <= 24_000,
