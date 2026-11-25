@@ -78,7 +78,7 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   assert.equal(byCodeResolved.matchedFromMap, true);
   assert.equal(
     byCodeResolved.url,
-    'https://falling-wind-5265.artesanalblumenau.workers.dev/site/imagens/masculinos/ABM056_212_Heroes.webp'
+    '/site/imagens/masculinos/ABM056_212_Heroes.webp'
   );
 
   const byUnisexResolved = resolveRealPerfumeImageUrl(
@@ -90,7 +90,7 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   assert.equal(byUnisexResolved.matchedFromMap, true);
   assert.equal(
     byUnisexResolved.url,
-    'https://falling-wind-5265.artesanalblumenau.workers.dev/site/imagens/unissex/Lost%20Cherry.webp'
+    '/site/imagens/unissex/Lost%20Cherry.webp'
   );
 });
 
