@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type CatalogProduct, OFFICIAL_CATALOG_URL } from './catalog';
 import { createEmptyProfile } from './consultantEngine';
-import { detectConfidentialInfoAttempt } from './consultantGuard';
+import { buildCommercialOnlyReply, detectConfidentialInfoAttempt } from './consultantGuard';
 import {
   GEMINI_FALLBACK_MODEL,
   GEMINI_MODEL,
@@ -100,6 +100,22 @@ const REAL_UNAVAILABLE_PRODUCTS: CatalogProduct[] = [
     availabilityStatus: 'em_falta',
   },
 ];
+
+test('commercial handoff uses one short standard sentence without phone or URL', () => {
+  for (const question of [
+    'Como faço para retirar meu pedido?',
+    'Vocês enviam pelos Correios?',
+    'Qual o prazo de entrega?',
+    'Posso pagar por Pix?',
+  ]) {
+    const reply = buildCommercialOnlyReply(question);
+    assert.equal(
+      reply,
+      'Para tratar disso, entre em contato com nosso atendimento pelo botão WhatsApp aqui da loja.'
+    );
+    assert.doesNotMatch(reply, /wa\\.me|https?:|\\d{8,}|atendimento humano/i);
+  }
+});
 
 test('system instruction connects to real catalog, enforces open-ended conversation, Consultar valor, and excludes unavailable items', () => {
   const instruction = buildABSystemInstruction({
