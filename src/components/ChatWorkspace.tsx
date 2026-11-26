@@ -63,6 +63,15 @@ export function ChatWorkspace({
   }, [messages.length]);
 
   useEffect(() => {
+    const focusComposer = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== 'AB_FOCUS_CHAT_INPUT') return;
+      window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
+    };
+    window.addEventListener('message', focusComposer);
+    return () => window.removeEventListener('message', focusComposer);
+  }, []);
+
+  useEffect(() => {
     // ChatWorkspace mounts when the consultant window opens; place the caret
     // in the composer immediately on mouse/trackpad devices.
     if (!window.matchMedia('(pointer: coarse)').matches) {
