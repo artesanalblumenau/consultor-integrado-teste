@@ -315,8 +315,8 @@ test('mapGeminiErrorToFriendlyResponse differentiates minute 429, daily quota ex
   assert.doesNotMatch(techMapped.body.error, /limite diário|cota diária/i);
 });
 
-test('parseAndSanitizeGeminiResponse supports up to 4 ordered recommendations, accumulates lastRecommendedIds, allows inspiration disclosure, and blocks confidential leaks', () => {
-  assert.equal(MAX_RECOMMENDATIONS_PER_TURN, 2);
+test('parseAndSanitizeGeminiResponse supports up to 3 ordered recommendations, accumulates lastRecommendedIds, allows inspiration disclosure, and blocks confidential leaks', () => {
+  assert.equal(MAX_RECOMMENDATIONS_PER_TURN, 3);
 
   const extraProducts: CatalogProduct[] = [
     ...REAL_AVAILABLE_PRODUCTS,
@@ -352,7 +352,7 @@ test('parseAndSanitizeGeminiResponse supports up to 4 ordered recommendations, a
     },
   ];
 
-  // Caps at 2 while preserving ranking order & accumulates previous lastRecommendedIds
+  // Caps at 3 while preserving ranking order & accumulates previous lastRecommendedIds
   const rawFive = JSON.stringify({
     replyText:
       'O ABM060 (inspirado em Acqua di Giò Parfum) abre nossa seleção. Também destaquei ABM072, ABM023 e ABM088.',
@@ -384,10 +384,10 @@ test('parseAndSanitizeGeminiResponse supports up to 4 ordered recommendations, a
     'Quero um perfume masculino fresco e elegante para o trabalho.'
   );
 
-  // Ordered top 2 only
+  // Ordered top 3 only
   assert.deepEqual(
     parsed.recommendations.map((p) => p.code),
-    ['ABM060', 'ABM072']
+    ['ABM060', 'ABM072', 'ABM023']
   );
 
   // Accumulates prior + new recommended codes so follow-ups do not repeat
@@ -395,6 +395,7 @@ test('parseAndSanitizeGeminiResponse supports up to 4 ordered recommendations, a
     'ABF048',
     'ABM060',
     'ABM072',
+    'ABM023',
   ]);
 
   // Inspiration name is now ALLOWED when present (Section 2 rule)
