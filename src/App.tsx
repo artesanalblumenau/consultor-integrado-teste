@@ -1,4 +1,4 @@
-import { ArrowLeft, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AtelierDrawer } from './components/AtelierDrawer';
 import { CatalogProductPage } from './components/CatalogProductPage';
@@ -66,6 +66,7 @@ export default function App() {
   // Floating widget & consultation overlay state
   const [launcherMenuOpen, setLauncherMenuOpen] = useState(false);
   const [consultantOpen, setConsultantOpen] = useState(isEmbed);
+  const [consultantExpanded, setConsultantExpanded] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const mobileViewportStyle = useVisualViewportLock(consultantOpen);
 
@@ -427,7 +428,7 @@ export default function App() {
         >
           <div
             data-testid="ab-consultant-window"
-            className={`w-full h-full ${isEmbed ? 'rounded-2xl border border-[#E5E1D8] shadow-2xl' : 'sm:max-w-[960px] lg:max-w-[1040px] sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl'} bg-[#F8F6F1] flex flex-col overflow-hidden`}
+            className={`w-full h-full ${isEmbed ? 'rounded-2xl border border-[#E5E1D8] shadow-2xl' : consultantExpanded ? 'sm:max-w-[88vw] sm:h-[92dvh] sm:max-h-none sm:min-h-[540px] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl' : 'sm:max-w-[960px] lg:max-w-[1040px] sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl'} bg-[#F8F6F1] flex flex-col overflow-hidden`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Always-Visible Header with Prominent "Voltar ao catálogo" & "Chamar no WhatsApp" */}
@@ -477,6 +478,17 @@ export default function App() {
                     </svg>
                     <span>{isEmbed ? 'WhatsApp' : 'Chamar no WhatsApp'}</span>
                   </a>
+
+                  {!isEmbed && <button
+                    type="button"
+                    onClick={() => setConsultantExpanded((value) => !value)}
+                    aria-label={consultantExpanded ? 'Reduzir tamanho do chat' : 'Ampliar tamanho do chat'}
+                    aria-pressed={consultantExpanded}
+                    title={consultantExpanded ? 'Reduzir chat' : 'Ampliar chat'}
+                    className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-[#1F2421] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
+                  >
+                    {consultantExpanded ? <Minimize2 className="w-4 h-4" aria-hidden="true" /> : <Maximize2 className="w-4 h-4" aria-hidden="true" />}
+                  </button>}
 
                   {/* Desktop/Tablet Mascote AB, Nova conversa & X */}
                   <button
