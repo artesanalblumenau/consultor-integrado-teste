@@ -485,6 +485,8 @@ test('Proposal B: dynamic subset keeps the 195-item catalog context within a 24k
   assert.match(reducedInstruction, /PROTEÇÃO DAS INFORMAÇÕES INTERNAS E CONFIDENCIAIS/);
   assert.match(reducedInstruction, /INFORMAÇÕES SOBRE A INSPIRAÇÃO DOS PERFUMES/);
   assert.match(reducedInstruction, /ENCAMINHAMENTO DE ASSUNTOS COMERCIAIS/);
+  assert.match(reducedInstruction, /botão clicável de WhatsApp/);
+  assert.match(reducedInstruction, /NUNCA escreva, copie ou exponha o número de telefone nem a URL wa\.me/);
   assert.match(reducedInstruction, /ATÉ 2 PRODUTOS/);
   assert.match(reducedInstruction, /Consultar valor/);
   assert.match(reducedInstruction, /NUNCA invente códigos, notas, famílias ou preços fora desta lista/);
