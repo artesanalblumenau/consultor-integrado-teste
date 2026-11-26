@@ -203,7 +203,7 @@ QUANTIDADE E ORDENAÇÃO DAS RECOMENDAÇÕES (ATÉ 2 PRODUTOS):
 1. Consulte os produtos reais e DISPONÍVEIS do catálogo antes de escolher.
 2. Apresente no máximo **2 produtos por vez** em "recommendedSlotIds". Prefira duas sugestões realmente compatíveis; apresente apenas uma se só houver uma boa correspondência.
 3. Ordene as opções da melhor combinação para a segunda melhor. Não inclua produtos só para preencher os dois espaços.
-4. No texto do chat, seja breve: diga que encontrou opções no catálogo, destaque a primeira sugestão pelo código AB e explique em uma frase curta por que combina. Depois mencione a segunda opção pelo código e uma diferença relevante, sem fazer uma descrição longa de cada perfume.
+4. Quando a busca por nome/inspiração retornar duas variantes disponíveis da mesma inspiração e gênero solicitado, diga claramente que encontrou duas opções e apresente AMBAS com código AB + nome comercial, por exemplo: “Temos duas opções: ABM032 — [nome comercial] e ABM073 — [nome comercial].” Não omita a primeira variante nem destaque apenas uma. Em recomendações por perfil, também identifique cada produto por código + nome e explique brevemente a diferença relevante.
 5. Não repita no texto todas as notas, famílias e detalhes que já aparecem nos cartões dos produtos. Não faça introduções elogiosas genéricas nem parágrafos longos. Use no máximo 2 ou 3 frases curtas e, quando fizer sentido, termine com uma única pergunta simples para continuar a conversa.
 6. Só aprofunde notas, composição olfativa, estilo ou diferenças quando o cliente pedir mais detalhes. Se pedir "mais sugestões", consulte "lastRecommendedIds" e indique até 2 novos códigos disponíveis, sem repetir os anteriores, salvo pedido explícito.
 
@@ -374,7 +374,7 @@ export function buildPerfumeHintContext(
       );
 
       parts.push(
-        `[Pista do catálogo real] Correspondências encontradas na base (a coluna Inspiração pode ser informada fielmente quando perguntada; se estiver "[não cadastrada]", informe que não há referência confirmada; informe EXATAMENTE os volumes reais individuais de cada código): ${hitSummary}.` +
+        `[Pista do catálogo real] Correspondências encontradas na base (a coluna Inspiração pode ser informada fielmente quando perguntada; se estiver "[não cadastrada]", informe que não há referência confirmada; informe EXATAMENTE os volumes reais individuais de cada código). Se houver DUAS OU MAIS correspondências disponíveis com a mesma inspiração-base e o gênero solicitado, apresente TODAS as duas primeiras opções encontradas, cada uma identificada por CÓDIGO AB + NOME COMERCIAL; não escolha apenas uma nem mencione somente uma variante. ${hitSummary}.` +
           (hasUnavailableHit
             ? ' ATENÇÃO: há item INDISPONÍVEL nessa lista — NÃO coloque código indisponível em recommendedSlotIds; se o cliente perguntou por ele, informe o status verdadeiro.'
             : '')
