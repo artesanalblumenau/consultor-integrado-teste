@@ -76,33 +76,42 @@ async function fetchSheetRowsReadOnly(appsScriptUrl: string): Promise<unknown[][
 }
 
 async function fetchCatalogImageMapsReadOnly(catalogBaseUrl: string): Promise<CatalogImageMaps> {
-  try {
-    const response = await fetch(catalogBaseUrl, {
-      method: 'GET',
-      redirect: 'follow',
-      headers: {
-        Accept: 'text/html,application/xhtml+xml',
-        'User-Agent': 'aistudio-build',
-      },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
+  const base = catalogBaseUrl.endsWith('/') ? catalogBaseUrl : `${catalogBaseUrl}/`;
+  const candidates = [base, new URL('site/index.html', base).toString()];
+  let lastStatus = 'no response';
 
-    if (!response.ok) {
-      console.warn(
-        `[catalogService] Catalog HTML returned HTTP ${response.status}; using path convention fallback.`
-      );
-      return { byCode: {}, unisexByName: {} };
+  for (const url of candidates) {
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          Accept: 'text/html,application/xhtml+xml',
+          'User-Agent': 'aistudio-build',
+        },
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      });
+
+      if (!response.ok) {
+        lastStatus = `HTTP ${response.status} at ${url}`;
+        continue;
+      }
+
+      const html = await response.text();
+      const maps = extractCatalogImageMapsFromHtml(html);
+      if (Object.keys(maps.byCode).length > 0 || Object.keys(maps.unisexByName).length > 0) {
+        return maps;
+      }
+      lastStatus = `HTML without image maps at ${url}`;
+    } catch (error) {
+      lastStatus = `${url}: ${error instanceof Error ? error.message : String(error)}`;
     }
-
-    const html = await response.text();
-    return extractCatalogImageMapsFromHtml(html);
-  } catch (error) {
-    console.warn(
-      '[catalogService] Could not fetch catalog HTML image maps; using path convention fallback:',
-      error instanceof Error ? error.message : String(error)
-    );
-    return { byCode: {}, unisexByName: {} };
   }
+
+  console.warn(
+    `[catalogService] Could not load official catalog image maps (${lastStatus}); using path convention fallback.`
+  );
+  return { byCode: {}, unisexByName: {} };
 }
 
 export interface CatalogServiceDeps {
