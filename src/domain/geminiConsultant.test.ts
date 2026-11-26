@@ -485,7 +485,7 @@ test('Proposal B: dynamic subset keeps the 195-item catalog context within a 24k
   assert.match(reducedInstruction, /PROTEÇÃO DAS INFORMAÇÕES INTERNAS E CONFIDENCIAIS/);
   assert.match(reducedInstruction, /INFORMAÇÕES SOBRE A INSPIRAÇÃO DOS PERFUMES/);
   assert.match(reducedInstruction, /ENCAMINHAMENTO DE ASSUNTOS COMERCIAIS/);
-  assert.match(reducedInstruction, /até 2 produtos por vez/);
+  assert.match(reducedInstruction, /ATÉ 2 PRODUTOS/);
   assert.match(reducedInstruction, /Consultar valor/);
   assert.match(reducedInstruction, /NUNCA invente códigos, notas, famílias ou preços fora desta lista/);
   assert.match(reducedInstruction, /16 itens mais relevantes selecionados de 189 disponíveis/);
