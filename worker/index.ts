@@ -18,6 +18,7 @@ export interface Env {
   GEMINI_API_KEY_NEW?: string;
   APPS_SCRIPT_CATALOG_URL?: string;
   CATALOG_BASE_URL?: string;
+  CONSULTOR_ATIVO?: string;
 }
 
 const SAFE_CODE_PARAM = /^[A-Za-z0-9_-]{2,32}$/;
@@ -98,6 +99,9 @@ async function handleCatalogItem(rawCode: string): Promise<Response> {
 }
 
 async function handleChat(request: Request, env: Env): Promise<Response> {
+  if ((env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() === 'false') {
+    return json({ code: 'CONSULTANT_DISABLED', error: 'O atendimento automático está temporariamente indisponível. Você pode continuar pelo WhatsApp da Artesanal Blumenau.' }, 503);
+  }
   let rawBody: unknown;
   try {
     const text = await request.text();
@@ -153,6 +157,9 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     if (path.startsWith('/api/')) {
+      if (path === '/api/config' && request.method === 'GET') {
+        return json({ consultantEnabled: (env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() !== 'false' });
+      }
       if (path === '/api/health' && request.method === 'GET') {
         return json({ ok: true, status: 'healthy' });
       }
