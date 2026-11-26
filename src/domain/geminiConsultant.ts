@@ -333,10 +333,23 @@ export function buildPerfumeHintContext(
     isFixationInquiry(recentTurnContextText);
   const isFixationContext = isDirectFixationAsk || isFixationFollowUp;
 
+  // Resolve short fixation follow-ups such as “e a fixação dele?” against the
+  // perfume mentioned in the immediately preceding chat turns.
+  const refersToPreviousPerfume =
+    isDirectFixationAsk &&
+    /\\b(?:dele|dela|desse|dessa|esse|essa|ele|ela|deste|desta)\\b/.test(normalizeSearchableText(message));
+  const fixationReferenceText = refersToPreviousPerfume
+    ? [...recentHistory.slice(-4).map((turn) => turn.text), message].join(' ')
+    : message;
+
   // 1. Direct real-catalog lookup (codes, inspirations, unavailable items)
   let catalogHits: ReturnType<typeof findRealCatalogMatches> = [];
   if (realCatalogProducts.length > 0) {
-    catalogHits = findRealCatalogMatches(message, realCatalogProducts, 5);
+    catalogHits = findRealCatalogMatches(
+      isDirectFixationAsk && refersToPreviousPerfume ? fixationReferenceText : message,
+      realCatalogProducts,
+      5
+    );
     if (catalogHits.length > 0) {
       const hitSummary = catalogHits
         .map(({ product }) => {
