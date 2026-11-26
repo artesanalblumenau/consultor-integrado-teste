@@ -72,13 +72,13 @@ export function ChatWorkspace({
   }, []);
 
   useEffect(() => {
-    // ChatWorkspace mounts when the consultant window opens; place the caret
-    // in the composer immediately on mouse/trackpad devices.
-    if (!window.matchMedia('(pointer: coarse)').matches) {
-      window.setTimeout(() => {
-        inputRef.current?.focus({ preventScroll: true });
-      }, 80);
-    }
+    // Focus after the embedded app has completed its first render.
+    // Multiple short attempts cover slower iframe/React startup on desktop.
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    const attempts = [120, 350, 700].map((delay) =>
+      window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), delay)
+    );
+    return () => attempts.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
   const isInCooldown = cooldownSeconds > 0;
