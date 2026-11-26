@@ -525,6 +525,11 @@ export default function App() {
                       setConsultantOffset({ x: 0, y: 0 });
                       if (isEmbed && window.parent !== window) {
                         window.parent.postMessage({ type: 'AB_CONSULTANT_RESIZE', expanded: nextExpanded }, window.location.origin);
+                        if (!window.matchMedia('(pointer: coarse)').matches) {
+                          [80, 220, 450].forEach((delay) => window.setTimeout(() => {
+                            window.parent.postMessage({ type: 'AB_FOCUS_CHAT_INPUT' }, window.location.origin);
+                          }, delay));
+                        }
                       }
                     }}
                     aria-label={consultantExpanded ? 'Reduzir tamanho do chat' : 'Ampliar tamanho do chat'}
