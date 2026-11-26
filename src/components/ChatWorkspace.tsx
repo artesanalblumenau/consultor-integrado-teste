@@ -52,20 +52,23 @@ export function ChatWorkspace({
   useEffect(() => {
     if (messages.length === 1) {
       setDraft('');
-      // Avoid forcing virtual keyboard open immediately on mobile touch devices
-      if (window.innerWidth >= 768) {
+      // Focus automatically on desktop/laptop, including narrow browser windows.
+      // Avoid opening the virtual keyboard automatically on touch-first devices.
+      if (!window.matchMedia('(pointer: coarse)').matches) {
         window.setTimeout(() => {
-          inputRef.current?.focus();
-        }, 60);
+          inputRef.current?.focus({ preventScroll: true });
+        }, 80);
       }
     }
   }, [messages.length]);
 
   useEffect(() => {
-    if (window.innerWidth >= 768) {
+    // ChatWorkspace mounts when the consultant window opens; place the caret
+    // in the composer immediately on mouse/trackpad devices.
+    if (!window.matchMedia('(pointer: coarse)').matches) {
       window.setTimeout(() => {
-        inputRef.current?.focus();
-      }, 60);
+        inputRef.current?.focus({ preventScroll: true });
+      }, 80);
     }
   }, []);
 
