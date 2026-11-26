@@ -43,6 +43,19 @@ test('rotas básicas: health, site estático e rota inexistente', async () => {
   assert.equal(missing.status, 404);
 });
 
+test('configuração CONSULTOR_ATIVO controla o consultor e preserva WhatsApp', async () => {
+  const enabled = await worker.fetch(new Request('https://exemplo.dev/api/config'), env);
+  assert.deepEqual(await enabled.json(), { consultantEnabled: true });
+
+  const disabledEnv: Env = { ...env, CONSULTOR_ATIVO: 'false' };
+  const disabledConfig = await worker.fetch(new Request('https://exemplo.dev/api/config'), disabledEnv);
+  assert.deepEqual(await disabledConfig.json(), { consultantEnabled: false });
+
+  const disabledChat = await worker.fetch(chatRequest('quero um perfume masculino', '192.0.2.99'), disabledEnv);
+  assert.equal(disabledChat.status, 503);
+  assert.equal((await disabledChat.json() as { code: string }).code, 'CONSULTANT_DISABLED');
+});
+
 test('chat: corpo inválido e mensagem vazia retornam 400', async () => {
   const bad = await worker.fetch(
     new Request('https://exemplo.dev/api/chat', { method: 'POST', body: 'isso nao e json', headers: { 'CF-Connecting-IP': '198.51.100.1' } }),
