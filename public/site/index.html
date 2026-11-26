@@ -4273,9 +4273,11 @@
       launcher.style.display='none';
       if(!frame.getAttribute('src')){
         frame.onload=function(){
-          window.setTimeout(function(){
-            if(frame.contentWindow)frame.contentWindow.postMessage({type:'AB_FOCUS_CHAT_INPUT'},location.origin);
-          },180);
+          [120,350,700,1100].forEach(function(delay){
+            window.setTimeout(function(){
+              if(frame.contentWindow)frame.contentWindow.postMessage({type:'AB_FOCUS_CHAT_INPUT'},location.origin);
+            },delay);
+          });
         };
         frame.src='/consultor-embed.html?ab-embed=1';
       }else if(frame.contentWindow){
