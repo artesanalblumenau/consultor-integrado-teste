@@ -275,8 +275,7 @@ test('Section 3: routes purely commercial questions to WhatsApp with 0 cards and
     }
   );
   assert.equal(geminiCalls, 1);
-  assert.equal(mixed.recommendations.length, 1);
-  assert.equal(mixed.recommendations[0].code, 'ABM060');
+  assert.equal(mixed.recommendations.length, 0, 'mixed consultation replies must not auto-render product cards');
   assert.equal(mixed.showWhatsAppCta, true);
 });
 
@@ -356,7 +355,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   );
   assert.deepEqual(primaryRetryModels, [GEMINI_MODEL, GEMINI_MODEL]);
   assert.equal(recoveredPrimary.model, GEMINI_MODEL);
-  assert.equal(recoveredPrimary.recommendations[0]?.code, 'ABM060');
+  assert.equal(recoveredPrimary.recommendations.length, 0, 'recommendation text must not auto-render cards');
 
   // 4. Primary TimeoutError on Stage 1 -> recovers on Stage 2 using PRIMARY model
   const timeoutPrimaryRetryModels: string[] = [];
