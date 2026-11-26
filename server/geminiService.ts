@@ -277,6 +277,34 @@ export interface GenerateConsultantOptions {
  * loading the catalog so these replies never fail if Apps Script is slow/cold.
  */
 export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null {
+  // Institutional questions are answered deterministically: they must not trigger an unnecessary WhatsApp handoff.
+  const institutionalQuestion = normalizeSearchableText(req.message);
+  if (/\\b(loja fisica|loja|endereco|onde fica|localizacao|visitar|visita|retirar|retirada|atendimento presencial|atende presencialmente|posso ir|posso conhecer)\\b/.test(institutionalQuestion)) {
+    const asksAboutPhysicalStore = /\\b(loja fisica|tem loja|possui loja|loja aberta|loja de voces|loja de vocês)\\b/.test(institutionalQuestion);
+    const asksAddress = /\\b(endereco|onde fica|localizacao|localizacao de voces|qual o endereco)\\b/.test(institutionalQuestion);
+    const asksInPerson = /\\b(visitar|visita|retirar|retirada|atendimento presencial|atende presencialmente|posso ir|posso conhecer)\\b/.test(institutionalQuestion);
+    const details = 'A Artesanal Blumenau não possui loja física aberta ao público. O atendimento presencial é somente com hora marcada, no endereço Rua dos Pioneiros, 233, Edifício Vesúvio, bairro Água Verde, Blumenau — SC.';
+    const replyText = asksAboutPhysicalStore
+      ? details
+      : asksAddress
+      ? 'Nosso endereço para atendimento presencial com hora marcada é Rua dos Pioneiros, 233, Edifício Vesúvio, bairro Água Verde, Blumenau — SC. Não temos loja física aberta ao público.'
+      : asksInPerson
+      ? details + ' Para combinar o horário, você pode solicitar o agendamento pelo WhatsApp da loja.'
+      : details;
+    return {
+      replyText,
+      flow: req.flow ?? 'idle',
+      step: req.step ?? 'welcome',
+      profile: req.profile,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      pendingQueryText: null,
+      model: 'backend-institutional-info',
+      ...(asksInPerson ? { showWhatsAppCta: true } : {}),
+    };
+  }
+
   const recentVisitorHistory = (req.history ?? [])
     .filter((turn) => turn.sender === 'visitor')
     .map((turn) => turn.text);
