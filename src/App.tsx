@@ -527,7 +527,7 @@ export default function App() {
                         window.parent.postMessage({ type: 'AB_CONSULTANT_RESIZE', expanded: nextExpanded }, window.location.origin);
                         if (!window.matchMedia('(pointer: coarse)').matches) {
                           [80, 220, 450].forEach((delay) => window.setTimeout(() => {
-                            window.parent.postMessage({ type: 'AB_FOCUS_CHAT_INPUT' }, window.location.origin);
+                            window.dispatchEvent(new Event('AB_FOCUS_CHAT_INPUT'));
                           }, delay));
                         }
                       }
