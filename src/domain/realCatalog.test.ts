@@ -94,6 +94,17 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   );
 });
 
+test('validated female perfume image overrides use exactly one local asset path', () => {
+  const maps = {
+    byCode: { ABF009: 'imagens/femininos/ABF009_S#U00ec_Giorgio_Armani.webp' },
+    unisexByName: {},
+  };
+  const resolved = resolveRealPerfumeImageUrl('ABF009', 'Si', 'Feminino', maps);
+  assert.equal(resolved.url, '/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp');
+  assert.deepEqual(resolved.candidates, ['/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp']);
+  assert.equal(resolved.matchedFromMap, true);
+});
+
 test('parseOlfactoryPyramidFromNotes extracts explicit top, heart, and base notes without fabricating', () => {
   const pyramid = parseOlfactoryPyramidFromNotes(
     'As notas de topo são: Pera, Cannabis e Gengibre. As notas de coração são: Gerânio e Sálvia. As notas de fundo são: Almíscar e Couro.'
