@@ -63,17 +63,23 @@ export function ChatWorkspace({
   }, [messages.length]);
 
   useEffect(() => {
-    const focusComposer = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.data?.type !== 'AB_FOCUS_CHAT_INPUT') return;
+    const focusInput = () => {
       if (window.matchMedia('(pointer: coarse)').matches) return;
       window.focus();
-      const focusInput = () => inputRef.current?.focus({ preventScroll: true });
+      inputRef.current?.focus({ preventScroll: true });
+      window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+      [80, 220, 450].forEach((delay) => window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), delay));
+    };
+    const focusComposer = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== 'AB_FOCUS_CHAT_INPUT') return;
       focusInput();
-      window.requestAnimationFrame(focusInput);
-      [80, 220, 450].forEach((delay) => window.setTimeout(focusInput, delay));
     };
     window.addEventListener('message', focusComposer);
-    return () => window.removeEventListener('message', focusComposer);
+    window.addEventListener('AB_FOCUS_CHAT_INPUT', focusInput);
+    return () => {
+      window.removeEventListener('message', focusComposer);
+      window.removeEventListener('AB_FOCUS_CHAT_INPUT', focusInput);
+    };
   }, []);
 
   useEffect(() => {
