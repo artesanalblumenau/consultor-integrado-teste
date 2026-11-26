@@ -1095,6 +1095,19 @@ export function findRealCatalogMatches(
   const compactQuery = normalizeCatalogKey(query);
   if (!normQuery || normQuery.length < 2) return [];
 
+  const requestedGender =
+    /\\b(?:masculino|masculina|homem|masculinos|masculinas)\\b/.test(normQuery)
+      ? 'masculino'
+      : /\\b(?:feminino|feminina|mulher|femininos|femininas)\\b/.test(normQuery)
+        ? 'feminino'
+        : null;
+
+  const candidateProducts = requestedGender
+    ? products.filter((product) =>
+        product.genderProfile === requestedGender || product.genderProfile === 'compartilhavel'
+      )
+    : products;
+
   const queryTokens = normQuery
     .split(' ')
     .filter(
@@ -1142,11 +1155,14 @@ export function findRealCatalogMatches(
 
   const hits: RealCatalogSearchHit[] = [];
 
-  for (const product of products) {
+  for (const product of candidateProducts) {
     let score = 0;
     const codeNorm = normalizeCatalogKey(product.code ?? product.id);
-    const nameNorm = normalizeSearchableText(product.name);
-    const nameCompact = normalizeCatalogKey(product.name);
+    const searchableName = [product.name, product.inspirationName ?? '']
+      .filter(Boolean)
+      .join(' ');
+    const nameNorm = normalizeSearchableText(searchableName);
+    const nameCompact = normalizeCatalogKey(searchableName);
     const brandNorm = normalizeSearchableText(product.referenceBrand ?? '');
 
     if (codeNorm && compactQuery.includes(codeNorm)) {
