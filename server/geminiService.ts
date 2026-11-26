@@ -425,8 +425,8 @@ export async function generateABConsultantReply(
   ];
   const genderFromConversation = recentGenderTexts.map((value) => {
     const normalized = normalizeSearchableText(value);
-    if (/\\b(?:masc|masculino|homem)\\b/.test(normalized)) return 'masculino' as const;
-    if (/\\b(?:fem|feminino|mulher)\\b/.test(normalized)) return 'feminino' as const;
+    if (/(^|[^a-z])(masc|masculino|homem)([^a-z]|$)/.test(normalized)) return 'masculino' as const;
+    if (/(^|[^a-z])(fem|feminino|mulher)([^a-z]|$)/.test(normalized)) return 'feminino' as const;
     return null;
   }).find((value) => value !== null) ?? null;
   const effectiveGenderHint = genderFromConversation ?? req.profile?.genderHint ?? null;
