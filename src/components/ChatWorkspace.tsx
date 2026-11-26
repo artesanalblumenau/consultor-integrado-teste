@@ -4,6 +4,15 @@ import { CatalogProduct } from '../domain/catalog';
 import { ChatMessage, MascotMood } from '../domain/consultantEngine';
 import { PerfumeCard } from './PerfumeCard';
 
+function renderChatMessageText(text: string) {
+  return text.split(/(\\*\\*[^*]+\\*\\*)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={index} className="font-semibold">{part.slice(2, -2)}</strong>;
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
 interface ChatWorkspaceProps {
   messages: ChatMessage[];
   isTyping: boolean;
@@ -165,7 +174,7 @@ export function ChatWorkspace({
                     : 'bg-[#234736] text-white'
                 }`}
               >
-                {message.text}
+                {renderChatMessageText(message.text)}
                 {isAB && message.whatsappCta && (
                   <div className="mt-3 pt-2.5 border-t border-[#E5E1D8]">
                     <a
