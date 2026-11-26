@@ -512,7 +512,7 @@ export default function App() {
                     }}
                     onPointerUp={() => { dragStartRef.current = null; }}
                     onPointerCancel={() => { dragStartRef.current = null; }}
-                    className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-[#1F2421] cursor-move touch-none shrink-0"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-[#1F2421] cursor-move touch-none shrink-0"
                   >
                     <Move className="w-4 h-4" aria-hidden="true" />
                   </button>
