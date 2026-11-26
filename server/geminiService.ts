@@ -366,6 +366,31 @@ export async function generateABConsultantReply(
     .map((turn) => turn.text);
   const commercialIntent = classifyCommercialIntent(req.message);
 
+  // Explicit requests to SEE a specific catalog item show only that exact product card.
+  // Questions about price, notes, smell, fixation or inspiration remain text-only unless the visitor asks to see it.
+  const normalizedCurrentMessage = normalizeSearchableText(req.message);
+  const explicitViewRequest = /\\b(quero ver|mostre|me mostra|mostrar|exiba|exibir|ver o|ver a|quero conhecer visualmente)\\b/.test(normalizedCurrentMessage);
+  const explicitCodeMatches = req.message.match(/\\bAB[MFU]\\d{2,4}\\b/gi) ?? [];
+  if (explicitViewRequest && explicitCodeMatches.length === 1) {
+    const requestedCode = explicitCodeMatches[0].toUpperCase();
+    const requestedProduct = catalog.availableProducts.find((product) =>
+      (product.code ?? product.id).toUpperCase() === requestedCode || product.id.toUpperCase() === requestedCode
+    );
+    if (requestedProduct) {
+      return {
+        replyText: `Aqui está o ${requestedProduct.code ?? requestedProduct.id} — ${requestedProduct.name}.`,
+        flow: req.flow ?? 'idle',
+        step: 'recommended',
+        profile: req.profile,
+        recommendations: [requestedProduct],
+        recommendationReasons: { [requestedProduct.id]: 'Produto solicitado diretamente por você.' },
+        lastRecommendedIds: Array.from(new Set([...(req.lastRecommendedIds ?? []), requestedProduct.id])).slice(-24),
+        pendingQueryText: null,
+        model: 'catalog-explicit-product-view',
+      };
+    }
+  }
+
   // 3. Server-side Exact Inspiration Lookup for direct code questions (Section 2: 100% faithful to sheet column)
   const directInspiration = resolveDirectCodeInspirationQuery(req.message, catalog.products);
   if (directInspiration?.handled) {
