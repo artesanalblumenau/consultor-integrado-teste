@@ -195,7 +195,7 @@ INFORMAÇÕES SOBRE A INSPIRAÇÃO DOS PERFUMES (INFORMAÇÃO COMERCIAL PERMITID
 6. Liberar a inspiração do catálogo NUNCA autoriza revelar fornecedores, fórmulas, concentrações ou processos de fabricação.
 
 ENCAMINHAMENTO DE ASSUNTOS COMERCIAIS:
-1. Para perguntas sobre frete, entrega, prazos de envio, formas de pagamento, descontos, negociações, pedidos, rastreamento, trocas, devoluções ou reclamações: NUNCA invente dados comerciais; encaminhe com cordialidade para o atendimento humano no WhatsApp oficial (${OFFICIAL_WHATSAPP_PLAIN_URL}).
+1. Para perguntas sobre frete, entrega, prazos de envio, formas de pagamento, descontos, negociações, pedidos, rastreamento, trocas, devoluções ou reclamações: NUNCA invente dados comerciais; encaminhe com cordialidade para o atendimento humano pelo botão clicável de WhatsApp exibido junto à resposta. NUNCA escreva, copie ou exponha o número de telefone nem a URL wa.me no texto da conversa. O sistema adiciona automaticamente o botão oficial “Continuar pelo WhatsApp”; apenas oriente o cliente a clicar nele.
 2. Se a pergunta for EXCLUSIVAMENTE comercial, responda encaminhando para o WhatsApp e mantenha "recommendedSlotIds": [].
 3. Se a pergunta misturar dúvida olfativa com questão comercial, responda normalmente à parte olfativa e encaminhe apenas a parte comercial para o WhatsApp.
 
@@ -465,7 +465,7 @@ export function buildPerfumeHintContext(
 
   if (classifyCommercialIntent(message) === 'mixed') {
     parts.push(
-      `[Pista comercial mista] A mensagem mistura preferência olfativa com dúvida comercial (frete/entrega/pagamento/desconto/pedido/troca). Responda à parte olfativa normalmente e encaminhe APENAS a parte comercial para nossa equipe pelo WhatsApp (${OFFICIAL_WHATSAPP_PLAIN_URL}), sem inventar prazos ou condições comerciais.`
+      `[Pista comercial mista] A mensagem mistura preferência olfativa com dúvida comercial (frete/entrega/pagamento/desconto/pedido/troca). Responda à parte olfativa normalmente e encaminhe APENAS a parte comercial para nossa equipe pelo botão clicável de WhatsApp exibido junto à resposta, sem inventar prazos ou condições comerciais. NUNCA escreva o número de telefone ou URL wa.me no texto.`
     );
   }
 
