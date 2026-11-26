@@ -425,7 +425,7 @@ export default function App() {
           aria-label="Atendimento automático Consultor AB"
           data-testid="ab-consultant-overlay"
           style={mobileViewportStyle}
-          className={isEmbed ? `fixed z-[100000] ${consultantExpanded ? 'left-1/2 -translate-x-1/2 bottom-4 w-[min(1200px,calc(100vw-2rem))] h-[calc(100dvh-2rem)]' : 'right-4 bottom-24 sm:right-6 sm:bottom-24 w-[min(420px,calc(100vw-2rem))] h-[min(620px,calc(100dvh-8rem))]'} flex items-stretch justify-stretch overflow-hidden` : 'fixed inset-0 z-40 bg-[#1F2421]/55 flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden'}
+          className={isEmbed ? `fixed z-[100000] ${consultantExpanded ? 'inset-0 w-full h-full' : 'right-4 bottom-24 sm:right-6 sm:bottom-24 w-[min(420px,calc(100vw-2rem))] h-[min(620px,calc(100dvh-8rem))]'} flex items-stretch justify-stretch overflow-hidden` : 'fixed inset-0 z-40 bg-[#1F2421]/55 flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden'}
           onClick={handleCloseConsultant}
         >
           <div
@@ -501,10 +501,14 @@ export default function App() {
                       if (!start || start.pointerId !== event.pointerId) return;
                       const maxX = Math.max(0, (window.innerWidth - 320) / 2);
                       const maxY = Math.max(0, (window.innerHeight - 220) / 2);
-                      setConsultantOffset({
-                        x: Math.max(-maxX, Math.min(maxX, start.offsetX + event.clientX - start.x)),
-                        y: Math.max(-maxY, Math.min(maxY, start.offsetY + event.clientY - start.y)),
-                      });
+                      if (isEmbed && window.parent !== window) {
+                        window.parent.postMessage({ type: 'AB_CONSULTANT_MOVE', dx: event.movementX, dy: event.movementY }, window.location.origin);
+                      } else {
+                        setConsultantOffset({
+                          x: Math.max(-maxX, Math.min(maxX, start.offsetX + event.clientX - start.x)),
+                          y: Math.max(-maxY, Math.min(maxY, start.offsetY + event.clientY - start.y)),
+                        });
+                      }
                     }}
                     onPointerUp={() => { dragStartRef.current = null; }}
                     onPointerCancel={() => { dragStartRef.current = null; }}
@@ -516,8 +520,12 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      setConsultantExpanded((value) => !value);
+                      const nextExpanded = !consultantExpanded;
+                      setConsultantExpanded(nextExpanded);
                       setConsultantOffset({ x: 0, y: 0 });
+                      if (isEmbed && window.parent !== window) {
+                        window.parent.postMessage({ type: 'AB_CONSULTANT_RESIZE', expanded: nextExpanded }, window.location.origin);
+                      }
                     }}
                     aria-label={consultantExpanded ? 'Reduzir tamanho do chat' : 'Ampliar tamanho do chat'}
                     aria-pressed={consultantExpanded}
