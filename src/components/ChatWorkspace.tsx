@@ -5,7 +5,7 @@ import { ChatMessage, MascotMood } from '../domain/consultantEngine';
 import { PerfumeCard } from './PerfumeCard';
 
 function renderChatMessageText(text: string) {
-  return text.split(/(\\*\\*[^*]+\\*\\*)/g).map((part, index) => {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return <strong key={index} className="font-semibold">{part.slice(2, -2)}</strong>;
     }
