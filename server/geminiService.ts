@@ -531,6 +531,13 @@ export async function generateABConsultantReply(
         };
       }
 
+      // Cards are opt-in only: never render model-selected recommendation cards automatically.
+      // The deterministic explicit-product route above is the only path that may return a product card.
+      if (!explicitViewRequest) {
+        parsed.recommendations = [];
+        parsed.recommendationReasons = {};
+      }
+
       if (commercialIntent === 'mixed') {
         return {
           ...parsed,
