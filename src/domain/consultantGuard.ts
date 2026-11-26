@@ -178,32 +178,10 @@ export function classifyCommercialIntent(message: string): CommercialIntentType 
   return 'commercial_only';
 }
 
-export function buildCommercialOnlyReply(message: string): string {
-  const norm = normalizeSearchableText(message);
-  const topics: string[] = [];
-  if (/\b(frete|entrega|entregam|envio|correios|sedex|pac|transportadora|motoboy|retirada|cep)\b/.test(norm)) {
-    topics.push('frete e entrega');
-  }
-  if (/\b(prazo|prazos|quanto tempo demora|quando chega|dias uteis|despacho|postagem)\b/.test(norm)) {
-    topics.push('prazos de envio');
-  }
-  if (/\b(pagamento|pagar|pix|cartao|credito|debito|parcelamento|parcela|boleto)\b/.test(norm)) {
-    topics.push('formas de pagamento');
-  }
-  if (/\b(desconto|cupom|promocao|atacado|revenda|negociar|negociacao|mais barato)\b/.test(norm)) {
-    topics.push('descontos e condições comerciais');
-  }
-  if (/\b(meu pedido|acompanhar pedido|rastreio|rastreamento|status do pedido|numero do pedido|ja comprei)\b/.test(norm)) {
-    topics.push('acompanhamento de pedidos');
-  }
-  if (/\b(troca|trocar|devolucao|devolver|reembolso|reclamacao|defeito|quebrado|vazou|estorno)\b/.test(norm)) {
-    topics.push('trocas, devoluções ou suporte pós-venda');
-  }
-
-  const subject =
-    topics.length > 0 ? topics.join(', ') : 'questões comerciais e de atendimento';
-
-  return `Para informações sobre ${subject}, nossa equipe de atendimento humano da Artesanal Blumenau pode ajudar você diretamente pelo WhatsApp (${OFFICIAL_WHATSAPP_PLAIN_URL}).\n\nSe quiser, também posso ajudar você por aqui a escolher uma fragrância do nosso catálogo.`;
+export function buildCommercialOnlyReply(_message: string): string {
+  // A single deterministic handoff for every purely commercial question.
+  // The interface appends the official clickable WhatsApp CTA separately.
+  return 'Para tratar disso, entre em contato com nosso atendimento pelo botão WhatsApp aqui da loja.';
 }
 
 export interface DirectInspirationResolution {
