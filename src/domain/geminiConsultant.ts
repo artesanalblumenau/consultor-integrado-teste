@@ -32,7 +32,7 @@ import {
 
 export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const GEMINI_FALLBACK_MODEL = 'gemini-4-hydrogen';
-export const MAX_RECOMMENDATIONS_PER_TURN = 2;
+export const MAX_RECOMMENDATIONS_PER_TURN = 3;
 
 export interface ChatHistoryTurn {
   sender: 'ab' | 'visitor';
