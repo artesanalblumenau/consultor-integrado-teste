@@ -370,7 +370,8 @@ export async function generateABConsultantReply(
     req.step,
     req.pendingQueryText,
     catalog.products,
-    req.lastRecommendedIds ?? []
+    req.lastRecommendedIds ?? [],
+    (req.history ?? []).slice(-4)
   );
   const selectedCatalog = selectRelevantCatalogSubset(catalog, {
     message: req.message,
