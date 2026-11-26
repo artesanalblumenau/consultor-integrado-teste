@@ -4228,6 +4228,17 @@
     var consultant=document.getElementById('ab-opcao-consultor');
     var closeMenu=document.getElementById('ab-atendimento-fechar');
     var overlay=document.getElementById('ab-consultor-overlay');
+    // A configuração vem do Worker. Se o consultor estiver desligado, mantém o menu
+    // e o botão de WhatsApp disponíveis, ocultando somente a opção automática.
+    fetch('/api/config', { cache: 'no-store' })
+      .then(function(response){ if(!response.ok) throw new Error('config indisponível'); return response.json(); })
+      .then(function(config){
+        if(config && config.consultantEnabled === false && consultant){
+          consultant.style.display='none';
+          consultant.setAttribute('aria-hidden','true');
+        }
+      })
+      .catch(function(){ /* Falha de configuração mantém o comportamento atual ativo. */ });
     var frame=document.getElementById('ab-consultor-frame');
     if(!launcher||!menu||!consultant||!overlay||!frame)return;
     function menuOpen(open){
