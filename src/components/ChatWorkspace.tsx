@@ -275,7 +275,7 @@ export function ChatWorkspace({
             aria-hidden="true"
           />
           <p className="min-w-0">
-            Este atendimento utiliza inteligência artificial para ajudar você a encontrar fragrâncias de acordo com suas preferências. As recomendações são sugestões e podem não corresponder exatamente às suas expectativas olfativas, pois a percepção de perfumes é pessoal. Preços e disponibilidade podem ser confirmados diretamente com a Artesanal Blumenau.
+            Atendimento com IA: sugestões personalizadas, sujeitas à percepção de cada pessoa. Consulte preços e disponibilidade com a Artesanal Blumenau.
           </p>
         </div>
       </form>
