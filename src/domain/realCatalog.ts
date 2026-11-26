@@ -471,6 +471,17 @@ function encodeRelativeAssetPath(relPath: string): string {
     .join('/');
 }
 
+// Explicit local asset paths for the six female images currently being validated.
+// These overrides bypass remote catalog image maps and filename guessing entirely.
+const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
+  ABF009: 'imagens/femininos/ABF009_Si_Giorgio_Armani.webp',
+  ABF015: 'imagens/femininos/ABF015_Good_Girl_Leger.webp',
+  ABF025: 'imagens/femininos/ABF025_Hypnose_Lancome.webp',
+  ABF028: 'imagens/femininos/ABF028_Olympea_Intense_Paco_Rabanne.webp',
+  ABF030: 'imagens/femininos/ABF030_Olympea_Paco_Rabanne.webp',
+  ABF042: 'imagens/femininos/ABF042_tuberosa_mimosa_jasmim_sandalo.webp',
+};
+
 export function resolveRealPerfumeImageUrl(
   code: string,
   inspiration: string,
@@ -480,6 +491,11 @@ export function resolveRealPerfumeImageUrl(
 ): { url: string; candidates: string[]; matchedFromMap: boolean } {
   const base = catalogBaseUrl.trim().replace(/\/+$/, '');
   const upperCode = code.trim().toUpperCase();
+  const localOverride = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
+  if (localOverride) {
+    const url = `/site/${encodeRelativeAssetPath(localOverride)}`;
+    return { url, candidates: [url], matchedFromMap: true };
+  }
   const candidates: string[] = [];
   const seen = new Set<string>();
 
