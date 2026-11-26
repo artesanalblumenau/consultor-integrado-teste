@@ -98,6 +98,7 @@ test('validated female perfume image overrides use exactly one local asset path'
   const maps = {
     byCode: {
       ABF009: 'imagens/femininos/ABF009_S#U00ec_Giorgio_Armani.webp',
+      ABF048: 'imagens/femininos/ABF048_212_NYC_Carolina_Herrera.webp',
       ABM017: 'imagens/masculinos/ABM017_212_Vip_Black.webp',
       ABM056: 'imagens/masculinos/ABM056_212_Heroes.webp',
     },
@@ -105,6 +106,7 @@ test('validated female perfume image overrides use exactly one local asset path'
   };
   const cases = [
     ['ABF009', 'Si', 'Feminino', '/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp'],
+    ['ABF048', '212 NYC', 'Feminino', '/site/imagens/femininos/ABF048_212_NYC_Carolina_Herrera.webp'],
     ['ABM017', '212 VIP Black', 'Masculino', '/site/imagens/masculinos/ABM017_212_Vip_Black.webp'],
     ['ABM056', '212 Heroes', 'Masculino', '/site/imagens/masculinos/ABM056_212_Heroes.webp'],
   ] as const;
