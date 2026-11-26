@@ -1142,7 +1142,7 @@ export function findOlfactoryCatalogAlternatives(
   excludedIds: string[] = [],
   limit = 6,
   hints?: {
-    genderHint?: 'feminino' | 'masculino' | null;
+    genderHint?: 'feminino' | 'masculino' | 'compartilhavel' | null;
     preferredFamily?: OlfactoryFamily | null;
     preferredIntensity?: IntensityLevel | null;
     occasionTag?: OccasionTag | null;
@@ -1552,26 +1552,43 @@ export function selectRelevantCatalogSubset(
 ): SelectedCatalogSubset {
   const maxAvailable = Math.max(4, context.maxAvailable ?? DEFAULT_SUBSET_MAX_AVAILABLE);
   const maxUnavailable = Math.max(1, context.maxUnavailable ?? DEFAULT_SUBSET_MAX_UNAVAILABLE);
+  const requestedGender = context.profile?.genderHint ?? null;
+  const acceptsGender = (genderProfile: string) => {
+    if (requestedGender === 'masculino' || requestedGender === 'feminino') {
+      return genderProfile === requestedGender || genderProfile === 'compartilhavel';
+    }
+    if (requestedGender === 'compartilhavel') return genderProfile === 'compartilhavel';
+    return true;
+  };
+  // Scope the candidate pool BEFORE ranking/capping, so mixed-gender top results
+  // cannot crowd out the requested gender and leave only one valid suggestion.
+  const selectionSnapshot = requestedGender
+    ? {
+        products: snapshot.products.filter((product) => acceptsGender(product.genderProfile)),
+        availableProducts: snapshot.availableProducts.filter((product) => acceptsGender(product.genderProfile)),
+        unavailableProducts: snapshot.unavailableProducts.filter((product) => acceptsGender(product.genderProfile)),
+      }
+    : snapshot;
 
-  const volumeSummary = summarizeCatalogVolumeAvailability(snapshot.availableProducts).summaryLine;
+  const volumeSummary = summarizeCatalogVolumeAvailability(selectionSnapshot.availableProducts).summaryLine;
 
   // If the catalog is already small enough, return it directly without losing anything
   if (
-    snapshot.availableProducts.length <= maxAvailable &&
-    snapshot.unavailableProducts.length <= maxUnavailable
+    selectionSnapshot.availableProducts.length <= maxAvailable &&
+    selectionSnapshot.unavailableProducts.length <= maxUnavailable
   ) {
     return {
-      availableProducts: [...snapshot.availableProducts],
-      unavailableProducts: [...snapshot.unavailableProducts],
-      totalAvailableCount: snapshot.availableProducts.length,
-      totalUnavailableCount: snapshot.unavailableProducts.length,
+      availableProducts: [...selectionSnapshot.availableProducts],
+      unavailableProducts: [...selectionSnapshot.unavailableProducts],
+      totalAvailableCount: selectionSnapshot.availableProducts.length,
+      totalUnavailableCount: selectionSnapshot.unavailableProducts.length,
       catalogVolumeSummary: volumeSummary,
       strategy: 'targeted',
     };
   }
 
   const allProductsByUpperId = new Map<string, CatalogProduct>();
-  for (const p of snapshot.products) {
+  for (const p of selectionSnapshot.products) {
     allProductsByUpperId.set(p.id.toUpperCase(), p);
     if (p.code) {
       allProductsByUpperId.set(p.code.toUpperCase(), p);
@@ -1637,7 +1654,7 @@ export function selectRelevantCatalogSubset(
   for (const src of directQuerySources) {
     const trimmed = src.text.trim();
     if (trimmed.length < 2) continue;
-    const hits = findRealCatalogMatches(trimmed, snapshot.products, src.limit);
+    const hits = findRealCatalogMatches(trimmed, selectionSnapshot.products, src.limit);
     for (const hit of hits) {
       hasDirectOrCodeSignal = true;
       addProduct(hit.product, false);
@@ -1650,7 +1667,7 @@ export function selectRelevantCatalogSubset(
     /\b(?:100\s*ml|100ml|tamanho|tamanhos|frasco|frascos|volume|volumes|ml)\b/.test(normMessage);
   if (asksAbout100mlOrSizes) {
     let added100ml = 0;
-    for (const product of snapshot.availableProducts) {
+    for (const product of selectionSnapshot.availableProducts) {
       if (added100ml >= 6 || selectedAvailable.length >= maxAvailable) break;
       if (excludedUpper.has(product.id.toUpperCase())) continue;
       if (product.volumes?.some((v) => v.volumeLabel === '100 ml')) {
@@ -1677,7 +1694,7 @@ export function selectRelevantCatalogSubset(
       'disponiveis', 'mostrar', 'indicar', 'recomendar', 'sugestao', 'sugestoes',
     ].includes(term));
   if (queryTerms.length > 0) {
-    for (const product of snapshot.availableProducts) {
+    for (const product of selectionSnapshot.availableProducts) {
       if (product.isDemo) continue;
       if (product.availabilityStatus && product.availabilityStatus !== 'disponivel') continue;
       if (excludedUpper.has(product.id.toUpperCase())) continue;
@@ -1714,7 +1731,7 @@ export function selectRelevantCatalogSubset(
 
   const olfactoryHits = findOlfactoryCatalogAlternatives(
     combinedOlfactoryQuery,
-    snapshot.availableProducts,
+    selectionSnapshot.availableProducts,
     context.lastRecommendedIds ?? [],
     maxAvailable,
     {
@@ -1744,7 +1761,7 @@ export function selectRelevantCatalogSubset(
 
   if (selectedAvailable.length < targetFillCount) {
     const balanced = pickBalancedExploratorySlice(
-      snapshot.availableProducts,
+      selectionSnapshot.availableProducts,
       excludedUpper,
       selectedAvailableIds,
       targetFillCount - selectedAvailable.length
@@ -1756,7 +1773,7 @@ export function selectRelevantCatalogSubset(
 
   // 5. Fill unavailable list up to maxUnavailable (preserves all 6 real unavailable items today,
   //    with any directly matched unavailable items guaranteed first)
-  for (const unavail of snapshot.unavailableProducts) {
+  for (const unavail of selectionSnapshot.unavailableProducts) {
     if (selectedUnavailable.length >= maxUnavailable) break;
     addProduct(unavail, false);
   }
@@ -1764,8 +1781,8 @@ export function selectRelevantCatalogSubset(
   return {
     availableProducts: selectedAvailable,
     unavailableProducts: selectedUnavailable,
-    totalAvailableCount: snapshot.availableProducts.length,
-    totalUnavailableCount: snapshot.unavailableProducts.length,
+    totalAvailableCount: selectionSnapshot.availableProducts.length,
+    totalUnavailableCount: selectionSnapshot.unavailableProducts.length,
     catalogVolumeSummary: volumeSummary,
     strategy: isTargeted ? 'targeted' : 'exploratory',
   };
