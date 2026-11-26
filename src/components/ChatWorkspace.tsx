@@ -65,7 +65,12 @@ export function ChatWorkspace({
   useEffect(() => {
     const focusComposer = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.data?.type !== 'AB_FOCUS_CHAT_INPUT') return;
-      window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
+      if (window.matchMedia('(pointer: coarse)').matches) return;
+      window.focus();
+      const focusInput = () => inputRef.current?.focus({ preventScroll: true });
+      focusInput();
+      window.requestAnimationFrame(focusInput);
+      [80, 220, 450].forEach((delay) => window.setTimeout(focusInput, delay));
     };
     window.addEventListener('message', focusComposer);
     return () => window.removeEventListener('message', focusComposer);
