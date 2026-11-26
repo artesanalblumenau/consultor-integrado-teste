@@ -480,6 +480,7 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
   ABF028: 'imagens/femininos/ABF028_Olympea_Intense_Paco_Rabanne.webp',
   ABF030: 'imagens/femininos/ABF030_Olympea_Paco_Rabanne.webp',
   ABF042: 'imagens/femininos/ABF042_tuberosa_mimosa_jasmim_sandalo.webp',
+  ABF048: 'imagens/femininos/ABF048_212_NYC_Carolina_Herrera.webp',
   ABM017: 'imagens/masculinos/ABM017_212_Vip_Black.webp',
   ABM056: 'imagens/masculinos/ABM056_212_Heroes.webp',
 };
