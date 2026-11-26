@@ -205,10 +205,10 @@ function detectIntensity(norm: string): { level: IntensityLevel; label: string }
 }
 
 function detectGenderHint(norm: string): 'feminino' | 'masculino' | null {
-  if (/(feminin|\\bfem\\b|mulher|mae|esposa|namorada|amiga|irma|tia|vo|avo|dela|para ela)/.test(norm)) {
+  if (/(feminin|(^|[^a-z])fem([^a-z]|$)|mulher|mae|esposa|namorada|amiga|irma|tia|vo|avo|dela|para ela)/.test(norm)) {
     return 'feminino';
   }
-  if (/(masculin|\\bmasc\\b|homem|pai|marido|namorado|amigo|irmao|tio|dele|para ele)/.test(norm)) {
+  if (/(masculin|(^|[^a-z])masc([^a-z]|$)|homem|pai|marido|namorado|amigo|irmao|tio|dele|para ele)/.test(norm)) {
     return 'masculino';
   }
   return null;
