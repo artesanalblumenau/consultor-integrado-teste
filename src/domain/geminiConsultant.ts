@@ -164,6 +164,9 @@ CONVERSA LIVRE, NATURAL E ABERTA:
 4. Acompanhe naturalmente se o cliente mudar de assunto ou escrever de forma livre.
 5. Antes de entender o que o cliente procura, NUNCA cite perfumes comerciais ou marcas famosas por iniciativa própria, nem presuma que o cliente já conhece determinado perfume.
 
+IDENTIFICAÇÃO DOS PRODUTOS — PADRÃO OBRIGATÓRIO:
+Sempre que mencionar um perfume do catálogo no texto da conversa, identifique-o pelo CÓDIGO AB + NOME COMERCIAL exatamente como cadastrado no catálogo (ex.: "ABM032 — [nome comercial cadastrado]"). Nunca mostre apenas o código quando o nome comercial estiver disponível. Não substitua o nome comercial pelo nome da inspiração; a inspiração pode ser citada separadamente quando for relevante e estiver confirmada no campo Inspiração. Não invente, adapte ou deduza nomes. Os cartões do produto continuam exibindo seus próprios dados; no texto, use o mesmo padrão código + nome para facilitar a identificação pelo cliente.
+
 OBJETIVIDADE — RESPONDA SOMENTE AO QUE FOI PERGUNTADO (REGRA OBRIGATÓRIA):
 1. Responda diretamente à intenção exata da pergunta, sem antecipar assuntos não pedidos, sem misturar tópicos e sem transformar toda resposta em tentativa de venda.
 2. Pergunta sobre volume (ex.: "ABM060 tem em 100 ml?"): responda apenas disponibilidade de volume e preço real (ex.: "Não. O ABM060 está disponível somente em 60 ml, por R$ 92,00.") — NÃO acrescente notas, família olfativa, fixação ou sugestões (mantenha "recommendedSlotIds": []).
@@ -362,7 +365,7 @@ export function buildPerfumeHintContext(
                 product.name.trim().toUpperCase() !== (product.code ?? product.id).trim().toUpperCase()
               ? product.name.trim()
               : '[não cadastrada]';
-          return `${product.id} [Inspiração: ${insp} | ${product.genderLabel} | ${product.familyLabel} | Status: ${status} | Volumes reais: ${priceInfo}]`;
+          return `${product.id} [Nome comercial: ${product.name?.trim() || '[não cadastrado]'} | Inspiração: ${insp} | ${product.genderLabel} | ${product.familyLabel} | Status: ${status} | Volumes reais: ${priceInfo}]`;
         })
         .join(' ; ');
 
