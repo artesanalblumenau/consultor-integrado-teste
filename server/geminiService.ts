@@ -419,11 +419,26 @@ export async function generateABConsultantReply(
         reqSignal
       ));
 
+  const recentGenderTexts = [
+    req.message,
+    ...(req.history ?? []).slice(-4).reverse().filter((turn) => turn.sender === 'visitor').map((turn) => turn.text),
+  ];
+  const genderFromConversation = recentGenderTexts.map((value) => {
+    const normalized = normalizeSearchableText(value);
+    if (/\\b(?:masc|masculino|homem)\\b/.test(normalized)) return 'masculino' as const;
+    if (/\\b(?:fem|feminino|mulher)\\b/.test(normalized)) return 'feminino' as const;
+    return null;
+  }).find((value) => value !== null) ?? null;
+  const effectiveGenderHint = req.profile?.genderHint ?? genderFromConversation;
+  const genderScopedProducts = effectiveGenderHint
+    ? catalog.products.filter((product) => product.genderProfile === effectiveGenderHint)
+    : catalog.products;
+
   const hint = buildPerfumeHintContext(
     req.message,
     req.step,
     req.pendingQueryText,
-    catalog.products,
+    genderScopedProducts,
     req.lastRecommendedIds ?? [],
     (req.history ?? []).slice(-4)
   );
@@ -435,6 +450,16 @@ export async function generateABConsultantReply(
     lastRecommendedIds: req.lastRecommendedIds ?? [],
     profile: req.profile,
   });
+  if (effectiveGenderHint) {
+    selectedCatalog.availableProducts = selectedCatalog.availableProducts.filter(
+      (product) => product.genderProfile === effectiveGenderHint
+    );
+    selectedCatalog.unavailableProducts = selectedCatalog.unavailableProducts.filter(
+      (product) => product.genderProfile === effectiveGenderHint
+    );
+    selectedCatalog.totalAvailableCount = selectedCatalog.availableProducts.length;
+    selectedCatalog.totalUnavailableCount = selectedCatalog.unavailableProducts.length;
+  }
   const systemInstruction = buildABSystemInstruction(selectedCatalog);
   const contents = buildGeminiConversationContents(req, hint.summary);
   const visitorConversationText = [...recentVisitorHistory, req.message].join(' ');
