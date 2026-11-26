@@ -21,6 +21,7 @@ import {
 } from '../src/domain/geminiConsultant.ts';
 import {
   type RealCatalogSnapshot,
+  normalizeSearchableText,
   selectRelevantCatalogSubset,
 } from '../src/domain/realCatalog.ts';
 
