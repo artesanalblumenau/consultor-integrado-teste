@@ -736,6 +736,8 @@ test('Objectivity rule: volume or price inquiries stay strictly scoped and never
     unavailableProducts: [],
   });
   assert.match(instruction, /OBJETIVIDADE — RESPONDA SOMENTE AO QUE FOI PERGUNTADO/);
+  assert.match(instruction, /CÓDIGO AB \+ NOME COMERCIAL/);
+  assert.match(instruction, /Nunca mostre apenas o código quando o nome comercial estiver disponível/);
   assert.match(instruction, /Não\. O ABM060 está disponível somente em 60 ml, por R\$ 92,00\./);
   assert.match(instruction, /Temos o ABM039 em 60 ml por R\$ 92,00 e em 100 ml por R\$ 150,00\./);
   assert.match(instruction, /NÃO acrescente notas, família olfativa, fixação ou sugestões/i);
