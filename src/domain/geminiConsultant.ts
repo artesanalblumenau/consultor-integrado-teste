@@ -338,18 +338,18 @@ export function buildPerfumeHintContext(
   const refersToPreviousPerfume =
     isDirectFixationAsk &&
     /\\b(?:dele|dela|desse|dessa|esse|essa|ele|ela|deste|desta)\\b/.test(normalizeSearchableText(message));
-  const fixationReferenceText = refersToPreviousPerfume
-    ? [...recentHistory.slice(-4).map((turn) => turn.text), message].join(' ')
-    : message;
+  const previousPerfumeHits = refersToPreviousPerfume
+    ? [...recentHistory.slice(-4)].reverse().flatMap((turn) =>
+        findRealCatalogMatches(turn.text, realCatalogProducts, 3)
+      )
+    : [];
 
   // 1. Direct real-catalog lookup (codes, inspirations, unavailable items)
   let catalogHits: ReturnType<typeof findRealCatalogMatches> = [];
   if (realCatalogProducts.length > 0) {
-    catalogHits = findRealCatalogMatches(
-      isDirectFixationAsk && refersToPreviousPerfume ? fixationReferenceText : message,
-      realCatalogProducts,
-      5
-    );
+    catalogHits = isDirectFixationAsk && refersToPreviousPerfume && previousPerfumeHits.length > 0
+      ? previousPerfumeHits.slice(0, 3)
+      : findRealCatalogMatches(message, realCatalogProducts, 5);
     if (catalogHits.length > 0) {
       const hitSummary = catalogHits
         .map(({ product }) => {
