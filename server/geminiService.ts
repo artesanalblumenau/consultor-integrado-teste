@@ -453,7 +453,7 @@ export async function generateABConsultantReply(
     pendingQueryText: req.pendingQueryText,
     referenceOlfactoryText: hint.matchedReferenceSummary,
     lastRecommendedIds: req.lastRecommendedIds ?? [],
-    profile: req.profile,
+    profile: { ...(req.profile ?? {}), genderHint: effectiveGenderHint },
   });
   if (effectiveGenderHint) {
     const isAcceptedGender = (genderProfile: string) =>
