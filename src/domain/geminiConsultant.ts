@@ -334,7 +334,8 @@ export function buildPerfumeHintContext(
   let nextPendingQueryText: string | null = null;
   let matchedReferenceSummary: string | null = null;
 
-  const isDirectFixationAsk = isFixationInquiry(message);
+  // In a recommendation request, “boa fixação” is a desired product attribute, not a request for a technical explanation.
+  const isDirectFixationAsk = isFixationInquiry(message) && !isRecommendationRequest(message);
   const isSizeAsk = isBottleSizeInquiry(message);
   const isPriceAsk = isPriceInquiry(message);
   const isOlfactoryProfileAsk = isOlfactoryProfileInquiry(message);
