@@ -581,7 +581,7 @@ test('Improvements 1, 2 & 3: system instruction and hints enforce individual bot
   assert.match(instruction, /PROIBIDO usar tabela fixa de horas por família/i);
   assert.match(instruction, /família olfativa é apenas contexto/i);
   assert.match(instruction, /pode durar menos ou mais/i);
-  assert.match(instruction, /família olfativa.*NUNCA como justificativa isolada/is);
+  assert.match(instruction, /A família olfativa é apenas contexto e NUNCA determina sozinha a duração/);
   assert.match(
     instruction,
     /Tem algum perfume do nosso catálogo que você gostaria de conhecer melhor quanto à fixação\?/
