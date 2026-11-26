@@ -646,6 +646,37 @@ test('Improvements 1, 2 & 3: system instruction and hints enforce individual bot
   assert.match(richFollowUpHint.summary, /Pista de fixação — perfume específico/);
   assert.match(richFollowUpHint.summary, /ABM039.*BASE TÉCNICA SUFICIENTE/);
 
+  const pronounFollowUpHint = buildPerfumeHintContext(
+    'E a fixação dele?',
+    'welcome',
+    null,
+    [
+      {
+        ...catalogWithVariants[0],
+        id: 'ABM083',
+        code: 'ABM083',
+        name: 'Althair',
+        inspirationName: 'Althair',
+        familyLabel: 'Oriental Baunilha',
+        notesText:
+          'As notas de topo são: Canela e Cardamomo. As notas de coração são: Baunilha e Pralinê. As notas de fundo são: Madeira Guaiac e Almíscar.',
+        pyramid: {
+          top: ['Canela', 'Cardamomo'],
+          heart: ['Baunilha', 'Pralinê'],
+          base: ['Madeira Guaiac', 'Almíscar'],
+        },
+      },
+    ],
+    [],
+    [
+      { sender: 'visitor', text: 'Quero conhecer o Althair.' },
+      { sender: 'ab', text: 'Temos o ABM083, inspirado no Althair, com perfil oriental baunilha.' },
+    ]
+  );
+  assert.match(pronounFollowUpHint.summary, /Pista de fixação — perfume específico/);
+  assert.match(pronounFollowUpHint.summary, /ABM083.*BASE TÉCNICA SUFICIENTE/);
+  assert.doesNotMatch(pronounFollowUpHint.summary, /Pista de fixação — explicação geral/);
+
   // 6. Specific perfume with generic/insufficient notes gets DADOS TÉCNICOS INSUFICIENTES
   const insufficientHint = buildPerfumeHintContext(
     'Quantas horas fixa o ABM068?',
