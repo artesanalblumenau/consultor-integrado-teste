@@ -1176,6 +1176,8 @@ export function findRealCatalogMatches(
   for (const product of candidateProducts) {
     let score = 0;
     const codeNorm = normalizeCatalogKey(product.code ?? product.id);
+    const productNameNorm = normalizeSearchableText(product.name);
+    const inspirationNorm = normalizeSearchableText(product.inspirationName ?? '');
     const searchableName = [product.name, product.inspirationName ?? '']
       .filter(Boolean)
       .join(' ');
@@ -1195,16 +1197,26 @@ export function findRealCatalogMatches(
       const nameTokens = nameNorm.split(' ').filter((t) => t.length >= 2);
       const brandTokens = brandNorm.split(' ').filter((t) => t.length >= 3);
 
+      const inspirationTokens = inspirationNorm.split(' ').filter((t) => t.length >= 2);
+      let matchedInspirationTokens = 0;
       let matchedNameTokens = 0;
       for (const qt of queryTokens) {
-        const exactOrPrefix = nameTokens.some((nt) => nt === qt || (qt.length >= 4 && nt.startsWith(qt)));
-        const typoMatch = !exactOrPrefix && qt.length >= 5 && nameTokens.some((nt) =>
-          nt.length >= 5 && catalogTokenDistance(qt, nt) <= (qt.length >= 8 ? 2 : 1)
-        );
-        if (exactOrPrefix || typoMatch) matchedNameTokens += 1;
+        const matchesToken = (tokens: string[]) => {
+          const exactOrPrefix = tokens.some((nt) => nt === qt || (qt.length >= 4 && nt.startsWith(qt)));
+          const typoMatch = !exactOrPrefix && qt.length >= 5 && tokens.some((nt) =>
+            nt.length >= 5 && catalogTokenDistance(qt, nt) <= (qt.length >= 8 ? 2 : 1)
+          );
+          return exactOrPrefix || typoMatch;
+        };
+        if (matchesToken(inspirationTokens)) matchedInspirationTokens += 1;
+        if (matchesToken(nameTokens)) matchedNameTokens += 1;
       }
 
-      if (matchedNameTokens > 0) {
+      // Inspiration is the reference the customer usually knows. Match its base
+      // name independently so “Scandal masculino” finds both Homme variants.
+      if (matchedInspirationTokens > 0) {
+        score += 90 + matchedInspirationTokens * 24;
+      } else if (matchedNameTokens > 0) {
         const ratio = matchedNameTokens / Math.max(nameTokens.length, 1);
         score += matchedNameTokens * 18 + ratio * 25;
       }
@@ -1517,9 +1529,11 @@ export function selectRelevantCatalogSubset(
   //    - Exploratory turn (no olfactory cues yet): compact balanced sample (~12 items)
   //    - Targeted turn with few hits (e.g. niche note or almost all shown): top up to maxAvailable
   //      with balanced unshown options so Gemini has real available alternatives without bloating context
-  const targetFillCount = isTargeted
-    ? Math.min(maxAvailable, Math.max(selectedAvailable.length, 12))
-    : Math.min(maxAvailable, DEFAULT_SUBSET_EXPLORATORY_AVAILABLE);
+  const targetFillCount = hasDirectOrCodeSignal
+    ? selectedAvailable.length
+    : isTargeted
+      ? Math.min(maxAvailable, Math.max(selectedAvailable.length, 12))
+      : Math.min(maxAvailable, DEFAULT_SUBSET_EXPLORATORY_AVAILABLE);
 
   if (selectedAvailable.length < targetFillCount) {
     const balanced = pickBalancedExploratorySlice(
