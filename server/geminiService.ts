@@ -429,7 +429,7 @@ export async function generateABConsultantReply(
     if (/\\b(?:fem|feminino|mulher)\\b/.test(normalized)) return 'feminino' as const;
     return null;
   }).find((value) => value !== null) ?? null;
-  const effectiveGenderHint = req.profile?.genderHint ?? genderFromConversation;
+  const effectiveGenderHint = genderFromConversation ?? req.profile?.genderHint ?? null;
   const genderScopedProducts = effectiveGenderHint
     ? catalog.products.filter((product) => product.genderProfile === effectiveGenderHint)
     : catalog.products;
