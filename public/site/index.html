@@ -4299,10 +4299,17 @@
         }else resetChatFrame();
         return;
       }
-      if(e.data.type==='AB_CONSULTANT_MOVE'&&chatExpanded){
-        chatOffsetX=Math.max(-window.innerWidth/2+160,Math.min(window.innerWidth/2-160,chatOffsetX+(Number(e.data.dx)||0)));
-        chatOffsetY=Math.max(-window.innerHeight/2+110,Math.min(window.innerHeight/2-110,chatOffsetY+(Number(e.data.dy)||0)));
-        overlay.style.transform='translate(calc(-50% + '+chatOffsetX+'px), '+chatOffsetY+'px)';
+      if(e.data.type==='AB_CONSULTANT_MOVE'){
+        var rect=overlay.getBoundingClientRect();
+        var dx=Number(e.data.dx)||0,dy=Number(e.data.dy)||0;
+        var nextX=chatOffsetX+dx,nextY=chatOffsetY+dy;
+        var minX=-rect.left,maxX=window.innerWidth-rect.right;
+        var minY=-rect.top,maxY=window.innerHeight-rect.bottom;
+        chatOffsetX=Math.max(chatOffsetX+minX,Math.min(chatOffsetX+maxX,nextX));
+        chatOffsetY=Math.max(chatOffsetY+minY,Math.min(chatOffsetY+maxY,nextY));
+        overlay.style.transform=chatExpanded
+          ? 'translate(calc(-50% + '+chatOffsetX+'px), '+chatOffsetY+'px)'
+          : 'translate('+chatOffsetX+'px, '+chatOffsetY+'px)';
       }
     });
     document.addEventListener('click',function(e){
