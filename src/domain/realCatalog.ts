@@ -1086,6 +1086,24 @@ export interface RealCatalogSearchHit {
   score: number;
 }
 
+function catalogTokenDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
 export function findRealCatalogMatches(
   query: string,
   products: CatalogProduct[],
@@ -1096,9 +1114,9 @@ export function findRealCatalogMatches(
   if (!normQuery || normQuery.length < 2) return [];
 
   const requestedGender =
-    /\\b(?:masculino|masculina|homem|masculinos|masculinas)\\b/.test(normQuery)
+    /\b(?:masculino|masculina|homem|masculinos|masculinas)\b/.test(normQuery)
       ? 'masculino'
-      : /\\b(?:feminino|feminina|mulher|femininos|femininas)\\b/.test(normQuery)
+      : /\b(?:feminino|feminina|mulher|femininos|femininas)\b/.test(normQuery)
         ? 'feminino'
         : null;
 
@@ -1179,9 +1197,11 @@ export function findRealCatalogMatches(
 
       let matchedNameTokens = 0;
       for (const qt of queryTokens) {
-        if (nameTokens.some((nt) => nt === qt || (qt.length >= 4 && nt.startsWith(qt)))) {
-          matchedNameTokens += 1;
-        }
+        const exactOrPrefix = nameTokens.some((nt) => nt === qt || (qt.length >= 4 && nt.startsWith(qt)));
+        const typoMatch = !exactOrPrefix && qt.length >= 5 && nameTokens.some((nt) =>
+          nt.length >= 5 && catalogTokenDistance(qt, nt) <= (qt.length >= 8 ? 2 : 1)
+        );
+        if (exactOrPrefix || typoMatch) matchedNameTokens += 1;
       }
 
       if (matchedNameTokens > 0) {
