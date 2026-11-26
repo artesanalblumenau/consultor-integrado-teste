@@ -337,7 +337,7 @@ export function buildPerfumeHintContext(
   // perfume mentioned in the immediately preceding chat turns.
   const refersToPreviousPerfume =
     isDirectFixationAsk &&
-    /\\b(?:dele|dela|desse|dessa|esse|essa|ele|ela|deste|desta)\\b/.test(normalizeSearchableText(message));
+    /\b(?:dele|dela|desse|dessa|esse|essa|ele|ela|deste|desta)\b/.test(normalizeSearchableText(message));
   const previousPerfumeHits = refersToPreviousPerfume
     ? [...recentHistory.slice(-4)].reverse().flatMap((turn) =>
         findRealCatalogMatches(turn.text, realCatalogProducts, 3)
