@@ -275,7 +275,7 @@ export function ChatWorkspace({
             aria-hidden="true"
           />
           <p className="min-w-0">
-            Atendimento com IA: sugestões personalizadas, sujeitas à percepção de cada pessoa. Consulte preços e disponibilidade com a Artesanal Blumenau.
+            Este atendimento é realizado por inteligência artificial. As sugestões são orientativas e podem variar conforme a percepção de cada pessoa.
           </p>
         </div>
       </form>
