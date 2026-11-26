@@ -1,4 +1,4 @@
-import { ArrowLeft, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, Maximize2, Minimize2, Move, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AtelierDrawer } from './components/AtelierDrawer';
 import { CatalogProductPage } from './components/CatalogProductPage';
@@ -67,6 +67,8 @@ export default function App() {
   const [launcherMenuOpen, setLauncherMenuOpen] = useState(false);
   const [consultantOpen, setConsultantOpen] = useState(isEmbed);
   const [consultantExpanded, setConsultantExpanded] = useState(false);
+  const [consultantOffset, setConsultantOffset] = useState({ x: 0, y: 0 });
+  const dragStartRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const mobileViewportStyle = useVisualViewportLock(consultantOpen);
 
@@ -423,12 +425,13 @@ export default function App() {
           aria-label="Atendimento automático Consultor AB"
           data-testid="ab-consultant-overlay"
           style={mobileViewportStyle}
-          className={isEmbed ? `fixed z-[100000] ${consultantExpanded ? 'inset-x-2 bottom-2 w-[calc(100vw-1rem)] h-[94dvh]' : 'right-4 bottom-24 sm:right-6 sm:bottom-24 w-[min(420px,calc(100vw-2rem))] h-[min(620px,calc(100dvh-8rem))]'} flex items-stretch justify-stretch overflow-hidden` : 'fixed inset-0 z-40 bg-[#1F2421]/55 flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden'}
+          className={isEmbed ? `fixed z-[100000] ${consultantExpanded ? 'left-1/2 -translate-x-1/2 bottom-4 w-[min(1200px,calc(100vw-2rem))] h-[calc(100dvh-2rem)]' : 'right-4 bottom-24 sm:right-6 sm:bottom-24 w-[min(420px,calc(100vw-2rem))] h-[min(620px,calc(100dvh-8rem))]'} flex items-stretch justify-stretch overflow-hidden` : 'fixed inset-0 z-40 bg-[#1F2421]/55 flex items-center justify-center p-0 sm:p-5 lg:p-6 overflow-hidden'}
           onClick={handleCloseConsultant}
         >
           <div
             data-testid="ab-consultant-window"
-            className={`w-full h-full ${isEmbed ? consultantExpanded ? 'rounded-2xl border border-[#E5E1D8] shadow-2xl' : 'rounded-2xl border border-[#E5E1D8] shadow-2xl' : consultantExpanded ? 'sm:max-w-[88vw] sm:h-[92dvh] sm:max-h-none sm:min-h-[540px] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl' : 'sm:max-w-[960px] lg:max-w-[1040px] sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl'} bg-[#F8F6F1] flex flex-col overflow-hidden`}
+            style={{ transform: `translate(${consultantOffset.x}px, ${consultantOffset.y}px)` }}
+            className={`w-full h-full ${isEmbed ? 'rounded-2xl border border-[#E5E1D8] shadow-2xl' : consultantExpanded ? 'sm:max-w-[96vw] sm:h-[96dvh] sm:max-h-none sm:min-h-[540px] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl' : 'sm:max-w-[960px] lg:max-w-[1040px] sm:h-[85dvh] sm:max-h-[780px] sm:min-h-[540px] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl'} bg-[#F8F6F1] flex flex-col overflow-hidden`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Always-Visible Header with Prominent "Voltar ao catálogo" & "Chamar no WhatsApp" */}
@@ -481,7 +484,41 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setConsultantExpanded((value) => !value)}
+                    aria-label="Mover janela do chat"
+                    title="Arraste para reposicionar o chat"
+                    onPointerDown={(event) => {
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      dragStartRef.current = {
+                        pointerId: event.pointerId,
+                        x: event.clientX,
+                        y: event.clientY,
+                        offsetX: consultantOffset.x,
+                        offsetY: consultantOffset.y,
+                      };
+                    }}
+                    onPointerMove={(event) => {
+                      const start = dragStartRef.current;
+                      if (!start || start.pointerId !== event.pointerId) return;
+                      const maxX = Math.max(0, (window.innerWidth - 320) / 2);
+                      const maxY = Math.max(0, (window.innerHeight - 220) / 2);
+                      setConsultantOffset({
+                        x: Math.max(-maxX, Math.min(maxX, start.offsetX + event.clientX - start.x)),
+                        y: Math.max(-maxY, Math.min(maxY, start.offsetY + event.clientY - start.y)),
+                      });
+                    }}
+                    onPointerUp={() => { dragStartRef.current = null; }}
+                    onPointerCancel={() => { dragStartRef.current = null; }}
+                    className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-[#1F2421] cursor-move touch-none shrink-0"
+                  >
+                    <Move className="w-4 h-4" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConsultantExpanded((value) => !value);
+                      setConsultantOffset({ x: 0, y: 0 });
+                    }}
                     aria-label={consultantExpanded ? 'Reduzir tamanho do chat' : 'Ampliar tamanho do chat'}
                     aria-pressed={consultantExpanded}
                     title={consultantExpanded ? 'Reduzir chat' : 'Ampliar chat'}
