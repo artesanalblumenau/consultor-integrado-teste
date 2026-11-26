@@ -1747,6 +1747,24 @@ export function selectRelevantCatalogSubset(
     addProduct(hit.product, false);
   }
 
+  // For masculine/feminine requests, independently evaluate the best unisex match.
+  // Keep it as an additional candidate (never as a replacement for requested-gender products).
+  if (requestedGender === 'masculino' || requestedGender === 'feminino') {
+    const unisexHit = findOlfactoryCatalogAlternatives(
+      combinedOlfactoryQuery,
+      selectionSnapshot.availableProducts.filter((product) => product.genderProfile === 'compartilhavel'),
+      context.lastRecommendedIds ?? [],
+      1,
+      {
+        genderHint: null,
+        preferredFamily: context.profile?.preferredFamily ?? null,
+        preferredIntensity: context.profile?.preferredIntensity ?? null,
+        occasionTag: context.profile?.occasionTag ?? null,
+      }
+    )[0];
+    if (unisexHit) addProduct(unisexHit.product, true);
+  }
+
   const isTargeted = hasDirectOrCodeSignal || olfactoryHits.length > 0 || asksAbout100mlOrSizes;
 
   // 4. Fill remaining slots gently:
