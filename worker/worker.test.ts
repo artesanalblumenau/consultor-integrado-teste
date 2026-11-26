@@ -86,7 +86,7 @@ test('chat de ponta a ponta com catálogo e Gemini simulados (fetch mockado)', a
     const body = (await res.json()) as { replyText: string; recommendations: Array<{ id?: string; code?: string }> };
     assert.equal(res.status, 200, JSON.stringify(body));
     assert.match(body.replyText, /floral/i);
-    assert.equal(body.recommendations.length, 1);
+    assert.equal(body.recommendations.length, 0, 'recommendation text must not auto-render product cards');
     assert.equal(geminiCalls.length, 1);
     assert.ok(geminiCalls[0].includes('/gemini-'), 'deve chamar um modelo gemini');
     console.log(`  (tempo total simulado: ${(performance.now() - t0).toFixed(1)} ms, inclui carregar o catálogo)`);
