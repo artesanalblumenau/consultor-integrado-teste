@@ -241,6 +241,21 @@ test('parseSheetRowsToCatalog normalizes gender, hides Visivel=nao, separates un
   assert.equal(khamrahHits[0]?.product.availability, 'Em Testes');
 });
 
+test('direct inspiration search respects requested gender and returns masculine Scandal variants', () => {
+  const rows = [
+    SAMPLE_HEADERS,
+    ['ABF901', 'Casa A', 'Scandal', 'Feminino', '', 'Floral', 'Notas florais', 'SIM', '', '92', '', '', '', ''],
+    ['ABM901', 'Casa B', 'Scandal Pour Homme', 'Masculino', '', 'Amadeirado', 'Notas amadeiradas', 'SIM', '', '92', '', '', '', ''],
+    ['ABM902', 'Casa C', 'Scandal Pour Homme Absolu', 'Masculino', '', 'Oriental', 'Notas orientais', 'SIM', '', '92', '', '', '', ''],
+  ];
+  const snapshot = parseSheetRowsToCatalog(rows, { byCode: {}, unisexByName: {} });
+  const hits = findRealCatalogMatches('Quero saber sobre Scandal masculino', snapshot.products, 8);
+  assert.deepEqual(
+    hits.map((hit) => hit.product.id).sort(),
+    ['ABM901', 'ABM902']
+  );
+});
+
 test('filtered manifest preserves every source olfactory note and complete unstructured description', () => {
   const completePyramidText =
     'As notas de topo são: Bergamota, Limão e Toranja. As notas de coração são: Sálvia e Lavanda. As notas de fundo são: Cedro e Vetiver. A descrição também informa um acorde seco e mineral.';
