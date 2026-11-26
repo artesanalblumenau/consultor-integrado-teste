@@ -4271,7 +4271,16 @@
       overlay.classList.add('is-open');
       overlay.setAttribute('aria-hidden','false');
       launcher.style.display='none';
-      if(!frame.getAttribute('src'))frame.src='/consultor-embed.html?ab-embed=1';
+      if(!frame.getAttribute('src')){
+        frame.onload=function(){
+          window.setTimeout(function(){
+            if(frame.contentWindow)frame.contentWindow.postMessage({type:'AB_FOCUS_CHAT_INPUT'},location.origin);
+          },180);
+        };
+        frame.src='/consultor-embed.html?ab-embed=1';
+      }else if(frame.contentWindow){
+        window.setTimeout(function(){frame.contentWindow.postMessage({type:'AB_FOCUS_CHAT_INPUT'},location.origin);},120);
+      }
     });
     overlay.addEventListener('click',function(e){if(e.target===overlay)closeChat();});
     window.addEventListener('keydown',function(e){
