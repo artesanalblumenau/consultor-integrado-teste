@@ -425,14 +425,19 @@ export async function generateABConsultantReply(
   ];
   const genderFromConversation = recentGenderTexts.map((value) => {
     const normalized = normalizeSearchableText(value);
+    if (/(^|[^a-z])(unissex|compartilhavel)([^a-z]|$)/.test(normalized)) return 'compartilhavel' as const;
     if (/(^|[^a-z])(masc|masculino|homem)([^a-z]|$)/.test(normalized)) return 'masculino' as const;
     if (/(^|[^a-z])(fem|feminino|mulher)([^a-z]|$)/.test(normalized)) return 'feminino' as const;
     return null;
   }).find((value) => value !== null) ?? null;
   const effectiveGenderHint = genderFromConversation ?? req.profile?.genderHint ?? null;
-  const genderScopedProducts = effectiveGenderHint
-    ? catalog.products.filter((product) => product.genderProfile === effectiveGenderHint)
-    : catalog.products;
+  const genderScopedProducts = effectiveGenderHint === 'masculino' || effectiveGenderHint === 'feminino'
+    ? catalog.products.filter((product) =>
+        product.genderProfile === effectiveGenderHint || product.genderProfile === 'compartilhavel'
+      )
+    : effectiveGenderHint === 'compartilhavel'
+      ? catalog.products.filter((product) => product.genderProfile === 'compartilhavel')
+      : catalog.products;
 
   const hint = buildPerfumeHintContext(
     req.message,
@@ -451,11 +456,15 @@ export async function generateABConsultantReply(
     profile: req.profile,
   });
   if (effectiveGenderHint) {
+    const isAcceptedGender = (genderProfile: string) =>
+      effectiveGenderHint === 'masculino' || effectiveGenderHint === 'feminino'
+        ? genderProfile === effectiveGenderHint || genderProfile === 'compartilhavel'
+        : genderProfile === 'compartilhavel';
     selectedCatalog.availableProducts = selectedCatalog.availableProducts.filter(
-      (product) => product.genderProfile === effectiveGenderHint
+      (product) => isAcceptedGender(product.genderProfile)
     );
     selectedCatalog.unavailableProducts = selectedCatalog.unavailableProducts.filter(
-      (product) => product.genderProfile === effectiveGenderHint
+      (product) => isAcceptedGender(product.genderProfile)
     );
     selectedCatalog.totalAvailableCount = selectedCatalog.availableProducts.length;
     selectedCatalog.totalUnavailableCount = selectedCatalog.unavailableProducts.length;
