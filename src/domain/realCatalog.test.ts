@@ -96,13 +96,24 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
 
 test('validated female perfume image overrides use exactly one local asset path', () => {
   const maps = {
-    byCode: { ABF009: 'imagens/femininos/ABF009_S#U00ec_Giorgio_Armani.webp' },
+    byCode: {
+      ABF009: 'imagens/femininos/ABF009_S#U00ec_Giorgio_Armani.webp',
+      ABM017: 'imagens/masculinos/ABM017_212_Vip_Black.webp',
+      ABM056: 'imagens/masculinos/ABM056_212_Heroes.webp',
+    },
     unisexByName: {},
   };
-  const resolved = resolveRealPerfumeImageUrl('ABF009', 'Si', 'Feminino', maps);
-  assert.equal(resolved.url, '/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp');
-  assert.deepEqual(resolved.candidates, ['/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp']);
-  assert.equal(resolved.matchedFromMap, true);
+  const cases = [
+    ['ABF009', 'Si', 'Feminino', '/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp'],
+    ['ABM017', '212 VIP Black', 'Masculino', '/site/imagens/masculinos/ABM017_212_Vip_Black.webp'],
+    ['ABM056', '212 Heroes', 'Masculino', '/site/imagens/masculinos/ABM056_212_Heroes.webp'],
+  ] as const;
+  for (const [code, inspiration, gender, expectedUrl] of cases) {
+    const resolved = resolveRealPerfumeImageUrl(code, inspiration, gender, maps);
+    assert.equal(resolved.url, expectedUrl);
+    assert.deepEqual(resolved.candidates, [expectedUrl]);
+    assert.equal(resolved.matchedFromMap, true);
+  }
 });
 
 test('parseOlfactoryPyramidFromNotes extracts explicit top, heart, and base notes without fabricating', () => {
