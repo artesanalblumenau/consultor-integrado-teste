@@ -264,8 +264,21 @@ export default function App() {
         sender: 'ab',
         text: apiResponse.replyText,
         timestamp: formatTimeLabel(),
-        recommendations:
-          apiResponse.recommendations.length > 0 ? apiResponse.recommendations : undefined,
+        recommendations: (() => {
+          if (apiResponse.recommendations.length > 0) return apiResponse.recommendations;
+          // Fallback determinístico: se o texto do AB cita códigos reais do catálogo,
+          // renderiza as opções mesmo quando o Gemini não preenche recommendedSlotIds.
+          const mentionedCodes = new Set(
+            (apiResponse.replyText.match(/\\bAB[MFU]\\d{2,4}\\b/gi) ?? []).map((code) => code.toUpperCase())
+          );
+          if (mentionedCodes.size === 0) return undefined;
+          const products = catalogProducts.filter((product) =>
+            !product.isDemo &&
+            mentionedCodes.has((product.code ?? product.id).trim().toUpperCase()) ||
+            (!product.isDemo && mentionedCodes.has(product.id.trim().toUpperCase()))
+          );
+          return products.length > 0 ? products.slice(0, 4) : undefined;
+        })(),
         recommendationReasons:
           apiResponse.recommendations.length > 0 ? apiResponse.recommendationReasons : undefined,
         whatsappCta: apiResponse.showWhatsAppCta
