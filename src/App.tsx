@@ -523,7 +523,15 @@ export default function App() {
                         });
                       }
                     }}
-                    onPointerUp={() => { dragStartRef.current = null; }}
+                    onPointerUp={() => {
+                      dragStartRef.current = null;
+                      // Após reposicionar a janela, devolve o foco ao campo de mensagem.
+                      if (!window.matchMedia('(pointer: coarse)').matches) {
+                        [80, 220, 450].forEach((delay) => window.setTimeout(() => {
+                          window.dispatchEvent(new Event('AB_FOCUS_CHAT_INPUT'));
+                        }, delay));
+                      }
+                    }}
                     onPointerCancel={() => { dragStartRef.current = null; }}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-[#1F2421] cursor-move touch-none shrink-0"
                   >
