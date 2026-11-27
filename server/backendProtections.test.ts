@@ -226,17 +226,21 @@ test('Section 2: answers direct inspiration inquiry from spreadsheet Inspiraçã
   assert.equal(geminiCalls, 0);
 });
 
-test('accepts “quero conhecer os dois” by resolving the exact codes offered in the previous AB message', async () => {
+test('accepts numeric quantity requests and resolves offered codes from the full spreadsheet catalog', async () => {
   let geminiCalls = 0;
   const result = await generateABConsultantReply(
     {
-      message: 'quero conhecer os dois',
+      message: 'quero ver os 2',
       history: [
-        { sender: 'ab', text: 'Que tal conhecer o ABM060 e o ABF043?' },
+        { sender: 'ab', text: 'Separei estas opções: ABM060 e ABF043.' },
       ],
       profile: createEmptyProfile(),
     },
-    MOCK_SNAPSHOT,
+    {
+      ...MOCK_SNAPSHOT,
+      availableProducts: [],
+      unavailableProducts: MOCK_CATALOG_PRODUCTS,
+    },
     {
       callModel: async () => {
         geminiCalls += 1;
@@ -245,7 +249,7 @@ test('accepts “quero conhecer os dois” by resolving the exact codes offered 
     }
   );
 
-  assert.equal(geminiCalls, 0, 'the backend must resolve the previous offer without asking Gemini to reconstruct codes');
+  assert.equal(geminiCalls, 0, 'the backend must resolve offered codes directly from the spreadsheet catalog');
   assert.deepEqual(result.recommendations.map((product) => product.id), ['ABM060', 'ABF043']);
   assert.equal(result.model, 'catalog-accepted-card-offer');
 });
