@@ -269,7 +269,7 @@ export default function App() {
           // Fallback determinístico: se o texto do AB cita códigos reais do catálogo,
           // renderiza as opções mesmo quando o Gemini não preenche recommendedSlotIds.
           const mentionedCodes = new Set(
-            (apiResponse.replyText.match(/\\bAB[MFU]\\d{2,4}\\b/gi) ?? []).map((code) => code.toUpperCase())
+            (apiResponse.replyText.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase())
           );
           if (mentionedCodes.size === 0) return undefined;
           const products = catalogProducts.filter((product) =>
