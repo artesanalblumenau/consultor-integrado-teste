@@ -669,6 +669,7 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
   "ABM088": "imagens/masculinos/ABM088_Boss_Bottled_Elixir.webp",
   "ABM089": "imagens/masculinos/ABM089_Versace_Eros.webp",
   "ABU001": "imagens/unissex/Pomegranate Noir.webp",
+  "ABU003": "imagens/unissex/Baccarat Rouge 540.webp",
   "ABU013": "imagens/unissex/Fucking Fabulous.webp",
   "ABU019": "imagens/unissex/Black Phantom.webp",
 };
