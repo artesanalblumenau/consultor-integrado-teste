@@ -373,34 +373,65 @@ export async function generateABConsultantReply(
   const explicitViewRequest = /\b(quero ver|mostre|me mostra|mostrar|exiba|exibir|ver o|ver a|quero conhecer visualmente)\b/.test(normalizedCurrentMessage);
   const explicitCodeMatches = req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
   const latestAssistantMessage = [...(req.history ?? [])].reverse().find((turn) => turn.sender === 'ab');
-  const isAffirmativeCardAcceptance =
-    /^(sim|quero|pode|pode mostrar|claro|isso|pode sim|manda|mostra|quero ver|sim quero|gostaria|gostaria sim|eu gostaria|quero sim|pode ser)$/i.test(normalizedCurrentMessage.trim()) &&
-    Boolean(latestAssistantMessage && /(?:ver|mostrar|conhecer).{0,70}(?:ficha|cart[aã]o|foto)|(?:ficha|cart[aã]o|foto).{0,70}(?:ver|mostrar|conhecer)/i.test(latestAssistantMessage.text));
-  if (isAffirmativeCardAcceptance && latestAssistantMessage) {
-    const offeredCodes = latestAssistantMessage.text.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
+  const affirmativeCardAcceptance =
+    /^(sim|quero|pode|pode mostrar|claro|isso|pode sim|manda|mostra|quero ver|sim quero|gostaria|gostaria sim|eu gostaria|quero sim|pode ser|quero conhecer os dois|quero conhecer ambos|quero conhecer as duas|quero conhecer ambas|quero ver os dois|quero ver ambos|quero ver as duas|quero ver ambas|quero os dois|quero as duas|quero conhecer esses dois|quero conhecer essas duas|quero conhecer os dois perfumes|quero conhecer as duas opções)$/i.test(normalizedCurrentMessage.trim());
+  const offeredCodes = latestAssistantMessage?.text.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
+  const latestAssistantOfferedProducts =
+    Boolean(latestAssistantMessage && offeredCodes.length > 0 &&
+      /\b(conhecer|ver|mostrar|mostre|opcoes?|separei|recomendo|sugiro)\b/.test(
+        normalizeSearchableText(latestAssistantMessage.text)
+      ));
+
+  // A resposta afirmativa retoma os códigos efetivamente oferecidos pelo AB.
+  // A busca é feita no catálogo completo; disponibilidade é avaliada separadamente.
+  if (affirmativeCardAcceptance && latestAssistantMessage && latestAssistantOfferedProducts) {
     const offeredCodeSet = new Set(offeredCodes.map((code) => code.toUpperCase()));
-    const acceptedProducts = catalog.availableProducts.filter((product) =>
+    const offeredProducts = catalog.products.filter((product) =>
       offeredCodeSet.has((product.code ?? product.id).toUpperCase()) ||
       offeredCodeSet.has(product.id.toUpperCase())
     );
-    if (acceptedProducts.length > 0) {
+    const availableIdSet = new Set(catalog.availableProducts.map((product) => product.id.toUpperCase()));
+    const acceptedProducts = offeredProducts.filter((product) => availableIdSet.has(product.id.toUpperCase()));
+    const unavailableProducts = offeredProducts.filter((product) => !availableIdSet.has(product.id.toUpperCase()));
+
+    if (offeredProducts.length === 0) {
       return {
-        replyText: acceptedProducts.length === 1
-          ? `Claro! Aqui está a ficha do ${acceptedProducts[0].code ?? acceptedProducts[0].id} — ${acceptedProducts[0].name}.`
-          : 'Claro! Separei as fichas dos perfumes que acabei de recomendar.',
+        replyText: 'Quero confirmar os códigos que mencionei antes de te passar as fichas. Vou consultar o catálogo novamente para não te informar nada incorreto.',
         flow: req.flow ?? 'idle',
-        step: 'recommended',
+        step: req.step ?? 'welcome',
         profile: req.profile,
-        recommendations: acceptedProducts.slice(0, 3),
-        recommendationReasons: Object.fromEntries(acceptedProducts.slice(0, 3).map((product) => [
-          product.id,
-          'Perfume recomendado anteriormente nesta conversa.'
-        ])),
-        lastRecommendedIds: Array.from(new Set([...(req.lastRecommendedIds ?? []), ...acceptedProducts.map((product) => product.id)])).slice(-24),
+        recommendations: [],
+        recommendationReasons: {},
+        lastRecommendedIds: req.lastRecommendedIds ?? [],
         pendingQueryText: null,
-        model: 'catalog-accepted-card-offer',
+        model: 'catalog-offer-verification-needed',
       };
     }
+
+    const unavailableNote = unavailableProducts.length > 0
+      ? ` ${unavailableProducts.map((product) => `${product.code ?? product.id}: consta no catálogo como ${product.availability || 'indisponível no momento'}.`).join(' ')`
+      : '';
+    const availableReply = acceptedProducts.length === 1
+      ? `Claro! Aqui está a ficha do ${acceptedProducts[0].code ?? acceptedProducts[0].id} — ${acceptedProducts[0].name}.`
+      : acceptedProducts.length > 1
+        ? 'Claro! Separei as fichas dos perfumes que acabei de recomendar.'
+        : 'Encontrei os códigos que mencionei no catálogo, mas eles não estão marcados como disponíveis neste momento.';
+    const shownProducts = acceptedProducts.slice(0, 3);
+
+    return {
+      replyText: availableReply + unavailableNote,
+      flow: req.flow ?? 'idle',
+      step: shownProducts.length > 0 ? 'recommended' : (req.step ?? 'welcome'),
+      profile: req.profile,
+      recommendations: shownProducts,
+      recommendationReasons: Object.fromEntries(shownProducts.map((product) => [
+        product.id,
+        'Perfume recomendado anteriormente nesta conversa.'
+      ])),
+      lastRecommendedIds: Array.from(new Set([...(req.lastRecommendedIds ?? []), ...shownProducts.map((product) => product.id)])).slice(-24),
+      pendingQueryText: null,
+      model: 'catalog-accepted-card-offer',
+    };
   }
   if (explicitViewRequest && explicitCodeMatches.length === 1) {
     const requestedCode = explicitCodeMatches[0].toUpperCase();
