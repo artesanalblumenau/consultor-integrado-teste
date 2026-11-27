@@ -409,7 +409,7 @@ export async function generateABConsultantReply(
     }
 
     const unavailableNote = unavailableProducts.length > 0
-      ? ` ${unavailableProducts.map((product) => `${product.code ?? product.id}: consta no catálogo como ${product.availability || 'indisponível no momento'}.`).join(' ')`
+      ? ` ${unavailableProducts.map((product) => `${product.code ?? product.id}: consta no catálogo como ${product.availability || 'indisponível no momento'}.`).join(' ')}`
       : '';
     const availableReply = acceptedProducts.length === 1
       ? `Claro! Aqui está a ficha do ${acceptedProducts[0].code ?? acceptedProducts[0].id} — ${acceptedProducts[0].name}.`
