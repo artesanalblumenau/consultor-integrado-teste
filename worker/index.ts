@@ -116,6 +116,12 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
 
   const guard = chatRateLimiter.tryAcquire(clientIp(request), validation.data.message);
   if (!guard.ok) {
+    // Diagnóstico temporário: registra apenas a categoria do bloqueio, sem IP ou conteúdo da mensagem.
+    console.warn('[rate-limit] Chat request blocked', {
+      reason: guard.reason,
+      retryAfterSeconds: guard.retryAfterSeconds,
+      route: '/api/chat',
+    });
     const mapped = mapGeminiErrorToFriendlyResponse(
       Object.assign(new Error(`INTERNAL_RATE_LIMITED (${guard.reason})`), {
         code: 'INTERNAL_RATE_LIMITED',
