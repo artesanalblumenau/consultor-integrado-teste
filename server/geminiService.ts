@@ -374,7 +374,7 @@ export async function generateABConsultantReply(
   const explicitCodeMatches = req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
   const latestAssistantMessage = [...(req.history ?? [])].reverse().find((turn) => turn.sender === 'ab');
   const affirmativeCardAcceptance =
-    /^(sim|quero|pode|pode mostrar|claro|isso|pode sim|manda|mostra|quero ver|sim quero|gostaria|gostaria sim|eu gostaria|quero sim|pode ser|quero (?:ver|conhecer) (?:os |as )?(?:\\d+|dois|duas|tres|tr[eê]s|todos|todas|ambos|ambas)|quero (?:ver|conhecer) tudo|quero os dois|quero as duas)$/i.test(normalizedCurrentMessage.trim());
+    /^(sim|quero|pode|pode mostrar|claro|isso|pode sim|manda|mostra|quero ver|sim quero|gostaria|gostaria sim|eu gostaria|quero sim|pode ser|quero (?:ver|conhecer) (?:os |as )?(?:\d+|dois|duas|tres|tr[eê]s|todos|todas|ambos|ambas)|quero (?:ver|conhecer) tudo|quero os dois|quero as duas)$/i.test(normalizedCurrentMessage.trim());
   const offeredCodes = latestAssistantMessage?.text.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
   const latestAssistantOfferedProducts =
     Boolean(latestAssistantMessage && offeredCodes.length > 0 &&
