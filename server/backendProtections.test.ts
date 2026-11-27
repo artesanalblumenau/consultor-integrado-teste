@@ -226,6 +226,30 @@ test('Section 2: answers direct inspiration inquiry from spreadsheet Inspiraçã
   assert.equal(geminiCalls, 0);
 });
 
+test('accepts “quero conhecer os dois” by resolving the exact codes offered in the previous AB message', async () => {
+  let geminiCalls = 0;
+  const result = await generateABConsultantReply(
+    {
+      message: 'quero conhecer os dois',
+      history: [
+        { sender: 'ab', text: 'Que tal conhecer o ABM060 e o ABF043?' },
+      ],
+      profile: createEmptyProfile(),
+    },
+    MOCK_SNAPSHOT,
+    {
+      callModel: async () => {
+        geminiCalls += 1;
+        return '{}';
+      },
+    }
+  );
+
+  assert.equal(geminiCalls, 0, 'the backend must resolve the previous offer without asking Gemini to reconstruct codes');
+  assert.deepEqual(result.recommendations.map((product) => product.id), ['ABM060', 'ABF043']);
+  assert.equal(result.model, 'catalog-accepted-card-offer');
+});
+
 test('Section 3: routes purely commercial questions to WhatsApp with 0 cards and 0 Gemini calls, and flags mixed questions with showWhatsAppCta', async () => {
   let geminiCalls = 0;
 
