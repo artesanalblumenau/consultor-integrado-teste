@@ -374,7 +374,7 @@ export async function generateABConsultantReply(
   const explicitCodeMatches = req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
   const latestAssistantMessage = [...(req.history ?? [])].reverse().find((turn) => turn.sender === 'ab');
   const affirmativeCardAcceptance =
-    /^(sim|quero|pode|pode mostrar|claro|isso|pode sim|manda|mostra|quero ver|sim quero|gostaria|gostaria sim|eu gostaria|quero sim|pode ser|quero conhecer os dois|quero conhecer ambos|quero conhecer as duas|quero conhecer ambas|quero ver os dois|quero ver ambos|quero ver as duas|quero ver ambas|quero os dois|quero as duas|quero conhecer esses dois|quero conhecer essas duas|quero conhecer os dois perfumes|quero conhecer as duas opções)$/i.test(normalizedCurrentMessage.trim());
+    /^(sim|quero|pode|pode mostrar|claro|isso|pode sim|manda|mostra|quero ver|sim quero|gostaria|gostaria sim|eu gostaria|quero sim|pode ser|quero (?:ver|conhecer) (?:os |as )?(?:\\d+|dois|duas|tres|tr[eê]s|todos|todas|ambos|ambas)|quero (?:ver|conhecer) tudo|quero os dois|quero as duas)$/i.test(normalizedCurrentMessage.trim());
   const offeredCodes = latestAssistantMessage?.text.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
   const latestAssistantOfferedProducts =
     Boolean(latestAssistantMessage && offeredCodes.length > 0 &&
@@ -390,9 +390,10 @@ export async function generateABConsultantReply(
       offeredCodeSet.has((product.code ?? product.id).toUpperCase()) ||
       offeredCodeSet.has(product.id.toUpperCase())
     );
-    const availableIdSet = new Set(catalog.availableProducts.map((product) => product.id.toUpperCase()));
-    const acceptedProducts = offeredProducts.filter((product) => availableIdSet.has(product.id.toUpperCase()));
-    const unavailableProducts = offeredProducts.filter((product) => !availableIdSet.has(product.id.toUpperCase()));
+    // A planilha define a existência do produto no catálogo. Não descartar códigos
+    // apenas porque o status comercial não está em "disponível".
+    const acceptedProducts = offeredProducts;
+    const unavailableProducts: CatalogProduct[] = [];
 
     if (offeredProducts.length === 0) {
       return {
@@ -435,7 +436,7 @@ export async function generateABConsultantReply(
   }
   if (explicitViewRequest && explicitCodeMatches.length === 1) {
     const requestedCode = explicitCodeMatches[0].toUpperCase();
-    const requestedProduct = catalog.availableProducts.find((product) =>
+    const requestedProduct = catalog.products.find((product) =>
       (product.code ?? product.id).toUpperCase() === requestedCode || product.id.toUpperCase() === requestedCode
     );
     if (requestedProduct) {
