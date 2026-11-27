@@ -371,13 +371,13 @@ export async function generateABConsultantReply(
   // rather than asking Gemini to reconstruct codes that were already presented.
   const normalizedCurrentMessage = normalizeSearchableText(req.message);
   const explicitViewRequest = /\b(quero ver|mostre|me mostra|mostrar|exiba|exibir|ver o|ver a|quero conhecer visualmente)\b/.test(normalizedCurrentMessage);
-  const explicitCodeMatches = req.message.match(/\bAB[MFU]\\d{2,4}\b/gi) ?? [];
+  const explicitCodeMatches = req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
   const latestAssistantMessage = [...(req.history ?? [])].reverse().find((turn) => turn.sender === 'ab');
   const isAffirmativeCardAcceptance =
     /^(sim|quero|pode|pode mostrar|claro|isso|pode sim|manda|mostra|quero ver|sim quero)$/i.test(normalizedCurrentMessage.trim()) &&
     Boolean(latestAssistantMessage && /(?:ver|mostrar|conhecer).{0,70}(?:ficha|cart[aã]o|foto)|(?:ficha|cart[aã]o|foto).{0,70}(?:ver|mostrar|conhecer)/i.test(latestAssistantMessage.text));
   if (isAffirmativeCardAcceptance && latestAssistantMessage) {
-    const offeredCodes = latestAssistantMessage.text.match(/\bAB[MFU]\\d{2,4}\b/gi) ?? [];
+    const offeredCodes = latestAssistantMessage.text.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [];
     const offeredCodeSet = new Set(offeredCodes.map((code) => code.toUpperCase()));
     const acceptedProducts = catalog.availableProducts.filter((product) =>
       offeredCodeSet.has((product.code ?? product.id).toUpperCase()) ||
