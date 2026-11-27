@@ -366,11 +366,42 @@ export async function generateABConsultantReply(
     .map((turn) => turn.text);
   const commercialIntent = classifyCommercialIntent(req.message);
 
-  // Explicit requests to SEE a specific catalog item show only that exact product card.
-  // Questions about price, notes, smell, fixation or inspiration remain text-only unless the visitor asks to see it.
+  // Accept a clear "yes" to the immediately preceding offer to show product cards.
+  // Resolve products deterministically from the assistant's previous message and the live catalog,
+  // rather than asking Gemini to reconstruct codes that were already presented.
   const normalizedCurrentMessage = normalizeSearchableText(req.message);
   const explicitViewRequest = /\\b(quero ver|mostre|me mostra|mostrar|exiba|exibir|ver o|ver a|quero conhecer visualmente)\\b/.test(normalizedCurrentMessage);
   const explicitCodeMatches = req.message.match(/\\bAB[MFU]\\d{2,4}\\b/gi) ?? [];
+  const latestAssistantMessage = [...(req.history ?? [])].reverse().find((turn) => turn.sender === 'ab');
+  const isAffirmativeCardAcceptance =
+    /^(sim|quero|pode|pode mostrar|claro|isso|pode sim|manda|mostra|quero ver|sim quero)$/i.test(normalizedCurrentMessage.trim()) &&
+    Boolean(latestAssistantMessage && /(?:ver|mostrar|conhecer).{0,70}(?:ficha|cart[aã]o|foto)|(?:ficha|cart[aã]o|foto).{0,70}(?:ver|mostrar|conhecer)/i.test(latestAssistantMessage.text));
+  if (isAffirmativeCardAcceptance && latestAssistantMessage) {
+    const offeredCodes = latestAssistantMessage.text.match(/\\bAB[MFU]\\d{2,4}\\b/gi) ?? [];
+    const offeredCodeSet = new Set(offeredCodes.map((code) => code.toUpperCase()));
+    const acceptedProducts = catalog.availableProducts.filter((product) =>
+      offeredCodeSet.has((product.code ?? product.id).toUpperCase()) ||
+      offeredCodeSet.has(product.id.toUpperCase())
+    );
+    if (acceptedProducts.length > 0) {
+      return {
+        replyText: acceptedProducts.length === 1
+          ? `Claro! Aqui está a ficha do ${acceptedProducts[0].code ?? acceptedProducts[0].id} — ${acceptedProducts[0].name}.`
+          : 'Claro! Separei as fichas dos perfumes que acabei de recomendar.',
+        flow: req.flow ?? 'idle',
+        step: 'recommended',
+        profile: req.profile,
+        recommendations: acceptedProducts.slice(0, 3),
+        recommendationReasons: Object.fromEntries(acceptedProducts.slice(0, 3).map((product) => [
+          product.id,
+          'Perfume recomendado anteriormente nesta conversa.'
+        ])),
+        lastRecommendedIds: Array.from(new Set([...(req.lastRecommendedIds ?? []), ...acceptedProducts.map((product) => product.id)])).slice(-24),
+        pendingQueryText: null,
+        model: 'catalog-accepted-card-offer',
+      };
+    }
+  }
   if (explicitViewRequest && explicitCodeMatches.length === 1) {
     const requestedCode = explicitCodeMatches[0].toUpperCase();
     const requestedProduct = catalog.availableProducts.find((product) =>
