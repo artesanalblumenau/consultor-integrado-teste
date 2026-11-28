@@ -383,7 +383,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   );
   assert.deepEqual(primaryRetryModels, [GEMINI_MODEL, GEMINI_MODEL]);
   assert.equal(recoveredPrimary.model, GEMINI_MODEL);
-  assert.equal(recoveredPrimary.recommendations.length, 0, 'recommendation text must not auto-render cards');
+  assert.equal(recoveredPrimary.recommendations.length, 1, 'recommendation requests must supply the interactive selector without opening a product card');
 
   // 4. Primary TimeoutError on Stage 1 -> recovers on Stage 2 using PRIMARY model
   const timeoutPrimaryRetryModels: string[] = [];
