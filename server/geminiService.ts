@@ -120,7 +120,7 @@ export const AB_RESPONSE_SCHEMA = {
       type: Type.ARRAY,
       items: { type: Type.STRING },
       description:
-        'Lista ordenada da melhor opção (maior compatibilidade) para a menos compatível, com 0 a 4 códigos reais da lista de PERFUMES DISPONÍVEIS do catálogo da Artesanal Blumenau. NUNCA inclua itens Em Falta, Em Testes ou Em Produção. Mantenha vazio em respostas exclusivamente comerciais ou recusas de informações internas.',
+        'Lista ordenada da melhor opção (maior compatibilidade) para a menos compatível, com 0 a 3 códigos reais da lista de PERFUMES DISPONÍVEIS do catálogo da Artesanal Blumenau. Em pedidos de recomendação, inclua todos os códigos recomendados para alimentar a seleção interativa por caixas de marcação; isso não abre fichas nem fotos automaticamente. NUNCA inclua itens Em Falta, Em Testes ou Em Produção. Mantenha vazio em dúvidas informativas sem pedido de recomendação, respostas exclusivamente comerciais ou recusas de informações internas.',
     },
     recommendationReasons: {
       type: Type.ARRAY,
