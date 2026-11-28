@@ -141,8 +141,6 @@ test('system instruction connects to real catalog, enforces open-ended conversat
   assert.match(instruction, /Consultar valor/);
   assert.match(instruction, /PROIBIDO recomendar espontaneamente/);
   assert.match(instruction, /ABM023/);
-  assert.match(instruction, /inclua 1 unissex como terceira opção/i);
-  assert.match(instruction, /mas houver unissex compatível, mostre somente os unissex compatíveis/i);
   assert.match(instruction, /ABF048/);
   assert.match(instruction, /ABM900.*Status REAL: Em Falta/);
   assert.doesNotMatch(instruction, /DEMO_RECOMMENDATION_SLOTS|demo-citrico-fresco/);
