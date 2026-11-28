@@ -216,22 +216,17 @@ export default function App() {
   };
 
   const handleOpenProduct = (product: CatalogProduct) => {
-    // Inside the embedded consultant, show the product beside the conversation.
-    // Keep ChatWorkspace mounted so its history, draft and scroll position survive.
+    // In the embedded consultant, a card click goes straight to the matching
+    // product card in the storefront. The parent keeps this chat floating and
+    // preserves its mounted iframe, conversation history and draft.
     if (isEmbed) {
-      if (!consultantProduct) {
-        restoreConsultantExpansionAfterProductRef.current = consultantExpanded;
-      }
-      setConsultantProduct(product);
-      if (!consultantExpanded) {
-        setConsultantExpanded(true);
-        if (window.parent !== window) {
-          window.parent.postMessage(
-            { type: 'AB_CONSULTANT_RESIZE', expanded: true },
-            window.location.origin
-          );
-        }
-      }
+      const code = product.code?.trim().toUpperCase();
+      if (!code || product.isDemo || window.parent === window) return;
+
+      window.parent.postMessage(
+        { type: 'AB_OPEN_CATALOG_PRODUCT', code },
+        window.location.origin
+      );
       return;
     }
 
