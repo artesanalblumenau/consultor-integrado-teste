@@ -4286,6 +4286,37 @@
       overlay.style.height='min(620px,calc(100dvh - 120px))';
       overlay.style.transform='none';
     }
+
+    // Mobile only: resize the outer iframe to the visible viewport while the
+    // virtual keyboard is open. This keeps the embedded composer above the keyboard.
+    function syncMobileChatViewport(){
+      if(!window.matchMedia('(max-width: 640px)').matches || !overlay.classList.contains('is-open')) return;
+      var vv=window.visualViewport;
+      if(!vv) return;
+      var keyboardOpen=(window.innerHeight-vv.height)>120;
+      if(keyboardOpen){
+        overlay.style.top=Math.max(0,Math.round(vv.offsetTop))+'px';
+        overlay.style.left='0';
+        overlay.style.right='auto';
+        overlay.style.bottom='auto';
+        overlay.style.width='100vw';
+        overlay.style.height=Math.max(180,Math.round(vv.height))+'px';
+        overlay.style.transform='none';
+      }else{
+        overlay.style.top='auto';
+        overlay.style.left='auto';
+        overlay.style.right='12px';
+        overlay.style.bottom='88px';
+        overlay.style.width='min(390px,calc(100vw - 24px))';
+        overlay.style.height='min(590px,calc(100dvh - 108px))';
+        overlay.style.transform='none';
+      }
+    }
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize',syncMobileChatViewport);
+      window.visualViewport.addEventListener('scroll',syncMobileChatViewport);
+    }
+    window.addEventListener('resize',syncMobileChatViewport);
     function closeChat(){
       overlay.classList.remove('is-open');
       overlay.setAttribute('aria-hidden','true');
@@ -4314,6 +4345,7 @@
         overlay.classList.add('is-open');
         overlay.setAttribute('aria-hidden','false');
         launcher.style.display='none';
+        window.setTimeout(syncMobileChatViewport,80);
         window.setTimeout(function(){
           if(frame.contentWindow) frame.contentWindow.postMessage({type:'AB_FOCUS_CHAT_INPUT'},location.origin);
         },160);
@@ -4329,6 +4361,7 @@
       overlay.classList.add('is-open');
       overlay.setAttribute('aria-hidden','false');
       launcher.style.display='none';
+      window.setTimeout(syncMobileChatViewport,80);
       frame.setAttribute('tabindex','-1');
       frame.focus({ preventScroll: true });
       if(frame.contentWindow)frame.contentWindow.focus();
