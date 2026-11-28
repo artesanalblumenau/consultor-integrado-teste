@@ -116,7 +116,13 @@ export function ChatWorkspace({
     if (!cleaned || isTyping || isInCooldown) return;
     setDraft('');
     onSendMessage(cleaned);
-    inputRef.current?.focus();
+    // Mobile: close the virtual keyboard after sending. The field receives
+    // focus again only when the visitor explicitly taps it to type another message.
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      inputRef.current?.blur();
+    } else {
+      inputRef.current?.focus();
+    }
   };
 
   const handleInputFocus = () => {
