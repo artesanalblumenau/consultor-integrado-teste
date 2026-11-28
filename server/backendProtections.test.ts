@@ -254,6 +254,31 @@ test('accepts numeric quantity requests and resolves offered codes from the full
   assert.equal(result.model, 'catalog-accepted-card-offer');
 });
 
+test('keeps structured recommendations for the interactive checkbox selector, without opening product cards', async () => {
+  const result = await generateABConsultantReply(
+    {
+      message: 'quero um perfume masculino cítrico',
+      history: [],
+      profile: createEmptyProfile(),
+    },
+    MOCK_SNAPSHOT,
+    {
+      callModel: async () => JSON.stringify({
+        replyText: 'Separei estas opções: **ABM060 — Acqua di Giò Parfum**.',
+        flow: 'discover',
+        step: 'recommended',
+        awaitingPerfumeConfirmation: false,
+        recommendedSlotIds: ['ABM060'],
+        recommendationReasons: [{ slotId: 'ABM060', reason: 'Perfil cítrico aromático.' }],
+      }),
+    }
+  );
+
+  assert.deepEqual(result.recommendations.map((product) => product.id), ['ABM060']);
+  assert.equal(result.recommendationReasons.ABM060, 'Perfil cítrico aromático.');
+  assert.equal(result.model, GEMINI_MODEL);
+});
+
 test('Section 3: routes purely commercial questions to WhatsApp with 0 cards and 0 Gemini calls, and flags mixed questions with showWhatsAppCta', async () => {
   let geminiCalls = 0;
 
