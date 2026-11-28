@@ -99,7 +99,9 @@ test('chat de ponta a ponta com catálogo e Gemini simulados (fetch mockado)', a
     const body = (await res.json()) as { replyText: string; recommendations: Array<{ id?: string; code?: string }> };
     assert.equal(res.status, 200, JSON.stringify(body));
     assert.match(body.replyText, /floral/i);
-    assert.equal(body.recommendations.length, 1, 'recommendation request must return a product for the immediate perfume card');
+    assert.match(body.replyText, /outras opções|outras fragrâncias/i);
+    assert.doesNotMatch(body.replyText, /ABF101|212|Que tal este floral/i, 'the intro must not repeat product codes, names, or the model wording');
+    assert.equal(body.recommendations.length, 1, 'recommendation request must return a product for the recommendation card');
     assert.equal(body.recommendations[0]?.code, 'ABF101');
     assert.equal(geminiCalls.length, 1);
     assert.ok(geminiCalls[0].includes('/gemini-'), 'deve chamar um modelo gemini');

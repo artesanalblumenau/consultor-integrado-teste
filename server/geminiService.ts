@@ -737,11 +737,11 @@ export async function generateABConsultantReply(
         }
       }
 
-      if (shouldRenderRecommendationSelection && parsed.recommendations.length >= 2) {
-        const count = parsed.recommendations.length;
-        parsed.replyText = count === 1
-          ? 'Encontrei uma opção compatível com o que você procura. Marque-a para conhecer a ficha.'
-          : `Separei ${count} opções compatíveis com o que você procura. Marque as que deseja conhecer.`;
+      if (parsed.recommendations.length > 0) {
+        const firstFamily = parsed.recommendations[0]?.familyLabel?.trim().toLowerCase();
+        parsed.replyText = parsed.recommendations.length === 1
+          ? `Encontrei uma opção${firstFamily ? ` da família ${firstFamily}` : ''} que combina com o que você procura. Se não estiver dentro do seu gosto, posso apresentar outras opções ou explorar fragrâncias diferentes.`
+          : 'Encontrei opções que combinam com o que você procura. Se alguma não estiver dentro do seu gosto, posso apresentar outras opções desse perfil ou explorar fragrâncias diferentes.';
       }
 
       if (commercialIntent === 'mixed') {
