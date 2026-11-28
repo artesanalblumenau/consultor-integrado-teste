@@ -690,11 +690,11 @@ export function resolveRealPerfumeImageUrl(
   const pushCandidate = (relOrUrl: string) => {
     const trimmed = relOrUrl.trim();
     if (!trimmed) return;
-    // Product photos are hosted by the official catalog Worker, not bundled in this consultant build.
-    // Resolve relative catalog paths against that origin so every card loads the real catalog image.
+    // Product photos are bundled with this consultant under public/site.
+    // Keep card images same-origin so they load from this Worker without depending on another service.
     const resolved = /^https?:\/\//i.test(trimmed)
       ? trimmed
-      : `${base}/${encodeRelativeAssetPath(trimmed.replace(/^\/?site\//i, ''))}`;
+      : `/site/${encodeRelativeAssetPath(trimmed.replace(/^\/?site\//i, ''))}`;
     if (!seen.has(resolved)) {
       seen.add(resolved);
       candidates.push(resolved);
