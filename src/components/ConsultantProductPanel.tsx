@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
-import { CatalogProduct, resolveProductCatalogTarget } from '../domain/catalog';
+import { CatalogProduct } from '../domain/catalog';
 import { formatVolumePriceLabel } from '../domain/realCatalog';
 import { PerfumeImage } from './PerfumeImage';
 
@@ -12,10 +12,25 @@ interface ConsultantProductPanelProps {
 export function ConsultantProductPanel({ product, onClose }: ConsultantProductPanelProps) {
   const [selectedVolumeIdx, setSelectedVolumeIdx] = useState(0);
   const activeVolume = product.volumes?.[selectedVolumeIdx] ?? product.volumes?.[0] ?? null;
-  const catalogTarget = resolveProductCatalogTarget(
-    product,
-    import.meta.env.VITE_ARTESANAL_CATALOG_URL
-  );
+
+  const handleOpenProductInStore = () => {
+    const code = product.code?.trim().toUpperCase();
+    if (!code || product.isDemo) return;
+
+    // The storefront already handles this same-origin event: it closes the
+    // embedded consultant, finds the matching SKU in its live product list,
+    // scrolls to that item and opens the product detail modal.
+    if (window.parent !== window) {
+      window.parent.postMessage(
+        { type: 'AB_OPEN_CATALOG_PRODUCT', code },
+        window.location.origin
+      );
+      return;
+    }
+
+    // Standalone fallback: use this app's own product detail route.
+    window.location.href = `/#catalogo-produto/${encodeURIComponent(product.id)}`;
+  };
 
   return (
     <section
@@ -139,16 +154,16 @@ export function ConsultantProductPanel({ product, onClose }: ConsultantProductPa
           <p className="text-xs text-[#6B746E]">Volumes e preços: consulte a loja.</p>
         )}
 
-        {catalogTarget.mode === 'external' && (
-          <a
-            href={catalogTarget.href}
-            target="_blank"
-            rel="noopener noreferrer"
+        {product.code && !product.isDemo && (
+          <button
+            type="button"
+            onClick={handleOpenProductInStore}
+            data-testid="open-product-in-store"
             className="inline-flex w-full items-center justify-center gap-2 h-10 rounded-xl bg-[#234736] hover:bg-[#1A3629] text-white text-sm font-semibold"
           >
             <span>Ver produto na loja</span>
             <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-          </a>
+          </button>
         )}
       </footer>
     </section>
