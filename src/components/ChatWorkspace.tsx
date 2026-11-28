@@ -74,22 +74,27 @@ export function ChatWorkspace({
   }, [messages.length]);
 
   useEffect(() => {
-    const focusInput = () => {
-      if (window.matchMedia('(pointer: coarse)').matches) return;
+    const focusInput = (explicitRequest = false) => {
+      // Do not pop up the mobile keyboard on initial load. An explicit focus
+      // request from the storefront, however, must place the cursor in the field.
+      if (!explicitRequest && window.matchMedia('(pointer: coarse)').matches) return;
       window.focus();
       inputRef.current?.focus({ preventScroll: true });
       window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
-      [80, 220, 450].forEach((delay) => window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), delay));
+      [80, 220, 450].forEach((delay) =>
+        window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), delay)
+      );
     };
     const focusComposer = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.data?.type !== 'AB_FOCUS_CHAT_INPUT') return;
-      focusInput();
+      focusInput(true);
     };
+    const focusComposerFromApp = () => focusInput(true);
     window.addEventListener('message', focusComposer);
-    window.addEventListener('AB_FOCUS_CHAT_INPUT', focusInput);
+    window.addEventListener('AB_FOCUS_CHAT_INPUT', focusComposerFromApp);
     return () => {
       window.removeEventListener('message', focusComposer);
-      window.removeEventListener('AB_FOCUS_CHAT_INPUT', focusInput);
+      window.removeEventListener('AB_FOCUS_CHAT_INPUT', focusComposerFromApp);
     };
   }, []);
 

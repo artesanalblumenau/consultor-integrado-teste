@@ -106,6 +106,14 @@ export default function App() {
         { type: 'AB_CONSULTANT_RESIZE', expanded: false },
         window.location.origin
       );
+
+      // Wait until the floating layout has settled, then put the caret in the
+      // message field. Repeated short requests cover iframe/React reflow timing.
+      [80, 220, 450].forEach((delay) => {
+        window.setTimeout(() => {
+          window.dispatchEvent(new Event('AB_FOCUS_CHAT_INPUT'));
+        }, delay);
+      });
     };
 
     window.addEventListener('message', handleStorefrontProductOpen);
