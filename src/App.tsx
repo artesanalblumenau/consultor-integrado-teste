@@ -107,13 +107,15 @@ export default function App() {
         window.location.origin
       );
 
-      // Wait until the floating layout has settled, then put the caret in the
-      // message field. Repeated short requests cover iframe/React reflow timing.
-      [80, 220, 450].forEach((delay) => {
-        window.setTimeout(() => {
-          window.dispatchEvent(new Event('AB_FOCUS_CHAT_INPUT'));
-        }, delay);
-      });
+      // Desktop keeps the composer focused in its floating panel. On mobile
+      // the chat is hidden behind the product page, so do not summon the keyboard.
+      if (!window.matchMedia('(max-width: 640px)').matches) {
+        [80, 220, 450].forEach((delay) => {
+          window.setTimeout(() => {
+            window.dispatchEvent(new Event('AB_FOCUS_CHAT_INPUT'));
+          }, delay);
+        });
+      }
     };
 
     window.addEventListener('message', handleStorefrontProductOpen);

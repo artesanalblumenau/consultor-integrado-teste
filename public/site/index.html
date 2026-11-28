@@ -2931,13 +2931,21 @@
       const code = String(event.data.code || '').trim().toUpperCase();
       if (!/^AB[MFU]\d{2,4}$/.test(code)) return;
 
-      // Keep the consultant iframe alive as a floating window while the visitor
-      // browses the matching product card in the storefront.
+      // Desktop keeps the floating chat beside the product. On mobile, the
+      // existing AB mascot launcher replaces the full-screen chat until reopened.
       const overlay = document.getElementById('ab-consultor-overlay');
       const frame = document.getElementById('ab-consultor-frame');
       const launcher = document.getElementById('ab-consultor-launcher');
-      if (overlay) { overlay.classList.add('is-open'); overlay.setAttribute('aria-hidden', 'false'); }
-      if (launcher) launcher.style.display = 'none';
+      const mobileProductMode = window.matchMedia('(max-width: 640px)').matches;
+      if (mobileProductMode) {
+        if (overlay) { overlay.classList.remove('is-open'); overlay.setAttribute('aria-hidden', 'true'); }
+        if (launcher) launcher.style.display = 'block';
+        window.__abMobileChatHiddenForProduct = true;
+      } else {
+        if (overlay) { overlay.classList.add('is-open'); overlay.setAttribute('aria-hidden', 'false'); }
+        if (launcher) launcher.style.display = 'none';
+        window.__abMobileChatHiddenForProduct = false;
+      }
 
       let attempts = 0;
       function openMatchingPerfume() {
@@ -4297,6 +4305,21 @@
     launcher.addEventListener('click',function(e){
       e.preventDefault();
       e.stopPropagation();
+
+      // After a mobile product selection, the existing mascot is a direct
+      // shortcut back to the same mounted conversation (not the WhatsApp menu).
+      if(window.matchMedia('(max-width: 640px)').matches && window.__abMobileChatHiddenForProduct && frame.getAttribute('src')){
+        window.__abMobileChatHiddenForProduct = false;
+        menuOpen(false);
+        overlay.classList.add('is-open');
+        overlay.setAttribute('aria-hidden','false');
+        launcher.style.display='none';
+        window.setTimeout(function(){
+          if(frame.contentWindow) frame.contentWindow.postMessage({type:'AB_FOCUS_CHAT_INPUT'},location.origin);
+        },160);
+        return;
+      }
+
       menuOpen(!menu.classList.contains('is-open'));
     },true);
     consultant.addEventListener('click',function(e){
