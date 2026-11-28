@@ -693,7 +693,7 @@ export function resolveRealPerfumeImageUrl(
     // Resolve relative catalog paths against that origin so every card loads the real catalog image.
     const resolved = /^https?:\/\//i.test(trimmed)
       ? trimmed
-      : `${base}/site/${encodeRelativeAssetPath(trimmed.replace(/^\/?site\//i, ''))}`;
+      : `${base}/${encodeRelativeAssetPath(trimmed.replace(/^\/?site\//i, ''))}`;
     if (!seen.has(resolved)) {
       seen.add(resolved);
       candidates.push(resolved);
@@ -751,7 +751,7 @@ export function resolveRealPerfumeImageUrl(
   }
 
   const primaryUrl =
-    candidates[0] ?? `${base}/site/${encodeRelativeAssetPath(`imagens/${folder}/${upperCode || 'perfume'}.webp`)}`;
+    candidates[0] ?? `${base}/${encodeRelativeAssetPath(`imagens/${folder}/${upperCode || 'perfume'}.webp`)}`;
 
   return {
     url: primaryUrl,
