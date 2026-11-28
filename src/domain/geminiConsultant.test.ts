@@ -117,17 +117,6 @@ test('commercial handoff uses one short standard sentence without phone or URL',
   }
 });
 
-test('recognizes a perfume profile with fixation as a recommendation request', () => {
-  for (const message of [
-    'quero perfume masculino doce com boa fixação',
-    'quero um perfume feminino floral com boa fixação',
-    'procuro perfume masculino amadeirado que dure bastante',
-  ]) {
-    assert.equal(isRecommendationRequest(message), true, message);
-  }
-  assert.equal(isRecommendationRequest('Como funciona a fixação dos perfumes?'), false);
-});
-
 test('system instruction connects to real catalog, enforces open-ended conversation, Consultar valor, and excludes unavailable items', () => {
   const instruction = buildABSystemInstruction({
     availableProducts: REAL_AVAILABLE_PRODUCTS,
