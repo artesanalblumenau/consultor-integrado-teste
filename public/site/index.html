@@ -3407,6 +3407,246 @@
 
 
 
+<button id="abVoltarTopo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+</button>
+<script id="ab-voltar-topo-script">
+(function(){
+  var botao=document.getElementById('abVoltarTopo');
+  if(!botao) return;
+  function atualizar(){
+    if(window.scrollY>420) botao.classList.add('ab-visible');
+    else botao.classList.remove('ab-visible');
+  }
+  botao.addEventListener('click',function(){
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  window.addEventListener('scroll',atualizar,{passive:true});
+  window.addEventListener('resize',atualizar);
+  atualizar();
+})();
+</script>
+
+
+<!-- Atendimento AB: menu flutuante com Consultor e WhatsApp (ambiente de teste) -->
+<style>
+#ab-consultor-launcher{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:100001;display:block;width:min(260px,34vw);height:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;cursor:pointer;line-height:0;appearance:none;-webkit-appearance:none}
+#ab-consultor-launcher:hover{transform:translateY(-2px);background:transparent;box-shadow:none}
+/* O avatar alternativo existe somente no mobile; nunca exibir no desktop. */
+#ab-consultor-launcher .ab-mobile-avatar{display:none}
+#ab-consultor-launcher img{display:block;width:100%;height:auto;max-height:185px;object-fit:contain;object-position:center bottom;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;animation:none;pointer-events:none}
+#ab-atendimento-menu{position:fixed;right:22px;bottom:166px;z-index:100002;display:none;gap:9px;align-items:stretch}
+#ab-atendimento-menu.is-open{display:flex}
+.ab-atendimento-opcao{border:0;border-radius:999px;padding:12px 16px;display:flex;align-items:center;gap:9px;color:#fff;font:600 13px/1.2 'Plus Jakarta Sans',Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
+#ab-opcao-consultor{background:#234736}
+#ab-opcao-whatsapp{background:#16834a}
+.ab-atendimento-opcao svg{width:19px;height:19px;flex:none}
+#ab-consultor-overlay{position:fixed;right:24px;bottom:96px;z-index:100000;display:none;align-items:stretch;justify-content:stretch;padding:0;width:min(420px,calc(100vw - 32px));height:min(620px,calc(100dvh - 120px));pointer-events:none;transform:none;transition:width .2s ease,height .2s ease}
+#ab-consultor-overlay.is-open{display:flex;pointer-events:auto}
+#ab-consultor-frame{width:100%;height:100%;min-height:0;border:0;border-radius:18px;background:transparent;box-shadow:0 12px 36px rgba(0,0,0,.28)}
+@media(min-width:641px){
+  /* Ajustes exclusivos para desktop: widget menor, mais à direita e menu em painel */
+  #ab-consultor-launcher{right:2px;bottom:12px;width:min(220px,25vw)}
+  #ab-consultor-launcher img{max-height:158px}
+  #ab-atendimento-menu{
+    right:18px;bottom:170px;width:min(310px,calc(100vw - 36px));
+    box-sizing:border-box;padding:12px;display:none;flex-direction:column;align-items:stretch;gap:8px;
+    background:rgba(12,18,28,.97);border:1px solid rgba(224,190,91,.95);border-radius:18px;
+    box-shadow:0 12px 34px rgba(0,0,0,.48),0 0 18px rgba(224,190,91,.12)
+  }
+  #ab-atendimento-menu.is-open{display:flex}
+  .ab-atendimento-painel{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%}
+  .ab-atendimento-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:1px 2px 5px;color:#f2dfaa;font:600 14px/1.2 'Plus Jakarta Sans',Arial,sans-serif}
+  .ab-atendimento-fechar{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+  .ab-atendimento-opcao{width:100%;box-sizing:border-box;justify-content:flex-start;border-radius:12px;padding:12px 14px;font-size:14px;text-decoration:none}
+  #ab-opcao-consultor{background:#202d31;border:1px solid rgba(255,255,255,.12)}
+  #ab-opcao-whatsapp{background:#16834a}
+}
+@media(max-width:640px){
+  /* Mobile: avatar compacto e menu em painel inferior */
+  #ab-consultor-launcher{
+    right:12px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+    width:84px;height:84px;max-height:none;padding:0;border:0;
+    border-radius:0;overflow:visible;background:transparent;box-shadow:none
+  }
+  #ab-consultor-launcher:hover{transform:none}
+  #ab-consultor-launcher>img{display:none}
+  #ab-consultor-launcher .ab-mobile-avatar{
+    position:absolute;inset:0;display:block;overflow:visible;border-radius:0;background:transparent
+  }
+  #ab-consultor-launcher .ab-mobile-avatar:after{display:none}
+  #ab-consultor-launcher .ab-mobile-avatar img{
+    position:absolute;display:block;width:100%;height:100%;max-width:none;max-height:none;
+    left:0;top:0;object-fit:contain;object-position:center;
+    border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:none
+  }
+  #ab-atendimento-menu{
+    position:fixed;inset:0;right:auto;bottom:auto;z-index:100002;
+    width:100%;height:100%;box-sizing:border-box;padding:16px;
+    display:none;align-items:flex-end;justify-content:center;gap:0;
+    background:rgba(3,7,12,.58);backdrop-filter:blur(3px)
+  }
+  #ab-atendimento-menu.is-open{display:flex}
+  .ab-atendimento-painel{
+    width:100%;max-width:460px;box-sizing:border-box;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));
+    display:flex;flex-direction:column;align-items:stretch;gap:12px;
+    background:linear-gradient(160deg,#17202c 0%,#090e16 100%);
+    border:1px solid rgba(224,190,91,.9);border-radius:24px;
+    box-shadow:0 -8px 34px rgba(0,0,0,.4),0 0 22px rgba(224,190,91,.1)
+  }
+  .ab-atendimento-cabecalho{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:0 2px 4px;color:#f2dfaa;font:700 18px/1.25 'Plus Jakarta Sans',Arial,sans-serif
+  }
+  .ab-atendimento-fechar{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:23px;line-height:1;cursor:pointer}
+  .ab-atendimento-opcao{width:100%;box-sizing:border-box;justify-content:center;border-radius:14px;padding:15px 14px;font-size:15px;text-decoration:none}
+  #ab-opcao-consultor{background:#202d31;border:1px solid rgba(224,190,91,.45)}
+  #ab-opcao-whatsapp{background:#16834a}
+  .ab-atendimento-opcao svg{width:21px;height:21px}
+  #ab-consultor-overlay{right:12px;bottom:88px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 108px))}
+}
+</style>
+<button id="ab-consultor-launcher" type="button" aria-label="Abrir opções de atendimento" aria-expanded="false" aria-controls="ab-atendimento-menu">
+  <img src="/site/imagens/mascote-ab-bracos-cruzados.png" alt="Atendimento AB — como podemos ajudar?">
+  <span class="ab-mobile-avatar" aria-hidden="true"><img src="/site/imagens/mascote-ab-bracos-cruzados-mobile.png?v=20261124-2358" alt=""></span>
+</button>
+<div id="ab-atendimento-menu" aria-hidden="true">
+  <div class="ab-atendimento-painel">
+  <div class="ab-atendimento-cabecalho">
+    <span>Como podemos ajudar?</span>
+    <button class="ab-atendimento-fechar" id="ab-atendimento-fechar" type="button" aria-label="Fechar opções">×</button>
+  </div>
+  <button class="ab-atendimento-opcao" id="ab-opcao-consultor" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg>
+    <span>Falar com Consultor</span>
+  </button>
+  <a class="ab-atendimento-opcao" id="ab-opcao-whatsapp" href="https://wa.me/5547999321202?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Artesanal%20Blumenau%20e%20gostaria%20de%20atendimento." target="_blank" rel="noopener noreferrer" style="text-decoration:none">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.8 11.8 0 0 0 12.13 0C5.6 0 .28 5.31.28 11.85c0 2.09.55 4.13 1.6 5.93L.18 24l6.38-1.67a11.85 11.85 0 0 0 5.57 1.42h.01c6.53 0 11.85-5.32 11.85-11.85 0-3.17-1.24-6.15-3.47-8.42ZM12.14 21.7h-.01a9.83 9.83 0 0 1-5.01-1.37l-.36-.21-3.79.99 1.01-3.7-.23-.38a9.82 9.82 0 0 1-1.51-5.18c0-5.44 4.43-9.87 9.88-9.87 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.43 9.88-9.86 9.88Zm5.42-7.4c-.3-.15-1.77-.87-2.05-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.08-.15-.68-1.63-.93-2.23-.24-.58-.49-.5-.68-.51h-.58c-.2 0-.52.07-.8.37-.28.3-1.05 1.02-1.05 2.48s1.08 2.88 1.23 3.08c.15.2 2.12 3.24 5.14 4.55.72.31 1.28.5 1.72.64.72.23 1.38.2 1.9.12.58-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg>
+    <span>Chamar no WhatsApp</span>
+  </a>
+  </div>
+</div>
+<div id="ab-consultor-overlay" aria-hidden="true">
+  <iframe id="ab-consultor-frame" title="Consultor Olfativo AB" allow="clipboard-write"></iframe>
+</div>
+<script>
+(function(){
+  function initABAtendimento(){
+    var launcher=document.getElementById('ab-consultor-launcher');
+    var menu=document.getElementById('ab-atendimento-menu');
+    var consultant=document.getElementById('ab-opcao-consultor');
+    var closeMenu=document.getElementById('ab-atendimento-fechar');
+    var overlay=document.getElementById('ab-consultor-overlay');
+    // A configuração vem do Worker. Se o consultor estiver desligado, mantém o menu
+    // e o botão de WhatsApp disponíveis, ocultando somente a opção automática.
+    fetch('/api/config', { cache: 'no-store' })
+      .then(function(response){ if(!response.ok) throw new Error('config indisponível'); return response.json(); })
+      .then(function(config){
+        if(config && config.consultantEnabled === false && consultant){
+          consultant.style.display='none';
+          consultant.setAttribute('aria-hidden','true');
+        }
+      })
+      .catch(function(){ /* Falha de configuração mantém o comportamento atual ativo. */ });
+    var frame=document.getElementById('ab-consultor-frame');
+    if(!launcher||!menu||!consultant||!overlay||!frame)return;
+    function menuOpen(open){
+      menu.classList.toggle('is-open',open);
+      menu.setAttribute('aria-hidden',String(!open));
+      launcher.setAttribute('aria-expanded',String(open));
+    }
+    var chatExpanded=false,chatOffsetX=0,chatOffsetY=0;
+    function resetChatFrame(){
+      chatExpanded=false;chatOffsetX=0;chatOffsetY=0;
+      overlay.style.left='auto';overlay.style.right='24px';overlay.style.bottom='96px';
+      overlay.style.width='min(420px,calc(100vw - 32px))';
+      overlay.style.height='min(620px,calc(100dvh - 120px))';
+      overlay.style.transform='none';
+    }
+    function closeChat(){
+      overlay.classList.remove('is-open');
+      overlay.setAttribute('aria-hidden','true');
+      frame.removeAttribute('src');
+      resetChatFrame();
+      launcher.style.display='block';
+    }
+    menu.addEventListener('click',function(e){
+      if(e.target===menu)menuOpen(false);
+    });
+    if(closeMenu)closeMenu.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      menuOpen(false);
+    });
+    launcher.style.pointerEvents='auto';
+    launcher.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      menuOpen(!menu.classList.contains('is-open'));
+    },true);
+    consultant.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      menuOpen(false);
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden','false');
+      launcher.style.display='none';
+      frame.setAttribute('tabindex','-1');
+      frame.focus({ preventScroll: true });
+      if(frame.contentWindow)frame.contentWindow.focus();
+      if(!frame.getAttribute('src')){
+        frame.onload=function(){
+          [120,350,700,1100].forEach(function(delay){
+            window.setTimeout(function(){
+              frame.focus({ preventScroll: true });
+              if(frame.contentWindow){frame.contentWindow.focus();frame.contentWindow.postMessage({type:'AB_FOCUS_CHAT_INPUT'},location.origin);}
+            },delay);
+          });
+        };
+        frame.src='/consultor-embed.html?ab-embed=1';
+      }else if(frame.contentWindow){
+        window.setTimeout(function(){frame.focus({ preventScroll: true });frame.contentWindow.focus();frame.contentWindow.postMessage({type:'AB_FOCUS_CHAT_INPUT'},location.origin);},120);
+      }
+    });
+    overlay.addEventListener('click',function(e){if(e.target===overlay)closeChat();});
+    window.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){menuOpen(false);if(overlay.classList.contains('is-open'))closeChat();}
+    });
+    window.addEventListener('message',function(e){
+      if(e.origin!==location.origin||!e.data)return;
+      if(e.data.type==='AB_CONSULTANT_CLOSE'){closeChat();return;}
+      if(e.data.type==='AB_CONSULTANT_RESIZE'){
+        chatExpanded=!!e.data.expanded;chatOffsetX=0;chatOffsetY=0;
+        if(chatExpanded){
+          overlay.style.left='50%';overlay.style.right='auto';overlay.style.bottom='24px';
+          overlay.style.width='min(1200px,calc(100vw - 48px))';
+          overlay.style.height='calc(100dvh - 48px)';
+          overlay.style.transform='translateX(-50%)';
+        }else resetChatFrame();
+        return;
+      }
+      if(e.data.type==='AB_CONSULTANT_MOVE'){
+        var rect=overlay.getBoundingClientRect();
+        var dx=Number(e.data.dx)||0,dy=Number(e.data.dy)||0;
+        var nextX=chatOffsetX+dx,nextY=chatOffsetY+dy;
+        var minX=-rect.left,maxX=window.innerWidth-rect.right;
+        var minY=-rect.top,maxY=window.innerHeight-rect.bottom;
+        chatOffsetX=Math.max(chatOffsetX+minX,Math.min(chatOffsetX+maxX,nextX));
+        chatOffsetY=Math.max(chatOffsetY+minY,Math.min(chatOffsetY+maxY,nextY));
+        overlay.style.transform=chatExpanded
+          ? 'translate(calc(-50% + '+chatOffsetX+'px), '+chatOffsetY+'px)'
+          : 'translate('+chatOffsetX+'px, '+chatOffsetY+'px)';
+      }
+    });
+    document.addEventListener('click',function(e){
+      if(!launcher.contains(e.target)&&!menu.contains(e.target)&&menu.classList.contains('is-open'))menuOpen(false);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initABAtendimento,{once:true});
+  else initABAtendimento();
+})();
+</script>
+
 
 </body>
 </html>
