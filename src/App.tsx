@@ -703,6 +703,7 @@ export default function App() {
                   cooldownSeconds={cooldownSeconds}
                   onSendMessage={handleSendMessage}
                   onOpenProduct={handleOpenProduct}
+                  isProductPanelOpen={isEmbed && Boolean(consultantProduct)}
                 />
               </div>
 

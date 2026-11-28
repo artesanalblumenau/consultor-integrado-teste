@@ -1,5 +1,5 @@
 import { ArrowUpRight, Sparkles } from 'lucide-react';
-import { MouseEvent } from 'react';
+import { KeyboardEvent } from 'react';
 import {
   CatalogProduct,
   resolveProductCatalogTarget,
@@ -17,9 +17,6 @@ interface PerfumeCardProps {
   isTopMatch?: boolean;
   onOpenProduct: (perfume: CatalogProduct) => void;
   onImageLoad?: () => void;
-  selectionMode?: boolean;
-  isSelected?: boolean;
-  onToggleSelection?: () => void;
 }
 
 export function PerfumeCard({
@@ -28,9 +25,6 @@ export function PerfumeCard({
   isTopMatch = false,
   onOpenProduct,
   onImageLoad,
-  selectionMode = false,
-  isSelected = false,
-  onToggleSelection,
 }: PerfumeCardProps) {
   const displayCode = perfume.code || perfume.id;
   const primaryVolume = perfume.volumes?.[0] ?? null;
@@ -54,60 +48,29 @@ export function PerfumeCard({
         .join(' · ')
     : perfume.notesText || null;
 
-  const target = resolveProductCatalogTarget(
-    perfume,
-    import.meta.env.VITE_ARTESANAL_CATALOG_URL
-  );
-  const isExternal = target.mode === 'external';
-
-  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (selectionMode) {
-      event.preventDefault();
-      onToggleSelection?.();
-      return;
-    }
-    // In the embedded consultant, open the product in the adjacent in-chat panel.
-    // The parent storefront stays in place and the conversation remains mounted.
-    if (typeof window !== 'undefined' && window.parent !== window) {
-      event.preventDefault();
-      onOpenProduct(perfume);
-      return;
-    }
-    if (!isExternal) {
+  const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       onOpenProduct(perfume);
     }
   };
-
-  const linkProps = selectionMode
-    ? {
-        href: '#',
-        onClick: handleLinkClick,
-      }
-    : isExternal
-    ? {
-        href: target.href,
-        target: '_blank' as const,
-        rel: 'noopener noreferrer',
-        onClick: handleLinkClick,
-      }
-    : {
-        href: target.href,
-        onClick: handleLinkClick,
-      };
 
   const safeReason = reason?.trim() || buildProtectedOlfactorySummary(perfume);
   const protectedAlt = `Frasco do perfume ${displayCode} (${perfume.genderLabel} · ${perfume.familyLabel}) da Artesanal Blumenau`;
 
   return (
     <article
+      role="button"
+      tabIndex={0}
+      aria-label={`Abrir detalhes do perfume ${displayCode}`}
+      onClick={() => onOpenProduct(perfume)}
+      onKeyDown={handleCardKeyDown}
       data-demo={perfume.isDemo ? 'true' : 'false'}
       data-product-code={displayCode}
       data-top-match={isTopMatch ? 'true' : 'false'}
-      data-selected={isSelected ? 'true' : 'false'}
-      data-selection-mode={selectionMode ? 'true' : 'false'}
       data-testid="perfume-card"
-      className={`rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:shadow-sm ${
+      className={`rounded-xl overflow-hidden flex flex-col cursor-pointer transition-all duration-150 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#234736] ${
         isTopMatch
           ? 'bg-[#FCFBF8] border border-[#234736]/45 ring-1 ring-[#234736]/10'
           : 'bg-[#FAF9F6] border border-[#E5E1D8] hover:border-[#234736]/45'
@@ -115,11 +78,9 @@ export function PerfumeCard({
     >
       {/* Compact Horizontal Top Section: Real Bottle Thumbnail + AB Code, Family, Price, Availability */}
       <div className="p-2.5 sm:p-3 flex items-start gap-3">
-        <a
-          {...linkProps}
-          data-testid="perfume-card-image-link"
-          aria-label={`Ver perfume ${displayCode} no catálogo da Artesanal Blumenau`}
-          className="group w-[74px] h-[74px] sm:w-[78px] sm:h-[78px] rounded-lg bg-white border border-[#EAE5DC] overflow-hidden shrink-0 flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#234736]"
+        <div
+          data-testid="perfume-card-image"
+          className="group w-[74px] h-[74px] sm:w-[78px] sm:h-[78px] rounded-lg bg-white border border-[#EAE5DC] overflow-hidden shrink-0 flex items-center justify-center"
         >
           <PerfumeImage
             perfume={perfume}
@@ -128,7 +89,7 @@ export function PerfumeCard({
             onLoad={onImageLoad}
             className="w-full h-full object-contain object-center p-1 transition-transform duration-200 group-hover:scale-[1.06]"
           />
-        </a>
+        </div>
 
         <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
           <div className="flex items-start justify-between gap-2">
@@ -144,31 +105,14 @@ export function PerfumeCard({
               )}
 
               <h3 className="font-display text-lg font-semibold text-[#1F2421] leading-tight">
-                <a
-                  {...linkProps}
-                  data-testid="perfume-card-title-link"
-                  className="inline-flex items-center gap-1 hover:text-[#234736] hover:underline underline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#234736] rounded-xs"
-                >
+                <span className="inline-flex items-center gap-1 text-[#1F2421]">
                   <span>{displayCode}</span>
                   <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-[#234736]" aria-hidden="true" />
-                </a>
+                </span>
               </h3>
             </div>
 
             <div className="text-right shrink-0">
-              {selectionMode && (
-                <label className="mb-1 inline-flex items-center justify-end gap-1.5 text-[10px] font-semibold text-[#234736] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => onToggleSelection?.()}
-                    onClick={(event) => event.stopPropagation()}
-                    aria-label={`Selecionar ${displayCode}`}
-                    className="h-4 w-4 accent-[#234736] cursor-pointer"
-                  />
-                  <span>Selecionar</span>
-                </label>
-              )}
               <span className="block text-sm font-semibold text-[#234736] tabular-nums leading-tight">
                 {priceDisplay}
               </span>
@@ -202,15 +146,10 @@ export function PerfumeCard({
                 {perfume.availability}
               </span>
             )}
-            {!selectionMode && (
-              <a
-                {...linkProps}
-                className="text-[11px] font-medium text-[#5C6660] hover:text-[#234736] inline-flex items-center gap-0.5 transition-colors"
-              >
-                <span>Ver no catálogo</span>
-                <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-              </a>
-            )}
+            <span className="text-[11px] font-semibold text-[#234736] inline-flex items-center gap-0.5">
+              <span>Ver detalhes</span>
+              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+            </span>
           </div>
         </div>
       </div>

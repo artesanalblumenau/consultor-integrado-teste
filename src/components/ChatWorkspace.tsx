@@ -20,6 +20,7 @@ interface ChatWorkspaceProps {
   cooldownSeconds?: number;
   onSendMessage: (text: string) => void;
   onOpenProduct: (perfume: CatalogProduct) => void;
+  isProductPanelOpen?: boolean;
 }
 
 export function ChatWorkspace({
@@ -29,10 +30,9 @@ export function ChatWorkspace({
   cooldownSeconds = 0,
   onSendMessage,
   onOpenProduct,
+  isProductPanelOpen = false,
 }: ChatWorkspaceProps) {
   const [draft, setDraft] = useState('');
-  const [selectedRecommendationIds, setSelectedRecommendationIds] = useState<Record<string, string[]>>({});
-  const [revealedRecommendationIds, setRevealedRecommendationIds] = useState<Record<string, string[]>>({});
   const messageListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -105,32 +105,6 @@ export function ChatWorkspace({
 
   const isInCooldown = cooldownSeconds > 0;
 
-  const toggleRecommendationSelection = (messageId: string, productId: string) => {
-    setSelectedRecommendationIds((previous) => {
-      const current = previous[messageId] ?? [];
-      const next = current.includes(productId)
-        ? current.filter((id) => id !== productId)
-        : [...current, productId];
-      return { ...previous, [messageId]: next };
-    });
-  };
-
-  const revealSelectedRecommendations = (messageId: string) => {
-    const selected = selectedRecommendationIds[messageId] ?? [];
-    if (selected.length === 0) return;
-    setRevealedRecommendationIds((previous) => ({
-      ...previous,
-      [messageId]: selected,
-    }));
-  };
-
-  const returnToRecommendationSelection = (messageId: string) => {
-    setRevealedRecommendationIds((previous) => ({
-      ...previous,
-      [messageId]: [],
-    }));
-  };
-
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const cleaned = draft.trim();
@@ -177,10 +151,6 @@ export function ChatWorkspace({
         {messages.map((message) => {
           const isAB = message.sender === 'ab';
           const recommendations = isAB ? (message.recommendations ?? []).slice(0, 3) : [];
-          const selectedIds = selectedRecommendationIds[message.id] ?? [];
-          const revealedIds = revealedRecommendationIds[message.id] ?? [];
-          const selectedProducts = recommendations.filter((product) => selectedIds.includes(product.id));
-          const revealedProducts = recommendations.filter((product) => revealedIds.includes(product.id));
 
           return (
             <div
@@ -230,101 +200,29 @@ export function ChatWorkspace({
                 )}
               </div>
 
-              {/* Visual recommendation cards with checkboxes. Details open only after explicit confirmation. */}
+              {/* Each recommendation opens its details beside the conversation; the chat stays mounted. */}
               {isAB && recommendations.length > 0 && (
                 <section
-                  data-testid="recommendation-selection"
-                  className="mt-2.5 w-full max-w-4xl space-y-3"
-                  aria-label="Selecionar perfumes recomendados"
+                  data-testid="recommendation-grid"
+                  className={`mt-2.5 w-full max-w-4xl grid gap-2.5 ${
+                    isProductPanelOpen
+                      ? 'grid-cols-1'
+                      : recommendations.length > 1
+                        ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                        : 'grid-cols-1 sm:max-w-sm'
+                  }`}
+                  aria-label="Perfumes recomendados"
                 >
-                  {revealedProducts.length === 0 ? (
-                    <>
-                      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                        <div>
-                          <p className="text-sm font-semibold text-[#23322A]">
-                            Escolha os perfumes que deseja conhecer
-                          </p>
-                          <p className="text-[11px] text-[#6B746E] mt-0.5">
-                            Marque uma ou mais opções para ver as fichas completas.
-                          </p>
-                        </div>
-                        <span className="text-[11px] text-[#6B746E]">
-                          {selectedProducts.length === 0
-                            ? 'Nenhuma selecionada'
-                            : `${selectedProducts.length} selecionada(s)`}
-                        </span>
-                      </div>
-
-                      <div
-                        data-testid="recommendation-grid"
-                        className={`w-full grid gap-2.5 ${
-                          recommendations.length > 1
-                            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-                            : 'grid-cols-1 sm:max-w-sm'
-                        }`}
-                      >
-                        {recommendations.map((perfume, idx) => (
-                          <PerfumeCard
-                            key={perfume.id}
-                            perfume={perfume}
-                            reason={message.recommendationReasons?.[perfume.id]}
-                            isTopMatch={idx === 0 && recommendations.length >= 2}
-                            selectionMode
-                            isSelected={selectedIds.includes(perfume.id)}
-                            onToggleSelection={() => toggleRecommendationSelection(message.id, perfume.id)}
-                            onOpenProduct={onOpenProduct}
-                            onImageLoad={() => scrollMessagesToBottom('smooth')}
-                          />
-                        ))}
-                      </div>
-
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          data-testid="show-selected-recommendations"
-                          disabled={selectedProducts.length === 0}
-                          onClick={() => revealSelectedRecommendations(message.id)}
-                          className="h-10 px-4 rounded-lg bg-[#234736] hover:bg-[#1A3629] disabled:bg-[#B8C2BC] disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors whitespace-nowrap"
-                        >
-                          Ver fichas selecionadas
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between gap-3 px-1">
-                        <p className="text-sm font-semibold text-[#23322A]">
-                          Fichas das opções escolhidas
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => returnToRecommendationSelection(message.id)}
-                          className="text-[11px] font-semibold text-[#234736] hover:underline underline-offset-2"
-                        >
-                          Alterar seleção
-                        </button>
-                      </div>
-                      <div
-                        data-testid="recommendation-grid"
-                        className={`w-full grid gap-2.5 ${
-                          revealedProducts.length > 1
-                            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-                            : 'grid-cols-1 sm:max-w-sm'
-                        }`}
-                      >
-                        {revealedProducts.map((perfume, idx) => (
-                          <PerfumeCard
-                            key={perfume.id}
-                            perfume={perfume}
-                            reason={message.recommendationReasons?.[perfume.id]}
-                            isTopMatch={idx === 0 && revealedProducts.length >= 2}
-                            onOpenProduct={onOpenProduct}
-                            onImageLoad={() => scrollMessagesToBottom('smooth')}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  )}
+                  {recommendations.map((perfume, idx) => (
+                    <PerfumeCard
+                      key={perfume.id}
+                      perfume={perfume}
+                      reason={message.recommendationReasons?.[perfume.id]}
+                      isTopMatch={idx === 0 && recommendations.length >= 2}
+                      onOpenProduct={onOpenProduct}
+                      onImageLoad={() => scrollMessagesToBottom('smooth')}
+                    />
+                  ))}
                 </section>
               )}
             </div>
