@@ -1,4 +1,5 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import type { CatalogProduct } from '../src/domain/catalog.ts';
 import {
   CONFIDENTIAL_REFUSAL_MESSAGE,
   buildCommercialOnlyReply,
@@ -16,12 +17,15 @@ import {
   buildGeminiConversationContents,
   buildPerfumeHintContext,
   isRecommendationRequest,
+  isOlfactoryProfileInquiry,
   isDailyQuotaExhaustedError,
   isPerMinuteRateLimitError,
   parseAndSanitizeGeminiResponse,
 } from '../src/domain/geminiConsultant.ts';
 import {
   type RealCatalogSnapshot,
+  buildProtectedOlfactorySummary,
+  findOlfactoryCatalogAlternatives,
   normalizeSearchableText,
   selectRelevantCatalogSubset,
 } from '../src/domain/realCatalog.ts';
@@ -65,6 +69,54 @@ export function resetFallbackDailyQuotaCooldown(): void {
 
 function markFallbackDailyQuotaExhausted(now: number = Date.now()): void {
   fallbackDailyQuotaCooldownUntilMs = now + FALLBACK_DAILY_QUOTA_COOLDOWN_MS;
+}
+
+/**
+ * Deterministic safety net for recommendation turns: if Gemini returns prose but
+ * omits structured product IDs, select only real, available catalog products.
+ * Masculine/feminine requests return up to two matching products plus one genuinely
+ * compatible shared fragrance; shared-only requests never mix in gendered products.
+ */
+export function selectFallbackRecommendationProducts(
+  queryText: string,
+  availableProducts: CatalogProduct[],
+  genderHint: 'feminino' | 'masculino' | 'compartilhavel' | null,
+  excludedIds: string[] = [],
+  profile?: {
+    preferredFamily?: import('../src/domain/catalog.ts').OlfactoryFamily | null;
+    preferredIntensity?: import('../src/domain/catalog.ts').IntensityLevel | null;
+    occasionTag?: import('../src/domain/catalog.ts').OccasionTag | null;
+  }
+): CatalogProduct[] {
+  if (!genderHint) return [];
+
+  const hits = findOlfactoryCatalogAlternatives(
+    queryText,
+    availableProducts,
+    excludedIds,
+    40,
+    {
+      genderHint,
+      preferredFamily: profile?.preferredFamily,
+      preferredIntensity: profile?.preferredIntensity,
+      occasionTag: profile?.occasionTag,
+    }
+  ).map((hit) => hit.product);
+
+  if (genderHint === 'compartilhavel') {
+    return hits.filter((product) => product.genderProfile === 'compartilhavel').slice(0, 3);
+  }
+
+  const specific = hits
+    .filter((product) => product.genderProfile === genderHint)
+    .slice(0, 2);
+  const shared = hits
+    .filter((product) => product.genderProfile === 'compartilhavel')
+    .slice(0, 1);
+
+  return specific.length > 0
+    ? [...specific, ...shared].slice(0, 3)
+    : hits.filter((product) => product.genderProfile === 'compartilhavel').slice(0, 3);
 }
 
 export function isGeminiKeyConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -631,13 +683,58 @@ export async function generateABConsultantReply(
         };
       }
 
-      // Product detail cards remain opt-in, but recommendation requests must return
-      // structured products so the frontend can render its interactive checkbox selector.
-      // ChatWorkspace shows selection controls here, not product cards/photos.
-      const shouldRenderRecommendationSelection = commercialIntent !== 'mixed' && isRecommendationRequest(req.message);
+      // Recommendation intent is not discarded merely because the same message also
+      // contains a commercial question; preserve the options and keep the WhatsApp handoff.
+      const shouldRenderRecommendationSelection = isRecommendationRequest(req.message);
       if (!explicitViewRequest && !shouldRenderRecommendationSelection) {
         parsed.recommendations = [];
         parsed.recommendationReasons = {};
+      }
+
+      const hasOlfactoryDirection =
+        isOlfactoryProfileInquiry(visitorConversationText) ||
+        Boolean(req.profile?.preferredFamily || req.profile?.preferredIntensity);
+      if (
+        shouldRenderRecommendationSelection &&
+        hasOlfactoryDirection &&
+        effectiveGenderHint &&
+        parsed.recommendations.length < 3
+      ) {
+        const fallbackQuery = [
+          ...recentGenderTexts.slice(-4),
+          req.message,
+          req.profile?.familyLabel ?? '',
+          req.profile?.intensityLabel ?? '',
+          req.profile?.occasionLabel ?? '',
+        ].filter(Boolean).join(' ');
+
+        const fallbackProducts = selectFallbackRecommendationProducts(
+          fallbackQuery,
+          catalog.availableProducts,
+          effectiveGenderHint,
+          req.lastRecommendedIds ?? [],
+          req.profile
+        );
+        const existingIds = new Set(parsed.recommendations.map((product) => product.id));
+        const additions = fallbackProducts.filter((product) => !existingIds.has(product.id));
+        const combined = [...parsed.recommendations, ...additions].slice(0, 3);
+
+        if (combined.length > parsed.recommendations.length) {
+          parsed.recommendations = combined;
+          parsed.recommendationReasons = {
+            ...parsed.recommendationReasons,
+            ...Object.fromEntries(
+              additions.map((product) => [
+                product.id,
+                buildProtectedOlfactorySummary(product),
+              ])
+            ),
+          };
+          parsed.lastRecommendedIds = Array.from(
+            new Set([...parsed.lastRecommendedIds, ...additions.map((product) => product.id)])
+          ).slice(-24);
+          parsed.step = 'recommended';
+        }
       }
 
       if (commercialIntent === 'mixed') {

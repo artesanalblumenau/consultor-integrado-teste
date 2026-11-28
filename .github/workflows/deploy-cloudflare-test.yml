@@ -1,4 +1,4 @@
-name: Deploy Cloudflare Worker (test)
+name: Validate Consultor AB
 
 on:
   push:
@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-worker-test
+  group: consultor-ab-validation
   cancel-in-progress: true
 
 jobs:
-  test-and-deploy:
-    name: Test and deploy isolated Worker
+  validate:
+    name: Test and build the single connected environment
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -34,9 +34,3 @@ jobs:
 
       - name: Build frontend
         run: npm run build
-
-      - name: Deploy to Cloudflare Workers
-        run: npx wrangler deploy --config wrangler.jsonc
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
