@@ -15,6 +15,7 @@ import {
   buildABSystemInstruction,
   buildGeminiConversationContents,
   buildPerfumeHintContext,
+  isRecommendationRequest,
   isDailyQuotaExhaustedError,
   isPerMinuteRateLimitError,
   parseAndSanitizeGeminiResponse,
@@ -628,9 +629,11 @@ export async function generateABConsultantReply(
         };
       }
 
-      // Cards are opt-in only: never render model-selected recommendation cards automatically.
-      // The deterministic explicit-product route above is the only path that may return a product card.
-      if (!explicitViewRequest) {
+      // Product detail cards remain opt-in, but recommendation requests must return
+      // structured products so the frontend can render its interactive checkbox selector.
+      // ChatWorkspace shows selection controls here, not product cards/photos.
+      const shouldRenderRecommendationSelection = isRecommendationRequest(req.message);
+      if (!explicitViewRequest && !shouldRenderRecommendationSelection) {
         parsed.recommendations = [];
         parsed.recommendationReasons = {};
       }
