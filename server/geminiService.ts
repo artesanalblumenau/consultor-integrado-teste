@@ -632,7 +632,7 @@ export async function generateABConsultantReply(
       // Product detail cards remain opt-in, but recommendation requests must return
       // structured products so the frontend can render its interactive checkbox selector.
       // ChatWorkspace shows selection controls here, not product cards/photos.
-      const shouldRenderRecommendationSelection = isRecommendationRequest(req.message);
+      const shouldRenderRecommendationSelection = commercialIntent !== 'mixed' && isRecommendationRequest(req.message);
       if (!explicitViewRequest && !shouldRenderRecommendationSelection) {
         parsed.recommendations = [];
         parsed.recommendationReasons = {};
