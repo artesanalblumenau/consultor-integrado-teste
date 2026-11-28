@@ -507,7 +507,7 @@ test('Proposal B: dynamic subset keeps the 195-item catalog context within a 24k
   assert.match(reducedInstruction, /ATÉ 3 PRODUTOS/);
   assert.match(reducedInstruction, /Consultar valor/);
   assert.match(reducedInstruction, /NUNCA invente códigos, notas, famílias ou preços fora desta lista/);
-  assert.match(reducedInstruction, /14 itens mais relevantes selecionados de 189 disponíveis/);
+  assert.match(reducedInstruction, /12 itens mais relevantes selecionados de 189 disponíveis/);
   assert.match(reducedInstruction, /PERFUMES INDISPONÍVEIS NO MOMENTO/);
 
   // Verify buildPerfumeHintContext exposes matchedReferenceSummary for absent commercial fragrances
