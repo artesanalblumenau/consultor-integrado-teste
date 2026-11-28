@@ -683,11 +683,6 @@ export function resolveRealPerfumeImageUrl(
 ): { url: string; candidates: string[]; matchedFromMap: boolean } {
   const base = catalogBaseUrl.trim().replace(/\/+$/, '');
   const upperCode = code.trim().toUpperCase();
-  const localOverride = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
-  if (localOverride) {
-    const url = `/site/${encodeRelativeAssetPath(localOverride)}`;
-    return { url, candidates: [url], matchedFromMap: true };
-  }
   const candidates: string[] = [];
   const seen = new Set<string>();
 
@@ -698,7 +693,7 @@ export function resolveRealPerfumeImageUrl(
     // Serve those assets from the consultant's own origin to avoid cross-origin catalog path failures.
     const resolved = /^https?:\/\//i.test(trimmed)
       ? trimmed
-      : `/site/${encodeRelativeAssetPath(trimmed)}`;
+      : `${base}/site/${encodeRelativeAssetPath(trimmed.replace(/^\/?site\//i, ''))}`;
     if (!seen.has(resolved)) {
       seen.add(resolved);
       candidates.push(resolved);
@@ -713,6 +708,13 @@ export function resolveRealPerfumeImageUrl(
     pushCandidate(rel);
     const mappedBase = rel.replace(/\.(webp|png)$/i, '');
     pushCandidate(`${mappedBase}.png`);
+  }
+
+  // The live official catalog map is authoritative. Use the maintained code
+  // override only when the catalog HTML does not contain a mapping for this SKU.
+  if (candidates.length === 0 && upperCode && LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode]) {
+    pushCandidate(LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode]);
+    matchedFromMap = true;
   }
 
   const nameKey = normalizeCatalogKey(inspiration);
