@@ -689,8 +689,8 @@ export function resolveRealPerfumeImageUrl(
   const pushCandidate = (relOrUrl: string) => {
     const trimmed = relOrUrl.trim();
     if (!trimmed) return;
-    // The consultant repository already contains the catalog's product images under public/site.
-    // Serve those assets from the consultant's own origin to avoid cross-origin catalog path failures.
+    // Product photos are hosted by the official catalog Worker, not bundled in this consultant build.
+    // Resolve relative catalog paths against that origin so every card loads the real catalog image.
     const resolved = /^https?:\/\//i.test(trimmed)
       ? trimmed
       : `${base}/site/${encodeRelativeAssetPath(trimmed.replace(/^\/?site\//i, ''))}`;
@@ -751,7 +751,7 @@ export function resolveRealPerfumeImageUrl(
   }
 
   const primaryUrl =
-    candidates[0] ?? `/site/${encodeRelativeAssetPath(`imagens/${folder}/${upperCode || 'perfume'}.webp`)}`;
+    candidates[0] ?? `${base}/site/${encodeRelativeAssetPath(`imagens/${folder}/${upperCode || 'perfume'}.webp`)}`;
 
   return {
     url: primaryUrl,
