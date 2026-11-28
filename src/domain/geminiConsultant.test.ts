@@ -772,6 +772,9 @@ test('Objectivity rule: volume or price inquiries stay strictly scoped and never
   assert.equal(isObjectiveAttributeOnlyQuery('Como é o cheiro do ABM060?'), false);
   assert.equal(isObjectiveAttributeOnlyQuery('ABM060 tem em 100ml e qual a fixação dele?'), false);
   assert.equal(isRecommendationRequest('Me indique outros perfumes parecidos em 100 ml'), true);
+  assert.equal(isRecommendationRequest('quero perfumes doces e amadeirados masculinos'), true);
+  assert.equal(isRecommendationRequest('quero perfume doce e amadeirado masculino'), true);
+  assert.equal(isRecommendationRequest('Explique o que é um perfume amadeirado'), false);
   assert.equal(isObjectiveAttributeOnlyQuery('Me indique outros perfumes parecidos em 100 ml'), false);
 
   // 3. Volume question "ABM060 vc tem em 100ml?" right after a fixation discussion MUST NOT inject fixation or olfactory suggestions
