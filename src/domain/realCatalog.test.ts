@@ -109,6 +109,7 @@ test('validated perfume image overrides resolve against the official catalog ori
     ['ABF048', '212 NYC', 'Feminino', 'https://catalogo.artesanalblumenau.workers.dev/imagens/femininos/ABF048_212_NYC_Carolina_Herrera.webp'],
     ['ABM017', '212 VIP Black', 'Masculino', 'https://catalogo.artesanalblumenau.workers.dev/imagens/masculinos/ABM017_212_Vip_Black.webp'],
     ['ABM056', '212 Heroes', 'Masculino', 'https://catalogo.artesanalblumenau.workers.dev/imagens/masculinos/ABM056_212_Heroes.webp'],
+    ['ABU011', 'CK One', 'Unissex', 'https://catalogo.artesanalblumenau.workers.dev/imagens/unissex/CK%20One.webp'],
   ] as const;
   for (const [code, inspiration, gender, expectedUrl] of cases) {
     const resolved = resolveRealPerfumeImageUrl(code, inspiration, gender, maps);
