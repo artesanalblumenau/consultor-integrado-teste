@@ -709,6 +709,7 @@ export function resolveRealPerfumeImageUrl(
   if (verifiedOverride) {
     pushCandidate(verifiedOverride);
     matchedFromMap = true;
+    return { url: candidates[0], candidates, matchedFromMap };
   } else if (upperCode && maps.byCode[upperCode]) {
     const rel = maps.byCode[upperCode];
     matchedFromMap = true;
@@ -1486,7 +1487,7 @@ export interface SelectedCatalogSubset {
 }
 
 const AB_CODE_MENTION_REGEX = /\bAB[A-Z]{1,2}\d{2,4}\b/gi;
-const DEFAULT_SUBSET_MAX_AVAILABLE = 14;
+const DEFAULT_SUBSET_MAX_AVAILABLE = 12;
 const DEFAULT_SUBSET_EXPLORATORY_AVAILABLE = 12;
 const DEFAULT_SUBSET_MAX_UNAVAILABLE = 6;
 
