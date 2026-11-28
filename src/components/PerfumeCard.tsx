@@ -1,9 +1,6 @@
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { KeyboardEvent } from 'react';
-import {
-  CatalogProduct,
-  resolveProductCatalogTarget,
-} from '../domain/catalog';
+import { CatalogProduct } from '../domain/catalog';
 import {
   buildProtectedOlfactorySummary,
   formatVolumePriceLabel,
