@@ -669,6 +669,7 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
   "ABM088": "imagens/masculinos/ABM088_Boss_Bottled_Elixir.webp",
   "ABM089": "imagens/masculinos/ABM089_Versace_Eros.webp",
   "ABU001": "imagens/unissex/Pomegranate Noir.webp",
+  "ABU011": "imagens/unissex/CK One.webp",
   "ABU003": "imagens/unissex/Baccarat Rouge 540.webp",
   "ABU013": "imagens/unissex/Fucking Fabulous.webp",
   "ABU019": "imagens/unissex/Black Phantom.webp",
@@ -702,19 +703,18 @@ export function resolveRealPerfumeImageUrl(
 
   let matchedFromMap = false;
 
-  if (upperCode && maps.byCode[upperCode]) {
+  // Prefer manually verified paths for SKUs with known filename inconsistencies.
+  // Otherwise use the image path supplied by the catalog's live map.
+  const verifiedOverride = upperCode ? LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode] : undefined;
+  if (verifiedOverride) {
+    pushCandidate(verifiedOverride);
+    matchedFromMap = true;
+  } else if (upperCode && maps.byCode[upperCode]) {
     const rel = maps.byCode[upperCode];
     matchedFromMap = true;
     pushCandidate(rel);
     const mappedBase = rel.replace(/\.(webp|png)$/i, '');
     pushCandidate(`${mappedBase}.png`);
-  }
-
-  // The live official catalog map is authoritative. Use the maintained code
-  // override only when the catalog HTML does not contain a mapping for this SKU.
-  if (candidates.length === 0 && upperCode && LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode]) {
-    pushCandidate(LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode]);
-    matchedFromMap = true;
   }
 
   const nameKey = normalizeCatalogKey(inspiration);
@@ -1486,7 +1486,7 @@ export interface SelectedCatalogSubset {
 }
 
 const AB_CODE_MENTION_REGEX = /\bAB[A-Z]{1,2}\d{2,4}\b/gi;
-const DEFAULT_SUBSET_MAX_AVAILABLE = 16;
+const DEFAULT_SUBSET_MAX_AVAILABLE = 14;
 const DEFAULT_SUBSET_EXPLORATORY_AVAILABLE = 12;
 const DEFAULT_SUBSET_MAX_UNAVAILABLE = 6;
 
