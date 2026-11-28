@@ -1,41 +1,24 @@
-name: Deploy official consultant
+name: Validate consultant image-card fix
 
 on:
   push:
     branches:
       - fix-official-image-cards
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
 
-concurrency:
-  group: official-consultant-deploy
-  cancel-in-progress: true
-
 jobs:
-  deploy:
-    name: Test, build, and deploy the official consultant
+  validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Run automated tests
-        run: npm test
-
-      - name: Build frontend
-        run: npm run build
-
-      - name: Deploy only the official consultant Worker
-        run: npx wrangler deploy --config wrangler.jsonc
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
