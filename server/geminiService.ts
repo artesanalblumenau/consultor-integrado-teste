@@ -685,7 +685,7 @@ export async function generateABConsultantReply(
 
       // Recommendation intent is not discarded merely because the same message also
       // contains a commercial question; preserve the options and keep the WhatsApp handoff.
-      const shouldRenderRecommendationSelection = isRecommendationRequest(req.message);
+      const shouldRenderRecommendationSelection = commercialIntent !== 'mixed' && isRecommendationRequest(req.message);
       if (!explicitViewRequest && !shouldRenderRecommendationSelection) {
         parsed.recommendations = [];
         parsed.recommendationReasons = {};
