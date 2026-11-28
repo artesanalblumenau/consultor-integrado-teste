@@ -78,7 +78,7 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   assert.equal(byCodeResolved.matchedFromMap, true);
   assert.equal(
     byCodeResolved.url,
-    'https://catalogo.artesanalblumenau.workers.dev/imagens/masculinos/ABM056_212_Heroes.webp'
+    '/site/imagens/masculinos/ABM056_212_Heroes.webp'
   );
 
   const byUnisexResolved = resolveRealPerfumeImageUrl(
@@ -90,11 +90,11 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   assert.equal(byUnisexResolved.matchedFromMap, true);
   assert.equal(
     byUnisexResolved.url,
-    'https://catalogo.artesanalblumenau.workers.dev/imagens/unissex/Lost%20Cherry.webp'
+    '/site/imagens/unissex/Lost%20Cherry.webp'
   );
 });
 
-test('validated perfume image overrides resolve against the official catalog origin', () => {
+test('validated perfume image overrides resolve from the consultant's bundled image assets', () => {
   const maps = {
     byCode: {
       ABF009: 'imagens/femininos/ABF009_S#U00ec_Giorgio_Armani.webp',
@@ -105,10 +105,10 @@ test('validated perfume image overrides resolve against the official catalog ori
     unisexByName: {},
   };
   const cases = [
-    ['ABF009', 'Si', 'Feminino', 'https://catalogo.artesanalblumenau.workers.dev/imagens/femininos/ABF009_Si_Giorgio_Armani.webp'],
-    ['ABF048', '212 NYC', 'Feminino', 'https://catalogo.artesanalblumenau.workers.dev/imagens/femininos/ABF048_212_NYC_Carolina_Herrera.webp'],
-    ['ABM017', '212 VIP Black', 'Masculino', 'https://catalogo.artesanalblumenau.workers.dev/imagens/masculinos/ABM017_212_Vip_Black.webp'],
-    ['ABM056', '212 Heroes', 'Masculino', 'https://catalogo.artesanalblumenau.workers.dev/imagens/masculinos/ABM056_212_Heroes.webp'],
+    ['ABF009', 'Si', 'Feminino', '/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp'],
+    ['ABF048', '212 NYC', 'Feminino', '/site/imagens/femininos/ABF048_212_NYC_Carolina_Herrera.webp'],
+    ['ABM017', '212 VIP Black', 'Masculino', '/site/imagens/masculinos/ABM017_212_Vip_Black.webp'],
+    ['ABM056', '212 Heroes', 'Masculino', '/site/imagens/masculinos/ABM056_212_Heroes.webp'],
   ] as const;
   for (const [code, inspiration, gender, expectedUrl] of cases) {
     const resolved = resolveRealPerfumeImageUrl(code, inspiration, gender, maps);
@@ -118,12 +118,12 @@ test('validated perfume image overrides resolve against the official catalog ori
   }
 });
 
-test('ABU011 CK One uses the same official catalog image path as the other unisex perfumes', () => {
+test('ABU011 CK One uses the bundled local image path used by the consultant', () => {
   const resolved = resolveRealPerfumeImageUrl('ABU011', 'CK One', 'Unissex', {
     byCode: {},
     unisexByName: { ckone: 'imagens/unissex/CK One.webp' },
   });
-  const expected = 'https://catalogo.artesanalblumenau.workers.dev/imagens/unissex/CK%20One.webp';
+  const expected = '/site/imagens/unissex/CK%20One.webp';
   assert.equal(resolved.url, expected);
   assert.equal(resolved.candidates[0], expected);
   assert.equal(resolved.matchedFromMap, true);
