@@ -116,7 +116,11 @@ export function ChatWorkspace({
     if (!cleaned || isTyping || isInCooldown) return;
     setDraft('');
     onSendMessage(cleaned);
-    inputRef.current?.focus();
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      inputRef.current?.blur();
+    } else {
+      inputRef.current?.focus();
+    }
   };
 
   const handleInputFocus = () => {
