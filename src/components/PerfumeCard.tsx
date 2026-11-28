@@ -55,13 +55,11 @@ export function PerfumeCard({
   const isExternal = target.mode === 'external';
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    // Inside the store iframe, ask the parent storefront to open its own real product viewer.
+    // In the embedded consultant, open the product in the adjacent in-chat panel.
+    // The parent storefront stays in place and the conversation remains mounted.
     if (typeof window !== 'undefined' && window.parent !== window) {
       event.preventDefault();
-      window.parent.postMessage(
-        { type: 'AB_OPEN_CATALOG_PRODUCT', code: displayCode },
-        window.location.origin
-      );
+      onOpenProduct(perfume);
       return;
     }
     if (!isExternal) {

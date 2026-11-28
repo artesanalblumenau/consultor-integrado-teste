@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AtelierDrawer } from './components/AtelierDrawer';
 import { CatalogProductPage } from './components/CatalogProductPage';
 import { ChatWorkspace } from './components/ChatWorkspace';
+import { ConsultantProductPanel } from './components/ConsultantProductPanel';
 import { FloatingSupportWidget } from './components/FloatingSupportWidget';
 import { MascotPanel } from './components/MascotPanel';
 import { StorefrontStage } from './components/StorefrontStage';
@@ -67,6 +68,8 @@ export default function App() {
   const [launcherMenuOpen, setLauncherMenuOpen] = useState(false);
   const [consultantOpen, setConsultantOpen] = useState(isEmbed);
   const [consultantExpanded, setConsultantExpanded] = useState(false);
+  const [consultantProduct, setConsultantProduct] = useState<CatalogProduct | null>(null);
+  const restoreConsultantExpansionAfterProductRef = useRef(false);
   const [consultantOffset, setConsultantOffset] = useState({ x: 0, y: 0 });
   const dragStartRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -144,6 +147,7 @@ export default function App() {
 
   const handleCloseConsultant = () => {
     saveConsultationState(consultation);
+    setConsultantProduct(null);
     setConsultantOpen(false);
     if (isEmbed && window.parent !== window) {
       window.parent.postMessage({ type: 'AB_CONSULTANT_CLOSE' }, window.location.origin);
@@ -176,6 +180,25 @@ export default function App() {
   };
 
   const handleOpenProduct = (product: CatalogProduct) => {
+    // Inside the embedded consultant, show the product beside the conversation.
+    // Keep ChatWorkspace mounted so its history, draft and scroll position survive.
+    if (isEmbed) {
+      if (!consultantProduct) {
+        restoreConsultantExpansionAfterProductRef.current = consultantExpanded;
+      }
+      setConsultantProduct(product);
+      if (!consultantExpanded) {
+        setConsultantExpanded(true);
+        if (window.parent !== window) {
+          window.parent.postMessage(
+            { type: 'AB_CONSULTANT_RESIZE', expanded: true },
+            window.location.origin
+          );
+        }
+      }
+      return;
+    }
+
     cameFromConsultantRef.current = consultantOpen;
     setConsultantOpen(false);
     setActiveDrawer(null);
@@ -189,6 +212,20 @@ export default function App() {
       window.location.hash = targetHash;
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const handleCloseConsultantProduct = () => {
+    setConsultantProduct(null);
+    if (!restoreConsultantExpansionAfterProductRef.current) {
+      setConsultantExpanded(false);
+      if (isEmbed && window.parent !== window) {
+        window.parent.postMessage(
+          { type: 'AB_CONSULTANT_RESIZE', expanded: false },
+          window.location.origin
+        );
+      }
+    }
+    window.dispatchEvent(new Event('AB_FOCUS_CHAT_INPUT'));
   };
 
   const handleReturnToConsultant = () => {
@@ -646,7 +683,7 @@ export default function App() {
             </header>
 
             {/* 2-Column AB Consultation Studio (desktop) / Edge-to-Edge Stream (mobile) */}
-            <div className={`flex-1 min-h-0 p-0 ${isEmbed ? "grid-cols-1" : "sm:p-4 grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)]"} grid grid-rows-[minmax(0,1fr)] gap-0 sm:gap-4 items-stretch overflow-hidden`}>
+            <div className={`flex-1 min-h-0 ${isEmbed ? (consultantProduct ? 'p-2 sm:p-3 grid-cols-1 md:grid-cols-[minmax(0,1.08fr)_minmax(320px,0.92fr)] gap-2 sm:gap-3' : 'p-0 grid-cols-1') : 'sm:p-4 grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)] gap-0 sm:gap-4'} grid grid-rows-[minmax(0,1fr)] items-stretch overflow-hidden`}>
               {!isEmbed && <div className="hidden lg:flex lg:flex-col h-full min-h-0 overflow-hidden">
                 <MascotPanel
                   mood={mood}
@@ -658,7 +695,7 @@ export default function App() {
                 />
               </div>}
 
-              <div className={`h-full min-h-0 flex flex-col overflow-hidden ${isEmbed ? 'col-span-1' : ''}`}>
+              <div className={`h-full min-h-0 min-w-0 flex flex-col overflow-hidden ${isEmbed ? 'col-span-1' : ''} ${isEmbed && consultantProduct ? 'hidden md:flex' : 'flex'}`}>
                 <ChatWorkspace
                   messages={consultation.messages}
                   isTyping={isTyping}
@@ -668,6 +705,15 @@ export default function App() {
                   onOpenProduct={handleOpenProduct}
                 />
               </div>
+
+              {isEmbed && consultantProduct && (
+                <div className="h-full min-h-0 min-w-0 overflow-hidden md:col-span-1">
+                  <ConsultantProductPanel
+                    product={consultantProduct}
+                    onClose={handleCloseConsultantProduct}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
