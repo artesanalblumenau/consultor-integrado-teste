@@ -4337,9 +4337,11 @@
       e.preventDefault();
       e.stopPropagation();
 
-      // After a mobile product selection, the existing mascot is a direct
-      // shortcut back to the same mounted conversation (not the WhatsApp menu).
-      if(window.matchMedia('(max-width: 640px)').matches && window.__abMobileChatHiddenForProduct && frame.getAttribute('src')){
+      // Mobile: the mascot reopens the same mounted conversation after it was
+      // placed in the background by tapping the site outside the chat.
+      if(window.matchMedia('(max-width: 640px)').matches && (window.__abMobileChatBackgrounded || window.__abMobileChatHiddenForProduct) && frame.getAttribute('src')){
+        window.__abMobileChatBackgrounded = false;
+        window.__abMobileChatHiddenForProduct = false;
         window.__abMobileChatHiddenForProduct = false;
         menuOpen(false);
         overlay.classList.add('is-open');
@@ -4411,6 +4413,20 @@
     });
     document.addEventListener('click',function(e){
       if(!launcher.contains(e.target)&&!menu.contains(e.target)&&menu.classList.contains('is-open'))menuOpen(false);
+
+      // Mobile: tocar em qualquer área do site fora do chat apenas o recolhe.
+      // O iframe continua carregado para preservar a conversa; o toque no mascote
+      // reabre exatamente a mesma sessão. O clique no conteúdo do site prossegue.
+      if(window.matchMedia('(max-width: 640px)').matches &&
+         overlay.classList.contains('is-open') &&
+         !overlay.contains(e.target) &&
+         !launcher.contains(e.target)){
+        window.__abMobileChatBackgrounded = true;
+        overlay.classList.remove('is-open');
+        overlay.setAttribute('aria-hidden','true');
+        resetChatFrame();
+        launcher.style.display='block';
+      }
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initABAtendimento,{once:true});
