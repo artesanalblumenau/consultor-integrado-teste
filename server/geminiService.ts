@@ -685,7 +685,13 @@ export async function generateABConsultantReply(
 
       // Recommendation intent is not discarded merely because the same message also
       // contains a commercial question; preserve the options and keep the WhatsApp handoff.
-      const shouldRenderRecommendationSelection = commercialIntent !== 'mixed' && isRecommendationRequest(req.message);
+      const hasPendingRecommendationFollowUp =
+        isOlfactoryProfileInquiry(req.message) &&
+        isRecommendationRequest([...recentVisitorHistory.slice(-4), req.message].join(' ')) &&
+        Boolean(effectiveGenderHint);
+      const shouldRenderRecommendationSelection =
+        commercialIntent !== 'mixed' &&
+        (isRecommendationRequest(req.message) || hasPendingRecommendationFollowUp);
       if (!explicitViewRequest && !shouldRenderRecommendationSelection) {
         parsed.recommendations = [];
         parsed.recommendationReasons = {};
@@ -738,10 +744,10 @@ export async function generateABConsultantReply(
       }
 
       if (parsed.recommendations.length > 0) {
-        const firstFamily = parsed.recommendations[0]?.familyLabel?.trim().toLowerCase();
-        parsed.replyText = parsed.recommendations.length === 1
-          ? `Encontrei uma opção${firstFamily ? ` da família ${firstFamily}` : ''} que combina com o que você procura. Se não estiver dentro do seu gosto, posso apresentar outras opções ou explorar fragrâncias diferentes.`
-          : 'Encontrei opções que combinam com o que você procura. Se alguma não estiver dentro do seu gosto, posso apresentar outras opções desse perfil ou explorar fragrâncias diferentes.';
+        const count = parsed.recommendations.length;
+        parsed.replyText = count === 1
+          ? 'Separei 1 opção que combina com o que você procura. Se quiser, posso apresentar outras opções ou explorar fragrâncias diferentes.'
+          : `Separei ${count} opções que combinam com o que você procura. Se quiser, posso apresentar outras opções com esse mesmo perfil ou explorar fragrâncias diferentes.`;
       }
 
       if (commercialIntent === 'mixed') {
