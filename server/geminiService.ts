@@ -518,6 +518,8 @@ export async function generateABConsultantReply(
     referenceOlfactoryText: hint.matchedReferenceSummary,
     lastRecommendedIds: req.lastRecommendedIds ?? [],
     profile: { ...(req.profile ?? {}), genderHint: effectiveGenderHint },
+    // Keep the full catalog snapshot intact while sending a compact 10-item subset to Gemini.
+    maxAvailable: 10,
   });
   if (effectiveGenderHint) {
     const isAcceptedGender = (genderProfile: string) =>
