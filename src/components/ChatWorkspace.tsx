@@ -1,4 +1,4 @@
-import { Check, Info, Send } from 'lucide-react';
+import { Info, Send } from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { CatalogProduct } from '../domain/catalog';
 import { ChatMessage, MascotMood } from '../domain/consultantEngine';
@@ -31,8 +31,6 @@ export function ChatWorkspace({
   onOpenProduct,
 }: ChatWorkspaceProps) {
   const [draft, setDraft] = useState('');
-  const [selectedRecommendationIds, setSelectedRecommendationIds] = useState<Record<string, string[]>>({});
-  const [confirmedRecommendationIds, setConfirmedRecommendationIds] = useState<Record<string, string[]>>({});
   const messageListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -199,92 +197,26 @@ export function ChatWorkspace({
                 )}
               </div>
 
-              {/* Interactive catalog selection: the visitor chooses which product sheets to open */}
-              {isAB && message.recommendations && message.recommendations.length > 0 && (() => {
-                const options = message.recommendations!;
-                const selectedIds = selectedRecommendationIds[message.id] ?? [];
-                const confirmedIds = confirmedRecommendationIds[message.id] ?? [];
-                const hasConfirmedSelection = Object.prototype.hasOwnProperty.call(confirmedRecommendationIds, message.id);
-                const updateSelection = (productId: string, checked: boolean) => {
-                  setSelectedRecommendationIds((current) => {
-                    const previous = current[message.id] ?? [];
-                    const next = checked
-                      ? [...previous, productId]
-                      : previous.filter((id) => id !== productId);
-                    return { ...current, [message.id]: next };
-                  });
-                  setConfirmedRecommendationIds((current) => {
-                    const next = { ...current };
-                    delete next[message.id];
-                    return next;
-                  });
-                };
-
-                return (
-                  <div className="mt-2.5 w-full max-w-2xl space-y-2.5" data-testid="recommendation-selection">
-                    <div className="rounded-xl border border-[#E5E1D8] bg-[#FCFBF8] p-3 sm:p-3.5">
-                      <p className="text-sm font-semibold text-[#26382E]">Encontrei estas opções para você:</p>
-                      <p className="text-xs text-[#6B746E] mt-1 mb-3">Marque os perfumes cujas fichas deseja conhecer.</p>
-                      <div className="space-y-2">
-                        {options.map((perfume) => {
-                          const code = perfume.code || perfume.id;
-                          const checked = selectedIds.includes(perfume.id);
-                          return (
-                            <label
-                              key={perfume.id}
-                              data-testid="recommendation-option"
-                              className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-colors ${
-                                checked ? 'border-[#234736] bg-[#234736]/5' : 'border-[#E5E1D8] bg-white hover:border-[#9AA99F]'
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={(event) => updateSelection(perfume.id, event.target.checked)}
-                                className="h-4 w-4 accent-[#234736] shrink-0"
-                              />
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-sm font-semibold text-[#26382E]">{code} — {perfume.name}</span>
-                                <span className="block text-xs text-[#6B746E] mt-0.5">{perfume.genderLabel} · {perfume.familyLabel}</span>
-                              </span>
-                              {checked && <Check className="h-4 w-4 text-[#234736] shrink-0" aria-hidden="true" />}
-                            </label>
-                          );
-                        })}
-                      </div>
-                      <button
-                        type="button"
-                        data-testid="confirm-recommendation-selection"
-                        disabled={selectedIds.length === 0}
-                        onClick={() => setConfirmedRecommendationIds((current) => ({ ...current, [message.id]: [...selectedIds] }))}
-                        className="mt-3 w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-[#234736] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1A3629] disabled:bg-[#B8C2BC] disabled:cursor-not-allowed transition-colors"
-                      >
-                        Ver fichas selecionadas ({selectedIds.length})
-                      </button>
-                    </div>
-
-                    {hasConfirmedSelection && confirmedIds.length > 0 && (
-                      <div
-                        data-testid="recommendation-grid"
-                        className={`grid gap-2.5 ${
-                          confirmedIds.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:max-w-sm'
-                        }`}
-                      >
-                        {options.filter((perfume) => confirmedIds.includes(perfume.id)).map((perfume, idx) => (
-                          <PerfumeCard
-                            key={perfume.id}
-                            perfume={perfume}
-                            reason={message.recommendationReasons?.[perfume.id]}
-                            isTopMatch={idx === 0 && confirmedIds.length >= 2}
-                            onOpenProduct={onOpenProduct}
-                            onImageLoad={() => scrollMessagesToBottom('smooth')}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
+              {/* Show the three recommended perfume cards immediately, including their official catalog images. */}
+              {isAB && message.recommendations && message.recommendations.length > 0 && (
+                <div
+                  data-testid="recommendation-grid"
+                  className={`mt-2.5 w-full max-w-3xl grid gap-2.5 ${
+                    message.recommendations.length > 1 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1 sm:max-w-sm'
+                  }`}
+                >
+                  {message.recommendations.slice(0, 3).map((perfume, idx) => (
+                    <PerfumeCard
+                      key={perfume.id}
+                      perfume={perfume}
+                      reason={message.recommendationReasons?.[perfume.id]}
+                      isTopMatch={idx === 0 && message.recommendations!.length >= 2}
+                      onOpenProduct={onOpenProduct}
+                      onImageLoad={() => scrollMessagesToBottom('smooth')}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
