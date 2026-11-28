@@ -2931,13 +2931,13 @@
       const code = String(event.data.code || '').trim().toUpperCase();
       if (!/^AB[MFU]\d{2,4}$/.test(code)) return;
 
-      // Fecha o iframe do consultor e devolve o visitante à vitrine.
+      // Keep the consultant iframe alive as a floating window while the visitor
+      // browses the matching product card in the storefront.
       const overlay = document.getElementById('ab-consultor-overlay');
       const frame = document.getElementById('ab-consultor-frame');
       const launcher = document.getElementById('ab-consultor-launcher');
-      if (overlay) { overlay.classList.remove('is-open'); overlay.setAttribute('aria-hidden', 'true'); }
-      if (frame) frame.removeAttribute('src');
-      if (launcher) launcher.style.display = 'block';
+      if (overlay) { overlay.classList.add('is-open'); overlay.setAttribute('aria-hidden', 'false'); }
+      if (launcher) launcher.style.display = 'none';
 
       let attempts = 0;
       function openMatchingPerfume() {
@@ -2947,6 +2947,15 @@
           if (attempts < 50) window.setTimeout(openMatchingPerfume, 200);
           else console.warn('O perfume recomendado não foi encontrado na vitrine:', code);
           return;
+        }
+
+        // Ask the already-open iframe to close only its temporary product pane and
+        // shrink to the standard floating chat. Do not remove src or recreate chat.
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.postMessage(
+            { type: 'AB_CONSULTANT_FLOAT_ON_STORE' },
+            window.location.origin
+          );
         }
 
         currentFilter = 'todos';

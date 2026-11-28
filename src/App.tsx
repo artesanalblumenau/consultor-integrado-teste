@@ -84,6 +84,34 @@ export default function App() {
     saveConsultationState(consultation);
   }, [consultation]);
 
+  // When the storefront opens a selected product, keep this iframe mounted as
+  // a compact floating chat. Only the in-chat product pane is dismissed; the
+  // conversation, draft, history and scroll state stay in the existing workspace.
+  useEffect(() => {
+    if (!isEmbed || window.parent === window) return;
+
+    const handleStorefrontProductOpen = (event: MessageEvent) => {
+      if (
+        event.origin !== window.location.origin ||
+        !event.data ||
+        event.data.type !== 'AB_CONSULTANT_FLOAT_ON_STORE'
+      ) {
+        return;
+      }
+
+      setConsultantProduct(null);
+      setConsultantExpanded(false);
+      restoreConsultantExpansionAfterProductRef.current = false;
+      window.parent.postMessage(
+        { type: 'AB_CONSULTANT_RESIZE', expanded: false },
+        window.location.origin
+      );
+    };
+
+    window.addEventListener('message', handleStorefrontProductOpen);
+    return () => window.removeEventListener('message', handleStorefrontProductOpen);
+  }, [isEmbed]);
+
   useEffect(() => {
     if (!cooldownUntilMs) {
       setCooldownSeconds(0);
