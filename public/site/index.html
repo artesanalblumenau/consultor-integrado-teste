@@ -2963,11 +2963,24 @@
         window.setTimeout(function() {
           const trigger = Array.from(document.querySelectorAll('#perfumesListContainer [data-image-code]'))
             .find(el => String(el.getAttribute('data-image-code') || '').trim().toUpperCase() === code);
-          if (trigger) {
+          const productCard = trigger && trigger.closest('.mobile-card-image-balance');
+
+          if (productCard) {
+            // Mostra o card normal da vitrine, com volumes e ações de compra.
+            // Não dispara o clique da imagem: ele abre o modal grande de notas.
+            productCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            productCard.setAttribute('tabindex', '-1');
+            productCard.focus({ preventScroll: true });
+            productCard.classList.add('ab-top5-target-highlight');
+            window.setTimeout(function() {
+              productCard.classList.remove('ab-top5-target-highlight');
+              productCard.removeAttribute('tabindex');
+            }, 2200);
+          } else if (trigger) {
             trigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            trigger.click();
+            console.warn('Card completo não encontrado; imagem localizada para o produto:', code);
           } else {
-            console.warn('Não foi possível abrir o detalhe do perfume recomendado:', code);
+            console.warn('Não foi possível localizar o card do perfume recomendado:', code);
           }
         }, 120);
       }
