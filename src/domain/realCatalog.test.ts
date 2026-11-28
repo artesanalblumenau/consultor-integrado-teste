@@ -94,7 +94,7 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   );
 });
 
-test('validated perfume image overrides resolve from the consultant's bundled image assets', () => {
+test('validated perfume image overrides resolve from bundled image assets', () => {
   const maps = {
     byCode: {
       ABF009: 'imagens/femininos/ABF009_S#U00ec_Giorgio_Armani.webp',
