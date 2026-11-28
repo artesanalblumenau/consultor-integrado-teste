@@ -78,7 +78,7 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   assert.equal(byCodeResolved.matchedFromMap, true);
   assert.equal(
     byCodeResolved.url,
-    '/site/imagens/masculinos/ABM056_212_Heroes.webp'
+    'https://catalogo.artesanalblumenau.workers.dev/site/imagens/masculinos/ABM056_212_Heroes.webp'
   );
 
   const byUnisexResolved = resolveRealPerfumeImageUrl(
@@ -90,7 +90,7 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   assert.equal(byUnisexResolved.matchedFromMap, true);
   assert.equal(
     byUnisexResolved.url,
-    '/site/imagens/unissex/Lost%20Cherry.webp'
+    'https://catalogo.artesanalblumenau.workers.dev/site/imagens/unissex/Lost%20Cherry.webp'
   );
 });
 
@@ -105,10 +105,10 @@ test('validated female perfume image overrides use exactly one local asset path'
     unisexByName: {},
   };
   const cases = [
-    ['ABF009', 'Si', 'Feminino', '/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp'],
-    ['ABF048', '212 NYC', 'Feminino', '/site/imagens/femininos/ABF048_212_NYC_Carolina_Herrera.webp'],
-    ['ABM017', '212 VIP Black', 'Masculino', '/site/imagens/masculinos/ABM017_212_Vip_Black.webp'],
-    ['ABM056', '212 Heroes', 'Masculino', '/site/imagens/masculinos/ABM056_212_Heroes.webp'],
+    ['ABF009', 'Si', 'Feminino', 'https://catalogo.artesanalblumenau.workers.dev/site/imagens/femininos/ABF009_Si_Giorgio_Armani.webp'],
+    ['ABF048', '212 NYC', 'Feminino', 'https://catalogo.artesanalblumenau.workers.dev/site/imagens/femininos/ABF048_212_NYC_Carolina_Herrera.webp'],
+    ['ABM017', '212 VIP Black', 'Masculino', 'https://catalogo.artesanalblumenau.workers.dev/site/imagens/masculinos/ABM017_212_Vip_Black.webp'],
+    ['ABM056', '212 Heroes', 'Masculino', 'https://catalogo.artesanalblumenau.workers.dev/site/imagens/masculinos/ABM056_212_Heroes.webp'],
   ] as const;
   for (const [code, inspiration, gender, expectedUrl] of cases) {
     const resolved = resolveRealPerfumeImageUrl(code, inspiration, gender, maps);
