@@ -487,7 +487,7 @@ test('Proposal B: dynamic subset keeps the 195-item catalog context within a 24k
       availableProducts: largeAvailable,
       unavailableProducts: largeUnavailable,
     },
-    { message: 'Quero um perfume cítrico amadeirado masculino' }
+    { message: 'Quero um perfume cítrico amadeirado masculino', maxAvailable: 10 }
   );
   const reducedInstruction = buildABSystemInstruction(subset);
 
