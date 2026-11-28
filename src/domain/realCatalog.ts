@@ -1257,8 +1257,11 @@ export function findOlfactoryCatalogAlternatives(
       `${product.familyLabel} ${product.notesText ?? ''} ${product.description ?? ''} ${structuredNotes} ${product.occasionSummary}`
     );
 
-    if (activeFamilies.includes(product.family)) {
-      score += 24;
+    for (const family of activeFamilies) {
+      const signal = OLFACTORY_FAMILY_SIGNALS.find((item) => item.family === family);
+      if (product.family === family || (signal && signal.regex.test(profileHaystack))) {
+        score += 24;
+      }
     }
     // Reward secondary/combined family alignment (e.g. "cítrico amadeirado" matching familyLabel or notes)
     if (activeFamilies.length > 1) {

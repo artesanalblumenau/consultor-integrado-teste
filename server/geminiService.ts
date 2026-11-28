@@ -737,6 +737,13 @@ export async function generateABConsultantReply(
         }
       }
 
+      if (shouldRenderRecommendationSelection && parsed.recommendations.length > 0) {
+        const count = parsed.recommendations.length;
+        parsed.replyText = count === 1
+          ? 'Encontrei uma opção compatível com o que você procura. Marque-a para conhecer a ficha.'
+          : `Separei ${count} opções compatíveis com o que você procura. Marque as que deseja conhecer.`;
+      }
+
       if (commercialIntent === 'mixed') {
         return {
           ...parsed,

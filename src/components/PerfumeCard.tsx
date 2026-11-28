@@ -17,6 +17,9 @@ interface PerfumeCardProps {
   isTopMatch?: boolean;
   onOpenProduct: (perfume: CatalogProduct) => void;
   onImageLoad?: () => void;
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelection?: () => void;
 }
 
 export function PerfumeCard({
@@ -25,6 +28,9 @@ export function PerfumeCard({
   isTopMatch = false,
   onOpenProduct,
   onImageLoad,
+  selectionMode = false,
+  isSelected = false,
+  onToggleSelection,
 }: PerfumeCardProps) {
   const displayCode = perfume.code || perfume.id;
   const primaryVolume = perfume.volumes?.[0] ?? null;
@@ -55,6 +61,11 @@ export function PerfumeCard({
   const isExternal = target.mode === 'external';
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (selectionMode) {
+      event.preventDefault();
+      onToggleSelection?.();
+      return;
+    }
     // In the embedded consultant, open the product in the adjacent in-chat panel.
     // The parent storefront stays in place and the conversation remains mounted.
     if (typeof window !== 'undefined' && window.parent !== window) {
@@ -68,7 +79,12 @@ export function PerfumeCard({
     }
   };
 
-  const linkProps = isExternal
+  const linkProps = selectionMode
+    ? {
+        href: '#',
+        onClick: handleLinkClick,
+      }
+    : isExternal
     ? {
         href: target.href,
         target: '_blank' as const,
@@ -88,6 +104,8 @@ export function PerfumeCard({
       data-demo={perfume.isDemo ? 'true' : 'false'}
       data-product-code={displayCode}
       data-top-match={isTopMatch ? 'true' : 'false'}
+      data-selected={isSelected ? 'true' : 'false'}
+      data-selection-mode={selectionMode ? 'true' : 'false'}
       data-testid="perfume-card"
       className={`rounded-xl overflow-hidden flex flex-col transition-all duration-150 hover:shadow-sm ${
         isTopMatch
@@ -138,6 +156,19 @@ export function PerfumeCard({
             </div>
 
             <div className="text-right shrink-0">
+              {selectionMode && (
+                <label className="mb-1 inline-flex items-center justify-end gap-1.5 text-[10px] font-semibold text-[#234736] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => onToggleSelection?.()}
+                    onClick={(event) => event.stopPropagation()}
+                    aria-label={`Selecionar ${displayCode}`}
+                    className="h-4 w-4 accent-[#234736] cursor-pointer"
+                  />
+                  <span>Selecionar</span>
+                </label>
+              )}
               <span className="block text-sm font-semibold text-[#234736] tabular-nums leading-tight">
                 {priceDisplay}
               </span>
@@ -171,13 +202,15 @@ export function PerfumeCard({
                 {perfume.availability}
               </span>
             )}
-            <a
-              {...linkProps}
-              className="text-[11px] font-medium text-[#5C6660] hover:text-[#234736] inline-flex items-center gap-0.5 transition-colors"
-            >
-              <span>Ver no catálogo</span>
-              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-            </a>
+            {!selectionMode && (
+              <a
+                {...linkProps}
+                className="text-[11px] font-medium text-[#5C6660] hover:text-[#234736] inline-flex items-center gap-0.5 transition-colors"
+              >
+                <span>Ver no catálogo</span>
+                <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+              </a>
+            )}
           </div>
         </div>
       </div>

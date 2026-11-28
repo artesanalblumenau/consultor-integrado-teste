@@ -35,12 +35,12 @@ function product(
   } as unknown as CatalogProduct;
 }
 
-test('fallback determinístico retorna duas opções masculinas e uma unissex compatível para pedido doce masculino', () => {
+test('fallback determinístico retorna duas opções masculinas e uma unissex amadeirada com notas doces para pedido masculino doce', () => {
   const products = [
     product('ABM101', 'masculino'),
     product('ABM102', 'masculino'),
     product('ABM103', 'masculino', 'amadeirado'),
-    product('ABU201', 'compartilhavel'),
+    product('ABU201', 'compartilhavel', 'amadeirado'),
     product('ABF301', 'feminino'),
   ];
 
@@ -84,4 +84,22 @@ test('fallback para pedido unissex nunca inclui masculino ou feminino', () => {
   );
 
   assert.deepEqual(result.map((item) => item.code), ['ABU201', 'ABU202']);
+});
+
+
+test('fallback mantém exatamente dois perfumes masculinos e inclui o unissex compatível por notas doces mesmo com família principal amadeirada', () => {
+  const products = [
+    product('ABM401', 'masculino'),
+    product('ABM402', 'masculino', 'amadeirado'),
+    product('ABU403', 'compartilhavel', 'amadeirado'),
+    product('ABF404', 'feminino'),
+  ];
+
+  const result = selectFallbackRecommendationProducts(
+    'quero perfume masculino doce',
+    products,
+    'masculino'
+  );
+
+  assert.deepEqual(result.map((item) => item.code), ['ABM401', 'ABM402', 'ABU403']);
 });
