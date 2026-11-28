@@ -94,7 +94,7 @@ test('extractCatalogImageMapsFromHtml parses perfumeImageByCode and unisexImageB
   );
 });
 
-test('validated female perfume image overrides use exactly one local asset path', () => {
+test('validated perfume image overrides resolve against the official catalog origin', () => {
   const maps = {
     byCode: {
       ABF009: 'imagens/femininos/ABF009_S#U00ec_Giorgio_Armani.webp',
