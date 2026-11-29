@@ -756,7 +756,7 @@ export async function generateABConsultantReply(
         // Preserve olfactory recommendations while adding the same deterministic
         // delivery options and address-based quote guidance used by direct questions.
         if (isDeliveryOptionsInquiry(req.message)) {
-          parsed.replyText = `${parsed.replyText.trim()}\\n\\n${buildDeliveryOptionsReply()}`;
+          parsed.replyText = `${parsed.replyText.trim()}\n\n${buildDeliveryOptionsReply()}`;
         }
         return {
           ...parsed,
