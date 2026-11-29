@@ -690,11 +690,9 @@ export function resolveRealPerfumeImageUrl(
   const pushCandidate = (relOrUrl: string) => {
     const trimmed = relOrUrl.trim();
     if (!trimmed) return;
-    // Product photos are bundled with this consultant under public/site.
-    // Keep card images same-origin so they load from this Worker without depending on another service.
     const resolved = /^https?:\/\//i.test(trimmed)
       ? trimmed
-      : `/site/${encodeRelativeAssetPath(trimmed.replace(/^\/?site\//i, ''))}`;
+      : `${base}/${encodeRelativeAssetPath(trimmed)}`;
     if (!seen.has(resolved)) {
       seen.add(resolved);
       candidates.push(resolved);
@@ -703,14 +701,7 @@ export function resolveRealPerfumeImageUrl(
 
   let matchedFromMap = false;
 
-  // Prefer manually verified paths for SKUs with known filename inconsistencies.
-  // Otherwise use the image path supplied by the catalog's live map.
-  const verifiedOverride = upperCode ? LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode] : undefined;
-  if (verifiedOverride) {
-    pushCandidate(verifiedOverride);
-    matchedFromMap = true;
-    return { url: candidates[0], candidates, matchedFromMap };
-  } else if (upperCode && maps.byCode[upperCode]) {
+  if (upperCode && maps.byCode[upperCode]) {
     const rel = maps.byCode[upperCode];
     matchedFromMap = true;
     pushCandidate(rel);
