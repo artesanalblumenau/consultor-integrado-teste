@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCommercialOnlyReply, classifyCommercialIntent } from './consultantGuard.ts';
+import { buildCommercialOnlyReply, buildDeliveryOptionsReply, classifyCommercialIntent, isDeliveryOptionsInquiry } from './consultantGuard.ts';
 
 test('perguntas sobre frete apresentam as três modalidades antes do contato', () => {
   const reply = buildCommercialOnlyReply('Vocês entregam? Qual o frete?');
@@ -25,5 +25,8 @@ test('perguntas comerciais que não são sobre entrega mantêm o encaminhamento 
 });
 
 test('pedido misto de recomendação e frete continua classificado como misto', () => {
-  assert.equal(classifyCommercialIntent('Quero um perfume floral e saber o valor do frete.'), 'mixed');
+  const mixedMessage = 'Quero um perfume floral e saber o valor do frete.';
+  assert.equal(classifyCommercialIntent(mixedMessage), 'mixed');
+  assert.equal(isDeliveryOptionsInquiry(mixedMessage), true);
+  assert.match(buildDeliveryOptionsReply(), /Retirada no local/);
 });
