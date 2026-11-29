@@ -4293,7 +4293,12 @@
       if(!window.matchMedia('(max-width: 640px)').matches || !overlay.classList.contains('is-open')) return;
       var vv=window.visualViewport;
       if(!vv) return;
-      var keyboardOpen=(window.innerHeight-vv.height)>120;
+      var screenHeight=(window.screen&&window.screen.height)||window.innerHeight;
+      // Some Android browsers shrink innerHeight together with visualViewport
+      // when the keyboard opens. Compare against the physical CSS screen height
+      // as a mobile-only fallback so the outer iframe still follows the keyboard.
+      var keyboardOpen=(window.innerHeight-vv.height)>120 ||
+        (screenHeight-vv.height)>Math.max(160,screenHeight*0.22);
       if(keyboardOpen){
         overlay.style.top=Math.max(0,Math.round(vv.offsetTop))+'px';
         overlay.style.left='0';
