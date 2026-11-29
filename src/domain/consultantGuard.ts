@@ -183,7 +183,7 @@ export function buildCommercialOnlyReply(message: string): string {
   // for an address-based quote. The interface appends the official clickable CTA.
   const norm = normalizeSearchableText(message);
   const asksDelivery =
-    /\b(frete|entrega|entregam|entregar|envio|enviam|correios|sedex|pac|transportadora|motoboy|retirada|retirar na loja|cep|prazo|prazos|quanto tempo demora|quando chega|dias uteis|despacho|postagem)\b/.test(norm);
+    /\b(frete|entrega|entregam|entregar|envio|enviam|correios|sedex|pac|transportadora|motoboy|retirada|retirar na loja|cep|quanto tempo demora|quando chega|postagem)\b|\bprazo.{0,18}(entrega|envio)\b|\bdias uteis.{0,18}(entrega|envio)\b/.test(norm);
   const asksAddress = /\b(endereco|onde fica|localizacao|qual o endereco)\b/.test(norm);
 
   if (asksDelivery && !asksAddress) {
