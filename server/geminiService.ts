@@ -3,7 +3,9 @@ import type { CatalogProduct } from '../src/domain/catalog.ts';
 import {
   CONFIDENTIAL_REFUSAL_MESSAGE,
   buildCommercialOnlyReply,
+  buildDeliveryOptionsReply,
   classifyCommercialIntent,
+  isDeliveryOptionsInquiry,
   containsConfidentialOutputLeak,
   detectConfidentialInfoAttempt,
   resolveDirectCodeInspirationQuery,
@@ -751,6 +753,11 @@ export async function generateABConsultantReply(
       }
 
       if (commercialIntent === 'mixed') {
+        // Preserve olfactory recommendations while adding the same deterministic
+        // delivery options and address-based quote guidance used by direct questions.
+        if (isDeliveryOptionsInquiry(req.message)) {
+          parsed.replyText = `${parsed.replyText.trim()}\\n\\n${buildDeliveryOptionsReply()}`;
+        }
         return {
           ...parsed,
           showWhatsAppCta: true,
