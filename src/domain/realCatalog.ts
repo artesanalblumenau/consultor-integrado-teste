@@ -724,22 +724,32 @@ export function resolveRealPerfumeImageUrl(
 
   const cleanInspiration = inspiration.replace(/[\\/:*?"<>|]/g, '').trim();
   const safeName = cleanInspiration.replace(/\s+/g, '_');
+  const hyphenName = cleanInspiration.replace(/\s+/g, '-');
+  const compactName = normalizeCatalogKey(cleanInspiration);
+  const nameVariants = [...new Set([
+    cleanInspiration,
+    safeName,
+    hyphenName,
+    compactName,
+  ].filter(Boolean))];
+  const extensions = ['webp', 'png', 'jpg', 'jpeg'];
 
-  // Official catalog fallback order: inspiration.webp -> safeName.webp -> code_safeName.webp -> .png variants
-  if (cleanInspiration) {
-    pushCandidate(`imagens/${folder}/${cleanInspiration}.webp`);
+  // Try the common filename conventions used in the image folders.
+  // The catalog and consultant must resolve the same product even when
+  // spaces, underscores, hyphens, or capitalization differ.
+  for (const name of nameVariants) {
+    for (const extension of extensions) {
+      pushCandidate(`imagens/${folder}/${name}.${extension}`);
+    }
   }
-  if (safeName && safeName !== cleanInspiration) {
-    pushCandidate(`imagens/${folder}/${safeName}.webp`);
-  }
-  if (upperCode && safeName) {
-    pushCandidate(`imagens/${folder}/${upperCode}_${safeName}.webp`);
-  }
-  if (cleanInspiration) {
-    pushCandidate(`imagens/${folder}/${cleanInspiration}.png`);
-  }
-  if (safeName && safeName !== cleanInspiration) {
-    pushCandidate(`imagens/${folder}/${safeName}.png`);
+
+  if (upperCode) {
+    for (const name of nameVariants) {
+      for (const extension of extensions) {
+        pushCandidate(`imagens/${folder}/${upperCode}_${name}.${extension}`);
+        pushCandidate(`imagens/${folder}/${upperCode}-${name}.${extension}`);
+      }
+    }
   }
 
   const primaryUrl =
