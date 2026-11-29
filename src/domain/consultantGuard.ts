@@ -178,9 +178,19 @@ export function classifyCommercialIntent(message: string): CommercialIntentType 
   return 'commercial_only';
 }
 
-export function buildCommercialOnlyReply(_message: string): string {
-  // A single deterministic handoff for every purely commercial question.
-  // The interface appends the official clickable WhatsApp CTA separately.
+export function buildCommercialOnlyReply(message: string): string {
+  // Delivery questions explain the available modalities before offering WhatsApp
+  // for an address-based quote. The interface appends the official clickable CTA.
+  const norm = normalizeSearchableText(message);
+  const asksDelivery =
+    /\\b(frete|entrega|entregam|entregar|envio|enviam|correios|sedex|pac|transportadora|motoboy|retirada|retirar na loja|cep|prazo|prazos|quanto tempo demora|quando chega|dias uteis|despacho|postagem)\\b/.test(norm);
+  const asksAddress = /\\b(endereco|onde fica|localizacao|qual o endereco)\\b/.test(norm);
+
+  if (asksDelivery && !asksAddress) {
+    return 'Temos estas opções de entrega:\\n\\n• Retirada no local: sem custo, com horário agendado.\\n• Entrega por motoboy: com taxa de entrega.\\n• Envio para outras cidades: por Correios ou transportadora, conforme o caso.\\n\\nO valor da entrega ou do frete é confirmado conforme o endereço e a opção escolhida. Para consultar o valor, fale com nossa equipe pelo botão abaixo.';
+  }
+
+  // Keep the existing deterministic handoff unchanged for all other commercial topics.
   return 'Para tratar disso, entre em contato com nosso atendimento pelo botão WhatsApp aqui da loja.';
 }
 
