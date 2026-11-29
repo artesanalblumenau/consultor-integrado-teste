@@ -181,14 +181,14 @@ export function classifyCommercialIntent(message: string): CommercialIntentType 
 export function isDeliveryOptionsInquiry(message: string): boolean {
   const norm = normalizeSearchableText(message);
   const hasDeliveryTerm =
-    /\\b(frete|entrega|entregam|entregar|envio|enviam|correios|sedex|pac|transportadora|motoboy|cep|quanto tempo demora|quando chega|postagem)\\b|\\bprazo.{0,18}(entrega|envio)\\b|\\bdias uteis.{0,18}(entrega|envio)\\b/.test(norm);
-  const asksPickup = /\\b(retirada|retirar na loja)\\b/.test(norm);
-  const asksAddress = /\\b(endereco|onde fica|localizacao|qual o endereco)\\b/.test(norm);
+    /\b(frete|entrega|entregam|entregar|envio|enviam|correios|sedex|pac|transportadora|motoboy|cep|quanto tempo demora|quando chega|postagem)\b|\bprazo.{0,18}(entrega|envio)\b|\bdias uteis.{0,18}(entrega|envio)\b/.test(norm);
+  const asksPickup = /\b(retirada|retirar na loja)\b/.test(norm);
+  const asksAddress = /\b(endereco|onde fica|localizacao|qual o endereco)\b/.test(norm);
   return hasDeliveryTerm || (asksPickup && !asksAddress);
 }
 
 export function buildDeliveryOptionsReply(): string {
-  return 'Temos estas opções de entrega:\\n\\n• Retirada no local: sem custo, com horário agendado.\\n• Entrega por motoboy: com taxa de entrega.\\n• Envio para outras cidades: por Correios ou transportadora, conforme o caso.\\n\\nO valor da entrega ou do frete é confirmado conforme o endereço e a opção escolhida. Para consultar o valor, fale com nossa equipe pelo botão abaixo.';
+  return 'Temos estas opções de entrega:\n\n• Retirada no local: sem custo, com horário agendado.\n• Entrega por motoboy: com taxa de entrega.\n• Envio para outras cidades: por Correios ou transportadora, conforme o caso.\n\nO valor da entrega ou do frete é confirmado conforme o endereço e a opção escolhida. Para consultar o valor, fale com nossa equipe pelo botão abaixo.';
 }
 
 export function buildCommercialOnlyReply(message: string): string {
