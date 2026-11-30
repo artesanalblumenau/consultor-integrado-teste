@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // IMPORTANTE: este nome precisa ser IGUAL ao nome do Worker que você criou no painel da Cloudflare.
-  "name": "consultor-olfativo-ab",
+  // IMPORTANTE: este nome precisa ser IGUAL ao nome do Worker de teste na Cloudflare.
+  "name": "consultor-integrado-teste",
   "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
