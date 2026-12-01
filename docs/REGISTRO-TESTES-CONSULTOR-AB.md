@@ -46,3 +46,13 @@ Este arquivo mantém o histórico dos testes executados no Worker de integraçã
 ### Evidência
 
 Resultado transcrito da captura de tela do PowerShell enviada na conversa em 01/12/2026. O resumo do script informou `failed: 3`. A captura não exibe o corpo completo das respostas nem os logs internos do Worker; esses detalhes permanecem pendentes de diagnóstico.
+
+## Correção identificada — pedido natural de recomendação (01/12/2026)
+
+- Evidência: captura do chat de teste com a mensagem do cliente "gostaria de perfume masculino doce".
+- Comportamento observado: o AB respondeu genericamente que separou três opções, mas não exibiu os produtos.
+- Causa identificada no código: `isRecommendationRequest()` reconhecia "quero perfume", "procuro perfume" e "gostaria de encontrar perfume", mas não reconhecia a formulação comum "gostaria de perfume". Assim, o fluxo determinístico que seleciona produtos disponíveis do catálogo não era acionado.
+- Correção enviada para a branch `consultor-integrado-teste`: ampliar o reconhecimento para "gostaria de [um] perfume" e "gostaria de encontrar [um] perfume".
+- Testes automatizados acrescentados: `gostaria de perfume masculino doce` e `gostaria de um perfume masculino doce` devem ser reconhecidos como pedidos de recomendação.
+- Commits: `2a3d890` (regra) e `4328768` (testes).
+- Status: código atualizado no GitHub; aguardando build/deploy e validação visual no Worker. Não marcar como aprovado até confirmar que os cards/opções aparecem no chat.
