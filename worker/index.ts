@@ -63,7 +63,7 @@ function simulatedGoogleFailure(simulation: EspiaoSimulation | null, model: stri
 // Memória por instância do Worker (não é compartilhada entre todas as instâncias da Cloudflare).
 // Limites principais por sessão de navegador, com proteção secundária mais ampla por IP.
 const sessionRateLimiter = new ChatRateLimiter({
-  maxRequestsPerMinutePerIp: 15,
+  maxRequestsPerMinutePerIp: 30,
   maxConcurrentPerIp: 20,
   maxGlobalConcurrent: Number.MAX_SAFE_INTEGER,
   maxIdenticalMessagesInWindow: 3,
