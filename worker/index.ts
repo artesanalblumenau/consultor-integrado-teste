@@ -7,6 +7,15 @@ import { getRealCatalogSnapshot } from '../server/catalogService.ts';
 import { generateABConsultantReply, tryFastBackendReply } from '../server/geminiService.ts';
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
 import { createGeminiRestCall } from './gemini.ts';
+import { CircuitBreaker } from '../server/circuitBreaker.ts';
+import {
+  GEMINI_PRIMARY_MODEL, GEMINI_SECONDARY_MODEL, PRIMARY_TIMEOUT_MS,
+  PRIMARY_RETRY_BACKOFF_MS, PRIMARY_RETRY_ONLY_IF_FAILED_WITHIN_MS,
+  PRIMARY_RETRY_TIMEOUT_MS, SECONDARY_TIMEOUT_MS, WORKERS_AI_MODEL,
+  WORKERS_AI_LABEL, WORKERS_AI_TIMEOUT_MS
+} from '../server/chainConfig.ts';
+import { type AiBinding, createWorkersAiCall, GEMMA_FORMAT_INSTRUCTION } from './workersai.ts';
+import { enforceCatalogFacts, auditCatalogFacts, hasInstructionLeak, SAFE_CATALOG_FALLBACK_TEXT } from '../server/catalogGuard.ts';
 
 /**
  * Cloudflare Worker do Consultor AB.
@@ -25,7 +34,7 @@ const SAFE_CODE_PARAM = /^[A-Za-z0-9_-]{2,32}$/;
 const MAX_BODY_CHARS = 1_000_000;
 
 // Memória por instância do Worker (não é compartilhada entre todas as instâncias da Cloudflare).
-const chatRateLimiter = new ChatRateLimiter();
+const chatRateLimiter = new ChatRateLimiter();\nconst modelBreaker = new CircuitBreaker();
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -137,11 +146,100 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     if (fastReply) return json(fastReply);
 
     const catalog = await getRealCatalogSnapshot();
+    const googleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
+    const tiers = [
+      {
+        id: 'primary', model: GEMINI_PRIMARY_MODEL, timeoutMs: PRIMARY_TIMEOUT_MS,
+        retry: true, invoke: googleCall,
+      },
+      {
+        id: 'secondary', model: GEMINI_SECONDARY_MODEL, timeoutMs: SECONDARY_TIMEOUT_MS,
+        retry: false, invoke: googleCall,
+      },
+      ...(env.AI ? [{
+        id: 'edge', model: WORKERS_AI_MODEL, label: WORKERS_AI_LABEL,
+        timeoutMs: WORKERS_AI_TIMEOUT_MS, retry: false,
+        invoke: createWorkersAiCall(env.AI),
+      }] : []),
+    ];
+    let successfulTier: (typeof tiers)[number] | undefined;
+    let chainPromise: Promise<string> | undefined;
+    const invokeChain = async (
+      _legacyModel: string, systemInstruction: string, contents: unknown,
+      _legacyTimeout: number, signal?: AbortSignal
+    ): Promise<string> => {
+      if (!chainPromise) {
+        chainPromise = (async () => {
+          const eligible = tiers.filter(tier => modelBreaker.canTry(tier.id));
+          const ordered = eligible.length ? eligible : tiers;
+          const errors: unknown[] = [];
+          for (const tier of ordered) {
+            const attempts = tier.retry ? 2 : 1;
+            let lastFailure: unknown;
+            for (let attempt = 0; attempt < attempts; attempt++) {
+              if (signal?.aborted) throw Object.assign(new Error('Client request aborted'), { name: 'AbortError' });
+              if (attempt > 0) await new Promise(resolve => setTimeout(resolve, PRIMARY_RETRY_BACKOFF_MS));
+              const started = Date.now();
+              try {
+                const output = await tier.invoke(
+                  tier.model,
+                  tier.id === 'edge' ? systemInstruction + '\\n\\n' + GEMMA_FORMAT_INSTRUCTION : systemInstruction,
+                  contents,
+                  attempt > 0 ? PRIMARY_RETRY_TIMEOUT_MS : tier.timeoutMs,
+                  signal
+                );
+                const parsed = JSON.parse(output);
+                if (!parsed || typeof parsed !== 'object' || typeof parsed.replyText !== 'string') {
+                  throw Object.assign(new Error('Resposta JSON inválida do modelo.'), { status: 502 });
+                }
+                successfulTier = tier;
+                modelBreaker.recordSuccess(tier.id);
+                return output;
+              } catch (error) {
+                lastFailure = error;
+                errors.push(error);
+                const e = error as { status?: number; name?: string; message?: string };
+                const daily = /PerDay|RequestsPerDay|daily quota/i.test(String(e?.message ?? ''));
+                const minute = e?.status === 429 && !daily;
+                if (daily) modelBreaker.openFor(tier.id, 'daily_quota');
+                else if (minute) modelBreaker.openFor(tier.id, 'rate_limit');
+                else if (e?.status === 401 || e?.status === 403 || e?.status === 404) modelBreaker.openFor(tier.id, 'config');
+                else modelBreaker.recordFailure(tier.id);
+                const transient = e?.name === 'TimeoutError' || e?.status === 408 || (typeof e?.status === 'number' && e.status >= 500);
+                if (!(attempt === 0 && tier.retry && transient && Date.now() - started <= PRIMARY_RETRY_ONLY_IF_FAILED_WITHIN_MS)) break;
+              }
+            }
+            if (!lastFailure) continue;
+          }
+          const nonQuota = errors.find(error => {
+            const e = error as { status?: number; message?: string };
+            return !(e?.status === 429 || /PerDay|RequestsPerDay|daily quota/i.test(String(e?.message ?? '')));
+          });
+          throw nonQuota ?? errors[0] ?? new Error('Nenhum modelo da cadeia respondeu.');
+        })();
+      }
+      return chainPromise;
+    };
     const result = await generateABConsultantReply(validation.data, catalog, {
       signal: request.signal,
-      callModel: createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '') as never,
+      callModel: invokeChain as never,
     });
-    return json(result);
+    if (successfulTier?.id === 'edge') {
+      if (hasInstructionLeak(result.replyText)) {
+        result.replyText = SAFE_CATALOG_FALLBACK_TEXT;
+        result.recommendations = [];
+        result.recommendationReasons = {};
+        result.showWhatsAppCta = true;
+      } else {
+        const guarded = enforceCatalogFacts(result, catalog.products, validation.data.message);
+        if (guarded.violations.length) console.warn('[chain] Trava do catálogo acionada no Gemma:', guarded.violations.join(', '));
+        return json({ ...guarded.response, model: successfulTier.label });
+      }
+    } else if (successfulTier) {
+      const audit = auditCatalogFacts(result, catalog.products, validation.data.message);
+      if (audit.length) console.warn('[chain] Auditoria de catálogo:', audit.join(', '));
+    }
+    return json({ ...result, ...(successfulTier?.label ? { model: successfulTier.label } : {}) });
   } catch (error) {
     const mapped = mapGeminiErrorToFriendlyResponse(error);
     const upstream = typeof (error as { status?: unknown })?.status === 'number' ? (error as { status: number }).status : 'unknown';
