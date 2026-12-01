@@ -101,20 +101,21 @@ const REAL_UNAVAILABLE_PRODUCTS: CatalogProduct[] = [
   },
 ];
 
-test('commercial handoff uses one short standard sentence without phone or URL', () => {
+test('commercial handoff explains delivery options and keeps other commercial questions on WhatsApp', () => {
   for (const question of [
     'Como faço para retirar meu pedido?',
     'Vocês enviam pelos Correios?',
     'Qual o prazo de entrega?',
-    'Posso pagar por Pix?',
   ]) {
     const reply = buildCommercialOnlyReply(question);
-    assert.equal(
-      reply,
-      'Para tratar disso, entre em contato com nosso atendimento pelo botão WhatsApp aqui da loja.'
-    );
+    assert.match(reply, /Temos estas opções de entrega:/);
+    assert.match(reply, /Retirada no local/);
+    assert.match(reply, /Correios ou transportadora/);
     assert.doesNotMatch(reply, /wa\\.me|https?:|\\d{8,}|atendimento humano/i);
   }
+  const paymentReply = buildCommercialOnlyReply('Posso pagar por Pix?');
+  assert.equal(paymentReply, 'Para tratar disso, entre em contato com nosso atendimento pelo botão WhatsApp aqui da loja.');
+  assert.doesNotMatch(paymentReply, /wa\\.me|https?:|\\d{8,}|atendimento humano/i);
 });
 
 test('system instruction connects to real catalog, enforces open-ended conversation, Consultar valor, and excludes unavailable items', () => {
