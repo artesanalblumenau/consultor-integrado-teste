@@ -151,7 +151,12 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   const validation = validateChatApiRequest(rawBody);
   if (!validation.ok) return json(validation.error, 400);
 
-  const guard = chatRateLimiter.tryAcquire(clientIp(request), validation.data.message);
+  const espiaoToken = env.ESPIAO_TOKEN?.trim();
+  const espiaoAuthorized = Boolean(espiaoToken && request.headers.get('x-espiao-token') === espiaoToken);
+  const simulation = readEspiaoSimulation(request, env);
+  const guard = espiaoAuthorized
+    ? { ok: true as const, release: () => {} }
+    : chatRateLimiter.tryAcquire(clientIp(request), validation.data.message);
   if (!guard.ok) {
     // Diagnóstico temporário: registra apenas a categoria do bloqueio, sem IP ou conteúdo da mensagem.
     console.warn('[rate-limit] Chat request blocked', {
@@ -174,8 +179,25 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     if (fastReply) return json(fastReply);
 
     const catalog = await getRealCatalogSnapshot();
-    const simulation = readEspiaoSimulation(request, env);
-    const googleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
+    const baseGoogleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
+    const googleCall = async (...args: Parameters<typeof baseGoogleCall>): Promise<string> => {
+      const [model, systemInstruction, contents, timeoutMs, signal] = args;
+      const isPrimary = model === GEMINI_PRIMARY_MODEL;
+      if (simulation === 'primario-fora' && isPrimary) {
+        throw Object.assign(new Error('Simulated primary model unavailable.'), { status: 503 });
+      }
+      if (isPrimary) {
+        const simulated = simulatedGoogleFailure(simulation, model);
+        if (simulated) throw simulated;
+      }
+      if (simulation === 'google-fora' || simulation === 'tudo-fora' || simulation === 'gemma-alucina') {
+        throw Object.assign(new Error('Simulated Google provider unavailable.'), { status: 503 });
+      }
+      if (simulation === 'google-timeout') {
+        throw Object.assign(new Error('Simulated Google timeout.'), { name: 'TimeoutError', status: 504 });
+      }
+      return baseGoogleCall(model, systemInstruction, contents, timeoutMs, signal);
+    };
     const tiers = [
       {
         id: 'primary', model: GEMINI_PRIMARY_MODEL, timeoutMs: PRIMARY_TIMEOUT_MS,
