@@ -174,7 +174,8 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     if (fastReply) return json(fastReply);
 
     const catalog = await getRealCatalogSnapshot();
-    const simulation = readEspiaoSimulation(request, env);\n    const googleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
+    const simulation = readEspiaoSimulation(request, env);
+    const googleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
     const tiers = [
       {
         id: 'primary', model: GEMINI_PRIMARY_MODEL, timeoutMs: PRIMARY_TIMEOUT_MS,
@@ -187,7 +188,11 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       ...(env.AI ? [{
         id: 'edge', model: WORKERS_AI_MODEL, label: WORKERS_AI_LABEL,
         timeoutMs: WORKERS_AI_TIMEOUT_MS, retry: false,
-        invoke: async (model, prompt, contents, timeout, signal) => {\n          if (simulation === 'tudo-fora') throw Object.assign(new Error('Simulated Workers AI 503'), { status: 503 });\n          if (simulation === 'gemma-alucina') return JSON.stringify({ replyText: 'O ABM056 custa R$ 10,00 e o ABX999 é uma ótima escolha.', flow: 'idle', step: 'welcome', awaitingPerfumeConfirmation: false, recommendedSlotIds: ['ABX999'] });\n          return createWorkersAiCall(env.AI!)(model, prompt, contents, timeout, signal);\n        },
+        invoke: async (model, prompt, contents, timeout, signal) => {
+          if (simulation === 'tudo-fora') throw Object.assign(new Error('Simulated Workers AI 503'), { status: 503 });
+          if (simulation === 'gemma-alucina') return JSON.stringify({ replyText: 'O ABM056 custa R$ 10,00 e o ABX999 é uma ótima escolha.', flow: 'idle', step: 'welcome', awaitingPerfumeConfirmation: false, recommendedSlotIds: ['ABX999'] });
+          return createWorkersAiCall(env.AI!)(model, prompt, contents, timeout, signal);
+        },
       }] : []),
     ];
     let successfulTier: (typeof tiers)[number] | undefined;
@@ -211,7 +216,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
               try {
                 const output = await tier.invoke(
                   tier.model,
-                  tier.id === 'edge' ? systemInstruction + '\\n\\n' + GEMMA_FORMAT_INSTRUCTION : systemInstruction,
+                  tier.id === 'edge' ? systemInstruction + '\n\n' + GEMMA_FORMAT_INSTRUCTION : systemInstruction,
                   contents,
                   attempt > 0 ? PRIMARY_RETRY_TIMEOUT_MS : tier.timeoutMs,
                   signal
