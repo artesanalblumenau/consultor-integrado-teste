@@ -173,9 +173,10 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   const sessionGuard = espiaoAuthorized
     ? { ok: true as const, release: () => {} }
     : sessionRateLimiter.tryAcquire(sessionId ? `session:${sessionId}` : `ip-fallback:${ip}`, validation.data.message);
-  const ipGuard = espiaoAuthorized || !sessionId
+  const ipGuard = !sessionGuard.ok || espiaoAuthorized || !sessionId
     ? { ok: true as const, release: () => {} }
     : ipAbuseLimiter.tryAcquire(ip, '');
+  if (sessionGuard.ok && !ipGuard.ok) sessionGuard.release();
   const guard = !sessionGuard.ok ? sessionGuard : !ipGuard.ok ? ipGuard : {
     ok: true as const,
     release: () => { sessionGuard.release(); ipGuard.release(); },
