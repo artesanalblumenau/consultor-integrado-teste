@@ -63,7 +63,7 @@ function simulatedGoogleFailure(simulation: EspiaoSimulation | null, model: stri
 // Memória por instância do Worker (não é compartilhada entre todas as instâncias da Cloudflare).
 // Limites principais por sessão de navegador, com proteção secundária mais ampla por IP.
 const sessionRateLimiter = new ChatRateLimiter({
-  maxRequestsPerMinutePerIp: 30,
+  maxRequestsPerMinutePerIp: 15,
   maxConcurrentPerIp: 20,
   maxGlobalConcurrent: Number.MAX_SAFE_INTEGER,
   maxIdenticalMessagesInWindow: 3,
@@ -288,6 +288,12 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
                 if (!(attempt === 0 && tier.retry && transient && Date.now() - started <= PRIMARY_RETRY_ONLY_IF_FAILED_WITHIN_MS)) break;
               }
             }
+            // A daily quota exhaustion is a project/model stop condition for this request:
+            // do not spend another request on the secondary Google model.
+            if (errors.some(error => {
+              const e = error as { status?: number; message?: string };
+              return e?.status === 429 && /PerDay|RequestsPerDay|daily quota/i.test(String(e?.message ?? ''));
+            })) break;
             if (!lastFailure) continue;
           }
           const nonQuota = errors.find(error => {
