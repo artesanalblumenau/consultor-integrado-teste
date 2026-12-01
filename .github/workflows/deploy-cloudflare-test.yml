@@ -1,21 +1,21 @@
-name: Validate Consultor AB
+name: Deploy Consultor AB - Integrated Test
 
 on:
   push:
     branches:
-      - cloudflare-worker-test
+      - consultor-integrado-teste
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: consultor-ab-validation
-  cancel-in-progress: true
+  group: consultor-ab-integrated-test-deploy
+  cancel-in-progress: false
 
 jobs:
-  validate:
-    name: Test and build the single connected environment
+  validate-and-deploy:
+    name: Validate and deploy only consultor-integrado-teste
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -34,3 +34,10 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+      - name: Deploy integrated test Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.jsonc
