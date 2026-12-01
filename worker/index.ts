@@ -69,8 +69,8 @@ const sessionRateLimiter = new ChatRateLimiter({
   maxIdenticalMessagesInWindow: 3,
 });
 const ipAbuseLimiter = new ChatRateLimiter({
-  maxRequestsPerMinutePerIp: 120,
-  maxConcurrentPerIp: 40,
+  maxRequestsPerMinutePerIp: 600,
+  maxConcurrentPerIp: Number.MAX_SAFE_INTEGER,
   maxGlobalConcurrent: Number.MAX_SAFE_INTEGER,
   maxIdenticalMessagesInWindow: Number.MAX_SAFE_INTEGER,
 });
