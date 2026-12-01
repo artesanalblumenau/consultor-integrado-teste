@@ -307,7 +307,7 @@ export function isOlfactoryProfileInquiry(message: string): boolean {
 export function isRecommendationRequest(message: string): boolean {
   const norm = normalizeSearchableText(message);
   if (!norm) return false;
-  return /\b(?:recomende|recomenda|indique|indica|sugira|sugere|sugestoes|sugestao|opcoes|outras opcoes|outros perfumes|mais opcoes|alternativas|me ajuda a escolher)\b/.test(norm) || /\b(?:quero|procuro|busco|gostaria de encontrar|estou procurando)\s+(?:um\s+)?perfumes?\b/.test(
+  return /\b(?:recomende|recomenda|indique|indica|sugira|sugere|sugestoes|sugestao|opcoes|outras opcoes|outros perfumes|mais opcoes|alternativas|me ajuda a escolher)\b/.test(norm) || /\b(?:quero|procuro|busco|gostaria de(?: encontrar)?|estou procurando)\s+(?:um\s+)?perfumes?\b/.test(
     norm
   );
 }
