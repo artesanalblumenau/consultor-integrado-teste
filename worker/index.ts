@@ -32,6 +32,31 @@ export interface Env {
 
 const SAFE_CODE_PARAM = /^[A-Za-z0-9_-]{2,32}$/;
 const MAX_BODY_CHARS = 1_000_000;
+type EspiaoSimulation =
+  | 'primario-fora' | 'primario-504' | 'primario-429-minuto' | 'primario-429-diario'
+  | 'primario-modelo-inexistente' | 'primario-sem-permissao' | 'google-fora'
+  | 'google-timeout' | 'tudo-fora' | 'gemma-alucina';
+const ESPIAO_SIMULATIONS: EspiaoSimulation[] = [
+  'primario-fora','primario-504','primario-429-minuto','primario-429-diario',
+  'primario-modelo-inexistente','primario-sem-permissao','google-fora',
+  'google-timeout','tudo-fora','gemma-alucina'
+];
+function readEspiaoSimulation(request: Request, env: Env): EspiaoSimulation | null {
+  const token = env.ESPIAO_TOKEN?.trim();
+  if (!token || request.headers.get('x-espiao-token') !== token) return null;
+  const value = request.headers.get('x-espiao-simular') as EspiaoSimulation | null;
+  return value && ESPIAO_SIMULATIONS.includes(value) ? value : null;
+}
+function simulatedGoogleFailure(simulation: EspiaoSimulation | null, model: string): Error | null {
+  const error = (status: number, body: string) => Object.assign(new Error(body), { status });
+  const quota = 'type.googleapis.com/google.rpc.QuotaFailure';
+  if (simulation === 'primario-504') return error(504, JSON.stringify({ error: { code: 504, status: 'DEADLINE_EXCEEDED', message: 'Simulated deadline exceeded.' } }));
+  if (simulation === 'primario-429-minuto') return error(429, JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'retry in 23s', details: [{ '@type': quota, violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }] } }));
+  if (simulation === 'primario-429-diario') return error(429, JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'daily quota', details: [{ '@type': quota, violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }));
+  if (simulation === 'primario-modelo-inexistente') return error(404, JSON.stringify({ error: { code: 404, status: 'NOT_FOUND', message: `models/${model} not found` } }));
+  if (simulation === 'primario-sem-permissao') return error(403, JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'Simulated permission denied.' } }));
+  return null;
+}
 
 // Memória por instância do Worker (não é compartilhada entre todas as instâncias da Cloudflare).
 const chatRateLimiter = new ChatRateLimiter();\nconst modelBreaker = new CircuitBreaker();
@@ -146,7 +171,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     if (fastReply) return json(fastReply);
 
     const catalog = await getRealCatalogSnapshot();
-    const googleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
+    const simulation = readEspiaoSimulation(request, env);\n    const googleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
     const tiers = [
       {
         id: 'primary', model: GEMINI_PRIMARY_MODEL, timeoutMs: PRIMARY_TIMEOUT_MS,
@@ -159,7 +184,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       ...(env.AI ? [{
         id: 'edge', model: WORKERS_AI_MODEL, label: WORKERS_AI_LABEL,
         timeoutMs: WORKERS_AI_TIMEOUT_MS, retry: false,
-        invoke: createWorkersAiCall(env.AI),
+        invoke: async (model, prompt, contents, timeout, signal) => {\n          if (simulation === 'tudo-fora') throw Object.assign(new Error('Simulated Workers AI 503'), { status: 503 });\n          if (simulation === 'gemma-alucina') return JSON.stringify({ replyText: 'O ABM056 custa R$ 10,00 e o ABX999 é uma ótima escolha.', flow: 'idle', step: 'welcome', awaitingPerfumeConfirmation: false, recommendedSlotIds: ['ABX999'] });\n          return createWorkersAiCall(env.AI!)(model, prompt, contents, timeout, signal);\n        },
       }] : []),
     ];
     let successfulTier: (typeof tiers)[number] | undefined;
