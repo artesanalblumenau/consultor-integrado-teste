@@ -182,7 +182,7 @@ export function isDeliveryOptionsInquiry(message: string): boolean {
   const norm = normalizeSearchableText(message);
   const hasDeliveryTerm =
     /\b(frete|entrega|entregam|entregar|envio|enviam|correios|sedex|pac|transportadora|motoboy|cep|quanto tempo demora|quando chega|postagem)\b|\bprazo.{0,18}(entrega|envio)\b|\bdias uteis.{0,18}(entrega|envio)\b/.test(norm);
-  const asksPickup = /\b(retirada|retirar na loja)\b/.test(norm);
+  const asksPickup = /\b(retirada|retirar na loja|retirar meu pedido|retirar pedido)\b/.test(norm);
   const asksAddress = /\b(endereco|onde fica|localizacao|qual o endereco)\b/.test(norm);
   return hasDeliveryTerm || (asksPickup && !asksAddress);
 }
