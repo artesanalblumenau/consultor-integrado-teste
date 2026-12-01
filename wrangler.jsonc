@@ -15,5 +15,6 @@
   },
   // No Worker o SDK do Google é trocado por um stub; o Gemini é chamado por fetch (worker/gemini.ts).
   "alias": { "@google/genai": "./worker/genai-shim.ts" },
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }
