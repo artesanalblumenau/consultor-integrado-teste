@@ -747,8 +747,9 @@ export async function generateABConsultantReply(
 
       if (parsed.recommendations.length > 0) {
         const count = parsed.recommendations.length;
+        const singleFamily = count === 1 ? parsed.recommendations[0]?.familyLabel?.toLowerCase() : '';
         parsed.replyText = count === 1
-          ? 'Separei 1 opção que combina com o que você procura. Se quiser, posso apresentar outras opções ou explorar fragrâncias diferentes.'
+          ? `Separei 1 opção com perfil ${singleFamily || 'olfativo'} que combina com o que você procura. Se quiser, posso apresentar outras opções ou explorar fragrâncias diferentes.`
           : `Separei ${count} opções que combinam com o que você procura. Se quiser, posso apresentar outras opções com esse mesmo perfil ou explorar fragrâncias diferentes.`;
       }
 
