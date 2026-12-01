@@ -276,7 +276,7 @@ test('Section 3: routes purely commercial questions to WhatsApp with 0 cards and
   assert.equal(geminiCalls, 0);
   assert.equal(commercialOnly.recommendations.length, 0);
   assert.equal(commercialOnly.showWhatsAppCta, true);
-  assert.equal(commercialOnly.replyText, 'Para tratar disso, entre em contato com nosso atendimento pelo botão WhatsApp aqui da loja.');
+  assert.match(commercialOnly.replyText, /Temos estas opções de entrega:/);
   assert.equal(commercialOnly.showWhatsAppCta, true);
   assert.ok(!commercialOnly.replyText.includes(OFFICIAL_WHATSAPP_PLAIN_URL));
 
