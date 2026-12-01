@@ -64,7 +64,7 @@ function simulatedGoogleFailure(simulation: EspiaoSimulation | null, model: stri
 // Limites principais por sessão de navegador, com proteção secundária mais ampla por IP.
 const sessionRateLimiter = new ChatRateLimiter({
   maxRequestsPerMinutePerIp: 15,
-  maxConcurrentPerIp: 2,
+  maxConcurrentPerIp: 20,
   maxGlobalConcurrent: Number.MAX_SAFE_INTEGER,
   maxIdenticalMessagesInWindow: 3,
 });
