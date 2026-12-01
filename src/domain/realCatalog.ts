@@ -707,16 +707,14 @@ export function resolveRealPerfumeImageUrl(
 
   if (upperCode && maps.byCode[upperCode]) {
     const rel = maps.byCode[upperCode];
-    matchedFromMap = true;
     pushCandidate(rel);
-    const mappedBase = rel.replace(/\.(webp|png)$/i, '');
-    pushCandidate(`${mappedBase}.png`);
+    return { url: candidates[0], candidates: [candidates[0]], matchedFromMap: true };
   }
 
   const nameKey = normalizeCatalogKey(inspiration);
   if (nameKey && maps.unisexByName[nameKey]) {
-    matchedFromMap = true;
     pushCandidate(maps.unisexByName[nameKey]);
+    return { url: candidates[0], candidates: [candidates[0]], matchedFromMap: true };
   }
 
   const genderKey = normalizeCatalogKey(genderLabel);
