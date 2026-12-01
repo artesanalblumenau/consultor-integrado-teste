@@ -696,7 +696,7 @@ export function resolveRealPerfumeImageUrl(
       : `site/${normalizedPath}`;
     const resolved = /^https?:\/\//i.test(trimmed)
       ? trimmed
-      : `${base}/${encodeRelativeAssetPath(sitePath)}`;
+      : `/${encodeRelativeAssetPath(sitePath)}`;
     if (!seen.has(resolved)) {
       seen.add(resolved);
       candidates.push(resolved);
@@ -757,7 +757,7 @@ export function resolveRealPerfumeImageUrl(
   }
 
   const primaryUrl =
-    candidates[0] ?? `${base}/${encodeRelativeAssetPath(`imagens/${folder}/${upperCode || 'perfume'}.webp`)}`;
+    candidates[0] ?? `/${encodeRelativeAssetPath(`site/imagens/${folder}/${upperCode || 'perfume'}.webp`)}`;
 
   return {
     url: primaryUrl,
