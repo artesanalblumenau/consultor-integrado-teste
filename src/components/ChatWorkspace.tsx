@@ -21,6 +21,8 @@ interface ChatWorkspaceProps {
   onSendMessage: (text: string) => void;
   onOpenProduct: (perfume: CatalogProduct) => void;
   isProductPanelOpen?: boolean;
+  diagnosticsEnabled?: boolean;
+  onDiagnosticsRender?: (summary: { messageId: string; cardCount: number; productCodes: string[] }) => void;
 }
 
 export function ChatWorkspace({
@@ -31,12 +33,34 @@ export function ChatWorkspace({
   onSendMessage,
   onOpenProduct,
   isProductPanelOpen = false,
+  diagnosticsEnabled = false,
+  onDiagnosticsRender,
 }: ChatWorkspaceProps) {
   const [draft, setDraft] = useState('');
   const messageListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const hasMountedRef = useRef(false);
+  const diagnosticRenderedIdsRef = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!diagnosticsEnabled || !onDiagnosticsRender) return;
+    messages.forEach((message) => {
+      if (message.sender !== 'ab' || diagnosticRenderedIdsRef.current.has(message.id)) return;
+      diagnosticRenderedIdsRef.current.add(message.id);
+      const messageElement = Array.from(
+        messageListRef.current?.querySelectorAll<HTMLElement>('[data-testid="ab-message"]') ?? []
+      ).find((element) => element.dataset.messageId === message.id);
+      const renderedCards = Array.from(
+        messageElement?.querySelectorAll<HTMLElement>('[data-testid="perfume-card"]') ?? []
+      );
+      onDiagnosticsRender({
+        messageId: message.id,
+        cardCount: renderedCards.length,
+        productCodes: renderedCards.map((card) => card.dataset.productCode ?? 'unknown'),
+      });
+    });
+  }, [messages, diagnosticsEnabled, onDiagnosticsRender]);
 
   const scrollMessagesToBottom = (behavior: ScrollBehavior = 'smooth') => {
     const listEl = messageListRef.current;
@@ -165,6 +189,7 @@ export function ChatWorkspace({
             <div
               key={message.id}
               data-testid={isAB ? 'ab-message' : 'visitor-message'}
+              data-message-id={message.id}
               className={`flex flex-col ${isAB ? 'items-start' : 'items-end'}`}
             >
               <div
