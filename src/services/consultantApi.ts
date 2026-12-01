@@ -47,6 +47,30 @@ const DEFAULT_UNAVAILABLE_MESSAGE =
  */
 const CHAT_REQUEST_TIMEOUT_MS = 36000;
 
+// One stable anonymous identifier per browser profile; no account or personal data is collected.
+let cachedAbSessionId: string | null = null;
+function getAbSessionId(): string {
+  if (cachedAbSessionId) return cachedAbSessionId;
+  const storageKey = 'ab_consultor_session_id';
+  try {
+    const existing = window.localStorage.getItem(storageKey);
+    if (existing && /^[a-zA-Z0-9_-]{20,100}$/.test(existing)) {
+      cachedAbSessionId = existing;
+      return existing;
+    }
+    const generated = typeof window.crypto?.randomUUID === 'function'
+      ? window.crypto.randomUUID().replace(/-/g, '')
+      : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (value) => value.toString(16).padStart(2, '0')).join('');
+    window.localStorage.setItem(storageKey, generated);
+    cachedAbSessionId = generated;
+    return generated;
+  } catch {
+    // Private browsing/storage restrictions: retain a per-page anonymous ID.
+    cachedAbSessionId = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (value) => value.toString(16).padStart(2, '0')).join('');
+    return cachedAbSessionId;
+  }
+}
+
 export async function fetchRealCatalog(
   signal?: AbortSignal
 ): Promise<RealCatalogApiResponse> {
@@ -102,6 +126,7 @@ export async function sendMessageToAB(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'X-AB-Session-ID': getAbSessionId(),
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
