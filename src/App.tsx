@@ -1,5 +1,5 @@
 import { ArrowLeft, Maximize2, Minimize2, Move, RotateCcw, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AtelierDrawer } from './components/AtelierDrawer';
 import { CatalogProductPage } from './components/CatalogProductPage';
 import { ChatWorkspace } from './components/ChatWorkspace';
@@ -31,6 +31,11 @@ import {
 } from './domain/consultationStorage';
 import { buildChatHistoryFromMessages } from './domain/geminiConsultant';
 import {
+  ABDiagnosticEntry, appendABDiagnosticEntry, clearABDiagnosticEntries,
+  downloadABDiagnosticReport, loadABDiagnosticEntries, loadABDiagnosticsEnabled,
+  saveABDiagnosticsEnabled,
+} from './domain/abDiagnostics';
+import {
   ConsultantApiError,
   fetchRealCatalog,
   sendMessageToAB,
@@ -53,6 +58,23 @@ export default function App() {
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [activeDrawer, setActiveDrawer] = useState<DrawerSection>(null);
   const [mobileMascotOpen, setMobileMascotOpen] = useState(false);
+  const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(() => loadABDiagnosticsEnabled());
+  const [diagnosticEntries, setDiagnosticEntries] = useState<ABDiagnosticEntry[]>(() => loadABDiagnosticEntries());
+  const [diagnosticsPanelOpen, setDiagnosticsPanelOpen] = useState(false);
+  const recordDiagnostic = useCallback((stage: string, details: ABDiagnosticEntry['details']) => {
+    if (!diagnosticsEnabled) return;
+    const entry = appendABDiagnosticEntry(stage, details);
+    if (entry) setDiagnosticEntries((previous) => [...previous, entry].slice(-300));
+  }, [diagnosticsEnabled]);
+  const handleToggleDiagnostics = () => {
+    const next = !diagnosticsEnabled;
+    setDiagnosticsEnabled(next);
+    saveABDiagnosticsEnabled(next);
+    if (next) {
+      const entry = appendABDiagnosticEntry('diagnostics-enabled', { source: 'chat-header' });
+      if (entry) setDiagnosticEntries((previous) => [...previous, entry].slice(-300));
+    }
+  };
 
   // Direct catalog product page state synced with URL hash (#catalogo-produto/<id>)
   const [activeProductId, setActiveProductId] = useState<string | null>(() =>
@@ -294,6 +316,8 @@ export default function App() {
     const currentSeq = ++requestSeqRef.current;
 
     const currentSnapshot = consultation;
+    const diagnosticStartedAt = Date.now();
+    recordDiagnostic('request-start', { requestSequence: currentSeq, historyTurns: currentSnapshot.messages.length, step: currentSnapshot.step });
     const nowTimestamp = formatTimeLabel();
     const visitorMsg: ChatMessage = {
       id: `visitor-${currentSnapshot.messages.length + 1}-${currentSeq}`,
@@ -329,26 +353,35 @@ export default function App() {
 
       if (currentSeq !== requestSeqRef.current) return;
 
+      const frontendRecommendations = (() => {
+        if (apiResponse.recommendations.length > 0) return apiResponse.recommendations;
+        const mentionedCodes = new Set(
+          (apiResponse.replyText.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase())
+        );
+        if (mentionedCodes.size === 0) return undefined;
+        const products = catalogProducts.filter((product) =>
+          !product.isDemo && (
+            mentionedCodes.has((product.code ?? product.id).trim().toUpperCase()) ||
+            mentionedCodes.has(product.id.trim().toUpperCase())
+          )
+        );
+        return products.length > 0 ? products.slice(0, 4) : undefined;
+      })();
+      recordDiagnostic('api-response', {
+        elapsedMs: Date.now() - diagnosticStartedAt,
+        model: apiResponse.model ?? 'not-reported',
+        serverRecommendationCount: apiResponse.recommendations?.length ?? 0,
+        serverProductCodes: (apiResponse.recommendations ?? []).map((product) => product.code ?? product.id),
+        frontendRecommendationCount: frontendRecommendations?.length ?? 0,
+        frontendProductCodes: (frontendRecommendations ?? []).map((product) => product.code ?? product.id),
+        replyMentionsRecommendations: /separei \d+ opç(?:ão|ões)/i.test(apiResponse.replyText),
+      });
       const abMsg: ChatMessage = {
         id: `ab-${currentSnapshot.messages.length + 2}-${currentSeq}`,
         sender: 'ab',
         text: apiResponse.replyText,
         timestamp: formatTimeLabel(),
-        recommendations: (() => {
-          if (apiResponse.recommendations.length > 0) return apiResponse.recommendations;
-          // Fallback determinístico: se o texto do AB cita códigos reais do catálogo,
-          // renderiza as opções mesmo quando o Gemini não preenche recommendedSlotIds.
-          const mentionedCodes = new Set(
-            (apiResponse.replyText.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase())
-          );
-          if (mentionedCodes.size === 0) return undefined;
-          const products = catalogProducts.filter((product) =>
-            !product.isDemo &&
-            mentionedCodes.has((product.code ?? product.id).trim().toUpperCase()) ||
-            (!product.isDemo && mentionedCodes.has(product.id.trim().toUpperCase()))
-          );
-          return products.length > 0 ? products.slice(0, 4) : undefined;
-        })(),
+        recommendations: frontendRecommendations,
         recommendationReasons:
           apiResponse.recommendations.length > 0 ? apiResponse.recommendationReasons : undefined,
         whatsappCta: apiResponse.showWhatsAppCta
@@ -379,12 +412,14 @@ export default function App() {
       isInFlightRef.current = false;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
+        recordDiagnostic('request-aborted', { elapsedMs: Date.now() - diagnosticStartedAt });
         isInFlightRef.current = false;
         return;
       }
       if (currentSeq !== requestSeqRef.current) return;
 
       const isApiError = error instanceof ConsultantApiError;
+      recordDiagnostic('request-error', { elapsedMs: Date.now() - diagnosticStartedAt, errorType: isApiError ? 'ConsultantApiError' : (error instanceof Error ? error.name : 'UnknownError'), code: isApiError ? error.code : 'UNEXPECTED_ERROR', httpStatus: isApiError ? error.status : 0, retryAfterSeconds: isApiError ? error.retryAfterSeconds ?? null : null });
       if (isApiError && error.retryAfterSeconds && error.retryAfterSeconds > 0) {
         const clampedSeconds = Math.min(Math.max(Math.ceil(error.retryAfterSeconds), 5), 60);
         setCooldownUntilMs(Date.now() + clampedSeconds * 1000);
@@ -436,6 +471,10 @@ export default function App() {
     clearSavedConsultationState();
     setConsultation(createInitialConsultationState());
   };
+
+  const handleDiagnosticsRender = useCallback((summary: { messageId: string; cardCount: number; productCodes: string[] }) => {
+    recordDiagnostic('chat-render', summary);
+  }, [recordDiagnostic]);
 
   const mood = computeMood();
   const activeProduct = activeProductId
@@ -546,6 +585,8 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <button type="button" onClick={handleToggleDiagnostics} aria-pressed={diagnosticsEnabled} title="Ativar ou pausar o diagnóstico" className={`inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl border text-[10px] sm:text-xs font-semibold whitespace-nowrap shrink-0 ${diagnosticsEnabled ? 'border-[#1E7E45] bg-[#EAF5EE] text-[#176437]' : 'border-[#D8D3C8] bg-white text-[#59645D]'}`}><span className={`w-2 h-2 rounded-full ${diagnosticsEnabled ? 'bg-[#1E7E45]' : 'bg-[#A0A8A2]'}`} />Diagnóstico {diagnosticsEnabled ? 'ON' : 'OFF'}</button>
+                  <button type="button" onClick={() => setDiagnosticsPanelOpen((open) => !open)} className="inline-flex items-center px-2.5 h-9 rounded-xl border border-[#D8D3C8] bg-white text-[10px] sm:text-xs font-medium whitespace-nowrap shrink-0">Log ({diagnosticEntries.length})</button>
                   {/* Prominent Commercial WhatsApp Link (direct wa.me chat with official Artesanal Blumenau number) */}
                   <a
                     href={buildConsultantWhatsAppHref()}
@@ -715,6 +756,13 @@ export default function App() {
               </div>
             </header>
 
+            {diagnosticsPanelOpen && (
+              <section aria-label="Relatório de diagnóstico integrado" className="border-t border-[#E5E1D8] bg-white px-3 sm:px-5 py-3 max-h-64 overflow-y-auto">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><div><h3 className="text-sm font-semibold text-[#1F2421]">Relatório de diagnóstico · Integrado</h3><p className="text-[11px] text-[#6B746E]">{diagnosticEntries.length} registros salvos neste navegador</p></div><div className="flex items-center gap-1.5"><button type="button" disabled={diagnosticEntries.length === 0} onClick={() => downloadABDiagnosticReport(diagnosticEntries)} className="px-3 py-2 rounded-lg bg-[#234736] text-white text-xs font-semibold disabled:opacity-40">Baixar log</button><button type="button" disabled={diagnosticEntries.length === 0} onClick={() => { clearABDiagnosticEntries(); setDiagnosticEntries([]); }} className="px-3 py-2 rounded-lg border border-[#D8D3C8] text-xs disabled:opacity-40">Limpar</button><button type="button" onClick={() => setDiagnosticsPanelOpen(false)} className="px-2 py-2 rounded-lg border border-[#D8D3C8] text-xs">Fechar</button></div></div>
+                <div className="space-y-1.5">{diagnosticEntries.length === 0 ? <p className="text-xs text-[#6B746E]">Nenhum registro ainda. Ative o diagnóstico e envie uma pergunta.</p> : diagnosticEntries.slice(-8).reverse().map((entry) => <div key={entry.id} className="rounded-lg bg-[#F8F6F1] px-2.5 py-2 text-[11px]"><div className="flex justify-between gap-2"><strong>{entry.stage}</strong><time className="text-[#6B746E]">{new Date(entry.timestamp).toLocaleTimeString('pt-BR')}</time></div><p className="text-[#59645D] break-words">{JSON.stringify(entry.details)}</p></div>)}</div>
+              </section>
+            )}
+
             {/* 2-Column AB Consultation Studio (desktop) / Edge-to-Edge Stream (mobile) */}
             <div className={`flex-1 min-h-0 ${isEmbed ? (consultantProduct ? 'p-2 sm:p-3 grid-cols-1 md:grid-cols-[minmax(0,1.08fr)_minmax(320px,0.92fr)] gap-2 sm:gap-3' : 'p-0 grid-cols-1') : 'sm:p-4 grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)] gap-0 sm:gap-4'} grid grid-rows-[minmax(0,1fr)] items-stretch overflow-hidden`}>
               {!isEmbed && <div className="hidden lg:flex lg:flex-col h-full min-h-0 overflow-hidden">
@@ -737,6 +785,8 @@ export default function App() {
                   onSendMessage={handleSendMessage}
                   onOpenProduct={handleOpenProduct}
                   isProductPanelOpen={isEmbed && Boolean(consultantProduct)}
+                  diagnosticsEnabled={diagnosticsEnabled}
+                  onDiagnosticsRender={handleDiagnosticsRender}
                 />
               </div>
 
