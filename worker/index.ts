@@ -28,6 +28,8 @@ export interface Env {
   APPS_SCRIPT_CATALOG_URL?: string;
   CATALOG_BASE_URL?: string;
   CONSULTOR_ATIVO?: string;
+  AI?: AiBinding;
+  ESPIAO_TOKEN?: string;
 }
 
 const SAFE_CODE_PARAM = /^[A-Za-z0-9_-]{2,32}$/;
@@ -59,7 +61,8 @@ function simulatedGoogleFailure(simulation: EspiaoSimulation | null, model: stri
 }
 
 // Memória por instância do Worker (não é compartilhada entre todas as instâncias da Cloudflare).
-const chatRateLimiter = new ChatRateLimiter();\nconst modelBreaker = new CircuitBreaker();
+const chatRateLimiter = new ChatRateLimiter();
+const modelBreaker = new CircuitBreaker();
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
