@@ -1180,8 +1180,8 @@ export function findOlfactoryCatalogAlternatives(
 
     // Aquatic/marine are secondary accords or descriptors, not an official family.
     // Match them against the complete catalog profile without reclassifying the perfume as citrus.
-    const wantsAquatic = /\\b(?:aquatic\\w*|marinh\\w*|oceanic\\w*|salin\\w*|ozonic\\w*)\\b/.test(norm);
-    if (wantsAquatic && /\\b(?:aquatic\\w*|marinh\\w*|oceanic\\w*|salin\\w*|ozonic\\w*|notas oceanicas|brisa marinha)\\b/.test(profileHaystack)) {
+    const wantsAquatic = /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*)\b/.test(norm);
+    if (wantsAquatic && /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|notas oceanicas|brisa marinha)\b/.test(profileHaystack)) {
       score += 32;
     }
 
