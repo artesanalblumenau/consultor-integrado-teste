@@ -1210,7 +1210,9 @@ export function findOlfactoryCatalogAlternatives(
 
     // Aquático/marinho são acordes, não famílias oficiais.
     const wantsAquatic = /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*)\b/.test(norm);
-    if (wantsAquatic && /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|notas oceanicas|brisa marinha)\b/.test(profileHaystack)) score += 32;
+    const hasAquaticAccord = /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|notas oceanicas|brisa marinha)\b/.test(profileHaystack);
+    if (wantsAquatic && !hasAquaticAccord) continue;
+    if (wantsAquatic && hasAquaticAccord) score += 32;
 
     for (const family of activeFamilies) {
       const signal = OLFACTORY_FAMILY_SIGNALS.find((item) => item.family === family);
