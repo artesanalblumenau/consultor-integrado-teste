@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LOCAL_CATALOG_IMAGE_MAPS } from './localCatalogImageMaps';
-import { extractCatalogImageMapsFromHtml } from './realCatalog';
+import { extractCatalogImageMapsFromHtml, resolveRealPerfumeImageUrl } from './realCatalog';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const siteRoot = resolve(projectRoot, 'public/site');
@@ -36,6 +36,20 @@ test('local image map stays identical to public/site/index.html and every mapped
     .map(([key, assetPath]) => `${key} -> ${assetPath}`);
 
   assert.deepEqual(missing, [], 'Every code/name in the local image map must point to a real file');
+
+  for (const [code, assetPath] of Object.entries(LOCAL_CATALOG_IMAGE_MAPS.byCode)) {
+    const resolved = resolveRealPerfumeImageUrl(code, '', '', LOCAL_CATALOG_IMAGE_MAPS);
+    assert.equal(resolved.url, `/site/${assetPath.split('/').map(encodeURIComponent).join('/')}`, code);
+    assert.equal(resolved.candidates.length, 1, code);
+    assert.equal(resolved.matchedFromMap, true, code);
+  }
+
+  for (const [name, assetPath] of Object.entries(LOCAL_CATALOG_IMAGE_MAPS.unisexByName)) {
+    const resolved = resolveRealPerfumeImageUrl('ABU_TEST', name, 'Unissex', LOCAL_CATALOG_IMAGE_MAPS);
+    assert.equal(resolved.url, `/site/${assetPath.split('/').map(encodeURIComponent).join('/')}`, name);
+    assert.equal(resolved.candidates.length, 1, name);
+    assert.equal(resolved.matchedFromMap, true, name);
+  }
 });
 
 test('unisex image map is available locally without an external catalog request', () => {
