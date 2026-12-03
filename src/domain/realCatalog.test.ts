@@ -445,6 +445,72 @@ test('findOlfactoryCatalogAlternatives ranks available catalog perfumes by olfac
   assert.equal(withoutFirst[0]?.product.id, 'ABM020');
 });
 
+test('aquatic and marine requests match secondary accords inside compound families without reclassifying them as citrus', () => {
+  const rows = [
+    SAMPLE_HEADERS,
+    [
+      'ABM068',
+      'Giorgio Armani',
+      'Acqua di Gio Parfum',
+      'Masculino',
+      '',
+      'Amadeirado Aquático',
+      'Acorde Aquático. As notas de topo são: Bergamota. As notas de coração são: Notas Oceânicas. As notas de fundo são: Cedro.',
+      'SIM',
+      '',
+      '92',
+      '',
+      '',
+      '',
+      '',
+    ],
+    [
+      'ABM069',
+      'Casa B',
+      'Perfume Marinho',
+      'Masculino',
+      '',
+      'Amadeirado',
+      'As notas de topo são: Brisa Marinha e Limão. As notas de coração são: Sálvia. As notas de fundo são: Cedro.',
+      'SIM',
+      '',
+      '92',
+      '',
+      '',
+      '',
+      '',
+    ],
+    [
+      'ABM070',
+      'Casa C',
+      'Perfume Cítrico',
+      'Masculino',
+      '',
+      'Cítrico Aromático',
+      'As notas de topo são: Limão e Bergamota.',
+      'SIM',
+      '',
+      '92',
+      '',
+      '',
+      '',
+      '',
+    ],
+  ];
+  const snapshot = parseSheetRowsToCatalog(rows, { byCode: {}, unisexByName: {} });
+  const aquatic = findOlfactoryCatalogAlternatives(
+    'Tem algum perfume masculino com perfil aquático ou marinho?',
+    snapshot.availableProducts,
+    [],
+    5
+  );
+  assert.ok(aquatic.some((hit) => hit.product.id === 'ABM068'));
+  assert.ok(aquatic.some((hit) => hit.product.id === 'ABM069'));
+  assert.equal(aquatic.find((hit) => hit.product.id === 'ABM068')?.product.familyLabel, 'Amadeirado Aquático');
+  assert.equal(aquatic.find((hit) => hit.product.id === 'ABM068')?.product.family, 'amadeirado');
+  assert.equal(aquatic.some((hit) => hit.product.id === 'ABM070'), false);
+});
+
 test('buildConsultantWhatsAppHref and buildStoreMenuWhatsAppHref generate direct wa.me links to 5547999321202 with exact messages', () => {
   const consultantHref = buildConsultantWhatsAppHref();
   assert.ok(consultantHref.startsWith(`https://wa.me/${OFFICIAL_STORE_WHATSAPP_NUMBER}?text=`));
