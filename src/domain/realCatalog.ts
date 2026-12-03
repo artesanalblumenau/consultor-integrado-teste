@@ -680,30 +680,31 @@ export function resolveRealPerfumeImageUrl(
   inspiration: string,
   _genderLabel: string,
   maps: CatalogImageMaps,
-  catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL
+  _catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL
 ): { url: string; candidates: string[]; matchedFromMap: boolean } {
-  const base = catalogBaseUrl.trim().replace(/\/+$/, '');
   const upperCode = code.trim().toUpperCase();
+  const normalizedInspiration = normalizeCatalogKey(inspiration);
 
-  // The official catalog map is authoritative for products whose image is
-  // hosted in the catalog. Resolve exactly one URL; never cycle alternatives.
+  // The map is bundled from this project's public/site/index.html.
+  // Every mapped image is served locally from /site; never use the retired
+  // external catalog host and never guess a filename.
   const mappedPath =
     (upperCode && maps.byCode[upperCode]) ||
-    (normalizeCatalogKey(inspiration) && maps.unisexByName[normalizeCatalogKey(inspiration)]);
+    (normalizedInspiration && maps.unisexByName[normalizedInspiration]);
 
   if (mappedPath) {
-    const normalizedPath = mappedPath.trim().replace(/^\/+/, '').replace(/#U00ec/gi, 'i');
-    const sitePath = normalizedPath.startsWith('site/')
-      ? normalizedPath
-      : `site/${normalizedPath}`;
-    const url = /^https?:\/\//i.test(mappedPath)
-      ? mappedPath
-      : `${base}/${encodeRelativeAssetPath(sitePath)}`;
+    const normalizedPath = mappedPath
+      .trim()
+      .replace(/^https?:\/\/[^/]+\//i, '')
+      .replace(/^\/+/, '')
+      .replace(/^site\//, '')
+      .replace(/#U00ec/gi, 'i');
+    const url = `/site/${encodeRelativeAssetPath(normalizedPath)}`;
     return { url, candidates: [url], matchedFromMap: true };
   }
 
-  // If the official map has no entry, use the one verified asset bundled
-  // with this consultant. No filename guessing and no alternate extensions.
+  // Preserve the verified local per-code fallback for items not yet present
+  // in the site's shared image map.
   const localPath = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
   if (!localPath) return { url: '', candidates: [], matchedFromMap: false };
 
