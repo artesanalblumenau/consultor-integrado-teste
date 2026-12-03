@@ -677,91 +677,22 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
 
 export function resolveRealPerfumeImageUrl(
   code: string,
-  inspiration: string,
-  genderLabel: string,
-  maps: CatalogImageMaps,
-  catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL
+  _inspiration: string,
+  _genderLabel: string,
+  _maps: CatalogImageMaps,
+  _catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL
 ): { url: string; candidates: string[]; matchedFromMap: boolean } {
-  const base = catalogBaseUrl.trim().replace(/\/+$/, '');
   const upperCode = code.trim().toUpperCase();
-  const candidates: string[] = [];
-  const seen = new Set<string>();
+  const localPath = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
 
-  const pushCandidate = (relOrUrl: string) => {
-    const trimmed = relOrUrl.trim();
-    if (!trimmed) return;
-    const normalizedPath = trimmed.replace(/^\/+/, '').replace(/#U00ec/gi, 'i');
-    const sitePath = normalizedPath.startsWith('site/')
-      ? normalizedPath
-      : `site/${normalizedPath}`;
-    const resolved = /^https?:\/\//i.test(trimmed)
-      ? trimmed
-      : `/${encodeRelativeAssetPath(sitePath)}`;
-    if (!seen.has(resolved)) {
-      seen.add(resolved);
-      candidates.push(resolved);
-    }
-  };
-
-  let matchedFromMap = false;
-
-  if (upperCode && maps.byCode[upperCode]) {
-    const rel = maps.byCode[upperCode];
-    pushCandidate(rel);
-    return { url: candidates[0], candidates: [candidates[0]], matchedFromMap: true };
+  // All perfume images come from the one canonical local asset directory.
+  // Never use external catalog maps, alternate filename guesses, or remote URLs.
+  if (!localPath) {
+    return { url: '', candidates: [], matchedFromMap: false };
   }
 
-  const nameKey = normalizeCatalogKey(inspiration);
-  if (nameKey && maps.unisexByName[nameKey]) {
-    pushCandidate(maps.unisexByName[nameKey]);
-    return { url: candidates[0], candidates: [candidates[0]], matchedFromMap: true };
-  }
-
-  const genderKey = normalizeCatalogKey(genderLabel);
-  const folder = genderKey.includes('feminin')
-    ? 'femininos'
-    : genderKey.includes('masculin')
-    ? 'masculinos'
-    : 'unissex';
-
-  const cleanInspiration = inspiration.replace(/[\\/:*?"<>|]/g, '').trim();
-  const safeName = cleanInspiration.replace(/\s+/g, '_');
-  const hyphenName = cleanInspiration.replace(/\s+/g, '-');
-  const compactName = normalizeCatalogKey(cleanInspiration);
-  const nameVariants = [...new Set([
-    cleanInspiration,
-    safeName,
-    hyphenName,
-    compactName,
-  ].filter(Boolean))];
-  const extensions = ['webp', 'png', 'jpg', 'jpeg'];
-
-  // Try the common filename conventions used in the image folders.
-  // The catalog and consultant must resolve the same product even when
-  // spaces, underscores, hyphens, or capitalization differ.
-  for (const name of nameVariants) {
-    for (const extension of extensions) {
-      pushCandidate(`imagens/${folder}/${name}.${extension}`);
-    }
-  }
-
-  if (upperCode) {
-    for (const name of nameVariants) {
-      for (const extension of extensions) {
-        pushCandidate(`imagens/${folder}/${upperCode}_${name}.${extension}`);
-        pushCandidate(`imagens/${folder}/${upperCode}-${name}.${extension}`);
-      }
-    }
-  }
-
-  const primaryUrl =
-    candidates[0] ?? `/${encodeRelativeAssetPath(`site/imagens/${folder}/${upperCode || 'perfume'}.webp`)}`;
-
-  return {
-    url: primaryUrl,
-    candidates,
-    matchedFromMap,
-  };
+  const url = `/site/${encodeRelativeAssetPath(localPath)}`;
+  return { url, candidates: [url], matchedFromMap: false };
 }
 
 interface SheetColumnIndices {
