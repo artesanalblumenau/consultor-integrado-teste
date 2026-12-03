@@ -677,19 +677,35 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
 
 export function resolveRealPerfumeImageUrl(
   code: string,
-  _inspiration: string,
+  inspiration: string,
   _genderLabel: string,
-  _maps: CatalogImageMaps,
-  _catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL
+  maps: CatalogImageMaps,
+  catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL
 ): { url: string; candidates: string[]; matchedFromMap: boolean } {
+  const base = catalogBaseUrl.trim().replace(/\\/+$/, '');
   const upperCode = code.trim().toUpperCase();
-  const localPath = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
 
-  // All perfume images come from the one canonical local asset directory.
-  // Never use external catalog maps, alternate filename guesses, or remote URLs.
-  if (!localPath) {
-    return { url: '', candidates: [], matchedFromMap: false };
+  // The official catalog map is authoritative for products whose image is
+  // hosted in the catalog. Resolve exactly one URL; never cycle alternatives.
+  const mappedPath =
+    (upperCode && maps.byCode[upperCode]) ||
+    (normalizeCatalogKey(inspiration) && maps.unisexByName[normalizeCatalogKey(inspiration)]);
+
+  if (mappedPath) {
+    const normalizedPath = mappedPath.trim().replace(/^\\/+/, '').replace(/#U00ec/gi, 'i');
+    const sitePath = normalizedPath.startsWith('site/')
+      ? normalizedPath
+      : `site/${normalizedPath}`;
+    const url = /^https?:\\/\\//i.test(mappedPath)
+      ? mappedPath
+      : `${base}/${encodeRelativeAssetPath(sitePath)}`;
+    return { url, candidates: [url], matchedFromMap: true };
   }
+
+  // If the official map has no entry, use the one verified asset bundled
+  // with this consultant. No filename guessing and no alternate extensions.
+  const localPath = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
+  if (!localPath) return { url: '', candidates: [], matchedFromMap: false };
 
   const url = `/site/${encodeRelativeAssetPath(localPath)}`;
   return { url, candidates: [url], matchedFromMap: false };
