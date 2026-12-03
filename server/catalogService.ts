@@ -1,11 +1,10 @@
 import {
-  type CatalogImageMaps,
   DEFAULT_APPS_SCRIPT_CATALOG_URL,
   DEFAULT_CATALOG_BASE_URL,
   type RealCatalogSnapshot,
-  extractCatalogImageMapsFromHtml,
   parseSheetRowsToCatalog,
 } from '../src/domain/realCatalog.ts';
+import { LOCAL_CATALOG_IMAGE_MAPS } from '../src/domain/localCatalogImageMaps.ts';
 
 /**
  * Cache TTL reduced from 10 min to 2.5 min (150s) so catalog price/availability
@@ -75,48 +74,9 @@ async function fetchSheetRowsReadOnly(appsScriptUrl: string): Promise<unknown[][
   throw new Error('Unexpected catalog payload format from Apps Script');
 }
 
-async function fetchCatalogImageMapsReadOnly(catalogBaseUrl: string): Promise<CatalogImageMaps> {
-  const base = catalogBaseUrl.endsWith('/') ? catalogBaseUrl : `${catalogBaseUrl}/`;
-  const candidates = [base, new URL('index.html', base).toString(), new URL('site/index.html', base).toString()];
-  let lastStatus = 'no response';
-
-  for (const url of candidates) {
-    try {
-      const response = await fetch(url, {
-        method: 'GET',
-        redirect: 'follow',
-        headers: {
-          Accept: 'text/html,application/xhtml+xml',
-          'User-Agent': 'aistudio-build',
-        },
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      });
-
-      if (!response.ok) {
-        lastStatus = `HTTP ${response.status} at ${url}`;
-        continue;
-      }
-
-      const html = await response.text();
-      const maps = extractCatalogImageMapsFromHtml(html);
-      if (Object.keys(maps.byCode).length > 0 || Object.keys(maps.unisexByName).length > 0) {
-        return maps;
-      }
-      lastStatus = `HTML without image maps at ${url}`;
-    } catch (error) {
-      lastStatus = `${url}: ${error instanceof Error ? error.message : String(error)}`;
-    }
-  }
-
-  console.warn(
-    `[catalogService] Could not load official catalog image maps (${lastStatus}); using path convention fallback.`
-  );
-  return { byCode: {}, unisexByName: {} };
-}
 
 export interface CatalogServiceDeps {
   fetchRows?: (appsScriptUrl: string) => Promise<unknown[][]>;
-  fetchImageMaps?: (catalogBaseUrl: string) => Promise<CatalogImageMaps>;
   now?: () => number;
   cacheTtlMs?: number;
   staleRetryCooldownMs?: number;
@@ -124,7 +84,6 @@ export interface CatalogServiceDeps {
 
 export function createCatalogService(deps: CatalogServiceDeps = {}) {
   const fetchRows = deps.fetchRows ?? fetchSheetRowsReadOnly;
-  const fetchImageMaps = deps.fetchImageMaps ?? fetchCatalogImageMapsReadOnly;
   const nowFn = deps.now ?? (() => Date.now());
   const cacheTtlMs = deps.cacheTtlMs ?? CATALOG_CACHE_TTL_MS;
   const staleRetryCooldownMs = deps.staleRetryCooldownMs ?? CATALOG_STALE_RETRY_COOLDOWN_MS;
@@ -144,12 +103,11 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
       DEFAULT_CATALOG_BASE_URL
     );
 
-    const [rows, imageMaps] = await Promise.all([
-      fetchRows(appsScriptUrl),
-      fetchImageMaps(catalogBaseUrl),
-    ]);
+    const rows = await fetchRows(appsScriptUrl);
 
-    const snapshot = parseSheetRowsToCatalog(rows, imageMaps, catalogBaseUrl);
+    // Images are resolved from the map bundled from public/site/index.html.
+    // No request is made to the retired external catalog host for image maps.
+    const snapshot = parseSheetRowsToCatalog(rows, LOCAL_CATALOG_IMAGE_MAPS, catalogBaseUrl);
     if (snapshot.products.length === 0) {
       throw new Error('Catalog endpoint returned 0 visible perfumes');
     }
