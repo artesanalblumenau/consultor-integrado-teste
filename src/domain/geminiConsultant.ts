@@ -308,7 +308,8 @@ export function isRecommendationRequest(message: string): boolean {
   const norm = normalizeSearchableText(message);
   if (!norm) return false;
   return /\b(?:recomende|recomenda|indique|indica|sugira|sugere|sugestoes|sugestao|opcoes|outras opcoes|outros perfumes|mais opcoes|alternativas|me ajuda a escolher)\b/.test(norm) ||
-    /\b(?:quero|procuro|busco|gostaria de(?: encontrar)?|estou procurando)\s+(?:um\s+)?perfumes?\b/.test(norm) ||
+    // Tolerate common fast-typing errors such as “queropp perfume masculino doce”.
+    /\b(?:quero|querop+|procuro|busco|gostaria de(?: encontrar)?|estou procurando)\s+(?:um\s+)?perfumes?\b/.test(norm) ||
     /\b(?:tem|ha|existe|possui)\s+(?:ai\s+)?(?:algum|alguma|alguns|algumas)\s+(?:perfume|perfumes|fragrancia|fragrancias|opcao|opcoes)\b/.test(norm);
 }
 
