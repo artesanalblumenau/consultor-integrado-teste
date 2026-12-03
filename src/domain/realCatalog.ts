@@ -682,7 +682,7 @@ export function resolveRealPerfumeImageUrl(
   maps: CatalogImageMaps,
   catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL
 ): { url: string; candidates: string[]; matchedFromMap: boolean } {
-  const base = catalogBaseUrl.trim().replace(/\\/+$/, '');
+  const base = catalogBaseUrl.trim().replace(/\/+$/, '');
   const upperCode = code.trim().toUpperCase();
 
   // The official catalog map is authoritative for products whose image is
@@ -692,11 +692,11 @@ export function resolveRealPerfumeImageUrl(
     (normalizeCatalogKey(inspiration) && maps.unisexByName[normalizeCatalogKey(inspiration)]);
 
   if (mappedPath) {
-    const normalizedPath = mappedPath.trim().replace(/^\\/+/, '').replace(/#U00ec/gi, 'i');
+    const normalizedPath = mappedPath.trim().replace(/^\/+/, '').replace(/#U00ec/gi, 'i');
     const sitePath = normalizedPath.startsWith('site/')
       ? normalizedPath
       : `site/${normalizedPath}`;
-    const url = /^https?:\\/\\//i.test(mappedPath)
+    const url = /^https?:\/\//i.test(mappedPath)
       ? mappedPath
       : `${base}/${encodeRelativeAssetPath(sitePath)}`;
     return { url, candidates: [url], matchedFromMap: true };
