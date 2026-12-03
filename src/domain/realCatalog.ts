@@ -297,13 +297,13 @@ export function classifyOlfactoryFamily(familyLabel: string, notesText: string):
   const combined = normalizeSearchableText(`${familyLabel} ${notesText}`);
   const fam = normalizeSearchableText(familyLabel);
 
-  if (/(citric|aquatic|fresc)/.test(fam)) return 'citrico';
+  if (/(citric|fresc)/.test(fam)) return 'citrico';
   if (/(floral|chipre floral)/.test(fam)) return 'floral';
   if (/(oriental|ambar|baunilh|gourmand|adocicad)/.test(fam)) return 'oriental';
   if (/(amadeirad|couro|oud|chipre)/.test(fam)) return 'amadeirado';
   if (/(aromatic|fougere|verde|herbal)/.test(fam)) return 'aromatico';
 
-  if (/(citric|bergamota|limao|toranja|mandarina|aquatic)/.test(combined)) return 'citrico';
+  if (/(citric|bergamota|limao|toranja|mandarina)/.test(combined)) return 'citrico';
   if (/(floral|jasmim|rosa|peonia|geranio|laranjeira)/.test(combined)) return 'floral';
   if (/(baunilha|ambar|tonka|praline|caramelo|canela)/.test(combined)) return 'oriental';
   if (/(cedro|sandalo|vetiver|patchouli|oud|madeira|couro)/.test(combined)) return 'amadeirado';
@@ -1207,6 +1207,12 @@ export function findOlfactoryCatalogAlternatives(
     const profileHaystack = normalizeSearchableText(
       `${product.familyLabel} ${product.notesText ?? ''} ${product.description ?? ''} ${structuredNotes} ${product.occasionSummary}`
     );
+
+    // Aquático/marinho são acordes, não famílias oficiais.
+    const wantsAquatic = /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*)\b/.test(norm);
+    const hasAquaticAccord = /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|notas oceanicas|brisa marinha)\b/.test(profileHaystack);
+    if (wantsAquatic && !hasAquaticAccord) continue;
+    if (wantsAquatic && hasAquaticAccord) score += 32;
 
     for (const family of activeFamilies) {
       const signal = OLFACTORY_FAMILY_SIGNALS.find((item) => item.family === family);
