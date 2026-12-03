@@ -777,6 +777,7 @@ test('Objectivity rule: volume or price inquiries stay strictly scoped and never
   assert.equal(isRecommendationRequest('quero perfume doce e amadeirado masculino'), true);
   assert.equal(isRecommendationRequest('gostaria de perfume masculino doce'), true);
   assert.equal(isRecommendationRequest('gostaria de um perfume masculino doce'), true);
+  assert.equal(isRecommendationRequest('queropp perfume masculino doce'), true);
   assert.equal(isRecommendationRequest('Tem algum perfume masculino com perfil aquático ou marinho?'), true);
   assert.equal(isOlfactoryProfileInquiry('Tem algum perfume masculino com perfil aquático ou marinho?'), true);
   assert.equal(isOlfactoryProfileInquiry('Quero algo com acorde oceânico'), true);
