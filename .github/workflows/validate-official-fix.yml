@@ -5,6 +5,7 @@ on:
     branches:
       - fix-official-image-cards
       - fix-local-image-map-20261203
+      - fix-aquatic-profile-recommendations-20261203
   pull_request:
     branches:
       - main
