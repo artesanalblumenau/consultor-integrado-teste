@@ -77,7 +77,7 @@ async function fetchSheetRowsReadOnly(appsScriptUrl: string): Promise<unknown[][
 
 async function fetchCatalogImageMapsReadOnly(catalogBaseUrl: string): Promise<CatalogImageMaps> {
   const base = catalogBaseUrl.endsWith('/') ? catalogBaseUrl : `${catalogBaseUrl}/`;
-  const candidates = [base, new URL('site/index.html', base).toString()];
+  const candidates = [base, new URL('index.html', base).toString(), new URL('site/index.html', base).toString()];
   let lastStatus = 'no response';
 
   for (const url of candidates) {
