@@ -1178,13 +1178,6 @@ export function findOlfactoryCatalogAlternatives(
       if (product.genderProfile === 'compartilhavel') score += 24;
     }
 
-    // Aquatic/marine are secondary accords or descriptors, not an official family.
-    // Match them against the complete catalog profile without reclassifying the perfume as citrus.
-    const wantsAquatic = /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*)\b/.test(norm);
-    if (wantsAquatic && /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|notas oceanicas|brisa marinha)\b/.test(profileHaystack)) {
-      score += 32;
-    }
-
     if (wantsArabic) {
       if (product.isArabic) score += 36;
       else score -= 8;
@@ -1214,6 +1207,10 @@ export function findOlfactoryCatalogAlternatives(
     const profileHaystack = normalizeSearchableText(
       `${product.familyLabel} ${product.notesText ?? ''} ${product.description ?? ''} ${structuredNotes} ${product.occasionSummary}`
     );
+
+    // Aquático/marinho são acordes, não famílias oficiais.
+    const wantsAquatic = /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*)\b/.test(norm);
+    if (wantsAquatic && /\b(?:aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|notas oceanicas|brisa marinha)\b/.test(profileHaystack)) score += 32;
 
     for (const family of activeFamilies) {
       const signal = OLFACTORY_FAMILY_SIGNALS.find((item) => item.family === family);
