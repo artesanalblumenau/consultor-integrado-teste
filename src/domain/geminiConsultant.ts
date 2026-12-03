@@ -299,7 +299,7 @@ export function isFixationInquiry(message: string): boolean {
 export function isOlfactoryProfileInquiry(message: string): boolean {
   const norm = normalizeSearchableText(message);
   if (!norm) return false;
-  return /\\b(?:cheiro|aroma|aromas|notas|nota|piramide|familia olfativa|como e o|como e a|qual o cheiro|perfil olfativo|caracteristicas?|parecido|similar|doce|citrico|floral|amadeirado|oriental|aromatico|fresco|aquatic\\w*|marinh\\w*|oceanic\\w*|salin\\w*|ozonic\\w*|suave|marcante|intenso)\\b/.test(
+  return /\b(?:cheiro|aroma|aromas|notas|nota|piramide|familia olfativa|como e o|como e a|qual o cheiro|perfil olfativo|caracteristicas?|parecido|similar|doce|citrico|floral|amadeirado|oriental|aromatico|fresco|aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|suave|marcante|intenso)\b/.test(
     norm
   );
 }
@@ -307,9 +307,9 @@ export function isOlfactoryProfileInquiry(message: string): boolean {
 export function isRecommendationRequest(message: string): boolean {
   const norm = normalizeSearchableText(message);
   if (!norm) return false;
-  return /\\b(?:recomende|recomenda|indique|indica|sugira|sugere|sugestoes|sugestao|opcoes|outras opcoes|outros perfumes|mais opcoes|alternativas|me ajuda a escolher)\\b/.test(norm) ||
-    /\\b(?:quero|procuro|busco|gostaria de(?: encontrar)?|estou procurando)\\s+(?:um\\s+)?perfumes?\\b/.test(norm) ||
-    /\\b(?:tem|ha|existe|possui)\\s+(?:ai\\s+)?(?:algum|alguma|alguns|algumas)\\s+(?:perfume|perfumes|fragrancia|fragrancias|opcao|opcoes)\\b/.test(norm);
+  return /\b(?:recomende|recomenda|indique|indica|sugira|sugere|sugestoes|sugestao|opcoes|outras opcoes|outros perfumes|mais opcoes|alternativas|me ajuda a escolher)\b/.test(norm) ||
+    /\b(?:quero|procuro|busco|gostaria de(?: encontrar)?|estou procurando)\s+(?:um\s+)?perfumes?\b/.test(norm) ||
+    /\b(?:tem|ha|existe|possui)\s+(?:ai\s+)?(?:algum|alguma|alguns|algumas)\s+(?:perfume|perfumes|fragrancia|fragrancias|opcao|opcoes)\b/.test(norm);
 }
 
 export function isObjectiveAttributeOnlyQuery(message: string): boolean {
