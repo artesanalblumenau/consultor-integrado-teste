@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { CatalogProduct } from '../domain/catalog';
 
 interface PerfumeImageProps {
@@ -20,7 +21,12 @@ export function PerfumeImage({
   loading,
   onLoad,
 }: PerfumeImageProps) {
-  const currentSrc = perfume.image;
+  // Perfume novo pode ter vários endereços possíveis (.webp, .png, .jpg): tenta um por um.
+  const candidates = perfume.imageCandidates?.length ? perfume.imageCandidates : perfume.image ? [perfume.image] : [];
+  const candidatesKey = candidates.join('|');
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  useEffect(() => setCandidateIndex(0), [candidatesKey]);
+  const currentSrc = candidates[candidateIndex];
 
   if (!currentSrc) {
     return (
@@ -42,6 +48,7 @@ export function PerfumeImage({
       loading={loading}
       referrerPolicy="no-referrer"
       onLoad={onLoad}
+      onError={() => setCandidateIndex((index) => index + 1)}
       className={className}
     />
   );

@@ -1010,3 +1010,71 @@ test('Improvement 3: assessFixationTechnicalBasis separates detailed notes from 
   assert.equal(emptyNotes.hasSufficientBasis, false);
   assert.equal(emptyNotes.reason, 'insufficient_notes');
 });
+
+// ---------------------------------------------------------------------------
+// Imagem de perfume novo: mesma busca do catálogo oficial (Alteração 24),
+// lida do catálogo oficial em https://catalogo.artesanalblumenau.workers.dev/imagens/...
+// ---------------------------------------------------------------------------
+const OFICIAL = 'https://catalogo.artesanalblumenau.workers.dev/imagens/';
+const ARQUIVOS_NO_OFICIAL = new Set([
+  `${OFICIAL}masculinos/Himalaya.webp`,
+  `${OFICIAL}unissex/Angels%20Share.webp`,
+  `${OFICIAL}unissex/Wild_Vetiver.webp`,
+  `${OFICIAL}masculinos/ABM200.jpg`,
+  `${OFICIAL}femininos/ABF300_Nome_Bem_Diferente_Da_Planilha.webp`,
+  `${OFICIAL}masculinos/ABM917_Bleu_de_Chanel.webp`,
+  `${OFICIAL}unissex/CK%20One.webp`,
+]);
+const semMapa = { byCode: {}, unisexByName: {} };
+function primeiraQueExiste(candidates: string[]): string | undefined {
+  return candidates.find((url) => ARQUIVOS_NO_OFICIAL.has(url));
+}
+
+test('perfume novo: acha a imagem no catálogo oficial pelo nome da planilha, como o próprio catálogo oficial faz', () => {
+  const casos: Array<[string, string, string, string]> = [
+    ['ABM900', 'HIMALAYA', 'Masculino', `${OFICIAL}masculinos/Himalaya.webp`],
+    ['ABU900', 'Himalaya', 'Unissex', `${OFICIAL}masculinos/Himalaya.webp`], // pasta diferente do gênero
+    ['ABU901', "ANGEL'S SHARE", 'Unissex', `${OFICIAL}unissex/Angels%20Share.webp`], // apóstrofo
+    ['ABU903', 'WILD VETIVER', 'Unissex', `${OFICIAL}unissex/Wild_Vetiver.webp`],
+    ['ABM901', 'Wild Vetiver', 'Masculino', `${OFICIAL}unissex/Wild_Vetiver.webp`],
+    ['ABM200', 'Qualquer Nome', 'Masculino', `${OFICIAL}masculinos/ABM200.jpg`], // só o código, em .jpg
+    ['ABM917', 'Bleu de Chanel', 'Masculino', `${OFICIAL}masculinos/ABM917_Bleu_de_Chanel.webp`], // maiúsculas misturadas
+    ['ABU950', 'CK One', 'Unissex', `${OFICIAL}unissex/CK%20One.webp`], // sigla em maiúsculas
+  ];
+  for (const [code, inspiration, gender, expected] of casos) {
+    const resolved = resolveRealPerfumeImageUrl(code, inspiration, gender, semMapa);
+    assert.equal(primeiraQueExiste(resolved.candidates), expected, `${code} ${inspiration}`);
+    assert.ok(resolved.candidates.every((url) => url.startsWith(OFICIAL)), 'só endereços /imagens/ do catálogo oficial');
+  }
+});
+
+test('coluna "Imagem" da planilha: usa exatamente o arquivo informado, em primeiro lugar', () => {
+  const comPasta = resolveRealPerfumeImageUrl('ABF300', 'Outro Nome', 'Feminino', semMapa, undefined, 'femininos/ABF300_Nome_Bem_Diferente_Da_Planilha.webp');
+  assert.equal(comPasta.url, `${OFICIAL}femininos/ABF300_Nome_Bem_Diferente_Da_Planilha.webp`);
+  const semPasta = resolveRealPerfumeImageUrl('ABF300', 'Outro Nome', 'Feminino', semMapa, undefined, 'ABF300_Nome_Bem_Diferente_Da_Planilha.webp');
+  assert.equal(semPasta.url, `${OFICIAL}femininos/ABF300_Nome_Bem_Diferente_Da_Planilha.webp`);
+  const comImagens = resolveRealPerfumeImageUrl('ABF300', 'Outro Nome', 'Feminino', semMapa, undefined, 'imagens/femininos/ABF300_Nome_Bem_Diferente_Da_Planilha.webp');
+  assert.equal(comImagens.url, `${OFICIAL}femininos/ABF300_Nome_Bem_Diferente_Da_Planilha.webp`);
+});
+
+test('coluna "Imagem" preenchida em perfume antigo: tenta a da coluna e, se falhar, a imagem de sempre', () => {
+  const maps = { byCode: { ABM060: 'imagens/masculinos/ABM060_Light_Blue_Pour_Homme.webp' }, unisexByName: {} };
+  const resolved = resolveRealPerfumeImageUrl('ABM060', 'Light Blue', 'Masculino', maps, undefined, 'masculinos/Nova_Foto.webp');
+  assert.equal(resolved.candidates[0], `${OFICIAL}masculinos/Nova_Foto.webp`);
+  assert.ok(resolved.candidates.includes('/site/imagens/masculinos/ABM060_Light_Blue_Pour_Homme.webp'));
+});
+
+test('perfume antigo sem coluna "Imagem": continua com a imagem de sempre, uma só, do próprio site', () => {
+  const maps = { byCode: { ABM060: 'imagens/masculinos/ABM060_Light_Blue_Pour_Homme.webp' }, unisexByName: {} };
+  const resolved = resolveRealPerfumeImageUrl('ABM060', 'Light Blue', 'Masculino', maps);
+  assert.deepEqual(resolved.candidates, ['/site/imagens/masculinos/ABM060_Light_Blue_Pour_Homme.webp']);
+});
+
+test('planilha com coluna "Imagem" no final: o valor chega até o card do perfume', () => {
+  const rows = [
+    ['Código', 'Casa da Fragrância', 'Inspiração', 'Gênero', 'Árabe', 'Família', 'Notas', 'Tem 60ml', 'Tem 100ml', 'Preco 60ml', 'Preco 100ml', 'Novidade', 'Disponibilidade', 'Visivel', 'Imagem'],
+    ['ABF300', 'Casa', 'Outro Nome', 'Feminino', '', 'Floral', 'As notas de topo são: Rosa.', 'SIM', '', '92', '', '', '', '', 'femininos/ABF300_Nome_Bem_Diferente_Da_Planilha.webp'],
+  ];
+  const snapshot = parseSheetRowsToCatalog(rows, semMapa);
+  assert.equal(snapshot.availableProducts[0].image, `${OFICIAL}femininos/ABF300_Nome_Bem_Diferente_Da_Planilha.webp`);
+});

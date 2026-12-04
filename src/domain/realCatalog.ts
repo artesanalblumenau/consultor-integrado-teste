@@ -675,12 +675,130 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
   "ABU019": "imagens/unissex/Black Phantom.webp",
 };
 
+// ---------------------------------------------------------------------------
+// Imagens de perfumes novos, lidas do catálogo oficial (só leitura).
+// Mesma lógica do catálogo oficial (index.html, Alteração 24 de 04/12/2026):
+// as imagens novas existem só lá, em https://catalogo.artesanalblumenau.workers.dev/imagens/<pasta>/<arquivo>.
+// ---------------------------------------------------------------------------
+const OFFICIAL_IMAGE_FOLDERS = ['masculinos', 'femininos', 'unissex'];
+
+function officialImageUrl(relPath: string): string {
+  return `${OFFICIAL_CATALOG_URL.replace(/\/+$/, '')}/${encodeRelativeAssetPath(relPath)}`;
+}
+
+function genderFolders(genderLabel: string): string[] {
+  const g = normalizeCatalogKey(genderLabel);
+  if (g.includes('unissex') || g.includes('unisex') || g.includes('compartilh')) return ['unissex'];
+  if (g.includes('feminin')) return ['femininos', 'feminino'];
+  if (g.includes('masculin')) return ['masculinos', 'masculino'];
+  return ['unissex', 'masculinos', 'femininos'];
+}
+
+/** Coluna "Imagem": aceita "pasta/arquivo.webp", "imagens/pasta/arquivo.webp" ou só "arquivo.webp". */
+function buildSheetImageCandidates(sheetImage: string, genderLabel: string): string[] {
+  const value = String(sheetImage ?? '')
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^https?:\/\/[^/]+\//i, '')
+    .replace(/^\/+/, '')
+    .replace(/^site\//i, '')
+    .replace(/^imagens\//i, '');
+  if (!value) return [];
+  if (value.includes('/')) return [officialImageUrl(`imagens/${value}`)];
+  const preferred = genderFolders(genderLabel).filter((folder) => OFFICIAL_IMAGE_FOLDERS.includes(folder));
+  return [...new Set([...preferred, ...OFFICIAL_IMAGE_FOLDERS])].map((folder) => officialImageUrl(`imagens/${folder}/${value}`));
+}
+
+function buildOfficialGuessCandidates(upperCode: string, inspirationRaw: string, genderLabel: string): string[] {
+  // O catálogo oficial trabalha com a inspiração em maiúsculas; aqui faz igual.
+  const inspiration = inspirationRaw.trim().toUpperCase();
+  const code = /^AB[MFU]\d{2,4}$/.test(upperCode) ? upperCode : '';
+  if (!inspiration && !code) return [];
+  const safeName = inspiration.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').trim();
+  const hyphenName = safeName.replace(/_+/g, '-');
+  const spaceName = safeName.replace(/_+/g, ' ');
+  // Mesma regra do catálogo oficial (inclusive o mesmo jeito de pôr maiúscula), para os dois acharem as mesmas imagens.
+  const titleName = spaceName.toLocaleLowerCase('pt-BR').replace(/\b\p{L}/gu, (ch) => ch.toLocaleUpperCase('pt-BR'));
+  const lowerName = spaceName.toLocaleLowerCase('pt-BR');
+  const upperName = spaceName.toLocaleUpperCase('pt-BR');
+  const plainLower = lowerName.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’`´]/g, '').replace(/\s+/g, ' ').trim();
+  const plainTitle = plainLower.replace(/(^|\s)(\S)/g, (_m, sep, ch) => sep + ch.toUpperCase());
+  const rawSafe = inspirationRaw.trim().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
+  const rawVariants = rawSafe ? [rawSafe, rawSafe.replace(/_+/g, ' '), rawSafe.replace(/_+/g, '-')] : [];
+  const safeVariants = [
+    safeName,
+    titleName.replace(/\s+/g, '_'),
+    lowerName.replace(/\s+/g, '_'),
+    upperName.replace(/\s+/g, '_'),
+    hyphenName,
+    titleName,
+    lowerName,
+    upperName,
+    titleName.replace(/\s+/g, '-'),
+    lowerName.replace(/\s+/g, '-'),
+    upperName.replace(/\s+/g, '-'),
+    plainTitle,
+    plainTitle.replace(/\s+/g, '_'),
+    // Também do jeito exato que está escrito na planilha (ex.: "Bleu de Chanel", "CK One", "Black XS").
+    ...rawVariants,
+  ];
+  const folders = genderFolders(genderLabel);
+  const extensions = ['.webp', '.WEBP', '.png', '.PNG', '.jpg', '.JPG', '.jpeg'];
+  const paths: string[] = [];
+  for (const folder of folders) {
+    const names = [...new Set([inspiration, ...safeVariants])];
+    if (code && safeName) {
+      names.push(`${code}_${safeName}`, `${code}_${titleName.replace(/\s+/g, '_')}`, `${code}_${plainTitle.replace(/\s+/g, '_')}`);
+      if (rawSafe) names.push(`${code}_${rawSafe}`);
+    }
+    if (code) names.push(code);
+    for (const name of names) {
+      if (!name) continue;
+      for (const ext of extensions) paths.push(`imagens/${folder}/${name}${ext}`);
+    }
+  }
+  // Última tentativa: imagem numa pasta diferente do gênero da planilha. Só as grafias mais comuns.
+  for (const folder of OFFICIAL_IMAGE_FOLDERS) {
+    if (folders.includes(folder)) continue;
+    const names = [
+      rawSafe,
+      code && rawSafe ? `${code}_${rawSafe}` : '',
+      titleName,
+      titleName.replace(/\s+/g, '_'),
+      plainTitle,
+      plainTitle.replace(/\s+/g, '_'),
+      code ? `${code}_${titleName.replace(/\s+/g, '_')}` : '',
+      code,
+    ];
+    for (const name of new Set(names)) {
+      if (!name) continue;
+      for (const ext of ['.webp', '.png', '.jpg']) paths.push(`imagens/${folder}/${name}${ext}`);
+    }
+  }
+  return [...new Set(paths)].map(officialImageUrl);
+}
+
 export function resolveRealPerfumeImageUrl(
   code: string,
   inspiration: string,
   _genderLabel: string,
   maps: CatalogImageMaps,
-  _catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL
+  _catalogBaseUrl: string = DEFAULT_CATALOG_BASE_URL,
+  sheetImage: string = ''
+): { url: string; candidates: string[]; matchedFromMap: boolean } {
+  const base = resolveMappedOrLocalImage(code, inspiration, _genderLabel, maps);
+  // Coluna "Imagem" da planilha: o arquivo informado pelo dono vem primeiro; o resto fica de reserva.
+  const fromSheet = buildSheetImageCandidates(sheetImage, _genderLabel);
+  if (!fromSheet.length) return base;
+  const candidates = [...new Set([...fromSheet, ...base.candidates])];
+  return { url: candidates[0], candidates, matchedFromMap: base.matchedFromMap };
+}
+
+function resolveMappedOrLocalImage(
+  code: string,
+  inspiration: string,
+  genderLabel: string,
+  maps: CatalogImageMaps
 ): { url: string; candidates: string[]; matchedFromMap: boolean } {
   const upperCode = code.trim().toUpperCase();
   const normalizedInspiration = normalizeCatalogKey(inspiration);
@@ -706,7 +824,11 @@ export function resolveRealPerfumeImageUrl(
   // Preserve the verified local per-code fallback for items not yet present
   // in the site's shared image map.
   const localPath = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
-  if (!localPath) return { url: '', candidates: [], matchedFromMap: false };
+  if (!localPath) {
+    // Perfume novo (fora da lista): procura no catálogo oficial do mesmo jeito que o próprio catálogo oficial.
+    const candidates = buildOfficialGuessCandidates(upperCode, inspiration, genderLabel);
+    return { url: candidates[0] ?? '', candidates, matchedFromMap: false };
+  }
 
   const url = `/site/${encodeRelativeAssetPath(localPath)}`;
   return { url, candidates: [url], matchedFromMap: false };
@@ -727,6 +849,7 @@ interface SheetColumnIndices {
   novidade: number;
   disponibilidade: number;
   visivel: number;
+  imagem: number;
 }
 
 function resolveSheetColumnIndices(headerRow: unknown[]): SheetColumnIndices {
@@ -768,6 +891,8 @@ function resolveSheetColumnIndices(headerRow: unknown[]): SheetColumnIndices {
       [(h) => h === 'visivel', (h) => h.includes('visivel'), (h) => h.includes('oculto')],
       13
     ),
+    // Coluna opcional "Imagem" (no final da planilha): nome exato do arquivo no catálogo oficial.
+    imagem: findCol([(h) => h === 'imagem', (h) => h.includes('imagem'), (h) => h === 'foto'], -1),
   };
 }
 
@@ -880,7 +1005,8 @@ export function parseSheetRowsToCatalog(
       inspiration,
       gender.label,
       maps,
-      normalizedBaseUrl
+      normalizedBaseUrl,
+      col.imagem >= 0 ? String(row[col.imagem] ?? '') : ''
     );
     if (imageResolution.matchedFromMap) {
       mappedImageCount += 1;
