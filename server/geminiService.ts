@@ -3,6 +3,7 @@ import type { CatalogProduct } from '../src/domain/catalog.ts';
 import { buildCatalogVocabulary, looksLikePerfumeRequest } from '../src/domain/perfumeRequestSignals.ts';
 import { enforceRecommendationComposition } from './recommendationComposition.ts';
 import { PLAN_C_AFTER_MS } from './chainConfig.ts';
+import { buildScentReply } from './scentSearch.ts';
 import {
   GENDER_CLARIFICATION_TEXT,
   detectConversationGender,
@@ -542,6 +543,12 @@ export async function generateABConsultantReply(
   const fastReply = tryFastBackendReply(req);
   if (fastReply) {
     return fastReply;
+  }
+
+  // Busca por cheiro ("notas de oceano", "cheiro de baunilha"): a planilha decide se existe (família, depois notas).
+  const scentReply = buildScentReply(req, catalog);
+  if (scentReply) {
+    return scentReply;
   }
 
   const recentVisitorHistory = (req.history ?? [])

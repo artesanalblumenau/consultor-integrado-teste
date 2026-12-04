@@ -1,0 +1,4922 @@
+[
+{
+"code": "ABM056",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Frutado",
+"notesText": "As notas de topo são: Pera, Cannabis e Gengibre. As notas de coração são: Gerânio e Sálvia. As notas de fundo são: Almíscar e Couro.",
+"top": [
+"Pera",
+"Cannabis",
+"Gengibre"
+],
+"heart": [
+"Gerânio",
+"Sálvia"
+],
+"base": [
+"Almíscar",
+"Couro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "212 Heroes For Men"
+},
+{
+"code": "ABF069",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Framboesa e Mandarina. As notas de coração são: Flor de Laranjeira e Jasmim. As notas de fundo são: Cedro e Sândalo.",
+"top": [
+"Framboesa",
+"Mandarina"
+],
+"heart": [
+"Flor de Laranjeira",
+"Jasmim"
+],
+"base": [
+"Cedro",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "212 Heroes Forever Young"
+},
+{
+"code": "ABM019",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Floral Almiscarado",
+"notesText": "As notas de topo são: Notas Verdes, Toranja, Especiarias, Bergamota, Lavanda e Petitgrain. As notas de coração são: Gengibre, Violeta, Gardênia, Sálvia e Pimentão Verde. As notas de fundo são: Almíscar, Sândalo, Vetiver, Incenso, Madeira Guaiac e Ládano.",
+"top": [
+"Notas Verdes",
+"Toranja",
+"Especiarias",
+"Bergamota",
+"Lavanda",
+"Petitgrain"
+],
+"heart": [
+"Gengibre",
+"Violeta",
+"Gardênia",
+"Sálvia",
+"Pimentão Verde"
+],
+"base": [
+"Almíscar",
+"Sândalo",
+"Vetiver",
+"Incenso",
+"Madeira Guaiac",
+"Ládano"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "212 Men"
+},
+{
+"code": "ABF048",
+"genderProfile": "feminino",
+"familyLabel": "Floral Amadeirado Almiscarado",
+"notesText": "As notas de topo são: Flor de Laranjeira, Flor de Cáctus, Bergamota e Mandarina. As notas de coração são: Lírio, Frésia, Gardênia, Jasmim, Camélia branca, Lírio-do-Vale, Rosa e Peônia. As notas de fundo são: Almíscar e Sândalo.",
+"top": [
+"Flor de Laranjeira",
+"Flor de Cáctus",
+"Bergamota",
+"Mandarina"
+],
+"heart": [
+"Lírio",
+"Frésia",
+"Gardênia",
+"Jasmim",
+"Camélia branca",
+"Lírio-do-Vale",
+"Rosa",
+"Peônia"
+],
+"base": [
+"Almíscar",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "212 NYC"
+},
+{
+"code": "ABF037",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Pimenta Rosa, Mandarina e Bergamota. As notas de coração são: Algodão-Doce, Gardênia, Flores, Pelargônio e Rosa. As notas de fundo são: Baunilha, Almíscar, Sândalo, Caramelo, Violeta e Patchouli.",
+"top": [
+"Pimenta Rosa",
+"Mandarina",
+"Bergamota"
+],
+"heart": [
+"Algodão-Doce",
+"Gardênia",
+"Flores",
+"Pelargônio",
+"Rosa"
+],
+"base": [
+"Baunilha",
+"Almíscar",
+"Sândalo",
+"Caramelo",
+"Violeta",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "212 sexy"
+},
+{
+"code": "ABF014",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Rum e Maracujá. As notas de coração são: Gardênia e Almíscar. As notas de fundo são: Baunilha e Fava Tonka.",
+"top": [
+"Rum",
+"Maracujá"
+],
+"heart": [
+"Gardênia",
+"Almíscar"
+],
+"base": [
+"Baunilha",
+"Fava Tonka"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "212 VIP"
+},
+{
+"code": "ABM017",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Absinto, Anis e Erva-Doce. A nota de coração é: Lavanda. As notas de fundo são: Casca de Baunilha Negra e Almíscar.",
+"top": [
+"Absinto",
+"Anis",
+"Erva-Doce"
+],
+"heart": [],
+"base": [
+"Casca de Baunilha Negra",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "212 vip black"
+},
+{
+"code": "ABM015",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Maracujá, Lima, Pimenta, Gengibre e Limão Caviar. As notas de coração são: Vodka, Gin, Hortelã e Especiarias. As notas de fundo são: Âmbar, Couro e Notas Amadeiradas.",
+"top": [
+"Maracujá",
+"Lima",
+"Pimenta",
+"Gengibre",
+"Limão Caviar"
+],
+"heart": [
+"Vodka",
+"Gin",
+"Hortelã",
+"Especiarias"
+],
+"base": [
+"Âmbar",
+"Couro",
+"Notas Amadeiradas"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "212 Vip Men"
+},
+{
+"code": "ABF013",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Champanhe Rosé e Pimenta Rosa. As notas de coração são: Flor de Pêssego e Rosa. As notas de fundo são: Almíscar Branco e Notas Amadeiradas.",
+"top": [
+"Champanhe Rosé",
+"Pimenta Rosa"
+],
+"heart": [
+"Flor de Pêssego",
+"Rosa"
+],
+"base": [
+"Almíscar Branco",
+"Notas Amadeiradas"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "212 vip rose"
+},
+{
+"code": "ABM087",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Fougère",
+"notesText": "As notas de topo são: Toranja, Bergamota, Pimenta Rosa, Groselha Preta, Abacaxi, Noz-moscada e Cravo-da-Índia. As notas de coração são: Gengibre, Canela, Cidra, Cardamomo e Rosa. As notas de fundo são: Patchouli, Vetiver, Musgo de Carvalho, Ambroxan, Sândalo, Almíscar, Fava Tonka e Evernil.",
+"top": [
+"Toranja",
+"Bergamota",
+"Pimenta Rosa",
+"Groselha Preta",
+"Abacaxi",
+"Noz-moscada",
+"Cravo-da-Índia"
+],
+"heart": [
+"Gengibre",
+"Canela",
+"Cidra",
+"Cardamomo",
+"Rosa"
+],
+"base": [
+"Patchouli",
+"Vetiver",
+"Musgo de Carvalho",
+"Ambroxan",
+"Sândalo",
+"Almíscar",
+"Fava Tonka",
+"Evernil"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Absolu Aventus"
+},
+{
+"code": "ABU026",
+"genderProfile": "compartilhavel",
+"familyLabel": "Chipre Floral",
+"notesText": "As notas de topo são: Abacaxi e Jacinto. As notas de coração são: Íris, Pimenta Rosa e Jasmim. As notas de fundo são: Almíscar, Âmbar, Vetiver, Baunilha e Patchouli.",
+"top": [
+"Abacaxi",
+"Jacinto"
+],
+"heart": [
+"Íris",
+"Pimenta Rosa",
+"Jasmim"
+],
+"base": [
+"Almíscar",
+"Âmbar",
+"Vetiver",
+"Baunilha",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Accento"
+},
+{
+"code": "ABM068",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aquático",
+"notesText": "Amadeirado Aquático",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "suave",
+"inspirationName": "Acqua Di Gio Parfum"
+},
+{
+"code": "ABF087",
+"genderProfile": "feminino",
+"familyLabel": "Floral Aquático",
+"notesText": "As notas de topo são: Limão de Amalfi e Hortelã. A nota de coração é: Jasmim Aquático. As notas de fundo são: Cedro da Virgínia, Açúcar mascavo e Ládano francês.",
+"top": [
+"Limão de Amalfi",
+"Hortelã"
+],
+"heart": [],
+"base": [
+"Cedro da Virgínia",
+"Açúcar mascavo",
+"Ládano francês"
+],
+"availabilityStatus": "disponivel",
+"intensity": "suave",
+"inspirationName": "Acqua di Gioia"
+},
+{
+"code": "ABU021",
+"genderProfile": "compartilhavel",
+"familyLabel": "Couro",
+"notesText": "As notas de topo são: Cardamomo, Gerânio e Pimenta Rosa. As notas de coração são: Patchouli, Canela e Rosa. As notas de fundo são: Couro, Agarwood (Oud) e Âmbar.",
+"top": [
+"Cardamomo",
+"Gerânio",
+"Pimenta Rosa"
+],
+"heart": [
+"Patchouli",
+"Canela",
+"Rosa"
+],
+"base": [
+"Couro",
+"Agarwood (Oud)",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "African Leather"
+},
+{
+"code": "ABF065",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "A nota de topo é: Jasmim Sambac. A nota de coração é: Cashmeran. A nota de fundo é: Âmbar.",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Alien"
+},
+{
+"code": "ABM081",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Especiado",
+"notesText": "As notas de topo são: Laranja, Notas Oceânicas, Aldeídos e Mandarina Sanguínea. As notas de coração são: Pimenta, Néroli e Cedro. As notas de fundo são: Baunilha, Fava Tonka, Almíscar Branco, Âmbar, Vetiver e Resina de Elemi.",
+"top": [
+"Laranja",
+"Notas Oceânicas",
+"Aldeídos",
+"Mandarina Sanguínea"
+],
+"heart": [
+"Pimenta",
+"Néroli",
+"Cedro"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Almíscar Branco",
+"Âmbar",
+"Vetiver",
+"Resina de Elemi"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Allure Sports"
+},
+{
+"code": "ABM083",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Canela, Flor de Laranjeira, Cardamomo e Bergamota. As notas de coração são: Baunilha de Bourbon e Elemi. As notas de fundo são: Pralinê, Almíscar, Ambroxan, Fava Tonka, Madeira Guaiac e Amêndoa Cristalizada.",
+"top": [
+"Canela",
+"Flor de Laranjeira",
+"Cardamomo",
+"Bergamota"
+],
+"heart": [
+"Baunilha de Bourbon",
+"Elemi"
+],
+"base": [
+"Pralinê",
+"Almíscar",
+"Ambroxan",
+"Fava Tonka",
+"Madeira Guaiac",
+"Amêndoa Cristalizada"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Althair"
+},
+{
+"code": "ABF042",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Flor de Laranjeira, Pêssego, Ameixa, Néroli, Pau-Rosa, Violeta e Mandarina. As notas de coração são: Tuberosa, Mimosa, Gardênia, Ylang Ylang, Jasmim, Acácia Branca, Cravo, Groselha Preta, Bagas Vermelhas, Rosa, Cássia e Orquídea. As notas de fundo são: Sândalo, Notas Amadeiradas, Âmbar, Baunilha, Almíscar, Fava Tonka e Cedro.",
+"top": [
+"Flor de Laranjeira",
+"Pêssego",
+"Ameixa",
+"Néroli",
+"Pau-Rosa",
+"Violeta",
+"Mandarina"
+],
+"heart": [
+"Tuberosa",
+"Mimosa",
+"Gardênia",
+"Ylang Ylang",
+"Jasmim",
+"Acácia Branca",
+"Cravo",
+"Groselha Preta",
+"Bagas Vermelhas",
+"Rosa",
+"Cássia",
+"Orquídea"
+],
+"base": [
+"Sândalo",
+"Notas Amadeiradas",
+"Âmbar",
+"Baunilha",
+"Almíscar",
+"Fava Tonka",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Amarige"
+},
+{
+"code": "ABU010",
+"genderProfile": "compartilhavel",
+"familyLabel": "Amadeirado Especiado",
+"notesText": "As notas de topo são: Açafrão e Jasmim. As notas de coração são: Madeira de Âmbar e Âmbar Cinzento. As notas de fundo são: Cedro e Resina de Abeto.",
+"top": [
+"Açafrão",
+"Jasmim"
+],
+"heart": [
+"Madeira de Âmbar",
+"Âmbar Cinzento"
+],
+"base": [
+"Cedro",
+"Resina de Abeto"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Amber Rouge"
+},
+{
+"code": "ABU027",
+"genderProfile": "compartilhavel",
+"familyLabel": "Amadeirado Especiado",
+"notesText": "As notas de topo são: Pimenta Rosa, Maçã e Alecrim. As notas de coração são: Cravo-da-Índia e Notas Florais. As notas de fundo são: Agarwood (Oud), Ládano, Patchouli, Vetiver e Cipreste.",
+"top": [
+"Pimenta Rosa",
+"Maçã",
+"Alecrim"
+],
+"heart": [
+"Cravo-da-Índia",
+"Notas Florais"
+],
+"base": [
+"Agarwood (Oud)",
+"Ládano",
+"Patchouli",
+"Vetiver",
+"Cipreste"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Ameer"
+},
+{
+"code": "ABF011",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Groselha Preta, Laranja, Mandarina, Toranja, Cássia e Bergamota. As notas de coração são: Rosa, Damasco, Jasmim, Lírio e Lírio-do-Vale. As notas de fundo são: Baunilha, Fava Tonka, Almíscar, Âmbar e Cedro da Virgínia.",
+"top": [
+"Groselha Preta",
+"Laranja",
+"Mandarina",
+"Toranja",
+"Cássia",
+"Bergamota"
+],
+"heart": [
+"Rosa",
+"Damasco",
+"Jasmim",
+"Lírio",
+"Lírio-do-Vale"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Almíscar",
+"Âmbar",
+"Cedro da Virgínia"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Amor Amor"
+},
+{
+"code": "ABF012",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Lírio branco, Jacinto, Madressilva, Gálbano, Flor de Laranjeira, Lavanda, Bergamota, Limão e Groselha Preta. As notas de coração são: Lírio, Lírio-do-Vale, Jasmim Marroquino, Cravo, Madressilva, Tuberosa, Ylang Ylang, Íris, Rosa e Raíz de Orris. As notas de fundo são: Musgo de Carvalho, Incenso, Almíscar, Couro, Sândalo, Vetiver, Cedro, Patchouli e Âmbar.",
+"top": [
+"Lírio branco",
+"Jacinto",
+"Madressilva",
+"Gálbano",
+"Flor de Laranjeira",
+"Lavanda",
+"Bergamota",
+"Limão",
+"Groselha Preta"
+],
+"heart": [
+"Lírio",
+"Lírio-do-Vale",
+"Jasmim Marroquino",
+"Cravo",
+"Madressilva",
+"Tuberosa",
+"Ylang Ylang",
+"Íris",
+"Rosa",
+"Raíz de Orris"
+],
+"base": [
+"Musgo de Carvalho",
+"Incenso",
+"Almíscar",
+"Couro",
+"Sândalo",
+"Vetiver",
+"Cedro",
+"Patchouli",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Anais Anais"
+},
+{
+"code": "ABF021",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Açafrão, Tomilho e Mandarina. As notas de coração são: Lírio, Ylang Ylang e Orquídea. As notas de fundo são: Baunilha, Fava Tonka, Pau-Rosa e Musgo de Carvalho.",
+"top": [
+"Açafrão",
+"Tomilho",
+"Mandarina"
+],
+"heart": [
+"Lírio",
+"Ylang Ylang",
+"Orquídea"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Pau-Rosa",
+"Musgo de Carvalho"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Ange ou Demon"
+},
+{
+"code": "ABF031",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Algodão-Doce, Coco, Cassis, Melão, Jasmim, Bergamota, Abacaxi e Mandarina. As notas de coração são: Mel, Bagas Vermelhas, Amora, Ameixa, Damasco, Jasmim, Pêssego, Noz-moscada, Alcarávia, Orquídea, Rosa e Lírio-do-Vale. As notas de fundo são: Patchouli, Chocolate, Caramelo, Baunilha, Fava Tonka, Âmbar, Almíscar e Sândalo",
+"top": [
+"Algodão-Doce",
+"Coco",
+"Cassis",
+"Melão",
+"Jasmim",
+"Bergamota",
+"Abacaxi",
+"Mandarina"
+],
+"heart": [
+"Mel",
+"Bagas Vermelhas",
+"Amora",
+"Ameixa",
+"Damasco",
+"Jasmim",
+"Pêssego",
+"Noz-moscada",
+"Alcarávia",
+"Orquídea",
+"Rosa",
+"Lírio-do-Vale"
+],
+"base": [
+"Patchouli",
+"Chocolate",
+"Caramelo",
+"Baunilha",
+"Fava Tonka",
+"Âmbar",
+"Almíscar",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Angel"
+},
+{
+"code": "ABM044",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Lavanda, Hortelã, Notas Frutadas e Especiadas, Coentro, Notas Verdes e Bergamota. As notas de coração são: Caramelo, Patchouli, Mel, Leite, Cedro, Jasmim e Lírio-do-Vale. As notas de fundo são: Café, Patchouli, Baunilha, Fava Tonka, Benjoim, Âmbar, Sândalo e Almíscar.",
+"top": [
+"Lavanda",
+"Hortelã",
+"Notas Frutadas",
+"Especiadas",
+"Coentro",
+"Notas Verdes",
+"Bergamota"
+],
+"heart": [
+"Caramelo",
+"Patchouli",
+"Mel",
+"Leite",
+"Cedro",
+"Jasmim",
+"Lírio-do-Vale"
+],
+"base": [
+"Café",
+"Patchouli",
+"Baunilha",
+"Fava Tonka",
+"Benjoim",
+"Âmbar",
+"Sândalo",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Angel"
+},
+{
+"code": "ABF046",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Pimenta Rosa e Toranja. A nota de coração é: Creme de Avelã e Cacau. As notas de fundo são: Patchouli e Vetiver.",
+"top": [
+"Pimenta Rosa",
+"Toranja"
+],
+"heart": [],
+"base": [
+"Patchouli",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Angel Muse"
+},
+{
+"code": "ABU029",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Gengibre, Bergamota, Pimenta Rosa e Notas Verdes. As notas de coração são: Cardamomo, Groselha Preta e Rosa Turca. As notas de fundo são: Baunilha, Benjoim, Sândalo, Cedro, Patchouli, Âmbar Cinzento e Almíscar.",
+"top": [
+"Gengibre",
+"Bergamota",
+"Pimenta Rosa",
+"Notas Verdes"
+],
+"heart": [
+"Cardamomo",
+"Groselha Preta",
+"Rosa Turca"
+],
+"base": [
+"Baunilha",
+"Benjoim",
+"Sândalo",
+"Cedro",
+"Patchouli",
+"Âmbar Cinzento",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Ani"
+},
+{
+"code": "ABM002",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo são: Limão, Néroli e Frésia. As notas de coração são: Lavanda, Bagas de Zimbro e Gerânio. As notas de fundo são: Couro, Musgo de Carvalho e Vetiver.",
+"top": [
+"Limão",
+"Néroli",
+"Frésia"
+],
+"heart": [
+"Lavanda",
+"Bagas de Zimbro",
+"Gerânio"
+],
+"base": [
+"Couro",
+"Musgo de Carvalho",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Animale For Men"
+},
+{
+"code": "ABF053",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutal Adocicado",
+"notesText": "As notas de topo são: Tangerina, Bergamota e Lírio-d'água. As notas de coração são: Orquídea, Peônia, Violeta e Tiaré. As notas de fundo são: Fava Tonka, Âmbar Branco, Sândalo, Almíscar, Algodão-Doce e Patchouli.",
+"top": [
+"Tangerina",
+"Bergamota",
+"Lírio-d'água"
+],
+"heart": [
+"Orquídea",
+"Peônia",
+"Violeta",
+"Tiaré"
+],
+"base": [
+"Fava Tonka",
+"Âmbar Branco",
+"Sândalo",
+"Almíscar",
+"Algodão-Doce",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Animale Love"
+},
+{
+"code": "ABM006",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo são: Limão e Bergamota. As notas de coração são: Anis Estrelado, Flor de Oliveira e Madeira Guaiac. As notas de fundo são: Couro, Fava Tonka e Tabaco.",
+"top": [
+"Limão",
+"Bergamota"
+],
+"heart": [
+"Anis Estrelado",
+"Flor de Oliveira",
+"Madeira Guaiac"
+],
+"base": [
+"Couro",
+"Fava Tonka",
+"Tabaco"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Armani Code"
+},
+{
+"code": "ABM004",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo são: Mandarina Verde e Maçã. As notas de coração são: Noz-moscada, Flor de Laranjeira e Sementes de Cenoura. As notas de fundo são: Baunilha, Fava Tonka, Camurça e Notas Amadeiradas.",
+"top": [
+"Mandarina Verde",
+"Maçã"
+],
+"heart": [
+"Noz-moscada",
+"Flor de Laranjeira",
+"Sementes de Cenoura"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Camurça",
+"Notas Amadeiradas"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Armani Code Absolu"
+},
+{
+"code": "ABM008",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "As notas de topo são: Bergamota e Madeira Guaiac. As notas de coração são: Pimenta de Szechuan, Cedro e Vetiver. As notas de fundo são: Cacau e Âmbar.",
+"top": [
+"Bergamota",
+"Madeira Guaiac"
+],
+"heart": [
+"Pimenta de Szechuan",
+"Cedro",
+"Vetiver"
+],
+"base": [
+"Cacau",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Armani Diamonds"
+},
+{
+"code": "ABM071",
+"genderProfile": "masculino",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Pimenta Preta, Tabaco e Abacaxi. As notas de coração são: Patchouli, Café e Íris. As notas de fundo são: Baunilha, Âmbar, Madeira Seca, Benjoim e Ládano.",
+"top": [
+"Pimenta Preta",
+"Tabaco",
+"Abacaxi"
+],
+"heart": [
+"Patchouli",
+"Café",
+"Íris"
+],
+"base": [
+"Baunilha",
+"Âmbar",
+"Madeira Seca",
+"Benjoim",
+"Ládano"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Asad"
+},
+{
+"code": "ABM080",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo são: Lavanda, Ameixa Mirabelle e Pimenta Rosa. As notas de coração são: Cacau, Noz-moscada e Davana. As notas de fundo são: Baunilha de Bourbon, Âmbar e Vetiver.",
+"top": [
+"Lavanda",
+"Ameixa Mirabelle",
+"Pimenta Rosa"
+],
+"heart": [
+"Cacau",
+"Noz-moscada",
+"Davana"
+],
+"base": [
+"Baunilha de Bourbon",
+"Âmbar",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Asad Bourbon"
+},
+{
+"code": "ABM084",
+"genderProfile": "masculino",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Pimenta Rosa, Açafrão e Toranja. As notas de coração são: Tabaco, Baunilha e Cedro. As notas de fundo são: Âmbar Claro, Olíbano, Patchouli e Cashmeran.",
+"top": [
+"Pimenta Rosa",
+"Açafrão",
+"Toranja"
+],
+"heart": [
+"Tabaco",
+"Baunilha",
+"Cedro"
+],
+"base": [
+"Âmbar Claro",
+"Olíbano",
+"Patchouli",
+"Cashmeran"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Asad Elixir"
+},
+{
+"code": "ABM021",
+"genderProfile": "masculino",
+"familyLabel": "Chipre Frutado",
+"notesText": "As notas de topo são: Bergamota, Groselha Preta, Maçã, Limão e Pimenta Rosa. As notas de coração são: Abacaxi, Patchouli e Jasmim Marroquino. As notas de fundo são: Bétula, Almíscar, Musgo de Carvalho, Cedro e Ambroxan.",
+"top": [
+"Bergamota",
+"Groselha Preta",
+"Maçã",
+"Limão",
+"Pimenta Rosa"
+],
+"heart": [
+"Abacaxi",
+"Patchouli",
+"Jasmim Marroquino"
+],
+"base": [
+"Bétula",
+"Almíscar",
+"Musgo de Carvalho",
+"Cedro",
+"Ambroxan"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Aventus"
+},
+{
+"code": "ABF109",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Frutado",
+"notesText": "As notas de topo são: Maçã Verde, Bergamota, Limão, Patchouli, Pimenta Rosa e Violeta. As notas de coração são: Almíscar, Rosa, Sândalo e Styrax. As notas de fundo são: Groselha Preta, Pêssego, Âmbar, Lilás e Ylang Ylang.",
+"top": [
+"Maçã Verde",
+"Bergamota",
+"Limão",
+"Patchouli",
+"Pimenta Rosa",
+"Violeta"
+],
+"heart": [
+"Almíscar",
+"Rosa",
+"Sândalo",
+"Styrax"
+],
+"base": [
+"Groselha Preta",
+"Pêssego",
+"Âmbar",
+"Lilás",
+"Ylang Ylang"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Aventus For Her"
+},
+{
+"code": "ABM009",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Lavanda, Limão, Alcarávia, Manjericão, Bergamota, Sálvia Esclaréia, Íris e Anis Estrelado. As notas de coração são: Vetiver, Patchouli, Cedro, Sândalo, Bagas de Zimbro e Cardamomo. As notas de fundo são: Musgo de Carvalho, Couro, Âmbar, Almíscar e Fava Tonka.",
+"top": [
+"Lavanda",
+"Limão",
+"Alcarávia",
+"Manjericão",
+"Bergamota",
+"Sálvia Esclaréia",
+"Íris",
+"Anis Estrelado"
+],
+"heart": [
+"Vetiver",
+"Patchouli",
+"Cedro",
+"Sândalo",
+"Bagas de Zimbro",
+"Cardamomo"
+],
+"base": [
+"Musgo de Carvalho",
+"Couro",
+"Âmbar",
+"Almíscar",
+"Fava Tonka"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Azzaro Pour Homme"
+},
+{
+"code": "ABU003",
+"genderProfile": "compartilhavel",
+"familyLabel": "Âmbar Amadeirado Sofisticado",
+"notesText": "As notas de topo são: Açafrão e Jasmim. As notas de coração são: Madeira de Âmbar, Âmbar Cinzento e Hedione. As notas de fundo são: Resina de Abeto, Cedro, Açúcar, Ambroxan e Musgo de Carvalho.",
+"top": [
+"Açafrão",
+"Jasmim"
+],
+"heart": [
+"Madeira de Âmbar",
+"Âmbar Cinzento",
+"Hedione"
+],
+"base": [
+"Resina de Abeto",
+"Cedro",
+"Açúcar",
+"Ambroxan",
+"Musgo de Carvalho"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "BACCARAT ROUGE 540"
+},
+{
+"code": "ABM016",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo são: Pimenta Branca, Bergamota e Pimenta Rosa. As notas de coração são: Cedro e Sálvia Esclaréia. As notas de fundo são: Fava Tonka e Cacau.",
+"top": [
+"Pimenta Branca",
+"Bergamota",
+"Pimenta Rosa"
+],
+"heart": [
+"Cedro",
+"Sálvia Esclaréia"
+],
+"base": [
+"Fava Tonka",
+"Cacau"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Bad boy"
+},
+{
+"code": "ABU007",
+"genderProfile": "compartilhavel",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "As notas de topo são: Maçã, Lichia e Rosa. As notas de coração são: Ameixa e Jasmim. As notas de fundo são: Musgo, Baunilha e Patchouli.",
+"top": [
+"Maçã",
+"Lichia",
+"Rosa"
+],
+"heart": [
+"Ameixa",
+"Jasmim"
+],
+"base": [
+"Musgo",
+"Baunilha",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Bade'e Al Oud Sublime"
+},
+{
+"code": "ABM067",
+"genderProfile": "masculino",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Rosa, Açafrão e Pimenta. As notas de coração são: Agarwood (Oud), Caramelo, Patchouli e Notas Florais. As notas de fundo são: Incenso, Âmbar, Notas Amadeiradas e Almíscar.",
+"top": [
+"Rosa",
+"Açafrão",
+"Pimenta"
+],
+"heart": [
+"Agarwood (Oud)",
+"Caramelo",
+"Patchouli",
+"Notas Florais"
+],
+"base": [
+"Incenso",
+"Âmbar",
+"Notas Amadeiradas",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Bareeq Al Dhahab"
+},
+{
+"code": "ABU015",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Pêssego, Laranja Sanguínea, Cardamomo e Heliotrópio. As notas de coração são: Rum, Conhaque, Davana e Jasmim. As notas de fundo são: Baunilha, Patchouli da Indonésia, Fava Tonka, Sândalo, Benjoim, Cashmeran, Styrax, Ládano e Vetiver.",
+"top": [
+"Pêssego",
+"Laranja Sanguínea",
+"Cardamomo",
+"Heliotrópio"
+],
+"heart": [
+"Rum",
+"Conhaque",
+"Davana",
+"Jasmim"
+],
+"base": [
+"Baunilha",
+"Patchouli da Indonésia",
+"Fava Tonka",
+"Sândalo",
+"Benjoim",
+"Cashmeran",
+"Styrax",
+"Ládano",
+"Vetiver"
+],
+"availabilityStatus": "em_falta",
+"intensity": "marcante",
+"inspirationName": "Bitter Peach"
+},
+{
+"code": "ABU019",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Baunilha",
+"notesText": "A nota de topo é: Rum. As notas de coração são: Chocolate amargo, Café, Amêndoa e Heliotrópio. As notas de fundo são: Caramelo, Cana-de-Açúcar, Sândalo, Baunilha, Fava Tonka e Vetiver.",
+"top": [],
+"heart": [
+"Chocolate amargo",
+"Café",
+"Amêndoa",
+"Heliotrópio"
+],
+"base": [
+"Caramelo",
+"Cana-de-Açúcar",
+"Sândalo",
+"Baunilha",
+"Fava Tonka",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Black Phanton"
+},
+{
+"code": "ABM036",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Limão e Sálvia. As notas de coração são: Pralinê, Canela, Bálsamo-de-Tolu e Cardamomo Preto. As notas de fundo são: Patchouli, Pau-Rosa e Âmbar Negro.",
+"top": [
+"Limão",
+"Sálvia"
+],
+"heart": [
+"Pralinê",
+"Canela",
+"Bálsamo-de-Tolu",
+"Cardamomo Preto"
+],
+"base": [
+"Patchouli",
+"Pau-Rosa",
+"Âmbar Negro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Black XS"
+},
+{
+"code": "ABM020",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "As notas de topo são: Toranja, Limão, Hortelã e Pimenta Rosa. As notas de coração são: Gengibre, Noz-moscada, Jasmim e Iso E Super. As notas de fundo são: Incenso, Cedro, Vetiver, Sândalo, Patchouli, Ládano e Almíscar Branco.",
+"top": [
+"Toranja",
+"Limão",
+"Hortelã",
+"Pimenta Rosa"
+],
+"heart": [
+"Gengibre",
+"Noz-moscada",
+"Jasmim",
+"Iso",
+"Super"
+],
+"base": [
+"Incenso",
+"Cedro",
+"Vetiver",
+"Sândalo",
+"Patchouli",
+"Ládano",
+"Almíscar Branco"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Bleu de Chanel"
+},
+{
+"code": "ABM050",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo são: Eucalipto e Incenso. As notas de coração são: Cedro da China e Sálvia Esclaréia. A nota de fundo é: Benjoim.",
+"top": [
+"Eucalipto",
+"Incenso"
+],
+"heart": [
+"Cedro da China",
+"Sálvia Esclaréia"
+],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Body Kouros"
+},
+{
+"code": "ABF047",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Amêndoa, Lima e Pera. As notas de coração são: Amêndoa Cristalizada, Açúcar, Peônia e Dragée. As notas de fundo são: Baunilha, Fava Tonka, Âmbar e Mogno.",
+"top": [
+"Amêndoa",
+"Lima",
+"Pera"
+],
+"heart": [
+"Amêndoa Cristalizada",
+"Açúcar",
+"Peônia",
+"Dragée"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Âmbar",
+"Mogno"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Burberry Brit"
+},
+{
+"code": "ABF081",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Cereja e Pera. As notas de coração são: Âmbar, Chantilly, Patchouli e Frésia. As notas de fundo são: Absoluto de Baunilha, Almíscar e Musgo.",
+"top": [
+"Cereja",
+"Pera"
+],
+"heart": [
+"Âmbar",
+"Chantilly",
+"Patchouli",
+"Frésia"
+],
+"base": [
+"Absoluto de Baunilha",
+"Almíscar",
+"Musgo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Burberry For Her"
+},
+{
+"code": "ABF082",
+"genderProfile": "feminino",
+"familyLabel": "Aromático",
+"notesText": "As notas de topo são: Baunilha, Lavanda, Cacau e Gengibre. A nota de coração é: Caviar de Baunilha. A nota de fundo é: Absoluto de Baunilha.",
+"top": [
+"Baunilha",
+"Lavanda",
+"Cacau",
+"Gengibre"
+],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Burberry Goddess"
+},
+{
+"code": "ABF100",
+"genderProfile": "feminino",
+"familyLabel": "Floral Amadeirado Almiscarad",
+"notesText": "As notas de topo são: Cereja Preta, Açafrão e Pimenta Rosa. As notas de coração são: Rosa de Maio, Peônia, Violeta e Madeira de Cashmere. As notas de fundo são: Almíscar, Ambroxan, Mirra e Olíbano.",
+"top": [
+"Cereja Preta",
+"Açafrão",
+"Pimenta Rosa"
+],
+"heart": [
+"Rosa de Maio",
+"Peônia",
+"Violeta",
+"Madeira de Cashmere"
+],
+"base": [
+"Almíscar",
+"Ambroxan",
+"Mirra",
+"Olíbano"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Carmina"
+},
+{
+"code": "ABF036",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Toranja, Bergamota e Limão. As notas de coração são: Flor de Laranjeira, Rosa e Jasmim. As notas de fundo são: Couro, Patchouli, Pralinê, Almíscar, Sândalo e Cedro.",
+"top": [
+"Toranja",
+"Bergamota",
+"Limão"
+],
+"heart": [
+"Flor de Laranjeira",
+"Rosa",
+"Jasmim"
+],
+"base": [
+"Couro",
+"Patchouli",
+"Pralinê",
+"Almíscar",
+"Sândalo",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "CH"
+},
+{
+"code": "ABM018",
+"genderProfile": "masculino",
+"familyLabel": "Couro",
+"notesText": "As notas de topo são: Whiskey, Toranja e Pomelo. As notas de coração são: Cardamomo, Lavanda, Sálvia e Tomilho Vermelho. As notas de fundo são: Couro, Fava Tonka, Notas Amadeiradas e Benjoim.",
+"top": [
+"Whiskey",
+"Toranja",
+"Pomelo"
+],
+"heart": [
+"Cardamomo",
+"Lavanda",
+"Sálvia",
+"Tomilho Vermelho"
+],
+"base": [
+"Couro",
+"Fava Tonka",
+"Notas Amadeiradas",
+"Benjoim"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "CH Men Prive"
+},
+{
+"code": "ABF006",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Floral",
+"notesText": "A nota de topo é: Pimenta Rosa. As notas de coração são: Jasmim e Íris. As notas de fundo são: Patchouli, Almíscar e Baunilha. A fragrância contém Patchouli, Almíscar Branco e Baunilha.",
+"top": [],
+"heart": [
+"Jasmim",
+"Íris"
+],
+"base": [
+"Patchouli",
+"Almíscar",
+"Baunilha"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Chance"
+},
+{
+"code": "ABF105",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Frutas Vermelhas, Framboesa, Rosa, Violeta e Pêssego. As notas de coração são: Íris e Gerânio Rosa. As notas de fundo são: Almíscar Branco e Cedro.",
+"top": [
+"Frutas Vermelhas",
+"Framboesa",
+"Rosa",
+"Violeta",
+"Pêssego"
+],
+"heart": [
+"Íris",
+"Gerânio Rosa"
+],
+"base": [
+"Almíscar Branco",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Chance Splendide"
+},
+{
+"code": "ABF016",
+"genderProfile": "feminino",
+"familyLabel": "Floral Aldeídico",
+"notesText": "As notas de topo são: Aldeídos, Ylang Ylang, Néroli, Bergamota e Pêssego. As notas de coração são: Íris, Jasmim, Rosa e Lírio-do-Vale. As notas de fundo são: Sândalo, Musgo de Carvalho, Baunilha, Patchouli e Vetiver.",
+"top": [
+"Aldeídos",
+"Ylang Ylang",
+"Néroli",
+"Bergamota",
+"Pêssego"
+],
+"heart": [
+"Íris",
+"Jasmim",
+"Rosa",
+"Lírio-do-Vale"
+],
+"base": [
+"Sândalo",
+"Musgo de Carvalho",
+"Baunilha",
+"Patchouli",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Chanel 5"
+},
+{
+"code": "ABF038",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Floral",
+"notesText": "As notas de topo são: Notas Frutadas, Tuberosa, Frésia, Jasmim, Lírio-do-Vale e Flor de Laranjeira Africana. As notas de coração são: Pralinê, Pipoca e Baunilha. A nota de fundo é: Patchouli.",
+"top": [
+"Notas Frutadas",
+"Tuberosa",
+"Frésia",
+"Jasmim",
+"Lírio-do-Vale",
+"Flor de Laranjeira Africana"
+],
+"heart": [
+"Pralinê",
+"Pipoca",
+"Baunilha"
+],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Cherie"
+},
+{
+"code": "ABF066",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Peônia, Lichia e Frésia. As notas de coração são: Rosa, Lírio-do-Vale e Magnólia. As notas de fundo são: Cedro da Virgínia e Âmbar",
+"top": [
+"Peônia",
+"Lichia",
+"Frésia"
+],
+"heart": [
+"Rosa",
+"Lírio-do-Vale",
+"Magnólia"
+],
+"base": [
+"Cedro da Virgínia",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Chloe"
+},
+{
+"code": "ABU012",
+"genderProfile": "compartilhavel",
+"familyLabel": "Floral Amadeirado Almiscarado",
+"notesText": "As notas de topo são: Lavanda, Notas Verdes, Bergamota, Hortelã, Zimbro e Mandarina. As notas de coração são: Grama Verde, Jasmim, Pêssego, Frésia, Magnólia e Orquídea. As notas de fundo são: Almíscar, Sândalo, Cedro, Âmbar, Baunilha e Opoponax.",
+"top": [
+"Lavanda",
+"Notas Verdes",
+"Bergamota",
+"Hortelã",
+"Zimbro",
+"Mandarina"
+],
+"heart": [
+"Grama Verde",
+"Jasmim",
+"Pêssego",
+"Frésia",
+"Magnólia",
+"Orquídea"
+],
+"base": [
+"Almíscar",
+"Sândalo",
+"Cedro",
+"Âmbar",
+"Baunilha",
+"Opoponax"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "CK Be"
+},
+{
+"code": "ABU011",
+"genderProfile": "compartilhavel",
+"familyLabel": "Cítrico Aromático",
+"notesText": "As notas de topo são: Limão, Notas Verdes, Bergamota, Mandarina, Abacaxi, Cardamomo e Mamão Papaia. As notas de coração são: Lírio-do-Vale, Jasmim, Violeta, Rosa, Noz-moscada, Frésia e Raíz de Orris. As notas de fundo são: Acorde Verde, Almíscar, Cedro, Chá Verde, Sândalo, Musgo de Carvalho e Âmbar.",
+"top": [
+"Limão",
+"Notas Verdes",
+"Bergamota",
+"Mandarina",
+"Abacaxi",
+"Cardamomo",
+"Mamão Papaia"
+],
+"heart": [
+"Lírio-do-Vale",
+"Jasmim",
+"Violeta",
+"Rosa",
+"Noz-moscada",
+"Frésia",
+"Raíz de Orris"
+],
+"base": [
+"Acorde Verde",
+"Almíscar",
+"Cedro",
+"Chá Verde",
+"Sândalo",
+"Musgo de Carvalho",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "CK One"
+},
+{
+"code": "ABF085",
+"genderProfile": "feminino",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Lichia, Pera, Bergamota, Pimenta Rosa e Toranja. As notas de coração são: Rosa Turca, Agarwood (Oud) e Incenso. As notas de fundo são: Baunilha, Âmbar, Notas Amadeiradas, Almíscar, Evernil e Vetiver.",
+"top": [
+"Lichia",
+"Pera",
+"Bergamota",
+"Pimenta Rosa",
+"Toranja"
+],
+"heart": [
+"Rosa Turca",
+"Agarwood (Oud)",
+"Incenso"
+],
+"base": [
+"Baunilha",
+"Âmbar",
+"Notas Amadeiradas",
+"Almíscar",
+"Evernil",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Delina Exclusif"
+},
+{
+"code": "ABF001",
+"genderProfile": "feminino",
+"familyLabel": "Floral Aldeídico",
+"notesText": "As notas de topo são: Aldeídos, Manjericão, Cítricos, Hera, Mandarina, Frésia e Bergamota. As notas de coração são: Cravo, Cravo Francês, Coentro, Flor de Laranjeira, Lírio, Jasmim, Rosa Búlgara e Lírio-do-Vale. As notas de fundo são: Sândalo, Baunilha, Almíscar e Fava Tonka.",
+"top": [
+"Aldeídos",
+"Manjericão",
+"Cítricos",
+"Hera",
+"Mandarina",
+"Frésia",
+"Bergamota"
+],
+"heart": [
+"Cravo",
+"Cravo Francês",
+"Coentro",
+"Flor de Laranjeira",
+"Lírio",
+"Jasmim",
+"Rosa Búlgara",
+"Lírio-do-Vale"
+],
+"base": [
+"Sândalo",
+"Baunilha",
+"Almíscar",
+"Fava Tonka"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "DOLCE GABBANA RED"
+},
+{
+"code": "ABM024",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Cítricos, Bergamota, Néroli e Mandarina. As notas de coração são: Lavanda, Sálvia e Pimenta. As notas de fundo são: Tabaco, Fava Tonka e Cedro.",
+"top": [
+"Cítricos",
+"Bergamota",
+"Néroli",
+"Mandarina"
+],
+"heart": [
+"Lavanda",
+"Sálvia",
+"Pimenta"
+],
+"base": [
+"Tabaco",
+"Fava Tonka",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Dolce&Gabbana Pour Homme"
+},
+{
+"code": "ABM049",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Bergamota da Calábria, Notas Aquáticas, Toranja e Folha de Figo. As notas de coração são: Ambroxan, Pimenta Preta, Patchouli, Folha de Violeta e Papiro. As notas de fundo são: Incenso, Almíscar, Fava Tonka e Açafrão",
+"top": [
+"Bergamota da Calábria",
+"Notas Aquáticas",
+"Toranja",
+"Folha de Figo"
+],
+"heart": [
+"Ambroxan",
+"Pimenta Preta",
+"Patchouli",
+"Folha de Violeta",
+"Papiro"
+],
+"base": [
+"Incenso",
+"Almíscar",
+"Fava Tonka",
+"Açafrão"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Dylan Blue"
+},
+{
+"code": "ABF067",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são Bagas Vermelhas, Notas Verdes, Folha de Bambú, Bergamota e Mandarina.As notas de coração são Gardênia, Flor de Gengibre, Pimenta, Frésia, Violeta e Íris. As notas de fundo são Baunilha, Sândalo, Almíscar e Âmbar",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Egeo"
+},
+{
+"code": "ABM062",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Especiado",
+"notesText": "As notas de topo são: Cardamomo, Sálvia Esclaréia, Toranja e Coentro. As notas de coração são: Canela, Rosa, Maçã, Folha de Violeta e Noz-moscada. As notas de fundo são: Fava Tonka, Camurça, Notas Amadeiradas e Patchouli.",
+"top": [
+"Cardamomo",
+"Sálvia Esclaréia",
+"Toranja",
+"Coentro"
+],
+"heart": [
+"Canela",
+"Rosa",
+"Maçã",
+"Folha de Violeta",
+"Noz-moscada"
+],
+"base": [
+"Fava Tonka",
+"Camurça",
+"Notas Amadeiradas",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Emblem Intense"
+},
+{
+"code": "ABF024",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Frutado",
+"notesText": "As notas de topo são: Pera e Melão. As notas de coração são: Frésia e Rosa. As notas de fundo são: Almíscar, Patchouli, Ruibarbo e Âmbar.",
+"top": [
+"Pera",
+"Melão"
+],
+"heart": [
+"Frésia",
+"Rosa"
+],
+"base": [
+"Almíscar",
+"Patchouli",
+"Ruibarbo",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "English Pear & Freesia"
+},
+{
+"code": "ABU032",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Laranja Siciliana, Bergamota da Calábria e Limão Siciliano. A nota de coração é: Frutas. As notas de fundo são: Almíscar Branco, Baunilha de Madagascar e Âmbar.",
+"top": [
+"Laranja Siciliana",
+"Bergamota da Calábria",
+"Limão Siciliano"
+],
+"heart": [],
+"base": [
+"Almíscar Branco",
+"Baunilha de Madagascar",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Erba Pura"
+},
+{
+"code": "ABM089",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Hortelã, Maçã Verde e Limão. As notas de coração são: Fava Tonka, Ambroxan e Gerânio. As notas de fundo são: Baunilha de Madagascar, Cedro da Virgínia, Cedro Atlas, Vetiver e Musgo de Carvalho.",
+"top": [
+"Hortelã",
+"Maçã Verde",
+"Limão"
+],
+"heart": [
+"Fava Tonka",
+"Ambroxan",
+"Gerânio"
+],
+"base": [
+"Baunilha de Madagascar",
+"Cedro da Virgínia",
+"Cedro Atlas",
+"Vetiver",
+"Musgo de Carvalho"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Eros"
+},
+{
+"code": "ABF005",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Notas Verdes, Frésia, Sálvia, Cítricos e Mandarina. As notas de coração são: Cravo, Lírio, Lírio-do-Vale, Narciso, Cravo Francês, Violeta, Rosa e Jasmim. As notas de fundo são: Almíscar, Heliotrópio, Sândalo, Âmbar e Patchouli.",
+"top": [
+"Notas Verdes",
+"Frésia",
+"Sálvia",
+"Cítricos",
+"Mandarina"
+],
+"heart": [
+"Cravo",
+"Lírio",
+"Lírio-do-Vale",
+"Narciso",
+"Cravo Francês",
+"Violeta",
+"Rosa",
+"Jasmim"
+],
+"base": [
+"Almíscar",
+"Heliotrópio",
+"Sândalo",
+"Âmbar",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Eternity"
+},
+{
+"code": "ABF035",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Romã, Caqui e Acorde Verde. As notas de coração são: Orquídea Negra, Lótus e Champaca. As notas de fundo são: Mogno, Âmbar, Violeta Negra e Chantilly.",
+"top": [
+"Romã",
+"Caqui",
+"Acorde Verde"
+],
+"heart": [
+"Orquídea Negra",
+"Lótus",
+"Champaca"
+],
+"base": [
+"Mogno",
+"Âmbar",
+"Violeta Negra",
+"Chantilly"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Euphoria"
+},
+{
+"code": "ABM014",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "As notas de topo são: Gengibre e Pimenta. As notas de coração são: Manjericão preto, Sálvia e Cedro. As notas de fundo são: Âmbar, Camurça, Massaranduba e Patchouli.",
+"top": [
+"Gengibre",
+"Pimenta"
+],
+"heart": [
+"Manjericão preto",
+"Sálvia",
+"Cedro"
+],
+"base": [
+"Âmbar",
+"Camurça",
+"Massaranduba",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Euphoria Men"
+},
+{
+"code": "ABM078",
+"genderProfile": "masculino",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Maçã, Bergamota e Gengibre. As notas de coração são: Lavanda, Sálvia, Bagas de Zimbro e Gerânio. As notas de fundo são: Fava Tonka, Cedro, Madeira de Âmbar e Vetiver.",
+"top": [
+"Maçã",
+"Bergamota",
+"Gengibre"
+],
+"heart": [
+"Lavanda",
+"Sálvia",
+"Bagas de Zimbro",
+"Gerânio"
+],
+"base": [
+"Fava Tonka",
+"Cedro",
+"Madeira de Âmbar",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Fakhar Black"
+},
+{
+"code": "ABF098",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Frutas, Lírio, Romã e Aldeídos. As notas de coração são: Tuberosa, Jasmim, Gardênia, Ylang Ylang, Madressilva, Rosa e Peônia. As notas de fundo são: Baunilha, Almíscar Branco, Sândalo e Ambroxan.",
+"top": [
+"Frutas",
+"Lírio",
+"Romã",
+"Aldeídos"
+],
+"heart": [
+"Tuberosa",
+"Jasmim",
+"Gardênia",
+"Ylang Ylang",
+"Madressilva",
+"Rosa",
+"Peônia"
+],
+"base": [
+"Baunilha",
+"Almíscar Branco",
+"Sândalo",
+"Ambroxan"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Fakhar Rose"
+},
+{
+"code": "ABF034",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado Gourmand",
+"notesText": "As notas de topo são: Kiwi, Lichia vermelha e Marmelo. As notas de coração são: Chocolate Branco, Cupcake, Orquídea e Jasmim. As notas de fundo são: Almíscar, Raíz de Orris e Notas Amadeiradas.",
+"top": [
+"Kiwi",
+"Lichia vermelha",
+"Marmelo"
+],
+"heart": [
+"Chocolate Branco",
+"Cupcake",
+"Orquídea",
+"Jasmim"
+],
+"base": [
+"Almíscar",
+"Raíz de Orris",
+"Notas Amadeiradas"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Fantasy"
+},
+{
+"code": "ABM025",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Maçã Vermelha, Ameixa, Lima e Bergamota. As notas de coração são: Canela, Jasmim, Cardamomo e Rosa. As notas de fundo são: Baunilha, Âmbar, Cedro e Almíscar.",
+"top": [
+"Maçã Vermelha",
+"Ameixa",
+"Lima",
+"Bergamota"
+],
+"heart": [
+"Canela",
+"Jasmim",
+"Cardamomo",
+"Rosa"
+],
+"base": [
+"Baunilha",
+"Âmbar",
+"Cedro",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Ferrari Black"
+},
+{
+"code": "ABM001",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "As notas de topo são: Abeto, Limão, Laranja, Notas Oceânicas, Petitgrain e Cardamomo. As notas de coração são: Alecrim, Lírio-do-Vale, Jasmim, Sálvia e Rosa. As notas de fundo são: Almíscar, Vetiver, Musgo de Carvalho, Pau-Rosa e Sândalo.",
+"top": [
+"Abeto",
+"Limão",
+"Laranja",
+"Notas Oceânicas",
+"Petitgrain",
+"Cardamomo"
+],
+"heart": [
+"Alecrim",
+"Lírio-do-Vale",
+"Jasmim",
+"Sálvia",
+"Rosa"
+],
+"base": [
+"Almíscar",
+"Vetiver",
+"Musgo de Carvalho",
+"Pau-Rosa",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Fierce"
+},
+{
+"code": "ABF077",
+"genderProfile": "feminino",
+"familyLabel": "Floral Verde",
+"notesText": "A nota de topo é: Hortelã. As notas de coração são: Rosa, Cravo e Cannabis. As notas de fundo são: Vetiver e Âmbar.",
+"top": [],
+"heart": [
+"Rosa",
+"Cravo",
+"Cannabis"
+],
+"base": [
+"Vetiver",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Florabotanica"
+},
+{
+"code": "ABU013",
+"genderProfile": "compartilhavel",
+"familyLabel": "Couro",
+"notesText": "As notas de topo são: Lavanda e Sálvia Esclaréia. As notas de coração são: Couro, Amêndoa Amarga, Baunilha e Raíz de Orris. As notas de fundo são: Couro, Fava Tonka, Cashmeran, Madeiras Brancas e Âmbar.",
+"top": [
+"Lavanda",
+"Sálvia Esclaréia"
+],
+"heart": [
+"Couro",
+"Amêndoa Amarga",
+"Baunilha",
+"Raíz de Orris"
+],
+"base": [
+"Couro",
+"Fava Tonka",
+"Cashmeran",
+"Madeiras Brancas",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Fucking Faboulus"
+},
+{
+"code": "ABM022",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Anis e Toranja. As notas de coração são: Framboesa e Lavanda. As notas de fundo são: Notas Amadeiradas e Heliotrópio",
+"top": [
+"Anis",
+"Toranja"
+],
+"heart": [
+"Framboesa",
+"Lavanda"
+],
+"base": [
+"Notas Amadeiradas",
+"Heliotrópio"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Fuel for Life"
+},
+{
+"code": "ABF091",
+"genderProfile": "feminino",
+"familyLabel": "Floral Amadeirado Almiscarado",
+"notesText": "As notas de topo são: Aldeídos, Notas Frutadas, Bergamota, Mandarina e Limão. As notas de coração são: Jasmim, Madressilva, Flor de Laranjeira, Heliotrópio, Lírio-do-Vale e Rosa. As notas de fundo são: Baunilha, Âmbar, Sândalo, Fava Tonka, Almíscar, Musgo de Carvalho e Patchouli.",
+"top": [
+"Aldeídos",
+"Notas Frutadas",
+"Bergamota",
+"Mandarina",
+"Limão"
+],
+"heart": [
+"Jasmim",
+"Madressilva",
+"Flor de Laranjeira",
+"Heliotrópio",
+"Lírio-do-Vale",
+"Rosa"
+],
+"base": [
+"Baunilha",
+"Âmbar",
+"Sândalo",
+"Fava Tonka",
+"Almíscar",
+"Musgo de Carvalho",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Gabriela Sabatini"
+},
+{
+"code": "ABF017",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de coração são: Flor de Laranjeira, Jasmim, Ylang Ylang, Tuberosa, Lírio-do-Vale, Pera e Pimenta Rosa. As notas de fundo são: Almíscar, Sândalo, Cashmeran e Raíz de Orris.",
+"top": [],
+"heart": [
+"Flor de Laranjeira",
+"Jasmim",
+"Ylang Ylang",
+"Tuberosa",
+"Lírio-do-Vale",
+"Pera",
+"Pimenta Rosa"
+],
+"base": [
+"Almíscar",
+"Sândalo",
+"Cashmeran",
+"Raíz de Orris"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Gabrielle"
+},
+{
+"code": "ABM026",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Folha de Bétula, Pimenta Preta, Mandarina Verde, Hortelã, Pimenta Rosa e Limão. As notas de coração são: Couro, Patchouli, Cedro do Texas, Folha de Violeta e Coentro. As notas de fundo são: Fava Tonka, Incenso, Âmbar, Vetiver, Sândalo e Baunilha.",
+"top": [
+"Folha de Bétula",
+"Pimenta Preta",
+"Mandarina Verde",
+"Hortelã",
+"Pimenta Rosa",
+"Limão"
+],
+"heart": [
+"Couro",
+"Patchouli",
+"Cedro do Texas",
+"Folha de Violeta",
+"Coentro"
+],
+"base": [
+"Fava Tonka",
+"Incenso",
+"Âmbar",
+"Vetiver",
+"Sândalo",
+"Baunilha"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Gentlemen Only Intense"
+},
+{
+"code": "ABU031",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Manga, Limão, Gengibre e Bagas Vermelhas. As notas de coração são: Cumarina, Jasmim e Cedro. As notas de fundo são: Almíscar, Agarwood (Oud), Âmbar e Nagarmota ou Óleo de Cipriol.",
+"top": [
+"Manga",
+"Limão",
+"Gengibre",
+"Bagas Vermelhas"
+],
+"heart": [
+"Cumarina",
+"Jasmim",
+"Cedro"
+],
+"base": [
+"Almíscar",
+"Agarwood (Oud)",
+"Âmbar",
+"Nagarmota ou Óleo de Cipriol"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "God Of Fire"
+},
+{
+"code": "ABF056",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Amêndoa, Café, Bergamota e Limão. As notas de coração são: Tuberosa, Jasmim Sambac, Flor de Laranjeira, Rosa Búlgara e Raíz de Orris. As notas de fundo são: Fava Tonka, Cacau, Baunilha, Pralinê, Sândalo, Almíscar, Âmbar, Madeira de Cashmere, Patchouli, Canela e Cedro.",
+"top": [
+"Amêndoa",
+"Café",
+"Bergamota",
+"Limão"
+],
+"heart": [
+"Tuberosa",
+"Jasmim Sambac",
+"Flor de Laranjeira",
+"Rosa Búlgara",
+"Raíz de Orris"
+],
+"base": [
+"Fava Tonka",
+"Cacau",
+"Baunilha",
+"Pralinê",
+"Sândalo",
+"Almíscar",
+"Âmbar",
+"Madeira de Cashmere",
+"Patchouli",
+"Canela",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "GOOD GIRL"
+},
+{
+"code": "ABF015",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Ylang Ylang, Mandarina, Bergamota e Limão. As notas de coração são: Tuberosa, Jasmim, Flor de Laranjeira e Rosa Búlgara. As notas de fundo são: Doce de Leite, Pralinê, Fava Tonka, Madeira de Cashmir, Canela, Sândalo, Almíscar, Âmbar, Patchouli e Cedro.",
+"top": [
+"Ylang Ylang",
+"Mandarina",
+"Bergamota",
+"Limão"
+],
+"heart": [
+"Tuberosa",
+"Jasmim",
+"Flor de Laranjeira",
+"Rosa Búlgara"
+],
+"base": [
+"Doce de Leite",
+"Pralinê",
+"Fava Tonka",
+"Madeira de Cashmir",
+"Canela",
+"Sândalo",
+"Almíscar",
+"Âmbar",
+"Patchouli",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Good Girl Légère"
+},
+{
+"code": "ABF022",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "A nota de topo é: Jasmim. A nota de coração é: Tuberosa. A nota de fundo é: Jasmim-da-Índia.",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Gucci Bloom"
+},
+{
+"code": "ABU016",
+"genderProfile": "compartilhavel",
+"familyLabel": "Chipre",
+"notesText": "As notas de topo são: Abacaxi, Toranja e Bergamota. As notas de coração são: Cedro, Patchouli e Jasmim. As notas de fundo são: Musgo de Carvalho e Notas Amadeiradas.",
+"top": [
+"Abacaxi",
+"Toranja",
+"Bergamota"
+],
+"heart": [
+"Cedro",
+"Patchouli",
+"Jasmim"
+],
+"base": [
+"Musgo de Carvalho",
+"Notas Amadeiradas"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Hacivat"
+},
+{
+"code": "ABM079",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "As notas de topo são: Lavanda, Sálvia Esclaréia e Bergamota. As notas de coração são: Açafrão e Pralinê. As notas de fundo são: Agarwood (Oud) e Cedro.",
+"top": [
+"Lavanda",
+"Sálvia Esclaréia",
+"Bergamota"
+],
+"heart": [
+"Açafrão",
+"Pralinê"
+],
+"base": [
+"Agarwood (Oud)",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Haltane"
+},
+{
+"code": "ABM027",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Especiado",
+"notesText": "As notas de topo são: Maçã, Ameixa, Bergamota, Limão, Musgo de Carvalho e Gerânio. As notas de coração são: Canela, Mogno e Cravo. As notas de fundo são: Baunilha, Sândalo, Cedro, Vetiver e Oliveira.",
+"top": [
+"Maçã",
+"Ameixa",
+"Bergamota",
+"Limão",
+"Musgo de Carvalho",
+"Gerânio"
+],
+"heart": [
+"Canela",
+"Mogno",
+"Cravo"
+],
+"base": [
+"Baunilha",
+"Sândalo",
+"Cedro",
+"Vetiver",
+"Oliveira"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Hugo Boss Bottled"
+},
+{
+"code": "ABM088",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo são: Olíbano e Cardamomo. As notas de coração são: Patchouli e Vetiver. As notas de fundo são: Ládano e Cedro.",
+"top": [
+"Olíbano",
+"Cardamomo"
+],
+"heart": [
+"Patchouli",
+"Vetiver"
+],
+"base": [
+"Ládano",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Hugo Boss Bottled Elixir"
+},
+{
+"code": "ABF025",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "A nota de topo é: Flor de Maracujá. As notas de coração são: Jasmim e Gardênia. As notas de fundo são: Baunilha e Vetiver.",
+"top": [],
+"heart": [
+"Jasmim",
+"Gardênia"
+],
+"base": [
+"Baunilha",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Hypnose"
+},
+{
+"code": "ABF041",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Coco, Ameixa e Damasco. As notas de coração são: Pau-Rosa, Jasmim, Tuberosa, Alcarávia, Rosa e Lírio-do-Vale. As notas de fundo são: Baunilha, Amêndoa, Sândalo e Almíscar.",
+"top": [
+"Coco",
+"Ameixa",
+"Damasco"
+],
+"heart": [
+"Pau-Rosa",
+"Jasmim",
+"Tuberosa",
+"Alcarávia",
+"Rosa",
+"Lírio-do-Vale"
+],
+"base": [
+"Baunilha",
+"Amêndoa",
+"Sândalo",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Hypnotic Poison"
+},
+{
+"code": "ABF043",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Floral",
+"notesText": "As notas de topo são: Pera, Bergamota e Pimenta Rosa. As notas de coração são: Rosa e Jasmim. As notas de fundo são: Almíscar Branco, Baunilha, Patchouli e Cedro.",
+"top": [
+"Pera",
+"Bergamota",
+"Pimenta Rosa"
+],
+"heart": [
+"Rosa",
+"Jasmim"
+],
+"base": [
+"Almíscar Branco",
+"Baunilha",
+"Patchouli",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Idôle"
+},
+{
+"code": "ABM085",
+"genderProfile": "masculino",
+"familyLabel": "Cítrico Aromático",
+"notesText": "As notas de topo são: Cidra, Bergamota da Calábria e Laranja Siciliana. As notas de coração são: Néroli tunisiano, Gengibre da Nigéria e Canela do Ceilão. As notas de fundo são: Chá Preto Chinês, Ambroxan, Madeira Guaiac e Olíbano.",
+"top": [
+"Cidra",
+"Bergamota da Calábria",
+"Laranja Siciliana"
+],
+"heart": [
+"Néroli tunisiano",
+"Gengibre da Nigéria",
+"Canela do Ceilão"
+],
+"base": [
+"Chá Preto Chinês",
+"Ambroxan",
+"Madeira Guaiac",
+"Olíbano"
+],
+"availabilityStatus": "disponivel",
+"intensity": "suave",
+"inspirationName": "Imagination"
+},
+{
+"code": "ABF007",
+"genderProfile": "feminino",
+"familyLabel": "Floral Amadeirado Almiscarado",
+"notesText": "As notas de topo são: Flor de Laranjeira Africana, Néroli, Laranja e Mandarina. As notas de coração são: Íris, Gálbano e Lentisco. As notas de fundo são: Cedro da Virgínia, Incenso, Benjoim e Vetiver.",
+"top": [
+"Flor de Laranjeira Africana",
+"Néroli",
+"Laranja",
+"Mandarina"
+],
+"heart": [
+"Íris",
+"Gálbano",
+"Lentisco"
+],
+"base": [
+"Cedro da Virgínia",
+"Incenso",
+"Benjoim",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Infusion D'iris"
+},
+{
+"code": "ABF002",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Framboesa, Bagas Vermelhas, Bergamota e Limão. As notas de coração são: Violeta, Rosa e Flor de Laranjeira. As notas de fundo são: Íris, Fava Tonka, Resinas, Almíscar e Sândalo.",
+"top": [
+"Framboesa",
+"Bagas Vermelhas",
+"Bergamota",
+"Limão"
+],
+"heart": [
+"Violeta",
+"Rosa",
+"Flor de Laranjeira"
+],
+"base": [
+"Íris",
+"Fava Tonka",
+"Resinas",
+"Almíscar",
+"Sândalo"
+],
+"availabilityStatus": "em_falta",
+"intensity": "moderada",
+"inspirationName": "Insolence"
+},
+{
+"code": "ABM039",
+"genderProfile": "masculino",
+"familyLabel": "Citrico, amadeirado",
+"notesText": "As notas de topo são: Notas Oceânicas, Toranja e Mandarina. As notas de coração são: Folha de Louro e Jasmim. As notas de fundo são: Âmbar Cinzento, Madeira Guaiac, Musgo de Carvalho e Patchouli.",
+"top": [
+"Notas Oceânicas",
+"Toranja",
+"Mandarina"
+],
+"heart": [
+"Folha de Louro",
+"Jasmim"
+],
+"base": [
+"Âmbar Cinzento",
+"Madeira Guaiac",
+"Musgo de Carvalho",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "INVICTUS"
+},
+{
+"code": "ABM037",
+"genderProfile": "masculino",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Pimenta Rosa e Limão. As notas de coração são: Olíbano e Lavanda. As notas de fundo são: Baunilha, Fava Tonka e Âmbar.",
+"top": [
+"Pimenta Rosa",
+"Limão"
+],
+"heart": [
+"Olíbano",
+"Lavanda"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Invictus Victory"
+},
+{
+"code": "ABF039",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Pera, Melão, Magnólia, Pêssego, Mandarina e Bergamota. As notas de coração são: Jasmim, Lírio-do-Vale, Tuberosa, Frésia, Rosa, Orquídea, Violeta e Ameixa. As notas de fundo são: Almíscar, Baunilha, Cedro e Amora.",
+"top": [
+"Pera",
+"Melão",
+"Magnólia",
+"Pêssego",
+"Mandarina",
+"Bergamota"
+],
+"heart": [
+"Jasmim",
+"Lírio-do-Vale",
+"Tuberosa",
+"Frésia",
+"Rosa",
+"Orquídea",
+"Violeta",
+"Ameixa"
+],
+"base": [
+"Almíscar",
+"Baunilha",
+"Cedro",
+"Amora"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Jadore"
+},
+{
+"code": "ABM054",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Fougère",
+"notesText": "As notas de topo são: Flor de Laranjeira, Mandarina, Bergamota e Limão de Amalfi. As notas de coração são: Canela, Heliotrópio, Jasmim, Cardamomo e Lírio-do-Vale. As notas de fundo são: Baunilha, Fava Tonka, Sândalo, Patchouli, Mel, Tabaco e Vetiver.",
+"top": [
+"Flor de Laranjeira",
+"Mandarina",
+"Bergamota",
+"Limão de Amalfi"
+],
+"heart": [
+"Canela",
+"Heliotrópio",
+"Jasmim",
+"Cardamomo",
+"Lírio-do-Vale"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Sândalo",
+"Patchouli",
+"Mel",
+"Tabaco",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Joop Homme"
+},
+{
+"code": "ABU020",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Mirtilo e Anis. As notas de coração são: Madeira de Cashmere, Notas Florais e Alecrim. As notas de fundo são: Âmbar, Mel e Almísca",
+"top": [
+"Mirtilo",
+"Anis"
+],
+"heart": [
+"Madeira de Cashmere",
+"Notas Florais",
+"Alecrim"
+],
+"base": [
+"Âmbar",
+"Mel",
+"Almísca"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Kalemat"
+},
+{
+"code": "ABF060",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Rosa Búlgara, Espinheiro branco, Groselha Preta e Mandarina. As notas de coração são: Violeta de Parma, Rosa, Opoponax e Jasmim. As notas de fundo são: Almíscar Branco, Baunilha e Incenso.",
+"top": [
+"Rosa Búlgara",
+"Espinheiro branco",
+"Groselha Preta",
+"Mandarina"
+],
+"heart": [
+"Violeta de Parma",
+"Rosa",
+"Opoponax",
+"Jasmim"
+],
+"base": [
+"Almíscar Branco",
+"Baunilha",
+"Incenso"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Kenzo Flower"
+},
+{
+"code": "ABM041",
+"genderProfile": "masculino",
+"familyLabel": "Chipre Amadeirad",
+"notesText": "As notas de topo são: Néroli, Pimenta Preta, Cardamomo e Sementes de Cenoura. As notas de coração são: Íris, Violeta, Gerânio e Mate. As notas de fundo são: Âmbar, Cedro, Sândalo e Patchouli.",
+"top": [
+"Néroli",
+"Pimenta Preta",
+"Cardamomo",
+"Sementes de Cenoura"
+],
+"heart": [
+"Íris",
+"Violeta",
+"Gerânio",
+"Mate"
+],
+"base": [
+"Âmbar",
+"Cedro",
+"Sândalo",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "L Homme"
+},
+{
+"code": "ABM028",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aquático",
+"notesText": "As notas de topo são: Yuzu, Limão, Bergamota, Lúcia-lima, Mandarina, Cipreste, Calone, Coentro, Sálvia e Estragão. As notas de coração são: Lótus azul, Lírio-do-Vale, Noz-moscada, Gerânio Bourbon, Açafrão, Canela do Ceilão e Resedá. As notas de fundo são: Vetiver do Tahiti, Almíscar, Cedro, Sândalo, Âmbar e Tabaco.",
+"top": [
+"Yuzu",
+"Limão",
+"Bergamota",
+"Lúcia-lima",
+"Mandarina",
+"Cipreste",
+"Calone",
+"Coentro",
+"Sálvia",
+"Estragão"
+],
+"heart": [
+"Lótus azul",
+"Lírio-do-Vale",
+"Noz-moscada",
+"Gerânio Bourbon",
+"Açafrão",
+"Canela do Ceilão",
+"Resedá"
+],
+"base": [
+"Vetiver do Tahiti",
+"Almíscar",
+"Cedro",
+"Sândalo",
+"Âmbar",
+"Tabaco"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "L'Dissey Pour Homme"
+},
+{
+"code": "ABF063",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Pera e Bergamota. As notas de coração são: Notas Florais e Couro. As notas de fundo são: Baunilha, Vetiver, Âmbar e Almíscar.",
+"top": [
+"Pera",
+"Bergamota"
+],
+"heart": [
+"Notas Florais",
+"Couro"
+],
+"base": [
+"Baunilha",
+"Vetiver",
+"Âmbar",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "La Belle"
+},
+{
+"code": "ABF101",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Pitaia, Abacaxi e Mandarina Amarela. As notas de coração são: Jasmim-Manga, Peônia Vermelha, Flor de Laranjeira, Jasmim Sambac, Rosyfolia e Pomarose. As notas de fundo são: Baunilha, Patchouli, Ambrofix™ e Fava Tonka.",
+"top": [
+"Pitaia",
+"Abacaxi",
+"Mandarina Amarela"
+],
+"heart": [
+"Jasmim-Manga",
+"Peônia Vermelha",
+"Flor de Laranjeira",
+"Jasmim Sambac",
+"Rosyfolia",
+"Pomarose"
+],
+"base": [
+"Baunilha",
+"Patchouli",
+"Ambrofix™",
+"Fava Tonka"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "La Bomba"
+},
+{
+"code": "ABF052",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Pera, Tangerina e Bergamota. As notas de coração são: Morango, Rosa Negra, Orquídea Baunilha e Maracujá. As notas de fundo são: Pralinê, Caramelo, Baunilha, Lichia, Patchouli, Incenso, Café, Alcaçuz, Cumarina e Papiro.",
+"top": [
+"Pera",
+"Tangerina",
+"Bergamota"
+],
+"heart": [
+"Morango",
+"Rosa Negra",
+"Orquídea Baunilha",
+"Maracujá"
+],
+"base": [
+"Pralinê",
+"Caramelo",
+"Baunilha",
+"Lichia",
+"Patchouli",
+"Incenso",
+"Café",
+"Alcaçuz",
+"Cumarina",
+"Papiro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "La Nuit Tresor"
+},
+{
+"code": "ABF049",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado Gourmand",
+"notesText": "As notas de topo são: Groselha Preta e Pera. As notas de coração são: Íris, Jasmim e Flor de Laranjeira. As notas de fundo são: Pralinê, Baunilha, Patchouli e Fava Tonka.",
+"top": [
+"Groselha Preta",
+"Pera"
+],
+"heart": [
+"Íris",
+"Jasmim",
+"Flor de Laranjeira"
+],
+"base": [
+"Pralinê",
+"Baunilha",
+"Patchouli",
+"Fava Tonka"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "La Vie Est Belle"
+},
+{
+"code": "ABF050",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Framboesa, Néroli e Limão de Amalfi. As notas de coração são: Jasmim, Flor de Laranjeira Africana e Gardênia. As notas de fundo são: Mel branco, Patchouli e Âmbar.",
+"top": [
+"Framboesa",
+"Néroli",
+"Limão de Amalfi"
+],
+"heart": [
+"Jasmim",
+"Flor de Laranjeira Africana",
+"Gardênia"
+],
+"base": [
+"Mel branco",
+"Patchouli",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Lady Million"
+},
+{
+"code": "ABF079",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Abacaxi, Limão Marroquino, Toranja, Folhas de Gálbano, Pêssego, Ameixa, Mandarina e Framboesa. As notas de coração são: Íris italiana, Pau-Rosa, Jasmim, Lírio-do-Vale e Rosa Egípcia. As notas de fundo são: Coco, Baunilha, Sândalo de Madagascar, Fava Tonka, Almíscar, Patchouli, Âmbar e Cedro.",
+"top": [
+"Abacaxi",
+"Limão Marroquino",
+"Toranja",
+"Folhas de Gálbano",
+"Pêssego",
+"Ameixa",
+"Mandarina",
+"Framboesa"
+],
+"heart": [
+"Íris italiana",
+"Pau-Rosa",
+"Jasmim",
+"Lírio-do-Vale",
+"Rosa Egípcia"
+],
+"base": [
+"Coco",
+"Baunilha",
+"Sândalo de Madagascar",
+"Fava Tonka",
+"Almíscar",
+"Patchouli",
+"Âmbar",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Laguna"
+},
+{
+"code": "ABM033",
+"genderProfile": "masculino",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Abacaxi, Lavanda, Artemísia, Bagas de Zimbro, Manjericão, Limão e Bergamota. As notas de coração são: Mel, Incenso, Árvore de Pinheiro, Rosa, Pau-Rosa, Jasmim, Alcarávia, Raíz de Orris, Lírio-do-Vale e Petitgrain. As notas de fundo são: Tabaco, Patchouli, Musgo de Carvalho, Almíscar, Âmbar, Sândalo, Fava Tonka e Cedro.",
+"top": [
+"Abacaxi",
+"Lavanda",
+"Artemísia",
+"Bagas de Zimbro",
+"Manjericão",
+"Limão",
+"Bergamota"
+],
+"heart": [
+"Mel",
+"Incenso",
+"Árvore de Pinheiro",
+"Rosa",
+"Pau-Rosa",
+"Jasmim",
+"Alcarávia",
+"Raíz de Orris",
+"Lírio-do-Vale",
+"Petitgrain"
+],
+"base": [
+"Tabaco",
+"Patchouli",
+"Musgo de Carvalho",
+"Almíscar",
+"Âmbar",
+"Sândalo",
+"Fava Tonka",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Lapidus"
+},
+{
+"code": "ABU017",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Maçã, Lavanda, Bergamota e Mandarina. As notas de coração são: Gerânio, Violeta e Jasmim. As notas de fundo são: Baunilha, Cardamomo, Sândalo, Pimenta, Madeira Guaiac, Patchouli, Cumarina e Ambermax™.",
+"top": [
+"Maçã",
+"Lavanda",
+"Bergamota",
+"Mandarina"
+],
+"heart": [
+"Gerânio",
+"Violeta",
+"Jasmim"
+],
+"base": [
+"Baunilha",
+"Cardamomo",
+"Sândalo",
+"Pimenta",
+"Madeira Guaiac",
+"Patchouli",
+"Cumarina",
+"Ambermax™"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Layton"
+},
+{
+"code": "ABM029",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Fougère",
+"notesText": "As notas de topo são: Lavanda, Hortelã, Cardamomo, Bergamota e Artemísia. As notas de coração são: Canela, Flor de Laranjeira e Alcarávia. As notas de fundo são: Baunilha, Fava Tonka, Âmbar, Sândalo e Cedro.",
+"top": [
+"Lavanda",
+"Hortelã",
+"Cardamomo",
+"Bergamota",
+"Artemísia"
+],
+"heart": [
+"Canela",
+"Flor de Laranjeira",
+"Alcarávia"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Âmbar",
+"Sândalo",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Le Male"
+},
+{
+"code": "ABM086",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Fougère",
+"notesText": "As notas de topo são: Lavanda e Hortelã. As notas de coração são: Baunilha e Benjoim. As notas de fundo são: Mel, Fava Tonka e Tabaco.",
+"top": [
+"Lavanda",
+"Hortelã"
+],
+"heart": [
+"Baunilha",
+"Benjoim"
+],
+"base": [
+"Mel",
+"Fava Tonka",
+"Tabaco"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Le Male Elixir"
+},
+{
+"code": "ABF086",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Fougère",
+"notesText": "As notas de coração são: Lavanda, Flor de Laranjeira e Jasmim. As notas de fundo são: Baunilha de Madagascar, Almíscar, Cedro e Âmbar Cinzento.",
+"top": [],
+"heart": [
+"Lavanda",
+"Flor de Laranjeira",
+"Jasmim"
+],
+"base": [
+"Baunilha de Madagascar",
+"Almíscar",
+"Cedro",
+"Âmbar Cinzento"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Libre"
+},
+{
+"code": "ABF057",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Limão Siciliano, Maçã, Cedro e Câmpanula. As notas de coração são: Bambu, Jasmim e Rosa Branca. As notas de fundo são: Cedro, Almíscar e Âmbar.",
+"top": [
+"Limão Siciliano",
+"Maçã",
+"Cedro",
+"Câmpanula"
+],
+"heart": [
+"Bambu",
+"Jasmim",
+"Rosa Branca"
+],
+"base": [
+"Cedro",
+"Almíscar",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Light Blue"
+},
+{
+"code": "ABF068",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Limão e Maçã Granny Smith. As notas de coração são: Jasmim e Cravo Francês. As notas de fundo são: Almíscar e Madeira de Âmbar.",
+"top": [
+"Limão",
+"Maçã Granny Smith"
+],
+"heart": [
+"Jasmim",
+"Cravo Francês"
+],
+"base": [
+"Almíscar",
+"Madeira de Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Light Blue  Intense"
+},
+{
+"code": "ABM060",
+"genderProfile": "masculino",
+"familyLabel": "Cítrico Aromático",
+"notesText": "As notas de topo são: Toranja, Bergamota, Mandarina Siciliana e Zimbro. As notas de coração são: Pimenta, Alecrim e Pau-Rosa. As notas de fundo são: Almíscar, Incenso e Musgo de Carvalho",
+"top": [
+"Toranja",
+"Bergamota",
+"Mandarina Siciliana",
+"Zimbro"
+],
+"heart": [
+"Pimenta",
+"Alecrim",
+"Pau-Rosa"
+],
+"base": [
+"Almíscar",
+"Incenso",
+"Musgo de Carvalho"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Light Blue Pour Homme"
+},
+{
+"code": "ABF010",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Pêssego, Damasco, Pera, Pimenta Rosa e Mandarina. As notas de coração são: Lírio, Jasmim, Gardênia, Osmanthus, Narciso, Rosa, Íris e Violeta. As notas de fundo são: Almíscar, Baunilha, Âmbar, Sândalo, Patchouli, Musgo e Vetiver.",
+"top": [
+"Pêssego",
+"Damasco",
+"Pera",
+"Pimenta Rosa",
+"Mandarina"
+],
+"heart": [
+"Lírio",
+"Jasmim",
+"Gardênia",
+"Osmanthus",
+"Narciso",
+"Rosa",
+"Íris",
+"Violeta"
+],
+"base": [
+"Almíscar",
+"Baunilha",
+"Âmbar",
+"Sândalo",
+"Patchouli",
+"Musgo",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Lily"
+},
+{
+"code": "ABF058",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Pera e Bergamota. As notas de coração são: Tuberosa, Flor de Laranjeira e Jasmim Sambac. As notas de fundo são: Patchouli, Baunilha, Ambroxan e Vetiver.",
+"top": [
+"Pera",
+"Bergamota"
+],
+"heart": [
+"Tuberosa",
+"Flor de Laranjeira",
+"Jasmim Sambac"
+],
+"base": [
+"Patchouli",
+"Baunilha",
+"Ambroxan",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Linterdit"
+},
+{
+"code": "ABU004",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Amêndoa Amarga, Cereja Preta e Licor de Cereja. As notas de coração são: Cereja Amarga, Ameixa, Rosa Turca e Jasmim Sambac. As notas de fundo são: Baunilha, Fava Tonka, Canela, Bálsamo do Peru, Sândalo, Benjoim, Cravo-da-Índia, Cedro, Patchouli e Vetiver.",
+"top": [
+"Amêndoa Amarga",
+"Cereja Preta",
+"Licor de Cereja"
+],
+"heart": [
+"Cereja Amarga",
+"Ameixa",
+"Rosa Turca",
+"Jasmim Sambac"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Canela",
+"Bálsamo do Peru",
+"Sândalo",
+"Benjoim",
+"Cravo-da-Índia",
+"Cedro",
+"Patchouli",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Lost Cherry"
+},
+{
+"code": "ABF061",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "A nota de topo é: Mandarina. As notas de coração são: Rosa e Jasmim. A nota de fundo é: Almíscar Branco.",
+"top": [],
+"heart": [
+"Rosa",
+"Jasmim"
+],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Mademoiselle"
+},
+{
+"code": "ABM072",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Especiado",
+"notesText": "As notas de topo são: Cedro da Virgínia, Incenso, Pimenta, Lima, Mandarina, Cassis, Folha de Violeta, Bergamota, Limão de Amalfi e Cardamomo. As notas de coração são: Cedro, Patchouli e Sândalo. As notas de fundo são: Musgo de Carvalho, Âmbar, Benjoim e Almíscar.",
+"top": [
+"Cedro da Virgínia",
+"Incenso",
+"Pimenta",
+"Lima",
+"Mandarina",
+"Cassis",
+"Folha de Violeta",
+"Bergamota",
+"Limão de Amalfi",
+"Cardamomo"
+],
+"heart": [
+"Cedro",
+"Patchouli",
+"Sândalo"
+],
+"base": [
+"Musgo de Carvalho",
+"Âmbar",
+"Benjoim",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Malbec"
+},
+{
+"code": "ABM011",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Especiarias, Rum e Tabaco. As notas de coração são: Couro, Íris e Tuberosa. As notas de fundo são: Fava Tonka, Madeira Guaiac e Benjoim.",
+"top": [
+"Especiarias",
+"Rum",
+"Tabaco"
+],
+"heart": [
+"Couro",
+"Íris",
+"Tuberosa"
+],
+"base": [
+"Fava Tonka",
+"Madeira Guaiac",
+"Benjoim"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Man In Black"
+},
+{
+"code": "ABF095",
+"genderProfile": "feminino",
+"familyLabel": "Floral Verde",
+"notesText": "As notas de topo são: Groselha Preta, Bagas Vermelhas, Cassis, Framboesa e Flor de Laranjeira. As notas de coração são: Rosa, Lírio-do-Vale e Ylang Ylang. As notas de fundo são: Almíscar, Baunilha, Amêndoa e Notas Amadeiradas.",
+"top": [
+"Groselha Preta",
+"Bagas Vermelhas",
+"Cassis",
+"Framboesa",
+"Flor de Laranjeira"
+],
+"heart": [
+"Rosa",
+"Lírio-do-Vale",
+"Ylang Ylang"
+],
+"base": [
+"Almíscar",
+"Baunilha",
+"Amêndoa",
+"Notas Amadeiradas"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Meliora"
+},
+{
+"code": "ABF054",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Amadeirado",
+"notesText": "As notas de topo são: Bergamota e Mandarina. A nota de coração é: Rosa. As notas de fundo são: Patchouli, Âmbar e Baunilha.",
+"top": [
+"Bergamota",
+"Mandarina"
+],
+"heart": [],
+"base": [
+"Patchouli",
+"Âmbar",
+"Baunilha"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Midnight Poison"
+},
+{
+"code": "ABF088",
+"genderProfile": "feminino",
+"familyLabel": "Floral Amadeirado Almiscarado",
+"notesText": "As notas de topo são: Pera, Rosa e Lavanda. As notas de coração são: Ylang Ylang e Jasmim. As notas de fundo são: Baunilha, Almíscar e Musgo.",
+"top": [
+"Pera",
+"Rosa",
+"Lavanda"
+],
+"heart": [
+"Ylang Ylang",
+"Jasmim"
+],
+"base": [
+"Baunilha",
+"Almíscar",
+"Musgo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Million Gold"
+},
+{
+"code": "ABU006",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Floral",
+"notesText": "A nota de topo é: Cardamomo. A nota de coração é: Mimosa. A nota de fundo é: Fava Tonka.",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Mimosa & Cardamom"
+},
+{
+"code": "ABF040",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Íris, Peônia e Lírio-do-Vale. As notas de coração são: Rosa, Damasco e Pêssego. As notas de fundo são: Baunilha, Almíscar, Fava Tonka, Sândalo e Benjoim.",
+"top": [
+"Íris",
+"Peônia",
+"Lírio-do-Vale"
+],
+"heart": [
+"Rosa",
+"Damasco",
+"Pêssego"
+],
+"base": [
+"Baunilha",
+"Almíscar",
+"Fava Tonka",
+"Sândalo",
+"Benjoim"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Miss Dior"
+},
+{
+"code": "ABU024",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Especiarias, Bergamota e Laranja. As notas de coração são: Coco, Ylang Ylang, Ambroxan e Mahonial®. As notas de fundo são: Sândalo, Almíscar e Benjoim.",
+"top": [
+"Especiarias",
+"Bergamota",
+"Laranja"
+],
+"heart": [
+"Coco",
+"Ylang Ylang",
+"Ambroxan",
+"Mahonial®"
+],
+"base": [
+"Sândalo",
+"Almíscar",
+"Benjoim"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Musamam White Intense"
+},
+{
+"code": "ABF004",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Flor de Laranjeira e Bergamota. As notas de coração são: Tuberosa e Jasmim Indiano. As notas de fundo são: Baunilha de Madagascar, Almíscar Branco e Cedro da Virgínia.",
+"top": [
+"Flor de Laranjeira",
+"Bergamota"
+],
+"heart": [
+"Tuberosa",
+"Jasmim Indiano"
+],
+"base": [
+"Baunilha de Madagascar",
+"Almíscar Branco",
+"Cedro da Virgínia"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "My Way"
+},
+{
+"code": "ABF108",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Pera, Flor de Laranjeira e Bergamota. As notas de coração são: Tuberosa, Jasmim e Folha de Violeta. As notas de fundo são: Almíscar Branco, Baunilha de Bourbon e Cedro.",
+"top": [
+"Pera",
+"Flor de Laranjeira",
+"Bergamota"
+],
+"heart": [
+"Tuberosa",
+"Jasmim",
+"Folha de Violeta"
+],
+"base": [
+"Almíscar Branco",
+"Baunilha de Bourbon",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "My Way Nectar"
+},
+{
+"code": "ABF064",
+"genderProfile": "feminino",
+"familyLabel": "Floral Amadeirado Almiscarado",
+"notesText": "As notas de topo são: Rosa e Pêssego. As notas de coração são: Almíscar e Âmbar. As notas de fundo são: Patchouli e Sândalo.",
+"top": [
+"Rosa",
+"Pêssego"
+],
+"heart": [
+"Almíscar",
+"Âmbar"
+],
+"base": [
+"Patchouli",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Narciso Hernandez For Her"
+},
+{
+"code": "ABU025",
+"genderProfile": "compartilhavel",
+"familyLabel": "Amadeirado Floral Almiscarado",
+"notesText": "As notas de Topo: Manjericão, Bergamota e Limão Petitgrain. Notas de Coração: Acorde de figo, flor de laranjeira e rosa. Notas de Fundo: Néroli, vetiver e almíscares brancos",
+"top": [
+"Manjericão",
+"Bergamota",
+"Limão Petitgrain"
+],
+"heart": [
+"Acorde de figo",
+"flor de laranjeira",
+"rosa"
+],
+"base": [
+"Néroli",
+"vetiver",
+"almíscares brancos"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Nerolia Vetiver"
+},
+{
+"code": "ABM034",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Cardamomo, Noz-moscada, Açafrão, Mandarina e Néroli. As notas de coração são: Kulfi, Rosa, Lentisco, Flor de Laranjeira e Jasmim. As notas de fundo são: Baunilha, Âmbar, Notas Amadeiradas e Sândalo.",
+"top": [
+"Cardamomo",
+"Noz-moscada",
+"Açafrão",
+"Mandarina",
+"Néroli"
+],
+"heart": [
+"Kulfi",
+"Rosa",
+"Lentisco",
+"Flor de Laranjeira",
+"Jasmim"
+],
+"base": [
+"Baunilha",
+"Âmbar",
+"Notas Amadeiradas",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Noir Extreme"
+},
+{
+"code": "ABU009",
+"genderProfile": "compartilhavel",
+"familyLabel": "Floral frutado amadeirado",
+"notesText": "As notas de topo são: Mandarina, Rosa, Framboesa, Morango e Cereja. As notas de coração são: Toranja e Groselha Preta. As notas de fundo são: Almíscar e Patchouli.",
+"top": [
+"Mandarina",
+"Rosa",
+"Framboesa",
+"Morango",
+"Cereja"
+],
+"heart": [
+"Toranja",
+"Groselha Preta"
+],
+"base": [
+"Almíscar",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Noor Al Sabah"
+},
+{
+"code": "ABU022",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental",
+"notesText": "As notas de topo são: Canela, Mel e Osmanthus. As notas de coração são: Benjoim, Ládano, Âmbar Cinzento e Artemísia. As notas de fundo são: Baunilha, Fava Tonka, Patchouli e Almíscar.",
+"top": [
+"Canela",
+"Mel",
+"Osmanthus"
+],
+"heart": [
+"Benjoim",
+"Ládano",
+"Âmbar Cinzento",
+"Artemísia"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Patchouli",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Oajan"
+},
+{
+"code": "ABF030",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Jasmim Aquático, Mandarina Verde e Flor de Gengibre. As notas de coração são: Baunilha e Sal. As notas de fundo são: Madeira de Cashmere, Âmbar Cinzento e Sândalo.",
+"top": [
+"Jasmim Aquático",
+"Mandarina Verde",
+"Flor de Gengibre"
+],
+"heart": [
+"Baunilha",
+"Sal"
+],
+"base": [
+"Madeira de Cashmere",
+"Âmbar Cinzento",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Olympea"
+},
+{
+"code": "ABF028",
+"genderProfile": "feminino",
+"familyLabel": "Oriental baunilha",
+"notesText": "As notas de Topo: Pimenta branca e baunilha salgada. As notas de Coração: Flor de laranjeira e madeira de cedro. As notas de Fundo: Flor de grapefruit (toranja) e âmbar branco.",
+"top": [
+"Pimenta branca",
+"baunilha salgada"
+],
+"heart": [
+"Flor de laranjeira",
+"madeira de cedro"
+],
+"base": [
+"Flor de grapefruit (toranja)",
+"âmbar branco"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Olympea Intense"
+},
+{
+"code": "ABU018",
+"genderProfile": "compartilhavel",
+"familyLabel": "Couro",
+"notesText": "A nota de topo é: Cardamomo. As notas de coração são: Couro e Jasmim Sambac. As notas de fundo são: Âmbar, Musgo e Patchouli.",
+"top": [],
+"heart": [
+"Couro",
+"Jasmim Sambac"
+],
+"base": [
+"Âmbar",
+"Musgo",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Ombre Leather"
+},
+{
+"code": "ABM035",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Especiado",
+"notesText": "As notas de topo são: Mandarina Sanguínea , Toranja e Hortelã. As notas de coração são: Canela, Notas Especiadas e Rosa. As notas de fundo são: Âmbar, Couro, Notas Amadeiradas e Patchouli Indiano.",
+"top": [
+"Mandarina Sanguínea",
+"Toranja",
+"Hortelã"
+],
+"heart": [
+"Canela",
+"Notas Especiadas",
+"Rosa"
+],
+"base": [
+"Âmbar",
+"Couro",
+"Notas Amadeiradas",
+"Patchouli Indiano"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "One Million"
+},
+{
+"code": "ABF096",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado Gourmand",
+"notesText": "As notas de topo são: Mandarina, Bergamota e Toranja. As notas de coração são: Flor de Laranjeira, Framboesa e Groselha Preta. As notas de fundo são: Marshmellow, Chantilly, Almíscar, Ambreta e Baunilha.",
+"top": [
+"Mandarina",
+"Bergamota",
+"Toranja"
+],
+"heart": [
+"Flor de Laranjeira",
+"Framboesa",
+"Groselha Preta"
+],
+"base": [
+"Marshmellow",
+"Chantilly",
+"Almíscar",
+"Ambreta",
+"Baunilha"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Oriana"
+},
+{
+"code": "ABU033",
+"genderProfile": "compartilhavel",
+"familyLabel": "Amadeirado Especiado",
+"notesText": "As notas de topo são: Notas Orientais e Baunilha. As notas de coração são: Açafrão e Patchouli. As notas de fundo são: Agarwood (Oud), Madeira Guaiac e Almíscar.",
+"top": [
+"Notas Orientais",
+"Baunilha"
+],
+"heart": [
+"Açafrão",
+"Patchouli"
+],
+"base": [
+"Agarwood (Oud)",
+"Madeira Guaiac",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Oud Saffron"
+},
+{
+"code": "ABM070",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são Pimenta rosa, cardamomo e vetiver.As notas de Coração são Oud (madeira de agar), além de sândalo e vetiver.As notas de fundo são Fava tonka, âmbar e baunilha, adicionando um toque suave, doce e quente à base amadeirada.",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Oud Wood"
+},
+{
+"code": "ABF076",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Pera, Tangerina e Bergamota. As notas de coração são: Flor de Laranjeira, Essência de Néroli, Néroli e Jasmim Sambac. As notas de fundo são: Baunilha de Bourbon, Âmbar, Almíscar Branco e Benjoim.",
+"top": [
+"Pera",
+"Tangerina",
+"Bergamota"
+],
+"heart": [
+"Flor de Laranjeira",
+"Essência de Néroli",
+"Néroli",
+"Jasmim Sambac"
+],
+"base": [
+"Baunilha de Bourbon",
+"Âmbar",
+"Almíscar Branco",
+"Benjoim"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Paradoxe"
+},
+{
+"code": "ABM040",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Fougère",
+"notesText": "As notas de topo são: Heliotrópio, Cominho, Bergamota e Pimenta Rosa. As notas de coração são: Amêndoa Amarga, Lavanda e Jasmim. As notas de fundo são: Baunilha, Sândalo, Âmbar, Almíscar e Cedro.",
+"top": [
+"Heliotrópio",
+"Cominho",
+"Bergamota",
+"Pimenta Rosa"
+],
+"heart": [
+"Amêndoa Amarga",
+"Lavanda",
+"Jasmim"
+],
+"base": [
+"Baunilha",
+"Sândalo",
+"Âmbar",
+"Almíscar",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Pegasus"
+},
+{
+"code": "ABM038",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "As notas de topo são: Lavanda, Raspas de Limão e Limão de Amalfi. As notas de coração são: Lavanda, Notas Terrosas, Maçã, Fumaça e Patchouli. As notas de fundo são: Baunilha, Lavanda e Vetiver.",
+"top": [
+"Lavanda",
+"Raspas de Limão",
+"Limão de Amalfi"
+],
+"heart": [
+"Lavanda",
+"Notas Terrosas",
+"Maçã",
+"Fumaça",
+"Patchouli"
+],
+"base": [
+"Baunilha",
+"Lavanda",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Phantom"
+},
+{
+"code": "ABF033",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado Gourmand",
+"notesText": "As notas de topo são: Framboesa, Laranja, Bergamota e Folha de Figo. As notas de coração são: Algodão-Doce, Alcaçuz, Morango, Bagas Vermelhas e Lírio-do-Vale. As notas de fundo são: Caramelo, Baunilha, Almíscar, Fava Tonka e Sândalo.",
+"top": [
+"Framboesa",
+"Laranja",
+"Bergamota",
+"Folha de Figo"
+],
+"heart": [
+"Algodão-Doce",
+"Alcaçuz",
+"Morango",
+"Bagas Vermelhas",
+"Lírio-do-Vale"
+],
+"base": [
+"Caramelo",
+"Baunilha",
+"Almíscar",
+"Fava Tonka",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Pink Sugar"
+},
+{
+"code": "ABF075",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Narciso, Datura, Pêssego, Ameixa, Papoula do Himalaia, Mandarina, Groselha Preta, Bergamota e Notas Verdes. As notas de coração são: Mimosa, Flor de Baunilha, Tuberosa, Ylang Ylang, Flor de Laranjeira, Jasmim, Frésia, Heliotrópio, Rosa e Couro. As notas de fundo são: Baunilha, Flor de Laranjeira, Âmbar, Fava Tonka, Almíscar e Cedro.",
+"top": [
+"Narciso",
+"Datura",
+"Pêssego",
+"Ameixa",
+"Papoula do Himalaia",
+"Mandarina",
+"Groselha Preta",
+"Bergamota",
+"Notas Verdes"
+],
+"heart": [
+"Mimosa",
+"Flor de Baunilha",
+"Tuberosa",
+"Ylang Ylang",
+"Flor de Laranjeira",
+"Jasmim",
+"Frésia",
+"Heliotrópio",
+"Rosa",
+"Couro"
+],
+"base": [
+"Baunilha",
+"Flor de Laranjeira",
+"Âmbar",
+"Fava Tonka",
+"Almíscar",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Poeme"
+},
+{
+"code": "ABM043",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "As nota de topo: Sálvia, Manga, Limão, Mandarina. As notas de coração: HEDIONA ®, Calona, Artemísia, Acorde Borbulhante. Nota de fundo: Patchouli, Sândalo, Fava tonka",
+"top": [
+"Sálvia",
+"Manga",
+"Limão",
+"Mandarina"
+],
+"heart": [
+"HEDIONA ®",
+"Calona",
+"Artemísia",
+"Acorde Borbulhante"
+],
+"base": [
+"Patchouli",
+"Sândalo",
+"Fava tonka"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Polo Black"
+},
+{
+"code": "ABM042",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Pepino, Melão e Mandarina. As notas de coração são: Manjericão, Sálvia e Gerânio. As notas de fundo são: Camurça, Notas Amadeiradas e Almíscar.",
+"top": [
+"Pepino",
+"Melão",
+"Mandarina"
+],
+"heart": [
+"Manjericão",
+"Sálvia",
+"Gerânio"
+],
+"base": [
+"Camurça",
+"Notas Amadeiradas",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Polo Blue"
+},
+{
+"code": "ABM051",
+"genderProfile": "masculino",
+"familyLabel": "Chipre Amadeirado",
+"notesText": "As notas de topo são: Bagas de Zimbro, Manjericão, Artemísia, Alcarávia, Coentro e Bergamota. As notas de coração são: Agulhas de Pinheiro, Couro, Camomila, Pimenta, Cravo, Gerânio, Jasmim e Rosa. As notas de fundo são: Tabaco, Musgo de Carvalho, Patchouli, Cedro, Vetiver, Almíscar e Âmbar.",
+"top": [
+"Bagas de Zimbro",
+"Manjericão",
+"Artemísia",
+"Alcarávia",
+"Coentro",
+"Bergamota"
+],
+"heart": [
+"Agulhas de Pinheiro",
+"Couro",
+"Camomila",
+"Pimenta",
+"Cravo",
+"Gerânio",
+"Jasmim",
+"Rosa"
+],
+"base": [
+"Tabaco",
+"Musgo de Carvalho",
+"Patchouli",
+"Cedro",
+"Vetiver",
+"Almíscar",
+"Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Polo Green"
+},
+{
+"code": "ABU001",
+"genderProfile": "compartilhavel",
+"familyLabel": "Aromático Frutado",
+"notesText": "As notas de topo são: Romã, Ruibarbo, Ameixa, Framboesa e Melancia. As notas de coração são: Cravo-da-Índia, Pimenta Rosa, Madeira Guaiac, Olíbano, Opoponax, Rosa, Lírio-do-Vale e Jasmim. As notas de fundo são: Cedro da Virgínia, Patchouli, Âmbar e Almíscar.",
+"top": [
+"Romã",
+"Ruibarbo",
+"Ameixa",
+"Framboesa",
+"Melancia"
+],
+"heart": [
+"Cravo-da-Índia",
+"Pimenta Rosa",
+"Madeira Guaiac",
+"Olíbano",
+"Opoponax",
+"Rosa",
+"Lírio-do-Vale",
+"Jasmim"
+],
+"base": [
+"Cedro da Virgínia",
+"Patchouli",
+"Âmbar",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Pomegranate Noir"
+},
+{
+"code": "ABF072",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Jasmim, Laranja, Bergamota e Mandarina Siciliana. As notas de coração são: Gardênia e Flor de Laranjeira. As notas de fundo são: Sândalo, Âmbar Branco, Cedro e Almíscar Branco.",
+"top": [
+"Jasmim",
+"Laranja",
+"Bergamota",
+"Mandarina Siciliana"
+],
+"heart": [
+"Gardênia",
+"Flor de Laranjeira"
+],
+"base": [
+"Sândalo",
+"Âmbar Branco",
+"Cedro",
+"Almíscar Branco"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Pure Poison"
+},
+{
+"code": "ABF029",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são Ylang-ylang, Jasmim, Couro e Baunilha quente. As notas de coração: Milho salgado e doce, Almíscar e Milkwood. As notas de fundo: Sândalo e Sementes de Ambrette.",
+"top": [],
+"heart": [
+"Milho salgado",
+"doce",
+"Almíscar",
+"Milkwood"
+],
+"base": [
+"Sândalo",
+"Sementes de Ambrette"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Pure XS"
+},
+{
+"code": "ABM076",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Especiado",
+"notesText": "As notas de topo são: Gengibre, Toranja, Tomilho, Bergamota e Acorde Verde. As notas de coração são: Baunilha, Licor, Canela, Couro e Maçã. As notas de fundo são: Mirra, Açúcar, Notas Amadeiradas, Cedro, Cashmeran e Patchouli.",
+"top": [
+"Gengibre",
+"Toranja",
+"Tomilho",
+"Bergamota",
+"Acorde Verde"
+],
+"heart": [
+"Baunilha",
+"Licor",
+"Canela",
+"Couro",
+"Maçã"
+],
+"base": [
+"Mirra",
+"Açúcar",
+"Notas Amadeiradas",
+"Cedro",
+"Cashmeran",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Pure XS"
+},
+{
+"code": "ABU028",
+"genderProfile": "compartilhavel",
+"familyLabel": "Citrico Frutado",
+"notesText": "As notas de topo são: Laranja, Bergamota e Limão. A nota de coração é: Notas Frutadas. As notas de fundo são: Âmbar, Almíscar Branco e Baunilha.",
+"top": [
+"Laranja",
+"Bergamota",
+"Limão"
+],
+"heart": [],
+"base": [
+"Âmbar",
+"Almíscar Branco",
+"Baunilha"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Rabab Blue"
+},
+{
+"code": "ABM057",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado",
+"notesText": "As notas de topo são: Lavanda e Sálvia Esclaréia. A nota de coração é: Cedro da Virgínia. A nota de fundo é: Vetiver.",
+"top": [
+"Lavanda",
+"Sálvia Esclaréia"
+],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Ralphs Club"
+},
+{
+"code": "ABU002",
+"genderProfile": "compartilhavel",
+"familyLabel": "Chipre Floral",
+"notesText": "As notas de topo são: Pimenta de Szechuan e Curcuma. As notas de coração são: Rosa de Maio, Rosa Búlgara e Rosa Turca. As notas de fundo são: Patchouli e Fava Tonka.",
+"top": [
+"Pimenta de Szechuan",
+"Curcuma"
+],
+"heart": [
+"Rosa de Maio",
+"Rosa Búlgara",
+"Rosa Turca"
+],
+"base": [
+"Patchouli",
+"Fava Tonka"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Rose Prick"
+},
+{
+"code": "ABF026",
+"genderProfile": "feminino",
+"familyLabel": "Floral",
+"notesText": "As notas de topo são: Notas Verdes, Pêssego e Groselha Preta. As notas de coração são: Rosa de Maio, Rosa, Rosa Turca e Íris. As notas de fundo são: Almíscar Branco, Cedro, Raíz de Orris, Folha de Violeta e Pimenta.",
+"top": [
+"Notas Verdes",
+"Pêssego",
+"Groselha Preta"
+],
+"heart": [
+"Rosa de Maio",
+"Rosa",
+"Rosa Turca",
+"Íris"
+],
+"base": [
+"Almíscar Branco",
+"Cedro",
+"Raíz de Orris",
+"Folha de Violeta",
+"Pimenta"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Roses des vents"
+},
+{
+"code": "ABF045",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Morango, Groselha Preta e Lima. As notas de coração são: Ylang Ylang, Jasmim e Lírio-do-Vale. As notas de fundo são: Musgo de Carvalho e Opoponax.",
+"top": [
+"Morango",
+"Groselha Preta",
+"Lima"
+],
+"heart": [
+"Ylang Ylang",
+"Jasmim",
+"Lírio-do-Vale"
+],
+"base": [
+"Musgo de Carvalho",
+"Opoponax"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Rouge Royal"
+},
+{
+"code": "ABU005",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Bergamota e Notas Verdes. As notas de coração são: Notas Doces, Melão, Abacaxi e Âmbar. As notas de fundo são: Almíscar, Notas Amadeiradas e Baunilha.",
+"top": [
+"Bergamota",
+"Notas Verdes"
+],
+"heart": [
+"Notas Doces",
+"Melão",
+"Abacaxi",
+"Âmbar"
+],
+"base": [
+"Almíscar",
+"Notas Amadeiradas",
+"Baunilha"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Royal Amber"
+},
+{
+"code": "ABF083",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Pimenta Rosa e Mandarina. As notas de coração são: Flor de Laranjeira, Vagem de Cacau e Jasmim Sambac. As notas de fundo são: Baunilha, Fava Tonka e Patchouli.",
+"top": [
+"Pimenta Rosa",
+"Mandarina"
+],
+"heart": [
+"Flor de Laranjeira",
+"Vagem de Cacau",
+"Jasmim Sambac"
+],
+"base": [
+"Baunilha",
+"Fava Tonka",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Sabah Al Ward"
+},
+{
+"code": "ABU023",
+"genderProfile": "compartilhavel",
+"familyLabel": "Amadeirado Aromático",
+"notesText": "A fragrância contém Sândalo, Couro, Papiro, Cedro da Virgínia, Cardamomo, Violeta, Íris e Âmbar.",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Santal 33"
+},
+{
+"code": "ABM023",
+"genderProfile": "masculino",
+"familyLabel": "Aromático Fougère",
+"notesText": "As notas de topo são: Bergamota da Calábria e Pimenta. As notas de coração são: Pimenta de Szechuan, Lavanda, Pimenta Rosa, Vetiver, Patchouli, Gerânio e Elemi. As notas de fundo são: Ambroxan, Cedro e Ládano.",
+"top": [
+"Bergamota da Calábria",
+"Pimenta"
+],
+"heart": [
+"Pimenta de Szechuan",
+"Lavanda",
+"Pimenta Rosa",
+"Vetiver",
+"Patchouli",
+"Gerânio",
+"Elemi"
+],
+"base": [
+"Ambroxan",
+"Cedro",
+"Ládano"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Sauvage"
+},
+{
+"code": "ABM055",
+"genderProfile": "masculino",
+"familyLabel": "Aromático",
+"notesText": "As notas de topo são: Noz-moscada, Canela, Cardamomo e Toranja. A nota de coração é: Lavanda. As notas de fundo são: Alcaçuz, Sândalo, Âmbar, Patchouli e Vetiver do Haiti.",
+"top": [
+"Noz-moscada",
+"Canela",
+"Cardamomo",
+"Toranja"
+],
+"heart": [],
+"base": [
+"Alcaçuz",
+"Sândalo",
+"Âmbar",
+"Patchouli",
+"Vetiver do Haiti"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Sauvage Elixir"
+},
+{
+"code": "ABF055",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Floral",
+"notesText": "As notas de topo são: Laranja Sanguínea e Mandarina. As notas de coração são: Mel, Gardênia, Flor de Laranjeira, Jasmim e Pêssego. As notas de fundo são: Cera de Abelha, Caramelo, Patchouli e Alcaçuz.",
+"top": [
+"Laranja Sanguínea",
+"Mandarina"
+],
+"heart": [
+"Mel",
+"Gardênia",
+"Flor de Laranjeira",
+"Jasmim",
+"Pêssego"
+],
+"base": [
+"Cera de Abelha",
+"Caramelo",
+"Patchouli",
+"Alcaçuz"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Scandal"
+},
+{
+"code": "ABF062",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Mel, Laranja Amarga e Cítricos. As notas de coração são: Cereja, Tuberosa, Flor de Laranjeira, Pera e Nardo do Himalaia. As notas de fundo são: Fava Tonka, Baunilha, Patchouli, Sândalo, Madeira de Âmbar e Almíscar Branco.",
+"top": [
+"Mel",
+"Laranja Amarga",
+"Cítricos"
+],
+"heart": [
+"Cereja",
+"Tuberosa",
+"Flor de Laranjeira",
+"Pera",
+"Nardo do Himalaia"
+],
+"base": [
+"Fava Tonka",
+"Baunilha",
+"Patchouli",
+"Sândalo",
+"Madeira de Âmbar",
+"Almíscar Branco"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Scandal By Night"
+},
+{
+"code": "ABF103",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "A nota de topo é: Cardamomo. A nota de coração é: Ylang Ylang. A nota de fundo é: Absoluto de Baunilha.",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Scandal Intense"
+},
+{
+"code": "ABM032",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Mandarina e Sálvia Esclaréia. As notas de coração são: Caramelo e Fava Tonka. A nota de fundo é: Vetiver.",
+"top": [
+"Mandarina",
+"Sálvia Esclaréia"
+],
+"heart": [
+"Caramelo",
+"Fava Tonka"
+],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Scandal Pour Homme"
+},
+{
+"code": "ABM073",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Oriental",
+"notesText": "A nota de topo é: Ameixa Mirabelle. A nota de coração é: Castanha. A nota de fundo é: Sândalo.",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Scandal Pour Homme Absolu"
+},
+{
+"code": "ABF009",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Frutado",
+"notesText": "A nota de topo é: Cassis. As notas de coração são: Rosa de Maio e Frésia. As notas de fundo são: Baunilha, Patchouli, Notas Amadeiradas e Ambroxan.",
+"top": [],
+"heart": [
+"Rosa de Maio",
+"Frésia"
+],
+"base": [
+"Baunilha",
+"Patchouli",
+"Notas Amadeiradas",
+"Ambroxan"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Si"
+},
+{
+"code": "ABM061",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Flor de Laranjeira e Limão. As notas de coração são: Lavanda, Cardamomo, Noz-moscada, Alecrim, Coentro e Gerânio. As notas de fundo são: Lichia, Fava Tonka, Madeira de Teca e Vetiver.",
+"top": [
+"Flor de Laranjeira",
+"Limão"
+],
+"heart": [
+"Lavanda",
+"Cardamomo",
+"Noz-moscada",
+"Alecrim",
+"Coentro",
+"Gerânio"
+],
+"base": [
+"Lichia",
+"Fava Tonka",
+"Madeira de Teca",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Silver Scent"
+},
+{
+"code": "ABF059",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de Topo: Framboesa, leite e flor de laranjeira. As notas de Coração: Tuberosa e jasmim sambac.•As notas de Fundo: Nota leitosa / floral cremoso (destaque para a cremosidade do leite combinada com as flores brancas)",
+"top": [
+"Framboesa",
+"leite",
+"flor de laranjeira"
+],
+"heart": [
+"Tuberosa",
+"jasmim sambac"
+],
+"base": [
+"Nota leitosa / floral cremoso (destaque para a cremosidade do leite combinada com as flores brancas)"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "SO Scandal"
+},
+{
+"code": "ABM064",
+"genderProfile": "masculino",
+"familyLabel": "Amadeirado Especiado",
+"notesText": "As notas de topo são: Pimenta Rosa, Elemi, Bergamota e Toranja. As notas de coração são: Canela, Páprica e Açafrão. As notas de fundo são: Tabaco, Couro e Vetiver.",
+"top": [
+"Pimenta Rosa",
+"Elemi",
+"Bergamota",
+"Toranja"
+],
+"heart": [
+"Canela",
+"Páprica",
+"Açafrão"
+],
+"base": [
+"Tabaco",
+"Couro",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Spicebomb"
+},
+{
+"code": "ABM075",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo: Lavanda, pimenta preta. As notas de coração: Cominho, canela. As notas de fundo: Baunilha, tabaco.",
+"top": [
+"Lavanda",
+"pimenta preta"
+],
+"heart": [
+"Cominho",
+"canela"
+],
+"base": [
+"Baunilha",
+"tabaco"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Spicebomb Extreme"
+},
+{
+"code": "ABM082",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "A nota de topo é: Cardamomo. A nota de coração é: Toffee. A nota de fundo é: Madeira de Âmbar.",
+"top": [],
+"heart": [],
+"base": [],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "The Most Wanted"
+},
+{
+"code": "ABM003",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo:Menta, Bergamota, Toranja branca. As notas de Coração:Licor de maçã, Especiarias, Cardamomo, Canela e Pimenta. As notas de fundo:Patchouli, Fava Tonka, Baunilha, Notas de Madeira, Almíscar e Couro",
+"top": [
+"Menta",
+"Bergamota",
+"Toranja branca"
+],
+"heart": [
+"Licor de maçã",
+"Especiarias",
+"Cardamomo",
+"Canela",
+"Pimenta"
+],
+"base": [
+"Patchouli",
+"Fava Tonka",
+"Baunilha",
+"Notas de Madeira",
+"Almíscar",
+"Couro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "The Secret"
+},
+{
+"code": "ABU014",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Especiado",
+"notesText": "As notas de topo são: Folha de Tabaco e Notas Especiadas. As notas de coração são: Baunilha, Cacau, Fava Tonka e Flor de Tabaco. As notas de fundo são: Frutas Secas e Notas Amadeiradas.",
+"top": [
+"Folha de Tabaco",
+"Notas Especiadas"
+],
+"heart": [
+"Baunilha",
+"Cacau",
+"Fava Tonka",
+"Flor de Tabaco"
+],
+"base": [
+"Frutas Secas",
+"Notas Amadeiradas"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Tobacco Vanille"
+},
+{
+"code": "ABF027",
+"genderProfile": "feminino",
+"familyLabel": "Floral Amadeirado Almiscarado",
+"notesText": "As notas de topo são: Maçã, Mandarina e Magnólia. As notas de coração são: Groselha Branca, Peônia e Jasmim. As notas de fundo são: Almíscar, Sândalo e Madeira de Âmbar.",
+"top": [
+"Maçã",
+"Mandarina",
+"Magnólia"
+],
+"heart": [
+"Groselha Branca",
+"Peônia",
+"Jasmim"
+],
+"base": [
+"Almíscar",
+"Sândalo",
+"Madeira de Âmbar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Toy 2"
+},
+{
+"code": "ABU008",
+"genderProfile": "compartilhavel",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Limão, Sorbet e Orégano. As notas de coração são: Areia, Frésia e Jasmim. As notas de fundo são: Almíscar, Cipreste e Vetiver.",
+"top": [
+"Limão",
+"Sorbet",
+"Orégano"
+],
+"heart": [
+"Areia",
+"Frésia",
+"Jasmim"
+],
+"base": [
+"Almíscar",
+"Cipreste",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "moderada",
+"inspirationName": "Toy 2 Pearl"
+},
+{
+"code": "ABM030",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Fougère",
+"notesText": "As notas de topo são: Pera, Lavanda, Hortelã, Bergamota e Limão. As notas de coração são: Canela, Sálvia Esclaréia e Alcarávia. As notas de fundo são: Casca de Baunilha Negra, Âmbar, Patchouli e Cedro.",
+"top": [
+"Pera",
+"Lavanda",
+"Hortelã",
+"Bergamota",
+"Limão"
+],
+"heart": [
+"Canela",
+"Sálvia Esclaréia",
+"Alcarávia"
+],
+"base": [
+"Casca de Baunilha Negra",
+"Âmbar",
+"Patchouli",
+"Cedro"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Ultra Male"
+},
+{
+"code": "ABF094",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Aldeídos, Pêssego Branco, Bergamota e Mandarina. As notas de coração são: Flor de Laranjeira, Lírio-do-Vale, Petalia, Nympheal™, Vetiver e Uva do Oregon. As notas de fundo são: Almíscar, Ambroxan, Akigalawood e Baunilha.",
+"top": [
+"Aldeídos",
+"Pêssego Branco",
+"Bergamota",
+"Mandarina"
+],
+"heart": [
+"Flor de Laranjeira",
+"Lírio-do-Vale",
+"Petalia",
+"Nympheal™",
+"Vetiver",
+"Uva do Oregon"
+],
+"base": [
+"Almíscar",
+"Ambroxan",
+"Akigalawood",
+"Baunilha"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Valaya"
+},
+{
+"code": "ABF106",
+"genderProfile": "feminino",
+"familyLabel": "Floral Ambarada Almiscarada",
+"notesText": "As notas de topo são: Amêndoa, Mandarina e Bergamota. As notas de coração são: Notas Atalcadas, Flor de Laranjeira, Lírio-do-Vale e Lótus. As notas de fundo são: Ambroxan, Baunilha, Akigalawood, Sândalo, Almíscar Branco e Heliotrópio.",
+"top": [
+"Amêndoa",
+"Mandarina",
+"Bergamota"
+],
+"heart": [
+"Notas Atalcadas",
+"Flor de Laranjeira",
+"Lírio-do-Vale",
+"Lótus"
+],
+"base": [
+"Ambroxan",
+"Baunilha",
+"Akigalawood",
+"Sândalo",
+"Almíscar Branco",
+"Heliotrópio"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Valaya Exclusif"
+},
+{
+"code": "ABF104",
+"genderProfile": "feminino",
+"familyLabel": "Chipre Floral",
+"notesText": "As notas de topo são: Folha de Magnólia e Mandarina. As notas de coração são: Magnólia e Jasmim. As notas de fundo são: Baunilha e Patchouli.",
+"top": [
+"Folha de Magnólia",
+"Mandarina"
+],
+"heart": [
+"Magnólia",
+"Jasmim"
+],
+"base": [
+"Baunilha",
+"Patchouli"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "VENUS"
+},
+{
+"code": "ABF070",
+"genderProfile": "feminino",
+"familyLabel": "Floral Frutado",
+"notesText": "As notas de topo são: Lichia e Groselha Vermelha. A nota de coração é: Rosa. As notas de fundo são: Baunilha e Vetiver.",
+"top": [
+"Lichia",
+"Groselha Vermelha"
+],
+"heart": [],
+"base": [
+"Baunilha",
+"Vetiver"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Very Good Girl"
+},
+{
+"code": "ABU030",
+"genderProfile": "compartilhavel",
+"familyLabel": "Cítrica Amadeirada",
+"notesText": "As notas de topo são: Toranja, Bergamota, Jasmim e Magnólia. As notas de coração são: Gengibre, Notas Herbais e Notas Atalcadas. As notas de fundo são: Almíscar, Cedro, Âmbar, Patchouli e Raíz de Orris.",
+"top": [
+"Toranja",
+"Bergamota",
+"Jasmim",
+"Magnólia"
+],
+"heart": [
+"Gengibre",
+"Notas Herbais",
+"Notas Atalcadas"
+],
+"base": [
+"Almíscar",
+"Cedro",
+"Âmbar",
+"Patchouli",
+"Raíz de Orris"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Vibrato"
+},
+{
+"code": "ABF080",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: Orquídea, Heliotrópio e Tangerina. As notas de coração são: Acorde Gourmand e Frutas Tropicais. As notas de fundo são: Baunilha, Almíscar e Sândalo.",
+"top": [
+"Orquídea",
+"Heliotrópio",
+"Tangerina"
+],
+"heart": [
+"Acorde Gourmand",
+"Frutas Tropicais"
+],
+"base": [
+"Baunilha",
+"Almíscar",
+"Sândalo"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Yara"
+},
+{
+"code": "ABF102",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Baunilha",
+"notesText": "As notas de topo são: S’mores de Morango e Groselha Preta. As notas de coração são: Jasmim e Flor de Laranjeira. As notas de fundo são: Baunilha, Caramelo, Âmbar e Almíscar.",
+"top": [
+"S’mores de Morango",
+"Groselha Preta"
+],
+"heart": [
+"Jasmim",
+"Flor de Laranjeira"
+],
+"base": [
+"Baunilha",
+"Caramelo",
+"Âmbar",
+"Almíscar"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "YARA ELIXIR"
+},
+{
+"code": "TESTE001",
+"genderProfile": "compartilhavel",
+"familyLabel": "Cítrico Aromático",
+"notesText": "As notas de topo são: Limão de Amalfi, Tangerina, Bergamota e Petitgrain. As notas de coração são: Hortelã, Lírio-do-Vale e Rosa. As notas de fundo são: Almíscar, Cedro da Virgínia, Patchouli e Âmbar.",
+"top": [
+"Limão de Amalfi",
+"Tangerina",
+"Bergamota",
+"Petitgrain"
+],
+"heart": [
+"Hortelã",
+"Lírio-do-Vale",
+"Rosa"
+],
+"base": [
+"Almíscar",
+"Cedro da Virgínia",
+"Patchouli",
+"Âmbar"
+],
+"availabilityStatus": "em_testes",
+"intensity": "marcante",
+"inspirationName": "Renaissance"
+},
+{
+"code": "ABU034",
+"genderProfile": "compartilhavel",
+"familyLabel": "Oriental Baunilha",
+"notesText": "A nota de topo é: Conhaque. As notas de coração são: Canela, Fava Tonka, Carvalho e Hedione. As notas de fundo são: Baunilha, Pralinê, Sândalo e Amêndoa Cristalizada.",
+"top": [],
+"heart": [
+"Canela",
+"Fava Tonka",
+"Carvalho",
+"Hedione"
+],
+"base": [
+"Baunilha",
+"Pralinê",
+"Sândalo",
+"Amêndoa Cristalizada"
+],
+"availabilityStatus": "disponivel",
+"intensity": "marcante",
+"inspirationName": "Angels Share"
+},
+{
+"code": "TESTE002",
+"genderProfile": "compartilhavel",
+"familyLabel": "Cítrico Aromático",
+"notesText": "As notas de topo são: Bergamota, Pimenta Rosa e Pimenta Timur. As notas de coração são: Rosa, Groselha Preta e Gerânio. As notas de fundo são: Vetiver, Madeira de Âmbar e Cedro.",
+"top": [
+"Bergamota",
+"Pimenta Rosa",
+"Pimenta Timur"
+],
+"heart": [
+"Rosa",
+"Groselha Preta",
+"Gerânio"
+],
+"base": [
+"Vetiver",
+"Madeira de Âmbar",
+"Cedro"
+],
+"availabilityStatus": "em_testes",
+"intensity": "marcante",
+"inspirationName": "Wild Vetiver"
+},
+{
+"code": "ABM090",
+"genderProfile": "masculino",
+"familyLabel": "Oriental Amadeirado",
+"notesText": "As notas de topo são: Bergamota da Calábria, Toranja e Limão Siciliano. A nota de coração é: Sândalo. As notas de fundo são: Almíscar, Âmbar Cinzento e Cedro.",
+"top": [
+"Bergamota da Calábria",
+"Toranja",
+"Limão Siciliano"
+],
+"heart": [],
+"base": [
+"Almíscar",
+"Âmbar Cinzento",
+"Cedro"
+],
+"availabilityStatus": "em_testes",
+"intensity": "marcante",
+"inspirationName": "Himalaya"
+},
+{
+"code": "ABF107",
+"genderProfile": "feminino",
+"familyLabel": "Oriental Floral",
+"notesText": "As notas de topo são: Gengibre e Laranja Sanguínea. As notas de coração são: Tuberosa, Jasmim e Folha de Pimenta. As notas de fundo são: Sândalo, Patchouli e Vetiver.",
+"top": [
+"Gengibre",
+"Laranja Sanguínea"
+],
+"heart": [
+"Tuberosa",
+"Jasmim",
+"Folha de Pimenta"
+],
+"base": [
+"Sândalo",
+"Patchouli",
+"Vetiver"
+],
+"availabilityStatus": "em_testes",
+"intensity": "marcante",
+"inspirationName": "Linterdit Rouge Ultime"
+}
+]
