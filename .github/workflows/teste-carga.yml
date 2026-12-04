@@ -1,0 +1,26 @@
+name: Teste de carga Consultor AB (não publica nada)
+
+on:
+  push:
+    branches:
+      - teste-carga-20261204
+
+permissions:
+  contents: read
+
+jobs:
+  carga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rodar teste de carga (só conversa com o site, não altera nada)
+        run: node scripts/teste-carga.mjs https://consultor-integrado-teste.artesanalblumenau.workers.dev
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relatorio-carga
+          path: relatorio-carga.json
