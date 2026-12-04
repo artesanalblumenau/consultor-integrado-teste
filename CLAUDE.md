@@ -12,7 +12,7 @@ O consultor só pode informar o que está no catálogo (preços, volumes, notas,
 - `main`: esqueleto inicial. **Não mexer.**
 - Backups: branches `backup-*` (uma antes de cada publicação). Nunca apagar.
 - Worker: `worker/index.ts` (rotas /api/*), lógica do consultor em `server/geminiService.ts` e `src/domain/*`.
-- Cadeia de modelos (Gemini → Gemini → Gemma no Workers AI) em `server/chainConfig.ts` e `server/circuitBreaker.ts`.
+- Cadeia de modelos (Gemini → Gemini → Gemma no Workers AI) em `server/chainConfig.ts`, `server/modelChain.ts` ("corrida") e `server/circuitBreaker.ts`.
 
 ## Regras de trabalho (obrigatórias)
 1. **Uma mudança por vez**, em branch nova com nome e data: `fix-<assunto>-AAAAMMDD`. Nunca misturar assuntos nem reescrever arquivos inteiros "de passagem".
@@ -31,6 +31,7 @@ O consultor só pode informar o que está no catálogo (preços, volumes, notas,
 - **Sem markdown solto** (`**`) no texto dos cards e da resposta (`stripMarkdownEmphasis`).
 - **Tamanho do prompt**: teste "Proposal B" limita o prompt a 24 mil caracteres e tem pouquíssima folga. Qualquer acréscimo ao prompt precisa de corte equivalente. Não mexer no teste.
 - **Proteções**: informação confidencial (fornecedor, fórmula, maceração), encaminhamento comercial para WhatsApp, preços/volumes reais do catálogo, perfume indisponível não recomendado.
+- **Corrida entre os modelos** (`server/modelChain.ts`, testes em `server/modelChain.test.ts`): o principal começa; se não respondeu em 5 s o reserva entra junto; em 10 s a Gemma entra junto; modelo que falha chama o próximo na hora; primeira resposta válida vence; limite total 22 s. Cota diária do Google acabou → não gasta o outro Gemini, mas a Gemma ainda tenta. Objetivo do dono: nenhum cliente sem resposta usando só a cota gratuita.
 - **Cadeia de modelos e limitador de requisições** (testes em `server/*.test.ts` e `worker/*.test.ts`).
 
 ## Como testar

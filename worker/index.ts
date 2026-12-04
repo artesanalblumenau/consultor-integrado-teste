@@ -10,10 +10,10 @@ import { createGeminiRestCall } from './gemini.ts';
 import { CircuitBreaker } from '../server/circuitBreaker.ts';
 import {
   GEMINI_PRIMARY_MODEL, GEMINI_SECONDARY_MODEL, PRIMARY_TIMEOUT_MS,
-  PRIMARY_RETRY_BACKOFF_MS, PRIMARY_RETRY_ONLY_IF_FAILED_WITHIN_MS,
-  PRIMARY_RETRY_TIMEOUT_MS, SECONDARY_TIMEOUT_MS, WORKERS_AI_MODEL,
-  WORKERS_AI_LABEL, WORKERS_AI_TIMEOUT_MS
+  WORKERS_AI_MODEL, WORKERS_AI_LABEL,
+  HEDGE_SECONDARY_AFTER_MS, HEDGE_EDGE_AFTER_MS, CHAIN_DEADLINE_MS, CHAIN_TIER_TIMEOUT_MS
 } from '../server/chainConfig.ts';
+import { runModelChain, type ChainTier } from '../server/modelChain.ts';
 import { type AiBinding, createWorkersAiCall, GEMMA_FORMAT_INSTRUCTION } from './workersai.ts';
 import { enforceCatalogFacts, auditCatalogFacts, hasInstructionLeak, SAFE_CATALOG_FALLBACK_TEXT } from '../server/catalogGuard.ts';
 
@@ -225,88 +225,39 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     const tiers = [
       {
         id: 'primary', model: GEMINI_PRIMARY_MODEL, timeoutMs: PRIMARY_TIMEOUT_MS,
-        retry: true, invoke: googleCall,
+        invoke: googleCall,
       },
       {
-        id: 'secondary', model: GEMINI_SECONDARY_MODEL, timeoutMs: SECONDARY_TIMEOUT_MS,
-        retry: false, invoke: googleCall,
+        id: 'secondary', model: GEMINI_SECONDARY_MODEL, timeoutMs: CHAIN_TIER_TIMEOUT_MS,
+        invoke: googleCall,
       },
       ...(env.AI ? [{
         id: 'edge', model: WORKERS_AI_MODEL, label: WORKERS_AI_LABEL,
-        timeoutMs: WORKERS_AI_TIMEOUT_MS, retry: false,
+        timeoutMs: CHAIN_TIER_TIMEOUT_MS, extraInstruction: GEMMA_FORMAT_INSTRUCTION,
         invoke: async (model, prompt, contents, timeout, signal) => {
           if (simulation === 'tudo-fora') throw Object.assign(new Error('Simulated Workers AI 503'), { status: 503 });
           if (simulation === 'gemma-alucina') return JSON.stringify({ replyText: 'O ABM056 custa R$ 10,00 e o ABX999 é uma ótima escolha.', flow: 'idle', step: 'welcome', awaitingPerfumeConfirmation: false, recommendedSlotIds: ['ABX999'] });
           return createWorkersAiCall(env.AI!)(model, prompt, contents, timeout, signal);
         },
       }] : []),
-    ];
-    let successfulTier: (typeof tiers)[number] | undefined;
+    ] satisfies ChainTier[];
+    let successfulTier: ChainTier | undefined;
     let chainPromise: Promise<string> | undefined;
     const invokeChain = async (
       _legacyModel: string, systemInstruction: string, contents: unknown,
       _legacyTimeout: number, signal?: AbortSignal
     ): Promise<string> => {
       if (!chainPromise) {
-        chainPromise = (async () => {
-          const eligible = tiers.filter(tier => modelBreaker.canTry(tier.id));
-          const ordered = eligible.length ? eligible : tiers;
-          const errors: unknown[] = [];
-          for (const tier of ordered) {
-            const attempts = tier.retry ? 2 : 1;
-            let lastFailure: unknown;
-            for (let attempt = 0; attempt < attempts; attempt++) {
-              if (signal?.aborted) throw Object.assign(new Error('Client request aborted'), { name: 'AbortError' });
-              if (attempt > 0) await new Promise(resolve => setTimeout(resolve, PRIMARY_RETRY_BACKOFF_MS));
-              const started = Date.now();
-              try {
-                const output = await tier.invoke(
-                  tier.model,
-                  tier.id === 'edge' ? systemInstruction + '\n\n' + GEMMA_FORMAT_INSTRUCTION : systemInstruction,
-                  contents,
-                  attempt > 0 ? PRIMARY_RETRY_TIMEOUT_MS : tier.timeoutMs,
-                  signal
-                );
-                const parsed = JSON.parse(output);
-                if (!parsed || typeof parsed !== 'object' || typeof parsed.replyText !== 'string') {
-                  throw Object.assign(new Error('Resposta JSON inválida do modelo.'), { status: 502 });
-                }
-                successfulTier = tier;
-                modelBreaker.recordSuccess(tier.id);
-                return output;
-              } catch (error) {
-                lastFailure = error;
-                errors.push(error);
-                const e = error as { status?: number; name?: string; message?: string };
-                // Registro para o painel da Cloudflare: qual modelo falhou e por quê (nunca a chave).
-                console.warn(
-                  `[chain] ${tier.id} (${tier.model}) falhou na tentativa ${attempt + 1}: status=${e?.status ?? e?.name ?? 'desconhecido'} ` +
-                  String(e?.message ?? '').replace(/\s+/g, ' ').slice(0, 200)
-                );
-                const daily = /PerDay|RequestsPerDay|daily quota/i.test(String(e?.message ?? ''));
-                const minute = e?.status === 429 && !daily;
-                if (daily) modelBreaker.openFor(tier.id, 'daily_quota');
-                else if (minute) modelBreaker.openFor(tier.id, 'rate_limit');
-                else if (e?.status === 401 || e?.status === 403 || e?.status === 404) modelBreaker.openFor(tier.id, 'config');
-                else modelBreaker.recordFailure(tier.id);
-                const transient = e?.name === 'TimeoutError' || e?.status === 408 || (typeof e?.status === 'number' && e.status >= 500);
-                if (!(attempt === 0 && tier.retry && transient && Date.now() - started <= PRIMARY_RETRY_ONLY_IF_FAILED_WITHIN_MS)) break;
-              }
-            }
-            // A daily quota exhaustion is a project/model stop condition for this request:
-            // do not spend another request on the secondary Google model.
-            if (errors.some(error => {
-              const e = error as { status?: number; message?: string };
-              return e?.status === 429 && /PerDay|RequestsPerDay|daily quota/i.test(String(e?.message ?? ''));
-            })) break;
-            if (!lastFailure) continue;
-          }
-          const nonQuota = errors.find(error => {
-            const e = error as { status?: number; message?: string };
-            return !(e?.status === 429 || /PerDay|RequestsPerDay|daily quota/i.test(String(e?.message ?? '')));
-          });
-          throw nonQuota ?? errors[0] ?? new Error('Nenhum modelo da cadeia respondeu.');
-        })();
+        // Corrida entre os modelos (server/modelChain.ts): quem responder primeiro vence.
+        chainPromise = runModelChain(tiers, systemInstruction, contents, {
+          hedgeDelaysMs: [HEDGE_SECONDARY_AFTER_MS, HEDGE_EDGE_AFTER_MS],
+          deadlineMs: CHAIN_DEADLINE_MS,
+          signal,
+          breaker: modelBreaker,
+        }).then(({ output, tier }) => {
+          successfulTier = tier;
+          return output;
+        });
       }
       return chainPromise;
     };
