@@ -14,6 +14,10 @@ import { LOCAL_CATALOG_IMAGE_MAPS } from '../src/domain/localCatalogImageMaps.ts
 export const CATALOG_CACHE_TTL_MS = 150_000; // 2.5 minutes
 export const CATALOG_STALE_RETRY_COOLDOWN_MS = 30_000; // 30s backoff when Apps Script fails while stale cache exists
 const UPSTREAM_TIMEOUT_MS = 10_000;
+/** Sem cópia guardada, uma falha da planilha é tentada de novo após estas esperas (3 tentativas no total). */
+export const CATALOG_RETRY_DELAYS_MS = [400, 1_200];
+/** Só tenta de novo se ainda sobrar tempo: o cliente não fica esperando mais que isso por causa das novas tentativas. */
+const CATALOG_RETRY_BUDGET_MS = 12_000;
 
 const ALLOWED_CATALOG_HOSTS = new Set([
   'script.google.com',
@@ -80,6 +84,7 @@ export interface CatalogServiceDeps {
   now?: () => number;
   cacheTtlMs?: number;
   staleRetryCooldownMs?: number;
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export function createCatalogService(deps: CatalogServiceDeps = {}) {
@@ -87,11 +92,33 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
   const nowFn = deps.now ?? (() => Date.now());
   const cacheTtlMs = deps.cacheTtlMs ?? CATALOG_CACHE_TTL_MS;
   const staleRetryCooldownMs = deps.staleRetryCooldownMs ?? CATALOG_STALE_RETRY_COOLDOWN_MS;
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 
   let cachedSnapshot: RealCatalogSnapshot | null = null;
   let cachedAtMs = 0;
   let lastFailedRefreshAtMs = 0;
   let inFlightFetch: Promise<RealCatalogSnapshot> | null = null;
+
+  /**
+   * Sem cópia guardada (servidor recém-ligado), uma falha passageira da planilha virava erro para o cliente.
+   * Agora tenta de novo até 3 vezes. Com cópia guardada não precisa: a cópia é usada na hora.
+   */
+  async function fetchRowsWithRetry(appsScriptUrl: string): Promise<unknown[][]> {
+    if (cachedSnapshot) return fetchRows(appsScriptUrl);
+    const startedAt = Date.now();
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= CATALOG_RETRY_DELAYS_MS.length; attempt++) {
+      try {
+        return await fetchRows(appsScriptUrl);
+      } catch (error) {
+        lastError = error;
+        const delay = CATALOG_RETRY_DELAYS_MS[attempt];
+        if (delay === undefined || Date.now() - startedAt + delay > CATALOG_RETRY_BUDGET_MS) break;
+        await sleep(delay);
+      }
+    }
+    throw lastError;
+  }
 
   async function loadFreshCatalogSnapshot(): Promise<RealCatalogSnapshot> {
     const appsScriptUrl = resolveAllowedUrl(
@@ -103,7 +130,7 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
       DEFAULT_CATALOG_BASE_URL
     );
 
-    const rows = await fetchRows(appsScriptUrl);
+    const rows = await fetchRowsWithRetry(appsScriptUrl);
 
     // Images are resolved from the map bundled from public/site/index.html.
     // No request is made to the retired external catalog host for image maps.

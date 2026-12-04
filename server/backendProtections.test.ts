@@ -683,3 +683,65 @@ test('Section 9: catalogService uses 2.5-min TTL, serves stale cache if Apps Scr
   assert.equal(stale.availableProducts[0].code, 'ABM060');
   assert.equal(fetchCount, callsAfterFresh + 1);
 });
+
+test('catálogo: se a planilha falhar rápido e ainda não há cópia, tenta de novo antes de mostrar erro ao cliente', async () => {
+  const rows = [
+    ['Código', 'Marca', 'Inspiração', 'Gênero', 'Árabe', 'Família', 'Notas', 'Tem 60ml', 'Tem 100ml', 'Preco 60ml', 'Preco 100ml', 'Novidade', 'Disponibilidade', 'Visivel'],
+    ['ABM060', 'Giorgio Armani', 'Acqua di Giò Parfum', 'Masculino', '', 'Cítrico Aromático', 'As notas de topo são: Bergamota.', 'SIM', '', '92', '', '', '', ''],
+  ];
+  let calls = 0;
+  const waits: number[] = [];
+  const service = createCatalogService({
+    sleep: async (ms: number) => { waits.push(ms); },
+    fetchRows: async () => {
+      calls += 1;
+      if (calls < 3) throw new Error('Apps Script 503');
+      return rows;
+    },
+  });
+  const snapshot = await service.getSnapshot();
+  assert.equal(snapshot.availableProducts[0].code, 'ABM060');
+  assert.equal(calls, 3);
+  assert.equal(waits.length, 2);
+});
+
+test('catálogo: se a planilha continuar falhando, desiste após 3 tentativas e mostra o erro (nunca inventa produtos)', async () => {
+  let calls = 0;
+  const service = createCatalogService({
+    sleep: async () => {},
+    fetchRows: async () => {
+      calls += 1;
+      throw new Error('Apps Script 503');
+    },
+  });
+  await assert.rejects(
+    () => service.getSnapshot(),
+    (err: unknown) => (err as { code?: string })?.code === 'CATALOG_UNAVAILABLE'
+  );
+  assert.equal(calls, 3);
+});
+
+test('catálogo: com cópia guardada, falha da planilha usa a cópia na hora, sem novas tentativas', async () => {
+  const rows = [
+    ['Código', 'Marca', 'Inspiração', 'Gênero', 'Árabe', 'Família', 'Notas', 'Tem 60ml', 'Tem 100ml', 'Preco 60ml', 'Preco 100ml', 'Novidade', 'Disponibilidade', 'Visivel'],
+    ['ABM060', 'Giorgio Armani', 'Acqua di Giò Parfum', 'Masculino', '', 'Cítrico Aromático', 'As notas de topo são: Bergamota.', 'SIM', '', '92', '', '', '', ''],
+  ];
+  let now = 1_000_000;
+  let fail = false;
+  let calls = 0;
+  const service = createCatalogService({
+    now: () => now,
+    sleep: async () => {},
+    fetchRows: async () => {
+      calls += 1;
+      if (fail) throw new Error('Apps Script 503');
+      return rows;
+    },
+  });
+  await service.getSnapshot();
+  now += 200_000;
+  fail = true;
+  const stale = await service.getSnapshot();
+  assert.equal(stale.availableProducts[0].code, 'ABM060');
+  assert.equal(calls, 2);
+});
