@@ -676,14 +676,15 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
 };
 
 // ---------------------------------------------------------------------------
-// Imagens de perfumes novos, lidas do catálogo oficial (só leitura).
-// Mesma lógica do catálogo oficial (index.html, Alteração 24 de 04/12/2026):
-// as imagens novas existem só lá, em https://catalogo.artesanalblumenau.workers.dev/imagens/<pasta>/<arquivo>.
+// Imagens de perfumes novos: procuradas na pasta do próprio consultor
+// (public/site/imagens/<pasta>/<arquivo>), com a mesma busca da página do catálogo
+// do consultor (public/site/index.html, Alterações 24 e 25). Independente do site online.
 // ---------------------------------------------------------------------------
 const OFFICIAL_IMAGE_FOLDERS = ['masculinos', 'femininos', 'unissex'];
 
+/** Endereço na pasta de imagens do PRÓPRIO consultor (public/site/imagens). Nunca o catálogo que está online. */
 function officialImageUrl(relPath: string): string {
-  return `${OFFICIAL_CATALOG_URL.replace(/\/+$/, '')}/${encodeRelativeAssetPath(relPath)}`;
+  return `/site/${encodeRelativeAssetPath(relPath)}`;
 }
 
 function genderFolders(genderLabel: string): string[] {
@@ -694,7 +695,7 @@ function genderFolders(genderLabel: string): string[] {
   return ['unissex', 'masculinos', 'femininos'];
 }
 
-/** Coluna "Imagem": aceita "pasta/arquivo.webp", "imagens/pasta/arquivo.webp" ou só "arquivo.webp". */
+/** Coluna "Imagem" (opcional): aceita "pasta/arquivo.webp", "imagens/pasta/arquivo.webp" ou só "arquivo.webp". */
 function buildSheetImageCandidates(sheetImage: string, genderLabel: string): string[] {
   const value = String(sheetImage ?? '')
     .trim()
@@ -825,7 +826,7 @@ function resolveMappedOrLocalImage(
   // in the site's shared image map.
   const localPath = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
   if (!localPath) {
-    // Perfume novo (fora da lista): procura no catálogo oficial do mesmo jeito que o próprio catálogo oficial.
+    // Perfume novo (fora da lista): procura na pasta do próprio consultor, como a página do catálogo.
     const candidates = buildOfficialGuessCandidates(upperCode, inspiration, genderLabel);
     return { url: candidates[0] ?? '', candidates, matchedFromMap: false };
   }

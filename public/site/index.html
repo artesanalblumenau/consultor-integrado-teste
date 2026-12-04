@@ -2164,7 +2164,8 @@
           novidade: -1,
           arabe: -1,
           disponibilidade: -1,
-          visivel: -1
+          visivel: -1,
+          imagem: -1
         };
 
         headerRow.forEach((h, index) => {
@@ -2183,6 +2184,8 @@
           else if (norm === 'arabe' || norm === 'arabes' || norm.includes('perfume arabe')) colIndices.arabe = index;
           else if (norm.includes('disponibilidade') || norm.includes('estoque')) colIndices.disponibilidade = index;
           else if (norm === 'visivel' || norm.includes('visibilidade')) colIndices.visivel = index;
+          // Coluna opcional "Imagem": nome exato do arquivo (ex.: masculinos/ABM200_Nome.webp).
+          else if (norm.includes('imagem') || norm === 'foto') colIndices.imagem = index;
         });
 
         // Caso a planilha tenha a ordem padrão:
@@ -2236,6 +2239,7 @@
             codigo: codigo,
             casaFragrancia: casaFragrancia,
             inspiracao: inspiracao.toUpperCase(),
+            inspiracaoOriginal: inspiracao,
             genero: capitalizeGender(genero),
             familia: familia,
             notas: notas,
@@ -2247,7 +2251,8 @@
             arabe: arabe,
             emFalta: emFalta,
             emTestes: emTestes,
-            emProducao: emProducao
+            emProducao: emProducao,
+            imagem: getVal(row, colIndices.imagem, -1)
           });
         }
 
@@ -2383,6 +2388,17 @@
           mappedBase + '.PNG'
         );
       }
+      // Coluna "Imagem" da planilha (opcional): usa exatamente o arquivo informado, antes de qualquer tentativa.
+      const imagemPlanilha = String(perfume.imagem || '').trim().replace(/\\/g, '/').replace(/^\/+/, '').replace(/^imagens\//i, '');
+      const allFolders = ['masculinos', 'femininos', 'unissex'];
+      if (imagemPlanilha) {
+        if (imagemPlanilha.includes('/')) candidates.push('imagens/' + imagemPlanilha);
+        else {
+          const preferred = gender.includes('unissex') || gender.includes('unisex') ? ['unissex']
+            : gender.includes('feminino') ? ['femininos'] : gender.includes('masculino') ? ['masculinos'] : [];
+          for (const folder of [...new Set([...preferred, ...allFolders])]) candidates.push('imagens/' + folder + '/' + imagemPlanilha);
+        }
+      }
       if (unisexImageByName[nameKey]) candidates.push(unisexImageByName[nameKey]);
       const safeName = inspiration.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').trim();
       const hyphenName = safeName.replace(/_+/g, '-');
@@ -2392,26 +2408,58 @@
       const titleName = spaceName.toLocaleLowerCase('pt-BR').replace(/\b\p{L}/gu, ch => ch.toLocaleUpperCase('pt-BR'));
       const lowerName = spaceName.toLocaleLowerCase('pt-BR');
       const upperName = spaceName.toLocaleUpperCase('pt-BR');
+      // Versões sem apóstrofo e sem acento (ex.: "Angel's Share" -> "Angels Share", "Olympéa" -> "Olympea").
+      const plainLower = lowerName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`´]/g, '').replace(/\s+/g, ' ').trim();
+      const plainTitle = plainLower.replace(/(^|\s)(\S)/g, (_m, sep, ch) => sep + ch.toUpperCase());
+      // Aceita nomes de arquivo com espaços, sublinhados ou hífens,
+      // independentemente de maiúsculas/minúsculas. O Cloudflare diferencia
+      // maiúsculas de minúsculas, ao contrário do Windows.
+      // Também do jeito exato que está escrito na planilha (ex.: "Bleu de Chanel", "CK One", "Black XS").
+      const rawSafe = String(perfume.inspiracaoOriginal || '').trim().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
+      const rawVariants = rawSafe ? [rawSafe, rawSafe.replace(/_+/g, ' '), rawSafe.replace(/_+/g, '-')] : [];
       const safeVariants = [
-        safeName, titleName.replace(/\s+/g, '_'), lowerName.replace(/\s+/g, '_'),
-        upperName.replace(/\s+/g, '_'), hyphenName,
-        titleName, lowerName, upperName
+        safeName,
+        titleName.replace(/\s+/g, '_'),
+        lowerName.replace(/\s+/g, '_'),
+        upperName.replace(/\s+/g, '_'),
+        hyphenName,
+        titleName,
+        lowerName,
+        upperName,
+        titleName.replace(/\s+/g, '-'),
+        lowerName.replace(/\s+/g, '-'),
+        upperName.replace(/\s+/g, '-'),
+        plainTitle,
+        plainTitle.replace(/\s+/g, '_'),
+        ...rawVariants
       ];
       let folders;
       if (gender.includes('unissex') || gender.includes('unisex')) folders = ['unissex'];
       else if (gender.includes('feminino')) folders = ['femininos', 'feminino'];
       else if (gender.includes('masculino')) folders = ['masculinos', 'masculino'];
       else folders = ['unissex', 'masculinos', 'femininos'];
+      // Extensões aceitas, incluindo JPG.
+      const extensions = ['.webp', '.WEBP', '.png', '.PNG', '.jpg', '.JPG', '.jpeg'];
+      const upperCode = code.toUpperCase();
       for (const folder of folders) {
         const names = [...new Set([inspiration, ...safeVariants])];
-        if (code && safeName) names.push(code + '_' + safeName);
+        if (code && safeName) names.push(code + '_' + safeName, upperCode + '_' + titleName.replace(/\s+/g, '_'), upperCode + '_' + plainTitle.replace(/\s+/g, '_'));
+        if (code && rawSafe) names.push(upperCode + '_' + rawSafe);
+        if (code) names.push(upperCode);
         for (const name of names) {
           if (!name) continue;
-          // Compatibilidade com o catálogo otimizado: tenta WebP primeiro e mantém PNG como alternativa.
-          candidates.push('imagens/' + folder + '/' + name + '.webp');
-          candidates.push('imagens/' + folder + '/' + name + '.WEBP');
-          candidates.push('imagens/' + folder + '/' + name + '.png');
-          candidates.push('imagens/' + folder + '/' + name + '.PNG');
+          // Compatibilidade com o catálogo otimizado: tenta WebP primeiro e mantém PNG/JPG como alternativa.
+          for (const ext of extensions) candidates.push('imagens/' + folder + '/' + name + ext);
+        }
+      }
+      // Última tentativa: arquivo colocado numa pasta diferente do gênero da planilha
+      // (ex.: perfume "Unissex" com a imagem em masculinos). Só as grafias mais comuns.
+      for (const folder of allFolders) {
+        if (folders.includes(folder)) continue;
+        const names = [...new Set([rawSafe, code && rawSafe ? upperCode + '_' + rawSafe : '', titleName, titleName.replace(/\s+/g, '_'), plainTitle, plainTitle.replace(/\s+/g, '_'), code ? upperCode + '_' + titleName.replace(/\s+/g, '_') : '', code ? upperCode : ''])];
+        for (const name of names) {
+          if (!name) continue;
+          for (const ext of ['.webp', '.png', '.jpg']) candidates.push('imagens/' + folder + '/' + name + ext);
         }
       }
       // A vitrine é servida na raiz, mas os arquivos estáticos estão publicados em /site/.
