@@ -1,5 +1,6 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { CatalogProduct } from '../src/domain/catalog.ts';
+import { buildCatalogVocabulary, looksLikePerfumeRequest } from '../src/domain/perfumeRequestSignals.ts';
 import { enforceRecommendationComposition } from './recommendationComposition.ts';
 import {
   GENDER_CLARIFICATION_TEXT,
@@ -146,6 +147,17 @@ export function selectFallbackRecommendationProducts(
     : hits.filter((product) => product.genderProfile === 'compartilhavel').slice(0, 3);
 }
 
+/** Vocabulário de famílias e notas da planilha, calculado uma vez por catálogo carregado. */
+const catalogVocabularyCache = new WeakMap<RealCatalogSnapshot, Set<string>>();
+function catalogVocabularyFor(catalog: RealCatalogSnapshot): Set<string> {
+  let vocab = catalogVocabularyCache.get(catalog);
+  if (!vocab) {
+    vocab = buildCatalogVocabulary(catalog.products);
+    catalogVocabularyCache.set(catalog, vocab);
+  }
+  return vocab;
+}
+
 /** Texto padrão do plano C (sem IA). Sem prometer nada além dos cards mostrados. */
 export function planCReplyText(count: number): string {
   const opcoes = count === 1 ? '1 opção' : `${count} opções`;
@@ -163,7 +175,10 @@ export function buildPlanCReply(
   recentVisitorHistory: string[]
 ): ChatApiResponse | null {
   const visitorText = [...recentVisitorHistory.slice(-4), req.message].join(' ');
-  if (!isRecommendationRequest(visitorText)) return null;
+  if (!looksLikePerfumeRequest(visitorText, catalogVocabularyFor(catalog))) {
+    console.warn('[planoC] não aplicado: não é pedido de perfume');
+    return null;
+  }
   const query = [
     visitorText,
     req.profile?.familyLabel ?? '',
@@ -192,7 +207,10 @@ export function buildPlanCReply(
   } else {
     for (const gender of ['feminino', 'masculino', 'compartilhavel'] as const) chosen.push(...byGender(gender, 1, chosen));
   }
-  if (!chosen.length) return null;
+  if (!chosen.length) {
+    console.warn('[planoC] não aplicado: nenhum perfume disponível para esse pedido');
+    return null;
+  }
 
   return {
     replyText: planCReplyText(chosen.length),
@@ -975,6 +993,7 @@ export async function generateABConsultantReply(
     // Plano C: nenhum modelo respondeu (ocupado, demora, cota). Se é pedido de perfume,
     // o próprio sistema escolhe os cards (regra 2+1) para o cliente nunca ficar sem resposta.
     const clientGone = signal?.aborted || (error as { name?: string } | null)?.name === 'AbortError';
+    if (clientGone) console.warn('[planoC] não aplicado: o cliente saiu da conversa');
     const planC = clientGone ? null : buildPlanCReply(req, catalog, effectiveGenderHint, recentVisitorHistory);
     if (planC) {
       const e = error as { status?: number; name?: string; code?: string } | null;

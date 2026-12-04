@@ -441,3 +441,33 @@ test('plano C: cliente fechou a página → não responde nada (cancelamento con
     (e: unknown) => (e as Error).name === 'AbortError'
   );
 });
+
+test('plano C: reconhece pedido sem "quero/procuro" ("Perfume masculino para sair à noite")', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    { message: 'Perfume masculino para sair à noite.', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    modelosOcupados(ocupado503)
+  );
+  assert.equal(result.model, 'backend-plano-c');
+  assert.deepEqual(genders(result), ['masculino', 'masculino', 'compartilhavel']);
+});
+
+test('plano C: quando não age, o registro diz o motivo', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const linhas: string[] = [];
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => { linhas.push(args.map(String).join(' ')); };
+  try {
+    await assert.rejects(
+      generateABConsultantReply(
+        { message: 'qual a diferença entre perfume e colônia?', history: [], profile: createEmptyProfile() },
+        SNAPSHOT,
+        modelosOcupados(ocupado503)
+      )
+    );
+  } finally {
+    console.warn = original;
+  }
+  assert.ok(linhas.some((l) => l.includes('[planoC] não aplicado') && l.includes('não é pedido de perfume')), linhas.join(' | '));
+});
