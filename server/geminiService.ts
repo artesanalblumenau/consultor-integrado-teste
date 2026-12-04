@@ -423,6 +423,8 @@ export interface GenerateConsultantOptions {
   signal?: AbortSignal;
   /** Em pedido de perfume, depois deste tempo sem resposta da IA o plano C entrega os cards (padrão: PLAN_C_AFTER_MS). */
   planCAfterMs?: number;
+  /** Notas aprovadas pelo dono no grupo "Mar" (aba "Notas" da planilha Avaliacoes). */
+  approvedSeaNotes?: string[];
   /** Optional clock injection for deterministic cooldown testing. */
   now?: () => number;
   /** Optional dependency injection for unit testing retries/cancellation without network calls. */
@@ -546,7 +548,7 @@ export async function generateABConsultantReply(
   }
 
   // Busca por cheiro ("notas de oceano", "cheiro de baunilha"): a planilha decide se existe (família, depois notas).
-  const scentReply = buildScentReply(req, catalog);
+  const scentReply = buildScentReply(req, catalog, options.approvedSeaNotes ?? []);
   if (scentReply) {
     return scentReply;
   }

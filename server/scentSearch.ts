@@ -18,6 +18,8 @@ interface ScentConcept {
   label: string;
   /** Nome curto do cheiro ("mar", "baunilha"), para "não temos uma família de ...". */
   short: string;
+  /** Como fica em "encontrei ... nas notas" ("cheiro de mar", "oud"). */
+  inNotes: string;
   matchesFamily: (familyNorm: string) => boolean;
   /** Notas do perfume que combinam com o cheiro (nomes como estão na planilha). */
   matchingNotes: (product: CatalogProduct) => string[];
@@ -38,17 +40,22 @@ function productNotes(product: CatalogProduct): string[] {
   return notes.map((note) => String(note).trim()).filter(Boolean);
 }
 
-const SEA_CONCEPT: ScentConcept = {
+/** Cheiro de mar: notas de mar conhecidas + as que o dono aprovou no grupo "Mar" (aba "Notas" da planilha). */
+function seaConcept(approvedSeaNotes: string[] = []): ScentConcept {
+  const approved = new Set(approvedSeaNotes.map((note) => normalizeSearchableText(note)));
+  return {
   label: 'cheiro de mar',
   short: 'mar',
+  inNotes: 'cheiro de mar',
   matchesFamily: (familyNorm) => /(aquatic|marinh|ocean)/.test(familyNorm),
   matchingNotes: (product) =>
     productNotes(product).filter((note) => {
       const n = normalizeSearchableText(note);
-      return /(ocean|aquatic|marinh|maresia|brisa marinha|\balgas?\b)/.test(n) || n === 'sal' || n === 'sal marinho';
+      return /(ocean|aquatic|marinh|maresia|brisa marinha|\balgas?\b)/.test(n) || n === 'sal' || n === 'sal marinho' || approved.has(n);
     }),
   related: { phrase: 'O cheiro de mar costuma lembrar algo fresco.', families: FRESH_FAMILIES, offerLabel: 'como cítricos ou aromáticos' },
-};
+  };
+}
 
 // Palavras que costumam vir antes do cheiro: "notas de X", "cheiro de X", "com X", "que tenha X"...
 const TRIGGER =
@@ -131,6 +138,7 @@ function catalogConcept(term: string): ScentConcept {
   return {
     label: `notas de ${display}`,
     short: display,
+    inNotes: display,
     matchesFamily: (familyNorm) => familyNorm.split(/[^a-z]+/).includes(term) || (term.includes(' ') && familyNorm.includes(term)),
     // "rosa" vale para Rosa, Rosa Branca, Rosa de Maio; não para Tuberosa, Pimenta Rosa ou Pau-rosa (outros cheiros).
     matchingNotes: (product) =>
@@ -144,12 +152,12 @@ function catalogConcept(term: string): ScentConcept {
 }
 
 /** Qual cheiro o cliente pediu nesta mensagem (ou null se não der para ter certeza). */
-export function detectScentConcept(message: string, products: CatalogProduct[]): ScentConcept | null {
+export function detectScentConcept(message: string, products: CatalogProduct[], approvedSeaNotes: string[] = []): ScentConcept | null {
   const text = normalizeSearchableText(message);
   // Perfume de referência ou código citado: esses pedidos têm caminho próprio.
   if (/\bab[mfu]\s?\d{2,4}\b/.test(text)) return null;
   if (/\b(parecido|parecida|similar|semelhante|inspirado|inspirada|igual|lembra|referencia)\b/.test(text)) return null;
-  if (SEA_REQUEST.test(text)) return SEA_CONCEPT;
+  if (SEA_REQUEST.test(text)) return seaConcept(approvedSeaNotes);
   const term = catalogTermAfterTrigger(text, catalogScentVocabulary(products));
   return term ? catalogConcept(term) : null;
 }
@@ -266,11 +274,11 @@ function freshOfferAccepted(req: ChatApiRequest, catalog: RealCatalogSnapshot): 
 }
 
 /** Resposta da busca por cheiro, ou null quando a mensagem não é uma busca por cheiro reconhecida. */
-export function buildScentReply(req: ChatApiRequest, catalog: RealCatalogSnapshot): ChatApiResponse | null {
+export function buildScentReply(req: ChatApiRequest, catalog: RealCatalogSnapshot, approvedSeaNotes: string[] = []): ChatApiResponse | null {
   const accepted = freshOfferAccepted(req, catalog);
   if (accepted) return accepted;
 
-  const concept = detectScentConcept(req.message, catalog.products);
+  const concept = detectScentConcept(req.message, catalog.products, approvedSeaNotes);
   if (!concept) return null;
 
   const gender = conversationGender(req);
@@ -284,7 +292,7 @@ export function buildScentReply(req: ChatApiRequest, catalog: RealCatalogSnapsho
     const count = products.length === 1 ? '1 opção' : `${products.length} opções`;
     const intro = picked.some((m) => m.tier === 1)
       ? `Encontrei ${count} com ${concept.label}.`
-      : `Não temos uma família olfativa de ${concept.short}, mas encontrei ${concept.short} nas notas de ${count}.`;
+      : `Não temos uma família olfativa de ${concept.short}, mas encontrei ${concept.inNotes} nas notas de ${count}.`;
     let missing = '';
     if ((gender === 'masculino' || gender === 'feminino') && !all.some((m) => m.product.genderProfile === 'compartilhavel')) {
       missing = ` Não temos opção unissex com ${concept.label}.`;

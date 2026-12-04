@@ -12,7 +12,9 @@
   // Chave do consultor também pela planilha "MENSAGENS DO SITE" (linha "Consultor", coluna STATUS),
   // pelo mesmo Apps Script do letreiro e do rodapé. Falha da planilha → consultor segue ligado.
   "vars": {
-    "MENSAGENS_SITE_URL": "https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec"
+    "MENSAGENS_SITE_URL": "https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec",
+    // Aba "Notas" da planilha Avaliacoes (script "Rotinas de Notas"): notas aprovadas pelo dono no grupo Mar.
+    "NOTAS_APROVADAS_URL": "https://script.google.com/macros/s/AKfycbxstZpkwl7Wd1cWHPoKNDeK0Lj3EwNeh8sbN0z6U5HR6xKIO882cqRICfM0DPowzWJ_PQ/exec"
   },
   "assets": {
     "directory": "./dist",

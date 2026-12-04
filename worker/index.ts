@@ -1,3 +1,4 @@
+import { loadApprovedSeaNotes } from './approvedNotes.ts';
 import { sheetSaysConsultantOff } from './consultorSheetSwitch.ts';
 import {
   mapGeminiErrorToFriendlyResponse,
@@ -31,6 +32,8 @@ export interface Env {
   CONSULTOR_ATIVO?: string;
   /** Apps Script da planilha MENSAGENS DO SITE (definido no wrangler.jsonc). Sem ele, vale só CONSULTOR_ATIVO. */
   MENSAGENS_SITE_URL?: string;
+  /** Script "Rotinas de Notas" (aba "Notas" da planilha Avaliacoes): notas aprovadas no grupo Mar. */
+  NOTAS_APROVADAS_URL?: string;
   AI?: AiBinding;
   ESPIAO_TOKEN?: string;
 }
@@ -272,9 +275,11 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       }
       return chainPromise;
     };
+    const approvedSeaNotes = await loadApprovedSeaNotes(env.NOTAS_APROVADAS_URL);
     const result = await generateABConsultantReply(validation.data, catalog, {
       signal: request.signal,
       callModel: invokeChain as never,
+      approvedSeaNotes,
     });
     // Plano C venceu (a IA demorou): a resposta é do sistema, mesmo que um modelo termine depois.
     if (result.model === 'backend-plano-c') return json(result);

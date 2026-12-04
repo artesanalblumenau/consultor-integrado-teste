@@ -180,3 +180,19 @@ test('oferta de frescos sem palavras repetidas', async () => {
   const r = await pedir('quero perfume unissex com notas de oceano');
   assert.match(r.replyText, /Quer que eu mostre opções frescas unissex, como cítricos ou aromáticos\?$/);
 });
+
+test('nota aprovada pelo dono no grupo Mar (aba "Notas") passa a contar como cheiro de mar', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const r = await generateABConsultantReply(
+    { message: 'quero perfume unissex com notas de oceano', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    { ...semIA, approvedSeaNotes: ['Zimbro'] }
+  );
+  assert.deepEqual(codes(r), ['ABU012']);
+  assert.match(r.replyText, /encontrei cheiro de mar nas notas de 1 opção\. ABU012, da família .*, tem zimbro entre as notas/);
+});
+
+test('nota NÃO aprovada continua fora do cheiro de mar (sem a aba, nada muda)', async () => {
+  const r = await pedir('quero perfume unissex com notas de oceano');
+  assert.equal(r.recommendations.length, 0);
+});
