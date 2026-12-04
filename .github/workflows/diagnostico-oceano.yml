@@ -1,4 +1,4 @@
-name: Diagnóstico catálogo oceano (só leitura, não publica)
+name: Diagnóstico catálogo (só leitura, não publica)
 on:
   push:
     branches:
@@ -8,11 +8,15 @@ permissions:
 jobs:
   ler:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: npx tsx scripts/diagnostico-oceano.ts
+      - name: Catálogo (Apps Script)
+        run: |
+          for i in 1 2 3; do
+            echo "== tentativa $i $(date -u +%H:%M:%S)"
+            curl -sS -L -m 40 -w '\nHTTP %{http_code} em %{time_total}s\n' 'https://script.google.com/macros/s/AKfycbxBbWss8ATylnQ8Ugnnk1ajCS1AoSy4Yle2LN9B0iqCOL1xWwck_kbz4chpt61RX_Yo/exec' -o /tmp/c.txt || true
+            head -c 600 /tmp/c.txt | sed 's/<[^>]*>/ /g' | tr -s ' '; echo; wc -c /tmp/c.txt
+            sleep 5
+          done
+      - name: API do consultor
+        run: curl -sS -m 40 -w '\nHTTP %{http_code}\n' 'https://consultor-integrado-teste.artesanalblumenau.workers.dev/api/catalog' | head -c 400; echo
