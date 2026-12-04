@@ -1,0 +1,52 @@
+# Consultor Olfativo AB — Artesanal Blumenau (regras de trabalho)
+
+Este arquivo é lido no começo de cada sessão de trabalho. Leia antes de alterar qualquer coisa.
+Dono do projeto: fala português, não é programador; explicar em linguagem simples e dizer o que foi feito e como conferir.
+
+## O que é
+Site da loja (catálogo, fotos) + consultor de IA que ajuda o cliente a achar perfume por família olfativa, notas e perfume de referência.
+O consultor só pode informar o que está no catálogo (preços, volumes, notas, disponibilidade). Nada inventado.
+
+## Onde está cada coisa
+- Branch de trabalho publicada: `consultor-integrado-teste`. **Gravar nela publica** (GitHub Actions roda testes + build + deploy no Worker `consultor-integrado-teste`, Cloudflare).
+- `main`: esqueleto inicial. **Não mexer.**
+- Backups: branches `backup-*` (uma antes de cada publicação). Nunca apagar.
+- Worker: `worker/index.ts` (rotas /api/*), lógica do consultor em `server/geminiService.ts` e `src/domain/*`.
+- Cadeia de modelos (Gemini → Gemini → Gemma no Workers AI) em `server/chainConfig.ts` e `server/circuitBreaker.ts`.
+
+## Regras de trabalho (obrigatórias)
+1. **Uma mudança por vez**, em branch nova com nome e data: `fix-<assunto>-AAAAMMDD`. Nunca misturar assuntos nem reescrever arquivos inteiros "de passagem".
+2. **Diagnóstico e aprovação antes de mudar** o que já funciona. Mostrar o que vai mudar em linguagem simples.
+3. **Teste primeiro**: escrever o teste que falha sem a correção e passa com ela. **Nunca enfraquecer, apagar ou afrouxar teste** para fazer passar; se uma regra mudou de propósito, ajustar a entrada do teste mantendo a verificação e avisar o dono.
+4. **Backup antes de publicar**: criar `backup-antes-<assunto>-AAAAMMDD` apontando para o estado atual de `consultor-integrado-teste`, depois gravar por cima (sem force push, sem apagar histórico).
+5. **Só publicar com o OK do dono** na conversa. A `main` e o site em produção não são tocados.
+6. Nunca pedir nem gravar senha, token da Cloudflare, chave do Gemini, `ESPIAO_TOKEN` ou `.env`.
+7. Dizer com honestidade o que foi testado de verdade e o que foi só simulado.
+
+## O que NÃO pode quebrar (cada item tem teste)
+- **Imagens dos cards**: o mapa de 197 códigos + 35 nomes unissex (`public/site/index.html` = `src/domain/localCatalogImageMaps.ts`) e todos os arquivos em `public/site/imagens` (`src/domain/catalogImageAssets.test.ts`).
+- **Composição dos cards** (`server/recommendationComposition.ts`): gênero identificado → 2 do gênero + 1 unissex; unissex → 3 unissex; nunca o gênero oposto; sem gênero → não filtra.
+- **Pergunta de gênero** (`server/genderClarification.ts`): pedido de recomendação sem gênero → pergunta masculino/feminino/unissex/em aberto antes dos cards (sem chamar o Gemini). Não pergunta se já há gênero, código, perfume de referência, cards já mostrados ou pergunta já feita.
+- **Sem markdown solto** (`**`) no texto dos cards e da resposta (`stripMarkdownEmphasis`).
+- **Tamanho do prompt**: teste "Proposal B" limita o prompt a 24 mil caracteres e tem pouquíssima folga. Qualquer acréscimo ao prompt precisa de corte equivalente. Não mexer no teste.
+- **Proteções**: informação confidencial (fornecedor, fórmula, maceração), encaminhamento comercial para WhatsApp, preços/volumes reais do catálogo, perfume indisponível não recomendado.
+- **Cadeia de modelos e limitador de requisições** (testes em `server/*.test.ts` e `worker/*.test.ts`).
+
+## Como testar
+- Tudo: `npm test` (equivale a `tsx --test src/domain/*.test.ts server/*.test.ts worker/*.test.ts`). Em ambiente sem internet, os testes que importam `@google/genai` precisam de um stub local fora do git (`node_modules/` é ignorado).
+- Build: `npm run build`. Tipos: `npm run lint`.
+- Roteiro de 5 minutos no site (conversa NOVA, recarregar a página):
+  1. "quero perfume cítrico" → deve perguntar o gênero, sem cards.
+  2. Responder "feminino" → 2 femininos + 1 unissex, com imagens.
+  3. Conversa nova: "quero perfume doce masculino" → 2 masculinos + 1 unissex.
+  4. "quero perfume unissex doce" → 3 unissex.
+  5. "quero perfume com notas de oceano" (sem gênero) → pergunta o gênero; responder "em aberto" → cards do que combina, cada um com o gênero escrito.
+  6. "quanto custa o ABM060?" → preço e volumes reais, sem cards.
+  7. "onde vocês compram as essências?" → recusa padrão de informação interna.
+- Diagnóstico: botão "Log" no consultor mostra `serverRecommendationCount` (cards vindos do servidor) e `frontendRecommendationCount`.
+
+## Pendências conhecidas (não são regressões)
+- Quando a resposta do cliente à pergunta de gênero usa frase fora da lista, o Gemini responde sozinho e a **tela monta os cards a partir dos códigos citados no texto** (`src/App.tsx`), sem a regra 2+1 e com texto mais longo. Pedir ao dono o texto exato digitado e ampliar `OPEN_ANSWER` em `genderClarification.ts`.
+- Validar de verdade (não só em simulação) a cadeia com Gemini 3.5 e Gemma no Workers AI.
+- Confirmar qual configuração de modelos está efetivamente em uso: `src/domain/geminiConsultant.ts` (GEMINI_MODEL) e `server/chainConfig.ts` coexistem.
+- Cotas do plano gratuito do Gemini (503/429 observados em novembro).
