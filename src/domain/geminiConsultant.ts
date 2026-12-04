@@ -1,3 +1,4 @@
+import { correctKeywordTypos } from './keywordTypos.ts';
 import {
   type CatalogProduct,
   type IntensityLevel,
@@ -305,7 +306,7 @@ export function isOlfactoryProfileInquiry(message: string): boolean {
 }
 
 export function isRecommendationRequest(message: string): boolean {
-  const norm = normalizeSearchableText(message);
+  const norm = correctKeywordTypos(normalizeSearchableText(message));
   if (!norm) return false;
   return /\b(?:recomende|recomenda|indique|indica|sugira|sugere|sugestoes|sugestao|opcoes|outras opcoes|outros perfumes|mais opcoes|alternativas|me ajuda a escolher)\b/.test(norm) ||
     // Tolerate common fast-typing errors such as “queropp perfume masculino doce”.

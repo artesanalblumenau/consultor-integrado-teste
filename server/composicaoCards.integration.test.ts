@@ -219,6 +219,43 @@ test('"em aberto" depois de uma segunda pergunta de gênero: retoma o pedido ori
   assert.match(sentToModel, /gênero em aberto/);
 });
 
+test('respostas de gênero escritas com erro são entendidas como a palavra certa', async () => {
+  const femenino = await answerQuestion('femenino', ['ABF201', 'ABF202', 'ABF203']);
+  assert.deepEqual(genders(femenino), ['feminino', 'feminino', 'compartilhavel']);
+  const masculimo = await answerQuestion('masculimo', ['ABM101', 'ABM102', 'ABM103']);
+  assert.deepEqual(genders(masculimo), ['masculino', 'masculino', 'compartilhavel']);
+  const unisex = await answerQuestion('unisex', ['ABU301', 'ABM101', 'ABF201']);
+  assert.deepEqual(genders(unisex), ['compartilhavel', 'compartilhavel', 'compartilhavel']);
+  const aberto = await answerQuestion('deixa em abeto', ['ABF201', 'ABM101', 'ABU301']);
+  assert.notEqual(aberto.model, 'backend-gender-clarification');
+  assert.deepEqual(aberto.recommendations.map((item) => item.id), ['ABF201', 'ABM101', 'ABU301']);
+});
+
+test('pedido com "perfume" escrito errado: pergunta o gênero como no pedido escrito certo', async () => {
+  const result = await ask('quero eprfume citrico', ['ABM101']);
+  assert.equal(result.model, 'backend-gender-clarification');
+});
+
+test('pedido com "perfume" escrito errado depois de cards já mostrados: o Gemini escolhe e os cards aparecem', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    {
+      message: 'quero eprfume citrico',
+      history: [
+        { sender: 'visitor', text: 'quero perfume citrico' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+        { sender: 'visitor', text: 'em aberto' },
+        { sender: 'ab', text: 'Separei 3 opções que combinam com o que você procura.' },
+      ],
+      profile: createEmptyProfile(),
+      lastRecommendedIds: ['ABM104', 'ABF203', 'ABU303'],
+    },
+    SNAPSHOT,
+    { callModel: geminiAnswering(['ABF201', 'ABM101', 'ABU301']) }
+  );
+  assert.deepEqual(result.recommendations.map((item) => item.id), ['ABF201', 'ABM101', 'ABU301']);
+});
+
 test('fluxo completo: com gênero já dito no pedido, não pergunta', async () => {
   const result = await ask('quero perfume doce masculino', ['ABM101', 'ABM102', 'ABU301']);
   assert.notEqual(result.model, 'backend-gender-clarification');

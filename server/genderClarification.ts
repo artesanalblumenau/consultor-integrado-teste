@@ -2,6 +2,7 @@ import type { ChatApiRequest } from '../src/domain/geminiConsultant.ts';
 import { isRecommendationRequest } from '../src/domain/geminiConsultant.ts';
 import { classifyCommercialIntent } from '../src/domain/consultantGuard.ts';
 import { normalizeSearchableText } from '../src/domain/realCatalog.ts';
+import { correctKeywordTypos } from '../src/domain/keywordTypos.ts';
 
 export type ConversationGender = 'feminino' | 'masculino' | 'compartilhavel';
 
@@ -27,7 +28,7 @@ export function detectConversationGender(
   return (
     texts
       .map((value) => {
-        const normalized = normalizeSearchableText(value);
+        const normalized = correctKeywordTypos(normalizeSearchableText(value));
         if (/(^|[^a-z])(unissex|compartilhavel)([^a-z]|$)/.test(normalized)) return 'compartilhavel' as const;
         if (/(^|[^a-z])(masc|masculino|homem)([^a-z]|$)/.test(normalized)) return 'masculino' as const;
         if (/(^|[^a-z])(fem|feminino|mulher)([^a-z]|$)/.test(normalized)) return 'feminino' as const;
@@ -89,7 +90,7 @@ export function resolveGenderClarificationAnswer(req: ChatApiRequest): string | 
   const original = findOriginalRequest(history, lastIndex - 1);
   if (!original) return null;
 
-  const normalized = normalizeSearchableText(req.message);
+  const normalized = correctKeywordTypos(normalizeSearchableText(req.message));
   const gender = detectConversationGender(req.message, []);
   if (gender) return `${original} ${req.message}`.trim();
   if (OPEN_ANSWER.test(normalized)) return `${original} ${OPEN_GENDER_NOTE}`;
@@ -111,7 +112,7 @@ function findOriginalRequest(history: ChatApiRequest['history'], index: number):
     previousQuestion?.sender === 'ab' &&
     isGenderQuestionText(previousQuestion.text) &&
     turn.text.length <= 120 &&
-    OPEN_ANSWER.test(normalizeSearchableText(turn.text));
+    OPEN_ANSWER.test(correctKeywordTypos(normalizeSearchableText(turn.text)));
   if (isEarlierAnswer) return findOriginalRequest(history, index - 2) ?? turn.text;
   return turn.text;
 }
