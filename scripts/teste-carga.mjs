@@ -93,6 +93,14 @@ relatorio.conversas = {
 };
 relatorio.fim = new Date().toISOString();
 console.log(JSON.stringify({ ...relatorio.conversas, itens: undefined }));
+// Detalhe das conversas que quebraram a regra 2+1 (aparece no registro do GitHub).
+for (const c of conversas.filter((x) => !x.regraOk)) {
+  console.log('REGRA 2+1 QUEBRADA:', JSON.stringify({ pedido: c.pedido, genero: c.genero, primeira: { model: c.p1.model, texto: c.p1.texto }, segunda: { status: c.p2.status, model: c.p2.model, cards: c.p2.cards, texto: c.p2.texto } }));
+}
+// Detalhe de cada falha nos degraus.
+for (const d of relatorio.degraus) for (const i of d.itens.filter((x) => !(x.status === 200 && !x.erro))) {
+  console.log('FALHA', d.nome, JSON.stringify({ status: i.status, code: i.code, ms: i.ms, erro: i.erro, texto: i.texto }));
+}
 writeFileSync('relatorio-carga.json', JSON.stringify(relatorio, null, 2));
 
 const linhas = ['# Teste de carga — Consultor AB', '', `Alvo: ${BASE}`, `Início: ${relatorio.inicio} — Fim: ${relatorio.fim}`, '',
