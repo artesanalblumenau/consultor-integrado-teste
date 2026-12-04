@@ -278,6 +278,11 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
                 lastFailure = error;
                 errors.push(error);
                 const e = error as { status?: number; name?: string; message?: string };
+                // Registro para o painel da Cloudflare: qual modelo falhou e por quê (nunca a chave).
+                console.warn(
+                  `[chain] ${tier.id} (${tier.model}) falhou na tentativa ${attempt + 1}: status=${e?.status ?? e?.name ?? 'desconhecido'} ` +
+                  String(e?.message ?? '').replace(/\s+/g, ' ').slice(0, 200)
+                );
                 const daily = /PerDay|RequestsPerDay|daily quota/i.test(String(e?.message ?? ''));
                 const minute = e?.status === 429 && !daily;
                 if (daily) modelBreaker.openFor(tier.id, 'daily_quota');
@@ -324,7 +329,8 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       const audit = auditCatalogFacts(result, catalog.products, validation.data.message);
       if (audit.length) console.warn('[chain] Auditoria de catálogo:', audit.join(', '));
     }
-    return json({ ...result, ...(successfulTier?.label ? { model: successfulTier.label } : {}) });
+    // O Log do consultor mostra o modelo que respondeu de verdade (principal, reserva ou Gemma).
+    return json({ ...result, ...(successfulTier ? { model: successfulTier.label ?? successfulTier.model } : {}) });
   } catch (error) {
     const mapped = mapGeminiErrorToFriendlyResponse(error);
     const upstream = typeof (error as { status?: unknown })?.status === 'number' ? (error as { status: number }).status : 'unknown';
