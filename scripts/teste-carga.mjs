@@ -41,7 +41,13 @@ async function chat(sessionId, message, history) {
       signal: AbortSignal.timeout(60_000),
     });
     status = res.status;
-    body = await res.json().catch(() => null);
+    const bruto = await res.text().catch(() => '');
+    try { body = JSON.parse(bruto); } catch { body = null; }
+    if (status !== 200) {
+      // Guarda a resposta crua do erro (página da Cloudflare, código 1102 etc.) e os cabeçalhos que explicam a causa.
+      const h = {}; for (const k of ['cf-ray', 'server', 'content-type', 'cf-cache-status', 'retry-after']) { const v = res.headers.get(k); if (v) h[k] = v; }
+      erro = body ? null : `nao-json ${JSON.stringify(h)} :: ${bruto.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400)}`;
+    }
   } catch (e) { erro = e instanceof Error ? e.message : String(e); }
   const recs = Array.isArray(body?.recommendations) ? body.recommendations : [];
   return {

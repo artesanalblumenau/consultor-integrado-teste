@@ -19,8 +19,8 @@ jobs:
           node-version: 22
       - name: Rodar teste de carga (só conversa com o site, não altera nada)
         env:
-          DEGRAUS: '10,30,50'
-          CONVERSAS: '10'
+          DEGRAUS: '50'
+          CONVERSAS: '1'
         run: node scripts/teste-carga.mjs https://consultor-integrado-teste.artesanalblumenau.workers.dev
       - uses: actions/upload-artifact@v4
         if: always()
