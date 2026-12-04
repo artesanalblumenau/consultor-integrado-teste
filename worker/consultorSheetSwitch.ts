@@ -1,0 +1,50 @@
+/**
+ * Chave do consultor pela planilha "MENSAGENS DO SITE" (linha "Consultor", coluna STATUS),
+ * lida pelo mesmo Apps Script do letreiro e do rodapé (campo statusConsultor).
+ * Só desliga com "desativado" explícito. Falha, demora ou resposta estranha → consultor ligado.
+ * Guarda o resultado por 1 minuto (falha: 30 s) para não ler a planilha a cada mensagem.
+ */
+const OK_TTL_MS = 60_000;
+const FAIL_TTL_MS = 30_000;
+const TIMEOUT_MS = 3_000;
+
+let cache: { url: string; until: number; off: boolean } | null = null;
+let pending: Promise<boolean> | null = null;
+
+export function resetSheetSwitchCache(): void {
+  cache = null;
+  pending = null;
+}
+
+async function readSheet(url: string): Promise<{ off: boolean; ok: boolean }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('planilha demorou')), TIMEOUT_MS);
+  });
+  try {
+    const res = await Promise.race([fetch(url, { redirect: 'follow' }), timeout]);
+    if (!res.ok) throw new Error(`planilha respondeu ${res.status}`);
+    const data = (await Promise.race([res.json(), timeout])) as { statusConsultor?: unknown };
+    const status = String(data?.statusConsultor ?? '').trim().toLowerCase();
+    return { off: status === 'desativado', ok: true };
+  } catch (error) {
+    console.warn('[consultor] não deu para ler a chave da planilha (consultor segue ligado):', error instanceof Error ? error.message : String(error));
+    return { off: false, ok: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** true quando a planilha diz que o consultor está DESATIVADO. */
+export async function sheetSaysConsultantOff(url: string): Promise<boolean> {
+  const now = Date.now();
+  if (cache && cache.url === url && now < cache.until) return cache.off;
+  if (!pending) {
+    pending = readSheet(url).then(({ off, ok }) => {
+      cache = { url, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), off };
+      pending = null;
+      return off;
+    });
+  }
+  return pending;
+}

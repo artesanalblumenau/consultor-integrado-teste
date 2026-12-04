@@ -1,3 +1,4 @@
+import { sheetSaysConsultantOff } from './consultorSheetSwitch.ts';
 import {
   mapGeminiErrorToFriendlyResponse,
   validateChatApiRequest,
@@ -28,6 +29,8 @@ export interface Env {
   APPS_SCRIPT_CATALOG_URL?: string;
   CATALOG_BASE_URL?: string;
   CONSULTOR_ATIVO?: string;
+  /** Apps Script da planilha MENSAGENS DO SITE (definido no wrangler.jsonc). Sem ele, vale só CONSULTOR_ATIVO. */
+  MENSAGENS_SITE_URL?: string;
   AI?: AiBinding;
   ESPIAO_TOKEN?: string;
 }
@@ -147,8 +150,16 @@ async function handleCatalogItem(rawCode: string): Promise<Response> {
   }
 }
 
+/** Consultor ligado? Desliga se o painel da Cloudflare (CONSULTOR_ATIVO=false) OU a planilha disser DESATIVADO. */
+async function consultantEnabled(env: Env): Promise<boolean> {
+  if ((env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() === 'false') return false;
+  const sheetUrl = env.MENSAGENS_SITE_URL?.trim();
+  if (!sheetUrl) return true;
+  return !(await sheetSaysConsultantOff(sheetUrl));
+}
+
 async function handleChat(request: Request, env: Env): Promise<Response> {
-  if ((env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() === 'false') {
+  if (!(await consultantEnabled(env))) {
     return json({ code: 'CONSULTANT_DISABLED', error: 'O atendimento automático está temporariamente indisponível. Você pode continuar pelo WhatsApp da Artesanal Blumenau.' }, 503);
   }
   let rawBody: unknown;
@@ -306,7 +317,7 @@ export default {
 
     if (path.startsWith('/api/')) {
       if (path === '/api/config' && request.method === 'GET') {
-        return json({ consultantEnabled: (env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() !== 'false' });
+        return json({ consultantEnabled: await consultantEnabled(env) });
       }
       if (path === '/api/health' && request.method === 'GET') {
         return json({ ok: true, status: 'healthy' });

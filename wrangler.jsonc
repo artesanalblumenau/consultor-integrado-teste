@@ -9,6 +9,11 @@
   // (Settings → Variables and Secrets). "false" = só WhatsApp; ausente ou "true" = consultor ligado.
   // keep_vars: as publicações mantêm o que o dono escolheu no painel (não sobrescrevem).
   "keep_vars": true,
+  // Chave do consultor também pela planilha "MENSAGENS DO SITE" (linha "Consultor", coluna STATUS),
+  // pelo mesmo Apps Script do letreiro e do rodapé. Falha da planilha → consultor segue ligado.
+  "vars": {
+    "MENSAGENS_SITE_URL": "https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
