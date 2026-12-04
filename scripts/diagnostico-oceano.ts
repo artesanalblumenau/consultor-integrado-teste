@@ -17,3 +17,7 @@ for (const p of snap.products) {
     console.log('ACHOU', JSON.stringify({ codigo: p.code, genero: p.genderProfile, disp: p.availabilityStatus, familia: p.familyLabel, onde, palavras: achados }));
   }
 }
+// Fotografia mínima do catálogo (para testes com dados reais): código, gênero, família, notas, disponibilidade.
+for (const p of snap.products) {
+  console.log('PROD ' + JSON.stringify({ c: p.code, g: p.genderProfile, f: p.familyLabel, n: p.notesText ?? '', t: p.pyramid?.top ?? [], h: p.pyramid?.heart ?? [], b: p.pyramid?.base ?? [], d: p.availabilityStatus, i: p.intensity, nome: p.inspirationName ?? null }));
+}
