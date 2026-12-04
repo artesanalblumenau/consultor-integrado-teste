@@ -1,0 +1,18 @@
+name: Diagnóstico catálogo oceano (só leitura, não publica)
+on:
+  push:
+    branches:
+      - diagnostico-catalogo-oceano-20261204
+permissions:
+  contents: read
+jobs:
+  ler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx tsx scripts/diagnostico-oceano.ts
