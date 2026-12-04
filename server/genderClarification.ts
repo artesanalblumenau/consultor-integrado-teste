@@ -85,13 +85,33 @@ export function resolveGenderClarificationAnswer(req: ChatApiRequest): string | 
   const lastIndex = history.length - 1;
   const lastTurn = history[lastIndex];
   if (!lastTurn || lastTurn.sender !== 'ab' || !isGenderQuestionText(lastTurn.text)) return null;
-  const original = history[lastIndex - 1];
-  if (!original || original.sender !== 'visitor') return null;
   if (req.message.length > 120) return null;
+  const original = findOriginalRequest(history, lastIndex - 1);
+  if (!original) return null;
 
   const normalized = normalizeSearchableText(req.message);
   const gender = detectConversationGender(req.message, []);
-  if (gender) return `${original.text} ${req.message}`.trim();
-  if (OPEN_ANSWER.test(normalized)) return original.text;
+  if (gender) return `${original} ${req.message}`.trim();
+  if (OPEN_ANSWER.test(normalized)) return `${original} ${OPEN_GENDER_NOTE}`;
   return null;
+}
+
+/** Aviso enviado ao Gemini junto com o pedido quando o cliente deixa o gênero em aberto (sem citar gêneros, para não virar filtro). */
+export const OPEN_GENDER_NOTE = '(gênero em aberto: o cliente pediu opções de qualquer gênero; não pergunte o gênero de novo)';
+
+/**
+ * Pedido original do cliente, antes da pergunta de gênero. Se a mensagem anterior já era uma resposta
+ * à pergunta de gênero (ex.: o consultor perguntou duas vezes), volta mais uma pergunta para achar o pedido.
+ */
+function findOriginalRequest(history: ChatApiRequest['history'], index: number): string | null {
+  const turn = history[index];
+  if (!turn || turn.sender !== 'visitor') return null;
+  const previousQuestion = history[index - 1];
+  const isEarlierAnswer =
+    previousQuestion?.sender === 'ab' &&
+    isGenderQuestionText(previousQuestion.text) &&
+    turn.text.length <= 120 &&
+    OPEN_ANSWER.test(normalizeSearchableText(turn.text));
+  if (isEarlierAnswer) return findOriginalRequest(history, index - 2) ?? turn.text;
+  return turn.text;
 }

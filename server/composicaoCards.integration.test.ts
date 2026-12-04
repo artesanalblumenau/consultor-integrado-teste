@@ -167,6 +167,58 @@ test('fluxo completo: cliente responde "em aberto" -> cards do Gemini sem filtro
   assert.deepEqual(result.recommendations.map((item) => item.id), ['ABF201', 'ABM101', 'ABU301']);
 });
 
+test('"em aberto": o Gemini recebe o pedido original junto com o aviso de gênero em aberto (para não perguntar de novo)', async () => {
+  for (const answer of ['deixe em aberto', 'pode deixar em aberto', 'tanto faz']) {
+    resetFallbackDailyQuotaCooldown();
+    let sentToModel = '';
+    await generateABConsultantReply(
+      {
+        message: answer,
+        history: [
+          { sender: 'visitor', text: 'quero perfume cítrico' },
+          { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+        ],
+        profile: createEmptyProfile(),
+      },
+      SNAPSHOT,
+      {
+        callModel: async (_model, _instruction, contents) => {
+          sentToModel = JSON.stringify(contents);
+          return JSON.stringify({ replyText: 'Separei opções para você.', recommendedSlotIds: ['ABF201', 'ABM101', 'ABU301'], awaitingPerfumeConfirmation: false });
+        },
+      }
+    );
+    assert.match(sentToModel, /quero perfume cítrico/, answer);
+    assert.match(sentToModel, /gênero em aberto/, answer);
+  }
+});
+
+test('"em aberto" depois de uma segunda pergunta de gênero: retoma o pedido original, não a resposta anterior', async () => {
+  resetFallbackDailyQuotaCooldown();
+  let sentToModel = '';
+  await generateABConsultantReply(
+    {
+      message: 'em aberto',
+      history: [
+        { sender: 'visitor', text: 'quero perfume cítrico' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+        { sender: 'visitor', text: 'deixe em aberto' },
+        { sender: 'ab', text: 'Entendido. Para eu buscar as melhores opções cítricas, prefere um perfume masculino, feminino ou unissex?' },
+      ],
+      profile: createEmptyProfile(),
+    },
+    SNAPSHOT,
+    {
+      callModel: async (_model, _instruction, contents) => {
+        sentToModel = JSON.stringify(contents.at(-1));
+        return JSON.stringify({ replyText: 'Separei opções para você.', recommendedSlotIds: ['ABF201', 'ABM101', 'ABU301'], awaitingPerfumeConfirmation: false });
+      },
+    }
+  );
+  assert.match(sentToModel, /quero perfume cítrico/);
+  assert.match(sentToModel, /gênero em aberto/);
+});
+
 test('fluxo completo: com gênero já dito no pedido, não pergunta', async () => {
   const result = await ask('quero perfume doce masculino', ['ABM101', 'ABM102', 'ABU301']);
   assert.notEqual(result.model, 'backend-gender-clarification');
