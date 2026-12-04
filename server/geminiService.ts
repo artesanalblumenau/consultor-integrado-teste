@@ -146,6 +146,67 @@ export function selectFallbackRecommendationProducts(
     : hits.filter((product) => product.genderProfile === 'compartilhavel').slice(0, 3);
 }
 
+/** Texto padrão do plano C (sem IA). Sem prometer nada além dos cards mostrados. */
+export function planCReplyText(count: number): string {
+  const opcoes = count === 1 ? '1 opção' : `${count} opções`;
+  return `Separei ${opcoes} do nosso catálogo que combinam com o que você procura. Se quiser, posso mostrar outras opções com esse mesmo perfil ou explorar fragrâncias diferentes.`;
+}
+
+/**
+ * Plano C: escolhe os cards sem IA, quando nenhum modelo respondeu.
+ * Só age em pedido de perfume; segue a regra 2+1 (unissex → 3 unissex; gênero em aberto → um de cada).
+ */
+export function buildPlanCReply(
+  req: ChatApiRequest,
+  catalog: RealCatalogSnapshot,
+  genderHint: 'feminino' | 'masculino' | 'compartilhavel' | null,
+  recentVisitorHistory: string[]
+): ChatApiResponse | null {
+  const visitorText = [...recentVisitorHistory.slice(-4), req.message].join(' ');
+  if (!isRecommendationRequest(visitorText)) return null;
+  const query = [
+    visitorText,
+    req.profile?.familyLabel ?? '',
+    req.profile?.intensityLabel ?? '',
+    req.profile?.occasionLabel ?? '',
+  ].filter(Boolean).join(' ');
+  const excluded = new Set(req.lastRecommendedIds ?? []);
+  const available = catalog.availableProducts.filter((product) => !excluded.has(product.id));
+  const byGender = (gender: 'feminino' | 'masculino' | 'compartilhavel', count: number, chosen: CatalogProduct[]) => {
+    const taken = new Set(chosen.map((product) => product.id));
+    const ranked = findCompositionCandidates(query, available, gender, [...excluded], req.profile)
+      .filter((product) => product.genderProfile === gender && !taken.has(product.id));
+    // Se a busca por perfil não achar o suficiente, completa com outros do mesmo gênero (nunca fica sem cards).
+    const rest = available.filter(
+      (product) => product.genderProfile === gender && !taken.has(product.id) && !ranked.some((r) => r.id === product.id)
+    );
+    return [...ranked, ...rest].slice(0, count);
+  };
+
+  const chosen: CatalogProduct[] = [];
+  if (genderHint === 'masculino' || genderHint === 'feminino') {
+    chosen.push(...byGender(genderHint, 2, chosen));
+    chosen.push(...byGender('compartilhavel', 1, chosen));
+  } else if (genderHint === 'compartilhavel') {
+    chosen.push(...byGender('compartilhavel', 3, chosen));
+  } else {
+    for (const gender of ['feminino', 'masculino', 'compartilhavel'] as const) chosen.push(...byGender(gender, 1, chosen));
+  }
+  if (!chosen.length) return null;
+
+  return {
+    replyText: planCReplyText(chosen.length),
+    flow: 'discover',
+    step: 'recommended',
+    profile: req.profile,
+    recommendations: chosen,
+    recommendationReasons: {},
+    lastRecommendedIds: chosen.map((product) => product.id),
+    pendingQueryText: null,
+    model: 'backend-plano-c',
+  };
+}
+
 export function isGeminiKeyConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(env[GEMINI_API_KEY_ENV_VAR]?.trim());
 }
@@ -647,262 +708,279 @@ export async function generateABConsultantReply(
    * - If the FALLBACK model fails with 429 (daily or per-minute), the original primary error is preserved
    *   so the user is never told daily quota ran out while gemini-3.1-flash-lite still has quota.
    */
-  const modelAttempts = [
-    {
-      model: GEMINI_MODEL,
-      backoffMs: 0,
-      timeoutMs: PRIMARY_ATTEMPT_TIMEOUT_MS,
-      kind: 'primary' as const,
-    },
-    {
-      model: GEMINI_MODEL,
-      backoffMs: PRIMARY_RETRY_BACKOFF_MS,
-      timeoutMs: PRIMARY_RETRY_TIMEOUT_MS,
-      kind: 'primary_retry' as const,
-    },
-    {
-      model: GEMINI_FALLBACK_MODEL,
-      backoffMs: FALLBACK_BACKOFF_MS,
-      timeoutMs: FALLBACK_ATTEMPT_TIMEOUT_MS,
-      kind: 'fallback_model' as const,
-    },
-  ];
+  const runModelAttempts = async (): Promise<ChatApiResponse> => {
+    const modelAttempts = [
+      {
+        model: GEMINI_MODEL,
+        backoffMs: 0,
+        timeoutMs: PRIMARY_ATTEMPT_TIMEOUT_MS,
+        kind: 'primary' as const,
+      },
+      {
+        model: GEMINI_MODEL,
+        backoffMs: PRIMARY_RETRY_BACKOFF_MS,
+        timeoutMs: PRIMARY_RETRY_TIMEOUT_MS,
+        kind: 'primary_retry' as const,
+      },
+      {
+        model: GEMINI_FALLBACK_MODEL,
+        backoffMs: FALLBACK_BACKOFF_MS,
+        timeoutMs: FALLBACK_ATTEMPT_TIMEOUT_MS,
+        kind: 'fallback_model' as const,
+      },
+    ];
 
-  let lastError: unknown;
-  let primaryError: unknown = null;
-  let primaryNotFound = false;
+    let lastError: unknown;
+    let primaryError: unknown = null;
+    let primaryNotFound = false;
 
-  for (const attempt of modelAttempts) {
-    if (signal?.aborted) {
-      throw createAbortError();
-    }
-
-    if (attempt.kind === 'primary_retry' && primaryNotFound) {
-      continue;
-    }
-
-    if (attempt.kind === 'fallback_model' && isFallbackDailyQuotaInCooldown(nowFn())) {
-      console.warn(
-        `[geminiService] Skipping fallback model (${GEMINI_FALLBACK_MODEL}) while in daily-quota cooldown; preserving original primary error.`
-      );
-      continue;
-    }
-
-    const effectiveBackoffMs =
-      attempt.kind === 'fallback_model' && primaryNotFound ? 300 : attempt.backoffMs;
-    if (effectiveBackoffMs > 0) {
-      await sleepWithAbort(effectiveBackoffMs, signal);
-    }
-
-    const startedAt = Date.now();
-    try {
-      const rawText = await invokeModel(
-        attempt.model,
-        systemInstruction,
-        contents,
-        attempt.timeoutMs,
-        signal
-      );
-      const parsed = parseAndSanitizeGeminiResponse(
-        rawText,
-        req.profile,
-        req.flow ?? 'idle',
-        req.step ?? 'welcome',
-        req.lastRecommendedIds ?? [],
-        hint.nextPendingQueryText,
-        catalog.availableProducts,
-        attempt.model,
-        visitorConversationText
-      );
-
-      // Post-Gemini confidential output leak protection (second layer)
-      if (containsConfidentialOutputLeak(parsed.replyText)) {
-        return {
-          ...parsed,
-          replyText: CONFIDENTIAL_REFUSAL_MESSAGE,
-          recommendations: [],
-          recommendationReasons: {},
-        };
-      }
-
-      // Recommendation intent is not discarded merely because the same message also
-      // contains a commercial question; preserve the options and keep the WhatsApp handoff.
-      const hasPendingRecommendationFollowUp =
-        isOlfactoryProfileInquiry(req.message) &&
-        isRecommendationRequest([...recentVisitorHistory.slice(-4), req.message].join(' ')) &&
-        Boolean(effectiveGenderHint);
-      const shouldRenderRecommendationSelection =
-        commercialIntent !== 'mixed' &&
-        (isRecommendationRequest(req.message) || hasPendingRecommendationFollowUp);
-      if (!explicitViewRequest && !shouldRenderRecommendationSelection) {
-        parsed.recommendations = [];
-        parsed.recommendationReasons = {};
-      }
-
-      const hasOlfactoryDirection =
-        isOlfactoryProfileInquiry(visitorConversationText) ||
-        Boolean(req.profile?.preferredFamily || req.profile?.preferredIntensity);
-      if (
-        shouldRenderRecommendationSelection &&
-        hasOlfactoryDirection &&
-        effectiveGenderHint &&
-        parsed.recommendations.length < 3
-      ) {
-        const fallbackQuery = [
-          ...recentGenderTexts.slice(-4),
-          req.message,
-          req.profile?.familyLabel ?? '',
-          req.profile?.intensityLabel ?? '',
-          req.profile?.occasionLabel ?? '',
-        ].filter(Boolean).join(' ');
-
-        const fallbackProducts = selectFallbackRecommendationProducts(
-          fallbackQuery,
-          catalog.availableProducts,
-          effectiveGenderHint,
-          req.lastRecommendedIds ?? [],
-          req.profile
-        );
-        const existingIds = new Set(parsed.recommendations.map((product) => product.id));
-        const additions = fallbackProducts.filter((product) => !existingIds.has(product.id));
-        const combined = [...parsed.recommendations, ...additions].slice(0, 3);
-
-        if (combined.length > parsed.recommendations.length) {
-          parsed.recommendations = combined;
-          parsed.recommendationReasons = {
-            ...parsed.recommendationReasons,
-            ...Object.fromEntries(
-              additions.map((product) => [
-                product.id,
-                buildProtectedOlfactorySummary(product),
-              ])
-            ),
-          };
-          parsed.lastRecommendedIds = Array.from(
-            new Set([...parsed.lastRecommendedIds, ...additions.map((product) => product.id)])
-          ).slice(-24);
-          parsed.step = 'recommended';
-        }
-      }
-
-      // Regra comercial dos cards: quando o gênero foi identificado, 2 do gênero + 1 unissex
-      // (ou 3 unissex). Aplicada no código, não só no prompt, sobre o que o Gemini escolheu.
-      if (
-        shouldRenderRecommendationSelection &&
-        !explicitViewRequest &&
-        effectiveGenderHint &&
-        parsed.recommendations.length > 0
-      ) {
-        const compositionQuery = [
-          ...recentGenderTexts.slice(-4),
-          req.message,
-          req.profile?.familyLabel ?? '',
-          req.profile?.intensityLabel ?? '',
-          req.profile?.occasionLabel ?? '',
-        ].filter(Boolean).join(' ');
-        const alreadyShownIds = req.lastRecommendedIds ?? [];
-        const composition = enforceRecommendationComposition(
-          parsed.recommendations,
-          findCompositionCandidates(
-            compositionQuery,
-            catalog.availableProducts,
-            effectiveGenderHint,
-            alreadyShownIds,
-            req.profile
-          ),
-          effectiveGenderHint,
-          alreadyShownIds
-        );
-        if (composition.dropped.length > 0 || composition.added.length > 0) {
-          const droppedIds = new Set(composition.dropped.map((product) => product.id));
-          parsed.recommendations = composition.products;
-          parsed.recommendationReasons = {
-            ...Object.fromEntries(
-              Object.entries(parsed.recommendationReasons ?? {}).filter(([id]) => !droppedIds.has(id))
-            ),
-            ...Object.fromEntries(
-              composition.added.map((product) => [product.id, buildProtectedOlfactorySummary(product)])
-            ),
-          };
-          parsed.lastRecommendedIds = Array.from(
-            new Set([
-              ...parsed.lastRecommendedIds.filter((id) => !droppedIds.has(id) || alreadyShownIds.includes(id)),
-              ...composition.added.map((product) => product.id),
-            ])
-          ).slice(-24);
-          parsed.step = 'recommended';
-        }
-      }
-
-      if (parsed.recommendations.length > 0) {
-        const count = parsed.recommendations.length;
-        const singleFamily = count === 1 ? parsed.recommendations[0]?.familyLabel?.toLowerCase() : '';
-        parsed.replyText = count === 1
-          ? `Separei 1 opção com perfil ${singleFamily || 'olfativo'} que combina com o que você procura. Se quiser, posso apresentar outras opções ou explorar fragrâncias diferentes.`
-          : `Separei ${count} opções que combinam com o que você procura. Se quiser, posso apresentar outras opções com esse mesmo perfil ou explorar fragrâncias diferentes.`;
-      }
-
-      if (commercialIntent === 'mixed') {
-        // Preserve olfactory recommendations while adding the same deterministic
-        // delivery options and address-based quote guidance used by direct questions.
-        if (isDeliveryOptionsInquiry(req.message)) {
-          parsed.replyText = `${parsed.replyText.trim()}\n\n${buildDeliveryOptionsReply()}`;
-        }
-        return {
-          ...parsed,
-          showWhatsAppCta: true,
-        };
-      }
-
-      return parsed;
-    } catch (error) {
-      lastError = error;
-      if (attempt.model === GEMINI_MODEL) {
-        primaryError = error;
-      }
-
+    for (const attempt of modelAttempts) {
       if (signal?.aborted) {
         throw createAbortError();
       }
 
-      const errObj = error as { status?: number; name?: string; message?: string } | null;
-      console.warn(
-        `[geminiService] Attempt failed (model=${attempt.model}, kind=${attempt.kind}, status=${errObj?.status ?? 'unknown'}, name=${errObj?.name ?? 'Error'}, elapsedMs=${Date.now() - startedAt})`
-      );
+      if (attempt.kind === 'primary_retry' && primaryNotFound) {
+        continue;
+      }
 
-      if (attempt.model === GEMINI_MODEL) {
-        // Never retry or fall back on daily quota exhaustion or temporary per-minute 429 on primary
-        if (isDailyQuotaExhaustedError(error) || isPerMinuteRateLimitError(error)) {
-          throw error;
+      if (attempt.kind === 'fallback_model' && isFallbackDailyQuotaInCooldown(nowFn())) {
+        console.warn(
+          `[geminiService] Skipping fallback model (${GEMINI_FALLBACK_MODEL}) while in daily-quota cooldown; preserving original primary error.`
+        );
+        continue;
+      }
+
+      const effectiveBackoffMs =
+        attempt.kind === 'fallback_model' && primaryNotFound ? 300 : attempt.backoffMs;
+      if (effectiveBackoffMs > 0) {
+        await sleepWithAbort(effectiveBackoffMs, signal);
+      }
+
+      const startedAt = Date.now();
+      try {
+        const rawText = await invokeModel(
+          attempt.model,
+          systemInstruction,
+          contents,
+          attempt.timeoutMs,
+          signal
+        );
+        const parsed = parseAndSanitizeGeminiResponse(
+          rawText,
+          req.profile,
+          req.flow ?? 'idle',
+          req.step ?? 'welcome',
+          req.lastRecommendedIds ?? [],
+          hint.nextPendingQueryText,
+          catalog.availableProducts,
+          attempt.model,
+          visitorConversationText
+        );
+
+        // Post-Gemini confidential output leak protection (second layer)
+        if (containsConfidentialOutputLeak(parsed.replyText)) {
+          return {
+            ...parsed,
+            replyText: CONFIDENTIAL_REFUSAL_MESSAGE,
+            recommendations: [],
+            recommendationReasons: {},
+          };
         }
 
-        if (isModelNotFoundError(error)) {
-          primaryNotFound = true;
-          continue;
+        // Recommendation intent is not discarded merely because the same message also
+        // contains a commercial question; preserve the options and keep the WhatsApp handoff.
+        const hasPendingRecommendationFollowUp =
+          isOlfactoryProfileInquiry(req.message) &&
+          isRecommendationRequest([...recentVisitorHistory.slice(-4), req.message].join(' ')) &&
+          Boolean(effectiveGenderHint);
+        const shouldRenderRecommendationSelection =
+          commercialIntent !== 'mixed' &&
+          (isRecommendationRequest(req.message) || hasPendingRecommendationFollowUp);
+        if (!explicitViewRequest && !shouldRenderRecommendationSelection) {
+          parsed.recommendations = [];
+          parsed.recommendationReasons = {};
         }
 
-        if (!isTransientRetryableError(error, signal)) {
-          throw error;
-        }
-      } else {
-        // Fallback attempt failed: if fallback hit daily/minute 429, activate cooldown (for daily)
-        // and preserve the original primary model error instead of masking it as primary quota exhaustion.
-        if (isDailyQuotaExhaustedError(error)) {
-          markFallbackDailyQuotaExhausted(nowFn());
-          console.warn(
-            `[geminiService] Fallback model (${GEMINI_FALLBACK_MODEL}) hit daily quota; cooldown active for ${Math.round(FALLBACK_DAILY_QUOTA_COOLDOWN_MS / 60000)}m.`
+        const hasOlfactoryDirection =
+          isOlfactoryProfileInquiry(visitorConversationText) ||
+          Boolean(req.profile?.preferredFamily || req.profile?.preferredIntensity);
+        if (
+          shouldRenderRecommendationSelection &&
+          hasOlfactoryDirection &&
+          effectiveGenderHint &&
+          parsed.recommendations.length < 3
+        ) {
+          const fallbackQuery = [
+            ...recentGenderTexts.slice(-4),
+            req.message,
+            req.profile?.familyLabel ?? '',
+            req.profile?.intensityLabel ?? '',
+            req.profile?.occasionLabel ?? '',
+          ].filter(Boolean).join(' ');
+
+          const fallbackProducts = selectFallbackRecommendationProducts(
+            fallbackQuery,
+            catalog.availableProducts,
+            effectiveGenderHint,
+            req.lastRecommendedIds ?? [],
+            req.profile
           );
-          throw primaryError ?? error;
+          const existingIds = new Set(parsed.recommendations.map((product) => product.id));
+          const additions = fallbackProducts.filter((product) => !existingIds.has(product.id));
+          const combined = [...parsed.recommendations, ...additions].slice(0, 3);
+
+          if (combined.length > parsed.recommendations.length) {
+            parsed.recommendations = combined;
+            parsed.recommendationReasons = {
+              ...parsed.recommendationReasons,
+              ...Object.fromEntries(
+                additions.map((product) => [
+                  product.id,
+                  buildProtectedOlfactorySummary(product),
+                ])
+              ),
+            };
+            parsed.lastRecommendedIds = Array.from(
+              new Set([...parsed.lastRecommendedIds, ...additions.map((product) => product.id)])
+            ).slice(-24);
+            parsed.step = 'recommended';
+          }
         }
 
-        if (isPerMinuteRateLimitError(error)) {
-          throw primaryError ?? error;
+        // Regra comercial dos cards: quando o gênero foi identificado, 2 do gênero + 1 unissex
+        // (ou 3 unissex). Aplicada no código, não só no prompt, sobre o que o Gemini escolheu.
+        if (
+          shouldRenderRecommendationSelection &&
+          !explicitViewRequest &&
+          effectiveGenderHint &&
+          parsed.recommendations.length > 0
+        ) {
+          const compositionQuery = [
+            ...recentGenderTexts.slice(-4),
+            req.message,
+            req.profile?.familyLabel ?? '',
+            req.profile?.intensityLabel ?? '',
+            req.profile?.occasionLabel ?? '',
+          ].filter(Boolean).join(' ');
+          const alreadyShownIds = req.lastRecommendedIds ?? [];
+          const composition = enforceRecommendationComposition(
+            parsed.recommendations,
+            findCompositionCandidates(
+              compositionQuery,
+              catalog.availableProducts,
+              effectiveGenderHint,
+              alreadyShownIds,
+              req.profile
+            ),
+            effectiveGenderHint,
+            alreadyShownIds
+          );
+          if (composition.dropped.length > 0 || composition.added.length > 0) {
+            const droppedIds = new Set(composition.dropped.map((product) => product.id));
+            parsed.recommendations = composition.products;
+            parsed.recommendationReasons = {
+              ...Object.fromEntries(
+                Object.entries(parsed.recommendationReasons ?? {}).filter(([id]) => !droppedIds.has(id))
+              ),
+              ...Object.fromEntries(
+                composition.added.map((product) => [product.id, buildProtectedOlfactorySummary(product)])
+              ),
+            };
+            parsed.lastRecommendedIds = Array.from(
+              new Set([
+                ...parsed.lastRecommendedIds.filter((id) => !droppedIds.has(id) || alreadyShownIds.includes(id)),
+                ...composition.added.map((product) => product.id),
+              ])
+            ).slice(-24);
+            parsed.step = 'recommended';
+          }
         }
 
-        throw error;
+        if (parsed.recommendations.length > 0) {
+          const count = parsed.recommendations.length;
+          const singleFamily = count === 1 ? parsed.recommendations[0]?.familyLabel?.toLowerCase() : '';
+          parsed.replyText = count === 1
+            ? `Separei 1 opção com perfil ${singleFamily || 'olfativo'} que combina com o que você procura. Se quiser, posso apresentar outras opções ou explorar fragrâncias diferentes.`
+            : `Separei ${count} opções que combinam com o que você procura. Se quiser, posso apresentar outras opções com esse mesmo perfil ou explorar fragrâncias diferentes.`;
+        }
+
+        if (commercialIntent === 'mixed') {
+          // Preserve olfactory recommendations while adding the same deterministic
+          // delivery options and address-based quote guidance used by direct questions.
+          if (isDeliveryOptionsInquiry(req.message)) {
+            parsed.replyText = `${parsed.replyText.trim()}\n\n${buildDeliveryOptionsReply()}`;
+          }
+          return {
+            ...parsed,
+            showWhatsAppCta: true,
+          };
+        }
+
+        return parsed;
+      } catch (error) {
+        lastError = error;
+        if (attempt.model === GEMINI_MODEL) {
+          primaryError = error;
+        }
+
+        if (signal?.aborted) {
+          throw createAbortError();
+        }
+
+        const errObj = error as { status?: number; name?: string; message?: string } | null;
+        console.warn(
+          `[geminiService] Attempt failed (model=${attempt.model}, kind=${attempt.kind}, status=${errObj?.status ?? 'unknown'}, name=${errObj?.name ?? 'Error'}, elapsedMs=${Date.now() - startedAt})`
+        );
+
+        if (attempt.model === GEMINI_MODEL) {
+          // Never retry or fall back on daily quota exhaustion or temporary per-minute 429 on primary
+          if (isDailyQuotaExhaustedError(error) || isPerMinuteRateLimitError(error)) {
+            throw error;
+          }
+
+          if (isModelNotFoundError(error)) {
+            primaryNotFound = true;
+            continue;
+          }
+
+          if (!isTransientRetryableError(error, signal)) {
+            throw error;
+          }
+        } else {
+          // Fallback attempt failed: if fallback hit daily/minute 429, activate cooldown (for daily)
+          // and preserve the original primary model error instead of masking it as primary quota exhaustion.
+          if (isDailyQuotaExhaustedError(error)) {
+            markFallbackDailyQuotaExhausted(nowFn());
+            console.warn(
+              `[geminiService] Fallback model (${GEMINI_FALLBACK_MODEL}) hit daily quota; cooldown active for ${Math.round(FALLBACK_DAILY_QUOTA_COOLDOWN_MS / 60000)}m.`
+            );
+            throw primaryError ?? error;
+          }
+
+          if (isPerMinuteRateLimitError(error)) {
+            throw primaryError ?? error;
+          }
+
+          throw error;
+        }
       }
     }
-  }
 
-  throw primaryError ?? lastError;
+    throw primaryError ?? lastError;
+  };
+
+  try {
+    return await runModelAttempts();
+  } catch (error) {
+    // Plano C: nenhum modelo respondeu (ocupado, demora, cota). Se é pedido de perfume,
+    // o próprio sistema escolhe os cards (regra 2+1) para o cliente nunca ficar sem resposta.
+    const clientGone = signal?.aborted || (error as { name?: string } | null)?.name === 'AbortError';
+    const planC = clientGone ? null : buildPlanCReply(req, catalog, effectiveGenderHint, recentVisitorHistory);
+    if (planC) {
+      const e = error as { status?: number; name?: string; code?: string } | null;
+      console.warn(`[planoC] modelos indisponíveis (${e?.code ?? e?.status ?? e?.name ?? 'erro'}); cards escolhidos pelo sistema: ${planC.recommendations.map((p) => p.code).join(', ')}`);
+      return planC;
+    }
+    throw error;
+  }
 }

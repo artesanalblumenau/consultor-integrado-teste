@@ -324,3 +324,120 @@ test('cards presentes: o texto da resposta é curto e não descreve cada perfume
   assert.ok(result.replyText.length < 220, result.replyText);
   assert.doesNotMatch(result.replyText, /ABM10\d/);
 });
+
+// ---------------------------------------------------------------------------
+// Plano C: quando NENHUM modelo responde (ocupado, demora, cota), o próprio sistema
+// escolhe os cards (regra 2+1) e responde com texto padrão. Cliente nunca fica sem resposta.
+// ---------------------------------------------------------------------------
+const modelosOcupados = (erro: Error & { status?: number; name?: string }) => ({
+  callModel: async () => { throw erro; },
+});
+const ocupado503 = Object.assign(new Error('This model is currently experiencing high demand'), { status: 503 });
+const demorou = Object.assign(new Error('Nenhum modelo respondeu em 22000ms'), { name: 'TimeoutError', code: 'TIMEOUT' });
+const cotaDiaria = Object.assign(new Error('Quota exceeded: GenerateRequestsPerDayPerProjectPerModel-FreeTier'), { status: 429 });
+
+test('plano C: modelos ocupados (503) num pedido com gênero → cards 2+1 escolhidos pelo sistema, sem erro', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    { message: 'quero um perfume masculino doce', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    modelosOcupados(ocupado503)
+  );
+  assert.equal(result.model, 'backend-plano-c');
+  assert.deepEqual(genders(result), ['masculino', 'masculino', 'compartilhavel']);
+  assert.ok(result.replyText.length > 20);
+  assert.doesNotMatch(result.replyText, /dificuldade técnica/i);
+});
+
+test('plano C: ninguém respondeu a tempo depois da pergunta de gênero → cards 2+1 do gênero respondido', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    {
+      message: 'feminino',
+      history: [
+        { sender: 'visitor', text: 'quero perfume doce' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+      ],
+      profile: createEmptyProfile(),
+    },
+    SNAPSHOT,
+    modelosOcupados(demorou)
+  );
+  assert.equal(result.model, 'backend-plano-c');
+  assert.deepEqual(genders(result), ['feminino', 'feminino', 'compartilhavel']);
+});
+
+test('plano C: unissex → 3 unissex; "em aberto" → um de cada gênero', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const unissex = await generateABConsultantReply(
+    { message: 'quero perfume unissex doce', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    modelosOcupados(ocupado503)
+  );
+  assert.deepEqual(genders(unissex), ['compartilhavel', 'compartilhavel', 'compartilhavel']);
+  const aberto = await generateABConsultantReply(
+    {
+      message: 'em aberto',
+      history: [
+        { sender: 'visitor', text: 'quero perfume doce' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+      ],
+      profile: createEmptyProfile(),
+    },
+    SNAPSHOT,
+    modelosOcupados(ocupado503)
+  );
+  assert.equal(aberto.model, 'backend-plano-c');
+  assert.deepEqual([...genders(aberto)].sort(), ['compartilhavel', 'feminino', 'masculino']);
+});
+
+test('plano C: cota diária do Google acabou num pedido de perfume → cards do sistema, não mensagem de cota', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    { message: 'me indica um perfume masculino amadeirado', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    modelosOcupados(cotaDiaria)
+  );
+  assert.equal(result.model, 'backend-plano-c');
+  assert.equal(result.recommendations.length, 3);
+});
+
+test('plano C: não inventa resposta para pergunta que não é pedido de perfume (continua a mensagem educada de erro)', async () => {
+  resetFallbackDailyQuotaCooldown();
+  await assert.rejects(
+    generateABConsultantReply(
+      { message: 'qual a diferença entre perfume e colônia?', history: [], profile: createEmptyProfile() },
+      SNAPSHOT,
+      modelosOcupados(ocupado503)
+    )
+  );
+});
+
+test('plano C: não repete os perfumes que o cliente acabou de ver', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const primeiro = await generateABConsultantReply(
+    { message: 'quero um perfume masculino doce', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    modelosOcupados(ocupado503)
+  );
+  const vistos = primeiro.recommendations.map((p) => p.id);
+  const segundo = await generateABConsultantReply(
+    { message: 'quero outras opções de perfume masculino doce', history: [], profile: createEmptyProfile(), lastRecommendedIds: vistos },
+    SNAPSHOT,
+    modelosOcupados(ocupado503)
+  );
+  for (const id of segundo.recommendations.map((p) => p.id)) assert.ok(!vistos.includes(id), `repetiu ${id}`);
+});
+
+test('plano C: cliente fechou a página → não responde nada (cancelamento continua cancelamento)', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    generateABConsultantReply(
+      { message: 'quero um perfume masculino doce', history: [], profile: createEmptyProfile() },
+      SNAPSHOT,
+      { signal: controller.signal, callModel: async () => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); } }
+    ),
+    (e: unknown) => (e as Error).name === 'AbortError'
+  );
+});

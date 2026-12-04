@@ -32,6 +32,7 @@ O consultor só pode informar o que está no catálogo (preços, volumes, notas,
 - **Tamanho do prompt**: teste "Proposal B" limita o prompt a 24 mil caracteres e tem pouquíssima folga. Qualquer acréscimo ao prompt precisa de corte equivalente. Não mexer no teste.
 - **Proteções**: informação confidencial (fornecedor, fórmula, maceração), encaminhamento comercial para WhatsApp, preços/volumes reais do catálogo, perfume indisponível não recomendado.
 - **Corrida entre os modelos** (`server/modelChain.ts`, testes em `server/modelChain.test.ts`): o principal começa; se não respondeu em 5 s o reserva entra junto; em 10 s a Gemma entra junto; modelo que falha chama o próximo na hora; primeira resposta válida vence; limite total 22 s. Cota diária do Google acabou → não gasta o outro Gemini, mas a Gemma ainda tenta. Objetivo do dono: nenhum cliente sem resposta usando só a cota gratuita.
+- **Plano C sem IA** (`buildPlanCReply` em `server/geminiService.ts`, testes em `server/composicaoCards.integration.test.ts`): se nenhum modelo responder (ocupado, demora, cota) num pedido de perfume, o sistema escolhe os cards (2+1; unissex → 3; em aberto → um de cada; sem repetir os já vistos) com texto padrão e `model: backend-plano-c`. Fora de pedido de perfume continua a mensagem educada de erro. Os casos de erro do teste "Section 4 & 7" usam pergunta que não é pedido de perfume por causa disso.
 - **Cadeia de modelos e limitador de requisições** (testes em `server/*.test.ts` e `worker/*.test.ts`).
 
 ## Como testar

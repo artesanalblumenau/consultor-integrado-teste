@@ -308,6 +308,8 @@ test('Section 3: routes purely commercial questions to WhatsApp with 0 cards and
 });
 
 test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, primary error preservation, and fallback cooldown', async () => {
+  // Casos que esperam ERRO usam uma pergunta que não é pedido de perfume: em pedido de perfume o plano C
+  // (sem IA) responde com cards de propósito (ver composicaoCards.integration.test.ts). Verificações inalteradas.
   resetFallbackDailyQuotaCooldown();
 
   // Verify aligned 3-stage server max budget < 36s browser timeout (12s + 0.9s + 10s + 0.6s + 8s = 31.5s)
@@ -324,7 +326,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume masculino cítrico para verão', history: [], profile: createEmptyProfile() },
+        { message: 'Qual a diferença entre eau de parfum e eau de toilette?', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           callModel: async () => {
@@ -343,7 +345,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume masculino floral elegante', history: [], profile: createEmptyProfile() },
+        { message: 'Qual a diferença entre eau de parfum e eau de toilette?', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           callModel: async () => {
@@ -443,7 +445,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume masculino amadeirado', history: [], profile: createEmptyProfile() },
+        { message: 'Qual a diferença entre eau de parfum e eau de toilette?', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           now: () => fakeNow,
@@ -472,7 +474,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume masculino amadeirado fresco', history: [], profile: createEmptyProfile() },
+        { message: 'Qual a diferença entre eau de parfum e eau de toilette?', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           now: () => fakeNow + 60_000,
@@ -520,7 +522,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume masculino marcante', history: [], profile: createEmptyProfile() },
+        { message: 'Qual a diferença entre eau de parfum e eau de toilette?', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           signal: abortController.signal,
