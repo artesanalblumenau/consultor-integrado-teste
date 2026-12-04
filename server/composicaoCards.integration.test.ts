@@ -198,3 +198,40 @@ test('não pergunta quando cita código ou perfume de referência', async () => 
     assert.notEqual(result.model, 'backend-gender-clarification', message);
   }
 });
+
+test('reconhece a resposta mesmo quando a pergunta de gênero foi escrita com outras palavras (ex.: pelo próprio Gemini)', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    {
+      message: 'masculino',
+      history: [
+        { sender: 'visitor', text: 'quero perfume doce' },
+        { sender: 'ab', text: 'Claro! Você procura algo masculino, feminino ou unissex?' },
+      ],
+      profile: createEmptyProfile(),
+    },
+    SNAPSHOT,
+    { callModel: geminiAnswering(['ABM101', 'ABM102', 'ABM103']) }
+  );
+  assert.deepEqual(genders(result), ['masculino', 'masculino', 'compartilhavel']);
+  assert.match(result.replyText, /^Separei 3 opções/);
+});
+
+test('cards presentes: o texto da resposta é curto e não descreve cada perfume', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    { message: 'quero um perfume masculino doce', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    {
+      callModel: async () =>
+        JSON.stringify({
+          replyText:
+            'Perfeito! Aqui estão 3 sugestões: o ABM101 tem um doce intenso, o ABM102 é envolvente e o ABM103 é marcante. Separei essas 3 opções.',
+          recommendedSlotIds: ['ABM101', 'ABM102', 'ABU301'],
+          awaitingPerfumeConfirmation: false,
+        }),
+    }
+  );
+  assert.ok(result.replyText.length < 220, result.replyText);
+  assert.doesNotMatch(result.replyText, /ABM10\d/);
+});

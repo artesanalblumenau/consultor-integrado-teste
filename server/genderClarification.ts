@@ -37,10 +37,18 @@ export function detectConversationGender(
   );
 }
 
+/** Pergunta de gênero do consultor: a frase fixa ou qualquer pergunta que cite masculino e feminino/unissex. */
+export function isGenderQuestionText(text: string): boolean {
+  if (text.includes(GENDER_CLARIFICATION_SIGNATURE)) return true;
+  if (!text.includes('?')) return false;
+  const normalized = normalizeSearchableText(text);
+  return /\bmasculin\w*/.test(normalized) && /\b(feminin\w*|unissex)\b/.test(normalized);
+}
+
 function wasClarificationAsked(history: ChatApiRequest['history'], lastTurns: number): boolean {
   return history
     .slice(-lastTurns)
-    .some((turn) => turn.sender === 'ab' && turn.text.includes(GENDER_CLARIFICATION_SIGNATURE));
+    .some((turn) => turn.sender === 'ab' && isGenderQuestionText(turn.text));
 }
 
 /**
@@ -76,7 +84,7 @@ export function resolveGenderClarificationAnswer(req: ChatApiRequest): string | 
   const history = req.history ?? [];
   const lastIndex = history.length - 1;
   const lastTurn = history[lastIndex];
-  if (!lastTurn || lastTurn.sender !== 'ab' || !lastTurn.text.includes(GENDER_CLARIFICATION_SIGNATURE)) return null;
+  if (!lastTurn || lastTurn.sender !== 'ab' || !isGenderQuestionText(lastTurn.text)) return null;
   const original = history[lastIndex - 1];
   if (!original || original.sender !== 'visitor') return null;
   if (req.message.length > 120) return null;
