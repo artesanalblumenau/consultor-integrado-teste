@@ -675,6 +675,34 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
   "ABU019": "imagens/unissex/Black Phantom.webp",
 };
 
+const OFFICIAL_IMAGE_EXTENSIONS = ['webp', 'png', 'jpg', 'jpeg'];
+
+function folderForGenderLabel(genderLabel: string): string | null {
+  const g = normalizeCatalogKey(genderLabel);
+  if (g.startsWith('masc')) return 'masculinos';
+  if (g.startsWith('fem')) return 'femininos';
+  if (g.startsWith('unis') || g.startsWith('compart')) return 'unissex';
+  return null;
+}
+
+function folderForCodePrefix(code: string): string | null {
+  if (code.startsWith('ABM')) return 'masculinos';
+  if (code.startsWith('ABF')) return 'femininos';
+  if (code.startsWith('ABU')) return 'unissex';
+  return null;
+}
+
+/** Endereços possíveis da imagem de um perfume novo no catálogo oficial: pasta do gênero, depois a da letra do código. */
+function buildOfficialCatalogCodeCandidates(upperCode: string, genderLabel: string): string[] {
+  if (!/^AB[MFU]\d{2,4}$/.test(upperCode)) return [];
+  const folders = [folderForGenderLabel(genderLabel), folderForCodePrefix(upperCode)]
+    .filter((folder, index, all): folder is string => Boolean(folder) && all.indexOf(folder) === index);
+  const base = OFFICIAL_CATALOG_URL.replace(/\/+$/, '');
+  return folders.flatMap((folder) =>
+    OFFICIAL_IMAGE_EXTENSIONS.map((ext) => `${base}/imagens/${folder}/${upperCode}.${ext}`)
+  );
+}
+
 export function resolveRealPerfumeImageUrl(
   code: string,
   inspiration: string,
@@ -706,7 +734,12 @@ export function resolveRealPerfumeImageUrl(
   // Preserve the verified local per-code fallback for items not yet present
   // in the site's shared image map.
   const localPath = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
-  if (!localPath) return { url: '', candidates: [], matchedFromMap: false };
+  if (!localPath) {
+    // Perfume novo: o dono coloca a imagem no catálogo oficial com o nome igual ao código
+    // (ex.: imagens/masculinos/ABM200.webp). O card tenta cada endereço até achar um que exista.
+    const candidates = buildOfficialCatalogCodeCandidates(upperCode, _genderLabel);
+    return { url: candidates[0] ?? '', candidates, matchedFromMap: false };
+  }
 
   const url = `/site/${encodeRelativeAssetPath(localPath)}`;
   return { url, candidates: [url], matchedFromMap: false };

@@ -1010,3 +1010,26 @@ test('Improvement 3: assessFixationTechnicalBasis separates detailed notes from 
   assert.equal(emptyNotes.hasSufficientBasis, false);
   assert.equal(emptyNotes.reason, 'insufficient_notes');
 });
+
+test('perfume novo sem imagem na lista: procura no catálogo oficial pelo código, nas extensões webp, png e jpg', () => {
+  const emptyMaps = { byCode: {}, unisexByName: {} };
+  const resolved = resolveRealPerfumeImageUrl('ABM900', 'Perfume Novo', 'Masculino', emptyMaps);
+  const base = 'https://catalogo.artesanalblumenau.workers.dev/imagens/masculinos/ABM900';
+  assert.equal(resolved.matchedFromMap, false);
+  assert.equal(resolved.url, `${base}.webp`);
+  assert.deepEqual(resolved.candidates.slice(0, 4), [`${base}.webp`, `${base}.png`, `${base}.jpg`, `${base}.jpeg`]);
+});
+
+test('perfume novo: a pasta segue o gênero da planilha e, por garantia, também a letra do código', () => {
+  const emptyMaps = { byCode: {}, unisexByName: {} };
+  const resolved = resolveRealPerfumeImageUrl('abf901', 'Perfume Novo', 'Unissex', emptyMaps);
+  assert.equal(resolved.url, 'https://catalogo.artesanalblumenau.workers.dev/imagens/unissex/ABF901.webp');
+  assert.ok(resolved.candidates.includes('https://catalogo.artesanalblumenau.workers.dev/imagens/femininos/ABF901.webp'));
+  assert.equal(new Set(resolved.candidates).size, resolved.candidates.length, 'sem endereços repetidos');
+});
+
+test('perfume que já está na lista continua com a imagem de sempre (uma só, do próprio site)', () => {
+  const maps = { byCode: { ABM060: 'imagens/masculinos/ABM060_Light_Blue_Pour_Homme.webp' }, unisexByName: {} };
+  const resolved = resolveRealPerfumeImageUrl('ABM060', 'Light Blue', 'Masculino', maps);
+  assert.deepEqual(resolved.candidates, ['/site/imagens/masculinos/ABM060_Light_Blue_Pour_Homme.webp']);
+});

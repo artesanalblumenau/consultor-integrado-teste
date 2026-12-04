@@ -21,6 +21,8 @@ export function CatalogProductPage({
 }: CatalogProductPageProps) {
   const [selectedVolumeIdx, setSelectedVolumeIdx] = useState(0);
   const [imgError, setImgError] = useState(false);
+  const [imgCandidateIndex, setImgCandidateIndex] = useState(0);
+  const productImageCandidates = product.imageCandidates?.length ? product.imageCandidates : [product.image];
 
   const activeVolume = product.volumes?.[selectedVolumeIdx] ?? null;
   const externalTarget = resolveProductCatalogTarget(
@@ -64,10 +66,14 @@ export function CatalogProductPage({
           <div className="md:col-span-5 bg-white min-h-[260px] md:min-h-[420px]">
             {!imgError ? (
               <img
-                src={product.image}
+                src={productImageCandidates[imgCandidateIndex] ?? product.image}
                 alt={product.imageAlt}
                 referrerPolicy="no-referrer"
-                onError={() => setImgError(true)}
+                onError={() => {
+                  // Tenta o próximo endereço possível (.webp, .png, .jpg) antes de desistir da foto.
+                  if (imgCandidateIndex + 1 < productImageCandidates.length) setImgCandidateIndex(imgCandidateIndex + 1);
+                  else setImgError(true);
+                }}
                 className="w-full h-full object-contain object-center p-4"
               />
             ) : (
