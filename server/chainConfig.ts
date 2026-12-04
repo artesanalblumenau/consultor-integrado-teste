@@ -20,5 +20,11 @@ export const WORKERS_AI_TIMEOUT_MS = 10_000;
 export const HEDGE_SECONDARY_AFTER_MS = 5_000;
 export const HEDGE_EDGE_AFTER_MS = 10_000;
 export const CHAIN_DEADLINE_MS = 22_000;
+/**
+ * Pedido de perfume: se nenhum modelo respondeu em 12 s, o plano C (sem IA) já entrega os cards
+ * (server/geminiService.ts). Outras perguntas continuam esperando a IA até CHAIN_DEADLINE_MS,
+ * porque o plano C não sabe respondê-las.
+ */
+export const PLAN_C_AFTER_MS = 12_000;
 /** Tempo máximo de cada modelo dentro da corrida (limitado também pelo tempo que sobra). */
 export const CHAIN_TIER_TIMEOUT_MS = 12_000;

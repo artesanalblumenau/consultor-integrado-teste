@@ -471,3 +471,71 @@ test('plano C: quando não age, o registro diz o motivo', async () => {
   }
   assert.ok(linhas.some((l) => l.includes('[planoC] não aplicado') && l.includes('não é pedido de perfume')), linhas.join(' | '));
 });
+
+// ---------------------------------------------------------------------------
+// Plano C mais cedo: num pedido de perfume, se a IA ainda não respondeu em ~12 s,
+// o sistema já entrega os cards (o cliente não fica 20 s esperando). Perguntas que
+// não são pedido de perfume continuam esperando a IA, porque o plano C não as responde.
+// ---------------------------------------------------------------------------
+const espera = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+function geminiLento(ms: number, ids: string[], texto = 'Separei opções para você.') {
+  return async () => {
+    await espera(ms);
+    return JSON.stringify({ replyText: texto, recommendedSlotIds: ids, awaitingPerfumeConfirmation: false });
+  };
+}
+
+test('plano C mais cedo: IA demorando num pedido de perfume → cards do sistema sem esperar a IA terminar', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const inicio = Date.now();
+  const result = await generateABConsultantReply(
+    { message: 'quero um perfume masculino doce', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    { callModel: geminiLento(1_500, ['ABM101', 'ABM102', 'ABU301']), planCAfterMs: 60 }
+  );
+  assert.equal(result.model, 'backend-plano-c');
+  assert.deepEqual(genders(result), ['masculino', 'masculino', 'compartilhavel']);
+  assert.ok(Date.now() - inicio < 1_000, `demorou ${Date.now() - inicio} ms`);
+});
+
+test('plano C mais cedo: IA que responde antes do prazo continua sendo a resposta', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    { message: 'quero um perfume masculino doce', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    { callModel: geminiLento(20, ['ABM101', 'ABM102', 'ABU301']), planCAfterMs: 600 }
+  );
+  assert.notEqual(result.model, 'backend-plano-c');
+  assert.deepEqual(genders(result), ['masculino', 'masculino', 'compartilhavel']);
+});
+
+test('plano C mais cedo: pergunta que não é pedido de perfume continua esperando a IA (não vira erro)', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    { message: 'qual a diferença entre perfume e colônia?', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    { callModel: geminiLento(250, [], 'A colônia é mais leve que o perfume.'), planCAfterMs: 40 }
+  );
+  assert.notEqual(result.model, 'backend-plano-c');
+  assert.match(result.replyText, /colônia é mais leve/);
+});
+
+test('plano C mais cedo: cliente que saiu da conversa não recebe cards do sistema', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const controle = new AbortController();
+  setTimeout(() => controle.abort(), 20);
+  await assert.rejects(
+    generateABConsultantReply(
+      { message: 'quero um perfume masculino doce', history: [], profile: createEmptyProfile() },
+      SNAPSHOT,
+      {
+        signal: controle.signal,
+        planCAfterMs: 60,
+        callModel: async (_m, _s, _c, _t, sinal) => {
+          await new Promise((_, rejeita) => sinal?.addEventListener('abort', () => rejeita(Object.assign(new Error('abort'), { name: 'AbortError' }))));
+          return '';
+        },
+      }
+    )
+  );
+});

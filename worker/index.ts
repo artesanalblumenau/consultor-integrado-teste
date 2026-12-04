@@ -265,6 +265,8 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       signal: request.signal,
       callModel: invokeChain as never,
     });
+    // Plano C venceu (a IA demorou): a resposta é do sistema, mesmo que um modelo termine depois.
+    if (result.model === 'backend-plano-c') return json(result);
     if (successfulTier?.id === 'edge') {
       if (hasInstructionLeak(result.replyText)) {
         result.replyText = SAFE_CATALOG_FALLBACK_TEXT;

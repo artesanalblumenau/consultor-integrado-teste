@@ -2,6 +2,7 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { CatalogProduct } from '../src/domain/catalog.ts';
 import { buildCatalogVocabulary, looksLikePerfumeRequest } from '../src/domain/perfumeRequestSignals.ts';
 import { enforceRecommendationComposition } from './recommendationComposition.ts';
+import { PLAN_C_AFTER_MS } from './chainConfig.ts';
 import {
   GENDER_CLARIFICATION_TEXT,
   detectConversationGender,
@@ -419,6 +420,8 @@ async function callGeminiModel(
 
 export interface GenerateConsultantOptions {
   signal?: AbortSignal;
+  /** Em pedido de perfume, depois deste tempo sem resposta da IA o plano C entrega os cards (padrão: PLAN_C_AFTER_MS). */
+  planCAfterMs?: number;
   /** Optional clock injection for deterministic cooldown testing. */
   now?: () => number;
   /** Optional dependency injection for unit testing retries/cancellation without network calls. */
@@ -987,8 +990,25 @@ export async function generateABConsultantReply(
     throw primaryError ?? lastError;
   };
 
+  // Plano C mais cedo: num pedido de perfume, se a IA ainda não respondeu em PLAN_C_AFTER_MS,
+  // o sistema já entrega os cards (o cliente não fica ~20 s esperando). Se não for pedido de
+  // perfume, o plano C não age e a conversa continua esperando a IA até o limite da corrida.
+  const planCAfterMs = options.planCAfterMs ?? PLAN_C_AFTER_MS;
+  const modelReply = runModelAttempts();
+  modelReply.catch(() => undefined); // se o plano C vencer, a resposta atrasada da IA é ignorada
+  let earlyPlanCTimer: ReturnType<typeof setTimeout> | undefined;
+  const earlyPlanC = new Promise<ChatApiResponse>((resolve) => {
+    earlyPlanCTimer = setTimeout(() => {
+      if (signal?.aborted) return;
+      const planC = buildPlanCReply(req, catalog, effectiveGenderHint, recentVisitorHistory);
+      if (!planC) return;
+      console.warn(`[planoC] a IA não respondeu em ${planCAfterMs} ms; cards escolhidos pelo sistema: ${planC.recommendations.map((p) => p.code).join(', ')}`);
+      resolve(planC);
+    }, planCAfterMs);
+  });
+
   try {
-    return await runModelAttempts();
+    return await Promise.race([modelReply, earlyPlanC]);
   } catch (error) {
     // Plano C: nenhum modelo respondeu (ocupado, demora, cota). Se é pedido de perfume,
     // o próprio sistema escolhe os cards (regra 2+1) para o cliente nunca ficar sem resposta.
@@ -1001,5 +1021,7 @@ export async function generateABConsultantReply(
       return planC;
     }
     throw error;
+  } finally {
+    clearTimeout(earlyPlanCTimer);
   }
 }
