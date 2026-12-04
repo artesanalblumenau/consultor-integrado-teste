@@ -1011,20 +1011,25 @@ test('Improvement 3: assessFixationTechnicalBasis separates detailed notes from 
   assert.equal(emptyNotes.reason, 'insufficient_notes');
 });
 
-test('perfume novo sem imagem na lista: procura no catálogo oficial pelo código, nas extensões webp, png e jpg', () => {
+test('perfume novo sem imagem na lista: procura no catálogo oficial pelo nome do perfume ou pelo código, em webp, png e jpg', () => {
   const emptyMaps = { byCode: {}, unisexByName: {} };
   const resolved = resolveRealPerfumeImageUrl('ABM900', 'Perfume Novo', 'Masculino', emptyMaps);
-  const base = 'https://catalogo.artesanalblumenau.workers.dev/imagens/masculinos/ABM900';
+  const pasta = 'https://catalogo.artesanalblumenau.workers.dev/site/imagens/masculinos/';
   assert.equal(resolved.matchedFromMap, false);
-  assert.equal(resolved.url, `${base}.webp`);
-  assert.deepEqual(resolved.candidates.slice(0, 4), [`${base}.webp`, `${base}.png`, `${base}.jpg`, `${base}.jpeg`]);
+  assert.equal(resolved.url, `${pasta}ABM900_Perfume_Novo.webp`);
+  for (const arquivo of ['Perfume%20Novo.webp', 'Perfume_Novo.png', 'perfume_novo.jpg', 'PERFUME_NOVO.webp', 'Perfume-Novo.webp', 'ABM900.webp', 'ABM900.jpg']) {
+    assert.ok(resolved.candidates.includes(pasta + arquivo), arquivo);
+  }
+  assert.ok(resolved.candidates.every((url) => url.startsWith('https://catalogo.artesanalblumenau.workers.dev/site/imagens/')));
 });
 
 test('perfume novo: a pasta segue o gênero da planilha e, por garantia, também a letra do código', () => {
   const emptyMaps = { byCode: {}, unisexByName: {} };
-  const resolved = resolveRealPerfumeImageUrl('abf901', 'Perfume Novo', 'Unissex', emptyMaps);
-  assert.equal(resolved.url, 'https://catalogo.artesanalblumenau.workers.dev/imagens/unissex/ABF901.webp');
-  assert.ok(resolved.candidates.includes('https://catalogo.artesanalblumenau.workers.dev/imagens/femininos/ABF901.webp'));
+  const resolved = resolveRealPerfumeImageUrl('abf901', 'Lost Cherry', 'Unissex', emptyMaps);
+  const base = 'https://catalogo.artesanalblumenau.workers.dev/site/imagens/';
+  assert.equal(resolved.url, `${base}unissex/ABF901_Lost_Cherry.webp`);
+  assert.ok(resolved.candidates.includes(`${base}unissex/Lost%20Cherry.webp`));
+  assert.ok(resolved.candidates.includes(`${base}femininos/Lost_Cherry.webp`));
   assert.equal(new Set(resolved.candidates).size, resolved.candidates.length, 'sem endereços repetidos');
 });
 

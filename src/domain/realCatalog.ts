@@ -675,14 +675,14 @@ const LOCAL_IMAGE_OVERRIDES_BY_CODE: Record<string, string> = {
   "ABU019": "imagens/unissex/Black Phantom.webp",
 };
 
-const OFFICIAL_IMAGE_EXTENSIONS = ['webp', 'png', 'jpg', 'jpeg'];
+const OFFICIAL_IMAGE_EXTENSIONS = ['webp', 'WEBP', 'png', 'PNG', 'jpg', 'JPG', 'jpeg'];
 
-function folderForGenderLabel(genderLabel: string): string | null {
+function foldersForGenderLabel(genderLabel: string): string[] {
   const g = normalizeCatalogKey(genderLabel);
-  if (g.startsWith('masc')) return 'masculinos';
-  if (g.startsWith('fem')) return 'femininos';
-  if (g.startsWith('unis') || g.startsWith('compart')) return 'unissex';
-  return null;
+  if (g.includes('unissex') || g.includes('unisex') || g.includes('compartilh')) return ['unissex'];
+  if (g.includes('feminin')) return ['femininos', 'feminino'];
+  if (g.includes('masculin')) return ['masculinos', 'masculino'];
+  return ['unissex', 'masculinos', 'femininos'];
 }
 
 function folderForCodePrefix(code: string): string | null {
@@ -692,15 +692,43 @@ function folderForCodePrefix(code: string): string | null {
   return null;
 }
 
-/** Endereços possíveis da imagem de um perfume novo no catálogo oficial: pasta do gênero, depois a da letra do código. */
-function buildOfficialCatalogCodeCandidates(upperCode: string, genderLabel: string): string[] {
-  if (!/^AB[MFU]\d{2,4}$/.test(upperCode)) return [];
-  const folders = [folderForGenderLabel(genderLabel), folderForCodePrefix(upperCode)]
-    .filter((folder, index, all): folder is string => Boolean(folder) && all.indexOf(folder) === index);
+/**
+ * Perfume novo (fora da lista): mesmos nomes de arquivo que o catálogo oficial testa
+ * (nome da inspiração em várias grafias, CÓDIGO_Nome e só o CÓDIGO), na pasta do gênero
+ * e na da letra do código, lidos do catálogo oficial (só leitura).
+ */
+function buildOfficialCatalogCandidates(upperCode: string, inspiration: string, genderLabel: string): string[] {
+  const safeName = inspiration.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').trim();
+  const spaceName = safeName.replace(/_+/g, ' ');
+  const titleName = spaceName.toLocaleLowerCase('pt-BR').replace(/(^|\s)(\p{L})/gu, (_m, sep, ch) => sep + ch.toLocaleUpperCase('pt-BR'));
+  const lowerName = spaceName.toLocaleLowerCase('pt-BR');
+  const upperName = spaceName.toLocaleUpperCase('pt-BR');
+  const validCode = /^AB[MFU]\d{2,4}$/.test(upperCode) ? upperCode : '';
+  const names = [
+    ...(validCode && safeName ? [`${validCode}_${safeName}`, `${validCode}_${titleName.replace(/\s+/g, '_')}`] : []),
+    inspiration.trim(),
+    safeName,
+    titleName.replace(/\s+/g, '_'),
+    lowerName.replace(/\s+/g, '_'),
+    upperName.replace(/\s+/g, '_'),
+    safeName.replace(/_+/g, '-'),
+    titleName,
+    lowerName,
+    upperName,
+    validCode,
+  ].filter(Boolean);
+  const prefixFolder = validCode ? folderForCodePrefix(validCode) : null;
+  const folders = [...foldersForGenderLabel(genderLabel), ...(prefixFolder ? [prefixFolder] : [])];
   const base = OFFICIAL_CATALOG_URL.replace(/\/+$/, '');
-  return folders.flatMap((folder) =>
-    OFFICIAL_IMAGE_EXTENSIONS.map((ext) => `${base}/imagens/${folder}/${upperCode}.${ext}`)
-  );
+  const paths: string[] = [];
+  for (const folder of new Set(folders)) {
+    for (const name of new Set(names)) {
+      for (const ext of OFFICIAL_IMAGE_EXTENSIONS) {
+        paths.push(`${base}/site/${encodeRelativeAssetPath(`imagens/${folder}/${name}.${ext}`)}`);
+      }
+    }
+  }
+  return [...new Set(paths)];
 }
 
 export function resolveRealPerfumeImageUrl(
@@ -735,9 +763,9 @@ export function resolveRealPerfumeImageUrl(
   // in the site's shared image map.
   const localPath = LOCAL_IMAGE_OVERRIDES_BY_CODE[upperCode];
   if (!localPath) {
-    // Perfume novo: o dono coloca a imagem no catálogo oficial com o nome igual ao código
-    // (ex.: imagens/masculinos/ABM200.webp). O card tenta cada endereço até achar um que exista.
-    const candidates = buildOfficialCatalogCodeCandidates(upperCode, _genderLabel);
+    // Perfume novo: procura a imagem no catálogo oficial do mesmo jeito que o próprio catálogo procura
+    // (pelo nome do perfume ou pelo código). O card tenta cada endereço até achar um que exista.
+    const candidates = buildOfficialCatalogCandidates(upperCode, inspiration, _genderLabel);
     return { url: candidates[0] ?? '', candidates, matchedFromMap: false };
   }
 
