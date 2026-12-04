@@ -1,5 +1,6 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { CatalogProduct } from '../src/domain/catalog.ts';
+import { enforceRecommendationComposition } from './recommendationComposition.ts';
 import {
   CONFIDENTIAL_REFUSAL_MESSAGE,
   buildCommercialOnlyReply,
@@ -79,16 +80,34 @@ function markFallbackDailyQuotaExhausted(now: number = Date.now()): void {
  * Masculine/feminine requests return up to two matching products plus one genuinely
  * compatible shared fragrance; shared-only requests never mix in gendered products.
  */
+type FallbackProfile = {
+  preferredFamily?: import('../src/domain/catalog.ts').OlfactoryFamily | null;
+  preferredIntensity?: import('../src/domain/catalog.ts').IntensityLevel | null;
+  occasionTag?: import('../src/domain/catalog.ts').OccasionTag | null;
+};
+
+/** Candidatos reais e disponíveis, em ordem de afinidade, para completar a regra 2+1 dos cards. */
+export function findCompositionCandidates(
+  queryText: string,
+  availableProducts: CatalogProduct[],
+  genderHint: 'feminino' | 'masculino' | 'compartilhavel',
+  excludedIds: string[] = [],
+  profile?: FallbackProfile
+): CatalogProduct[] {
+  return findOlfactoryCatalogAlternatives(queryText, availableProducts, excludedIds, 40, {
+    genderHint,
+    preferredFamily: profile?.preferredFamily,
+    preferredIntensity: profile?.preferredIntensity,
+    occasionTag: profile?.occasionTag,
+  }).map((hit) => hit.product);
+}
+
 export function selectFallbackRecommendationProducts(
   queryText: string,
   availableProducts: CatalogProduct[],
   genderHint: 'feminino' | 'masculino' | 'compartilhavel' | null,
   excludedIds: string[] = [],
-  profile?: {
-    preferredFamily?: import('../src/domain/catalog.ts').OlfactoryFamily | null;
-    preferredIntensity?: import('../src/domain/catalog.ts').IntensityLevel | null;
-    occasionTag?: import('../src/domain/catalog.ts').OccasionTag | null;
-  }
+  profile?: FallbackProfile
 ): CatalogProduct[] {
   if (!genderHint) return [];
 
@@ -740,6 +759,55 @@ export async function generateABConsultantReply(
           };
           parsed.lastRecommendedIds = Array.from(
             new Set([...parsed.lastRecommendedIds, ...additions.map((product) => product.id)])
+          ).slice(-24);
+          parsed.step = 'recommended';
+        }
+      }
+
+      // Regra comercial dos cards: quando o gênero foi identificado, 2 do gênero + 1 unissex
+      // (ou 3 unissex). Aplicada no código, não só no prompt, sobre o que o Gemini escolheu.
+      if (
+        shouldRenderRecommendationSelection &&
+        !explicitViewRequest &&
+        effectiveGenderHint &&
+        parsed.recommendations.length > 0
+      ) {
+        const compositionQuery = [
+          ...recentGenderTexts.slice(-4),
+          req.message,
+          req.profile?.familyLabel ?? '',
+          req.profile?.intensityLabel ?? '',
+          req.profile?.occasionLabel ?? '',
+        ].filter(Boolean).join(' ');
+        const alreadyShownIds = req.lastRecommendedIds ?? [];
+        const composition = enforceRecommendationComposition(
+          parsed.recommendations,
+          findCompositionCandidates(
+            compositionQuery,
+            catalog.availableProducts,
+            effectiveGenderHint,
+            alreadyShownIds,
+            req.profile
+          ),
+          effectiveGenderHint,
+          alreadyShownIds
+        );
+        if (composition.dropped.length > 0 || composition.added.length > 0) {
+          const droppedIds = new Set(composition.dropped.map((product) => product.id));
+          parsed.recommendations = composition.products;
+          parsed.recommendationReasons = {
+            ...Object.fromEntries(
+              Object.entries(parsed.recommendationReasons ?? {}).filter(([id]) => !droppedIds.has(id))
+            ),
+            ...Object.fromEntries(
+              composition.added.map((product) => [product.id, buildProtectedOlfactorySummary(product)])
+            ),
+          };
+          parsed.lastRecommendedIds = Array.from(
+            new Set([
+              ...parsed.lastRecommendedIds.filter((id) => !droppedIds.has(id) || alreadyShownIds.includes(id)),
+              ...composition.added.map((product) => product.id),
+            ])
           ).slice(-24);
           parsed.step = 'recommended';
         }
