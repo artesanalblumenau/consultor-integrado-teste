@@ -5,7 +5,10 @@
   "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  "vars": { "CONSULTOR_ATIVO": "true" },
+  // Chave liga/desliga do consultor: CONSULTOR_ATIVO fica SÓ no painel da Cloudflare
+  // (Settings → Variables and Secrets). "false" = só WhatsApp; ausente ou "true" = consultor ligado.
+  // keep_vars: as publicações mantêm o que o dono escolheu no painel (não sobrescrevem).
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
