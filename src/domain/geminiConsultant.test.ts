@@ -844,3 +844,13 @@ test('Objectivity rule: volume or price inquiries stay strictly scoped and never
   assert.doesNotMatch(scentHint.summary, /\[Pista de fixação/);
   assert.doesNotMatch(scentHint.summary, /\[Pista olfativa interna\]/);
 });
+
+test('remove marcas de negrito (**) e crases do texto dos cards e da resposta, sem apagar o conteúdo', () => {
+  const product = { id: 'ABM085', code: 'ABM085', name: 'ABM085', genderProfile: 'masculino', familyLabel: 'Cítrico Aromático', notesText: 'Cidra' } as unknown as CatalogProduct;
+  const reason = sanitizeRecommendationReason('O **ABM085 — Imagination** é um cítrico aromático com `toque` sofisticado.', product);
+  assert.equal(reason, 'O ABM085 — Imagination é um cítrico aromático com toque sofisticado.');
+  assert.doesNotMatch(reason, /\*|`/);
+
+  const reply = sanitizeReplyTextInspirations('Veja o **ABM060** e o __ABU011__.', []);
+  assert.equal(reply, 'Veja o ABM060 e o ABU011.');
+});

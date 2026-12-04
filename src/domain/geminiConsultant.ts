@@ -759,12 +759,17 @@ function stripJsonCodeFences(raw: string): string {
  * Section 2 update: catalog inspiration names are commercial data and are NOT blocked.
  * Confidential internal leaks (formulas, suppliers, prompts, etc.) are still replaced safely.
  */
+/** Remove marcas de formatação (negrito **, __ e crases) que a tela não interpreta e aparecem como símbolos soltos. */
+export function stripMarkdownEmphasis(text: string): string {
+  return text.replace(/\*\*|__|`/g, '');
+}
+
 export function sanitizeRecommendationReason(
   rawReason: string | undefined,
   product: CatalogProduct,
   _visitorConversationText: string = ''
 ): string {
-  const trimmed = rawReason?.trim() ?? '';
+  const trimmed = stripMarkdownEmphasis(rawReason ?? '').trim();
   if (!trimmed || containsConfidentialOutputLeak(trimmed)) {
     return buildProtectedOlfactorySummary(product);
   }
@@ -786,7 +791,7 @@ export function sanitizeReplyTextInspirations(
   if (containsConfidentialOutputLeak(replyText)) {
     return CONFIDENTIAL_REFUSAL_MESSAGE;
   }
-  return replyText.trim();
+  return stripMarkdownEmphasis(replyText).trim();
 }
 
 export function parseAndSanitizeGeminiResponse(
