@@ -2,6 +2,12 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { CatalogProduct } from '../src/domain/catalog.ts';
 import { enforceRecommendationComposition } from './recommendationComposition.ts';
 import {
+  GENDER_CLARIFICATION_TEXT,
+  detectConversationGender,
+  resolveGenderClarificationAnswer,
+  shouldAskGenderClarification,
+} from './genderClarification.ts';
+import {
   CONFIDENTIAL_REFUSAL_MESSAGE,
   buildCommercialOnlyReply,
   buildDeliveryOptionsReply,
@@ -417,6 +423,21 @@ export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null
     };
   }
 
+  // 3. Pedido de recomendação sem gênero: pergunta antes de mostrar cards (sem gastar Gemini).
+  if (shouldAskGenderClarification(req)) {
+    return {
+      replyText: GENDER_CLARIFICATION_TEXT,
+      flow: req.flow ?? 'idle',
+      step: req.step ?? 'welcome',
+      profile: req.profile,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      pendingQueryText: null,
+      model: 'backend-gender-clarification',
+    };
+  }
+
   return null;
 }
 
@@ -428,6 +449,12 @@ export async function generateABConsultantReply(
   const { signal } = options;
   if (signal?.aborted) {
     throw createAbortError();
+  }
+
+  // Resposta à pergunta de gênero ("masculino", "em aberto"...): retoma o pedido original completo.
+  const answeredRequest = resolveGenderClarificationAnswer(req);
+  if (answeredRequest) {
+    req = { ...req, message: answeredRequest };
   }
 
   const fastReply = tryFastBackendReply(req);
@@ -560,13 +587,7 @@ export async function generateABConsultantReply(
     req.message,
     ...(req.history ?? []).slice(-4).reverse().filter((turn) => turn.sender === 'visitor').map((turn) => turn.text),
   ];
-  const genderFromConversation = recentGenderTexts.map((value) => {
-    const normalized = normalizeSearchableText(value);
-    if (/(^|[^a-z])(unissex|compartilhavel)([^a-z]|$)/.test(normalized)) return 'compartilhavel' as const;
-    if (/(^|[^a-z])(masc|masculino|homem)([^a-z]|$)/.test(normalized)) return 'masculino' as const;
-    if (/(^|[^a-z])(fem|feminino|mulher)([^a-z]|$)/.test(normalized)) return 'feminino' as const;
-    return null;
-  }).find((value) => value !== null) ?? null;
+  const genderFromConversation = detectConversationGender(req.message, req.history ?? []);
   const effectiveGenderHint = genderFromConversation ?? req.profile?.genderHint ?? null;
   const genderScopedProducts = effectiveGenderHint === 'masculino' || effectiveGenderHint === 'feminino'
     ? catalog.products.filter((product) =>

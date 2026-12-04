@@ -324,7 +324,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume cítrico para verão', history: [], profile: createEmptyProfile() },
+        { message: 'Quero um perfume masculino cítrico para verão', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           callModel: async () => {
@@ -343,7 +343,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume floral elegante', history: [], profile: createEmptyProfile() },
+        { message: 'Quero um perfume masculino floral elegante', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           callModel: async () => {
@@ -363,7 +363,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   // 3. Transient 503 on Stage 1 -> recovers on Stage 2 using PRIMARY model WITHOUT calling Hydrogen
   const primaryRetryModels: string[] = [];
   const recoveredPrimary = await generateABConsultantReply(
-    { message: 'Quero um perfume fresco para o dia a dia', history: [], profile: createEmptyProfile() },
+    { message: 'Quero um perfume masculino fresco para o dia a dia', history: [], profile: createEmptyProfile() },
     MOCK_SNAPSHOT,
     {
       callModel: async (model) => {
@@ -388,7 +388,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   // 4. Primary TimeoutError on Stage 1 -> recovers on Stage 2 using PRIMARY model
   const timeoutPrimaryRetryModels: string[] = [];
   const recoveredFromTimeout = await generateABConsultantReply(
-    { message: 'Quero um perfume fresco para o dia a dia', history: [], profile: createEmptyProfile() },
+    { message: 'Quero um perfume masculino fresco para o dia a dia', history: [], profile: createEmptyProfile() },
     MOCK_SNAPSHOT,
     {
       callModel: async (model) => {
@@ -415,7 +415,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   // 5. Transient 503 on BOTH primary stages -> falls back to GEMINI_FALLBACK_MODEL on Stage 3
   const fallbackAttemptModels: string[] = [];
   const recoveredViaFallback = await generateABConsultantReply(
-    { message: 'Quero um perfume fresco para o trabalho', history: [], profile: createEmptyProfile() },
+    { message: 'Quero um perfume masculino fresco para o trabalho', history: [], profile: createEmptyProfile() },
     MOCK_SNAPSHOT,
     {
       callModel: async (model) => {
@@ -443,7 +443,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume amadeirado', history: [], profile: createEmptyProfile() },
+        { message: 'Quero um perfume masculino amadeirado', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           now: () => fakeNow,
@@ -472,7 +472,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume amadeirado fresco', history: [], profile: createEmptyProfile() },
+        { message: 'Quero um perfume masculino amadeirado fresco', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           now: () => fakeNow + 60_000,
@@ -491,7 +491,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   assert.equal(isFallbackDailyQuotaInCooldown(afterCooldownNow), false);
   const afterCooldownModels: string[] = [];
   const recoveredAfterCooldown = await generateABConsultantReply(
-    { message: 'Quero um perfume cítrico', history: [], profile: createEmptyProfile() },
+    { message: 'Quero um perfume masculino cítrico', history: [], profile: createEmptyProfile() },
     MOCK_SNAPSHOT,
     {
       now: () => afterCooldownNow,
@@ -520,7 +520,7 @@ test('Section 4 & 7: controlled primary recovery (<36s budget), 429/Abort stop, 
   await assert.rejects(
     () =>
       generateABConsultantReply(
-        { message: 'Quero um perfume marcante', history: [], profile: createEmptyProfile() },
+        { message: 'Quero um perfume masculino marcante', history: [], profile: createEmptyProfile() },
         MOCK_SNAPSHOT,
         {
           signal: abortController.signal,

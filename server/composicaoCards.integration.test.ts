@@ -4,6 +4,7 @@ import { type CatalogProduct, OFFICIAL_CATALOG_URL } from '../src/domain/catalog
 import { createEmptyProfile } from '../src/domain/consultantEngine.ts';
 import { type RealCatalogSnapshot } from '../src/domain/realCatalog.ts';
 import { generateABConsultantReply, resetFallbackDailyQuotaCooldown } from './geminiService.ts';
+import { GENDER_CLARIFICATION_TEXT } from './genderClarification.ts';
 
 type Gender = 'masculino' | 'feminino' | 'compartilhavel';
 
@@ -114,7 +115,86 @@ test('fluxo completo: pedido unissex e o Gemini devolve gêneros misturados -> 3
   assert.deepEqual(genders(result), ['compartilhavel', 'compartilhavel', 'compartilhavel']);
 });
 
-test('fluxo completo: sem gênero no pedido, os cards do Gemini não são alterados', async () => {
-  const result = await ask('quero um perfume doce com baunilha e âmbar', ['ABF201', 'ABM101', 'ABU301']);
+test('fluxo completo: sem gênero no pedido, o consultor pergunta antes de mostrar cards (sem chamar o Gemini)', async () => {
+  let geminiCalls = 0;
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    { message: 'quero perfume citrico', history: [], profile: createEmptyProfile() },
+    SNAPSHOT,
+    { callModel: async () => { geminiCalls += 1; return '{}'; } }
+  );
+  assert.equal(geminiCalls, 0);
+  assert.equal(result.recommendations.length, 0);
+  assert.equal(result.model, 'backend-gender-clarification');
+  assert.match(result.replyText, /masculinos, femininos ou unissex/);
+  assert.match(result.replyText, /em aberto/);
+});
+
+async function answerQuestion(answer: string, ids: string[]) {
+  resetFallbackDailyQuotaCooldown();
+  return generateABConsultantReply(
+    {
+      message: answer,
+      history: [
+        { sender: 'visitor', text: 'quero perfume doce' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+      ],
+      profile: createEmptyProfile(),
+    },
+    SNAPSHOT,
+    { callModel: geminiAnswering(ids) }
+  );
+}
+
+test('fluxo completo: cliente responde "masculino" -> cards 2 masculinos + 1 unissex', async () => {
+  const result = await answerQuestion('masculino', ['ABM101', 'ABM102', 'ABM103']);
+  assert.deepEqual(genders(result), ['masculino', 'masculino', 'compartilhavel']);
+});
+
+test('fluxo completo: cliente responde "feminino" -> cards 2 femininos + 1 unissex', async () => {
+  const result = await answerQuestion('feminino', ['ABF201', 'ABF202', 'ABF203']);
+  assert.deepEqual(genders(result), ['feminino', 'feminino', 'compartilhavel']);
+});
+
+test('fluxo completo: cliente responde "unissex" -> 3 unissex', async () => {
+  const result = await answerQuestion('unissex', ['ABU301', 'ABM101', 'ABF201']);
+  assert.deepEqual(genders(result), ['compartilhavel', 'compartilhavel', 'compartilhavel']);
+});
+
+test('fluxo completo: cliente responde "em aberto" -> cards do Gemini sem filtro de gênero, e não pergunta de novo', async () => {
+  const result = await answerQuestion('pode deixar em aberto', ['ABF201', 'ABM101', 'ABU301']);
+  assert.notEqual(result.model, 'backend-gender-clarification');
   assert.deepEqual(result.recommendations.map((item) => item.id), ['ABF201', 'ABM101', 'ABU301']);
+});
+
+test('fluxo completo: com gênero já dito no pedido, não pergunta', async () => {
+  const result = await ask('quero perfume doce masculino', ['ABM101', 'ABM102', 'ABU301']);
+  assert.notEqual(result.model, 'backend-gender-clarification');
+  assert.deepEqual(genders(result), ['masculino', 'masculino', 'compartilhavel']);
+});
+
+test('fluxo completo: já pediu gênero uma vez e o cliente mudou de assunto -> não pergunta de novo', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    {
+      message: 'quero outro perfume citrico',
+      history: [
+        { sender: 'visitor', text: 'quero perfume citrico' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+        { sender: 'visitor', text: 'como faço para pagar?' },
+        { sender: 'ab', text: 'Para tratar disso, fale com o atendimento.' },
+      ],
+      profile: createEmptyProfile(),
+    },
+    SNAPSHOT,
+    { callModel: geminiAnswering(['ABM101']) }
+  );
+  assert.notEqual(result.model, 'backend-gender-clarification');
+});
+
+test('não pergunta quando cita código ou perfume de referência', async () => {
+  for (const message of ['quero um perfume parecido com o Light Blue', 'me indica algo como o ABM060']) {
+    const result = await ask(message, ['ABM101']);
+    assert.notEqual(result.model, 'backend-gender-clarification', message);
+  }
 });

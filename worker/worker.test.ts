@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { GENDER_CLARIFICATION_TEXT } from '../server/genderClarification.ts';
 import assert from 'node:assert/strict';
 import worker, { type Env } from './index.ts';
 import { createGeminiRestCall } from './gemini.ts';
@@ -23,11 +24,15 @@ function buildRows(): unknown[][] {
 const assets = { fetch: async () => new Response('<html>site</html>', { status: 200 }) };
 const env: Env = { ASSETS: assets, GEMINI_API_KEY_NEW: 'chave-de-teste' };
 
-function chatRequest(message: string, ip = '203.0.113.7'): Request {
+function chatRequest(
+  message: string,
+  ip = '203.0.113.7',
+  history: Array<{ sender: 'ab' | 'visitor'; text: string }> = []
+): Request {
   return new Request('https://exemplo.dev/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
-    body: JSON.stringify({ message, history: [], flow: 'idle', step: 'welcome' }),
+    body: JSON.stringify({ message, history, flow: 'idle', step: 'welcome' }),
   });
 }
 
@@ -95,7 +100,10 @@ test('chat de ponta a ponta com catálogo e Gemini simulados (fetch mockado)', a
 
   try {
     const t0 = performance.now();
-    const res = await worker.fetch(chatRequest('quero um perfume floral suave para o dia a dia', '192.0.2.10'), env);
+    const res = await worker.fetch(chatRequest('em aberto', '192.0.2.10', [
+        { sender: 'visitor', text: 'quero um perfume floral suave para o dia a dia' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+      ]), env);
     const body = (await res.json()) as { replyText: string; recommendations: Array<{ id?: string; code?: string }> };
     assert.equal(res.status, 200, JSON.stringify(body));
     assert.match(body.replyText, /floral/i);
@@ -129,7 +137,7 @@ test('Gemini: cota diária e por minuto viram mensagens amigáveis (429), sem re
     return new Response('x', { status: 404 });
   }) as typeof fetch;
   try {
-    const res = await worker.fetch(chatRequest('me indica um perfume amadeirado', '192.0.2.20'), env);
+    const res = await worker.fetch(chatRequest('me indica um perfume masculino amadeirado', '192.0.2.20'), env);
     assert.equal(res.status, 429);
     assert.equal(geminiCalls, 1, 'não pode insistir quando a cota acabou');
   } finally {
