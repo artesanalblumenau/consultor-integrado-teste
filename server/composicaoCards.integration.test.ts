@@ -539,3 +539,39 @@ test('plano C mais cedo: cliente que saiu da conversa não recebe cards do siste
     )
   );
 });
+
+test('conversa do dono (04/12): "femininos e unissex" → 2 femininos + 1 unissex (não 3 unissex)', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    {
+      message: 'femininos e unissex',
+      history: [
+        { sender: 'visitor', text: 'quero perfumes citricos' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+      ],
+      profile: createEmptyProfile(),
+    },
+    SNAPSHOT,
+    modelosOcupados(ocupado503)
+  );
+  assert.deepEqual(genders(result), ['feminino', 'feminino', 'compartilhavel']);
+});
+
+test('conversa do dono (04/12): reclamação "você só me apresentou unissex" → traz femininos', async () => {
+  resetFallbackDailyQuotaCooldown();
+  const result = await generateABConsultantReply(
+    {
+      message: 'voce so me apresentou unissex',
+      history: [
+        { sender: 'visitor', text: 'quero perfumes citricos' },
+        { sender: 'ab', text: GENDER_CLARIFICATION_TEXT },
+        { sender: 'visitor', text: 'femininos e unissex' },
+        { sender: 'ab', text: 'Separei 3 opções que combinam com o que você procura.' },
+      ],
+      profile: createEmptyProfile(),
+    },
+    SNAPSHOT,
+    modelosOcupados(ocupado503)
+  );
+  assert.deepEqual(genders(result), ['feminino', 'feminino', 'compartilhavel']);
+});

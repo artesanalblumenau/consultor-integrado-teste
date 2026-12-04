@@ -17,6 +17,29 @@ export const GENDER_CLARIFICATION_TEXT =
  * Gênero citado na conversa: mensagem atual primeiro, depois as últimas mensagens do visitante.
  * Mesma regra usada pelo consultor para filtrar o catálogo.
  */
+// Reclamação ("só me mostrou unissex", "não quero unissex") não é escolher unissex: é tirada do texto.
+const UNISSEX_COMPLAINT =
+  /(^|[^a-z])((so|apenas|somente)\s+(me\s+)?(apresentou|apresentaram|mostrou|mostraram|mandou|mandaram|indicou|indicaram|trouxe|enviou|recomendou|passou|deu)(\s+\w+)?\s+unissex\w*|nao\s+quero(\s+\w+)?\s+unissex\w*|chega\s+de\s+unissex\w*)/g;
+const HAS_UNISSEX = /(^|[^a-z])(unissex|unissexs|unissexes|compartilhavel|compartilhaveis)([^a-z]|$)/;
+const HAS_MASC = /(^|[^a-z])(masc|masculinos?|masculinas?|homem|homens)([^a-z]|$)/;
+const HAS_FEM = /(^|[^a-z])(fem|femininos?|femininas?|mulher|mulheres)([^a-z]|$)/;
+
+/**
+ * Gênero escolhido numa frase: aceita plural ("femininos") e combinações.
+ * feminino + unissex → feminino (a regra já traz 2 femininos + 1 unissex); masculino + unissex → masculino;
+ * masculino + feminino → em aberto (sem filtro). Sem gênero na frase → null.
+ */
+function genderInText(value: string): ConversationGender | 'aberto' | null {
+  const normalized = correctKeywordTypos(normalizeSearchableText(value)).replace(UNISSEX_COMPLAINT, '$1');
+  const masc = HAS_MASC.test(normalized);
+  const fem = HAS_FEM.test(normalized);
+  if (masc && fem) return 'aberto';
+  if (masc) return 'masculino';
+  if (fem) return 'feminino';
+  if (HAS_UNISSEX.test(normalized)) return 'compartilhavel';
+  return null;
+}
+
 export function detectConversationGender(
   message: string,
   history: ChatApiRequest['history'] = []
@@ -25,17 +48,12 @@ export function detectConversationGender(
     message,
     ...history.slice(-4).reverse().filter((turn) => turn.sender === 'visitor').map((turn) => turn.text),
   ];
-  return (
-    texts
-      .map((value) => {
-        const normalized = correctKeywordTypos(normalizeSearchableText(value));
-        if (/(^|[^a-z])(unissex|compartilhavel)([^a-z]|$)/.test(normalized)) return 'compartilhavel' as const;
-        if (/(^|[^a-z])(masc|masculino|homem)([^a-z]|$)/.test(normalized)) return 'masculino' as const;
-        if (/(^|[^a-z])(fem|feminino|mulher)([^a-z]|$)/.test(normalized)) return 'feminino' as const;
-        return null;
-      })
-      .find((value) => value !== null) ?? null
-  );
+  for (const text of texts) {
+    const found = genderInText(text);
+    if (found === 'aberto') return null;
+    if (found) return found;
+  }
+  return null;
 }
 
 /** Pergunta de gênero do consultor: a frase fixa ou qualquer pergunta que cite masculino e feminino/unissex. */
@@ -66,6 +84,7 @@ export function shouldAskGenderClarification(req: ChatApiRequest): boolean {
   if (/\b(parecido|parecida|similar|semelhante|tipo|inspirado|inspirada|igual|como o|como a|lembra|referencia)\b/.test(normalized)) return false;
   if (/\b(quero ver|mostre|me mostra|mostrar|exiba|exibir)\b/.test(normalized)) return false;
   if (classifyCommercialIntent(req.message) !== 'none') return false;
+  if (genderInText(req.message) !== null) return false; // inclui "masculino ou feminino" (em aberto)
   if (detectConversationGender(req.message, history) !== null) return false;
   if (req.profile?.genderHint) return false;
   if ((req.lastRecommendedIds ?? []).length > 0) return false;
