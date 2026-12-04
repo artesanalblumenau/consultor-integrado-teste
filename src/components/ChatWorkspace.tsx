@@ -252,6 +252,7 @@ export function ChatWorkspace({
                       key={perfume.id}
                       perfume={perfume}
                       reason={message.recommendationReasons?.[perfume.id]}
+                      highlightedNotes={message.highlightedNotes?.[perfume.id]}
                       isTopMatch={idx === 0 && recommendations.length >= 2}
                       onOpenProduct={onOpenProduct}
                       onImageLoad={() => scrollMessagesToBottom('smooth')}

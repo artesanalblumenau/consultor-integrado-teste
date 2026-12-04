@@ -84,6 +84,8 @@ export interface ChatApiResponse {
   pendingQueryText: string | null;
   model: string;
   showWhatsAppCta?: boolean;
+  /** Notas a destacar em cada card (id do perfume → nomes das notas), vindas da busca por cheiro. */
+  highlightedNotes?: Record<string, string[]>;
 }
 
 export type ChatApiErrorCode =

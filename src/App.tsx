@@ -384,6 +384,8 @@ export default function App() {
         recommendations: frontendRecommendations,
         recommendationReasons:
           apiResponse.recommendations.length > 0 ? apiResponse.recommendationReasons : undefined,
+        highlightedNotes:
+          apiResponse.recommendations.length > 0 ? apiResponse.highlightedNotes : undefined,
         whatsappCta: apiResponse.showWhatsAppCta
           ? {
               href: buildConversationWhatsAppHref(

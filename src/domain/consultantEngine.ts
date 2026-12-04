@@ -62,6 +62,8 @@ export interface ChatMessage {
   timestamp: string;
   recommendations?: CatalogProduct[];
   recommendationReasons?: Record<string, string>;
+  /** Notas a destacar em cada card (id do perfume → nomes das notas). */
+  highlightedNotes?: Record<string, string[]>;
   whatsappCta?: ChatMessageWhatsAppCta;
 }
 

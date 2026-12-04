@@ -7,10 +7,13 @@ import {
   formatVolumesSummary,
 } from '../domain/realCatalog';
 import { PerfumeImage } from './PerfumeImage';
+import { buildCardNoteGroups } from '../domain/cardNotes';
 
 interface PerfumeCardProps {
   perfume: CatalogProduct;
   reason?: string;
+  /** Notas encontradas na busca do cliente: aparecem destacadas no card. */
+  highlightedNotes?: string[];
   isTopMatch?: boolean;
   onOpenProduct: (perfume: CatalogProduct) => void;
   onImageLoad?: () => void;
@@ -19,6 +22,7 @@ interface PerfumeCardProps {
 export function PerfumeCard({
   perfume,
   reason,
+  highlightedNotes,
   isTopMatch = false,
   onOpenProduct,
   onImageLoad,
@@ -29,21 +33,8 @@ export function PerfumeCard({
   const volumesLine = formatVolumesSummary(perfume.volumes);
   const hasMultipleVolumes = (perfume.volumes?.length ?? 0) > 1;
 
-  const notesDisplay = perfume.pyramid
-    ? [
-        perfume.pyramid.top.length > 0
-          ? `Topo: ${perfume.pyramid.top.slice(0, 3).join(', ')}`
-          : null,
-        perfume.pyramid.heart.length > 0
-          ? `Coração: ${perfume.pyramid.heart.slice(0, 3).join(', ')}`
-          : null,
-        perfume.pyramid.base.length > 0
-          ? `Fundo: ${perfume.pyramid.base.slice(0, 3).join(', ')}`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : perfume.notesText || null;
+  // Todas as notas (topo, coração, fundo); as encontradas na busca do cliente ficam destacadas.
+  const noteGroups = buildCardNoteGroups(perfume.pyramid, perfume.notesText, highlightedNotes);
 
   const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget) return;
@@ -158,9 +149,25 @@ export function PerfumeCard({
         </p>
 
         <div className="space-y-0.5 text-[11px] text-[#5C6660]">
-          {notesDisplay && (
-            <p className="line-clamp-2 leading-snug">
-              <span className="font-semibold text-[#23322A]">Notas:</span> {notesDisplay}
+          {noteGroups.length > 0 && (
+            <p className="leading-snug" data-testid="perfume-card-notes">
+              <span className="font-semibold text-[#23322A]">Notas:</span>{' '}
+              {noteGroups.map((group, gi) => (
+                <span key={group.label || gi}>
+                  {gi > 0 && ' · '}
+                  {group.label && `${group.label}: `}
+                  {group.notes.map((note, ni) => (
+                    <span key={`${note.name}-${ni}`}>
+                      {ni > 0 && ', '}
+                      {note.highlighted ? (
+                        <mark className="rounded px-0.5 bg-[#E9DCB8] text-[#1F2A24] font-semibold">{note.name}</mark>
+                      ) : (
+                        note.name
+                      )}
+                    </span>
+                  ))}
+                </span>
+              ))}
             </p>
           )}
           {hasMultipleVolumes && (

@@ -237,8 +237,9 @@ function describeMatches(picked: Match[]): string {
   return parts.join(' ');
 }
 
-function reply(req: ChatApiRequest, text: string, products: CatalogProduct[]): ChatApiResponse {
+function reply(req: ChatApiRequest, text: string, products: CatalogProduct[], highlightedNotes?: Record<string, string[]>): ChatApiResponse {
   return {
+    ...(highlightedNotes && Object.keys(highlightedNotes).length ? { highlightedNotes } : {}),
     replyText: text,
     flow: 'discover',
     step: products.length ? 'recommended' : (req.step ?? 'welcome'),
@@ -298,7 +299,13 @@ export function buildScentReply(req: ChatApiRequest, catalog: RealCatalogSnapsho
       missing = ` Não temos opção unissex com ${concept.label}.`;
     }
     console.warn(`[cheiro] ${concept.label} (${gender ?? 'sem gênero'}): ${products.map((p) => p.code).join(', ')}`);
-    return reply(req, `${intro} ${describeMatches(picked)}${missing}`, products);
+    // Notas a destacar no card: as que combinam com o cheiro pedido (também nos perfumes achados pela família).
+    const highlighted: Record<string, string[]> = {};
+    for (const m of picked) {
+      const notes = m.tier === 2 ? m.notes : concept.matchingNotes(m.product);
+      if (notes.length) highlighted[m.product.id] = notes;
+    }
+    return reply(req, `${intro} ${describeMatches(picked)}${missing}`, products, highlighted);
   }
 
   // Não existe (ou já foram todos mostrados) para esse gênero: diz que não temos e oferece algo parecido.

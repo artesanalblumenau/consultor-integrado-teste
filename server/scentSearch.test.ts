@@ -196,3 +196,13 @@ test('nota NÃO aprovada continua fora do cheiro de mar (sem a aba, nada muda)',
   const r = await pedir('quero perfume unissex com notas de oceano');
   assert.equal(r.recommendations.length, 0);
 });
+
+test('a resposta da busca por cheiro diz quais notas destacar em cada card', async () => {
+  const r = await pedir('quero perfume feminino com cheiro de mar');
+  assert.deepEqual(r.highlightedNotes?.ABF030, ['Jasmim Aquático', 'Sal']);
+  const b = await pedir('quero perfume feminino com notas de baunilha');
+  for (const p of b.recommendations) {
+    const notas = [...p.pyramid!.top, ...p.pyramid!.heart, ...p.pyramid!.base];
+    for (const n of b.highlightedNotes?.[p.id] ?? []) assert.ok(notas.includes(n), `${p.code}: ${n}`);
+  }
+});
