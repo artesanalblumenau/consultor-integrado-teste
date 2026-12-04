@@ -782,17 +782,17 @@
         <picture><source media="(max-width: 768px)" srcset="/site/banners/1-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/1.webp" alt="Banner principal da Artesanal Blumenau" fetchpriority="high"></picture>
       </div>
       <div class="ab-banner-slide" data-slide="1" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/2-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/2.webp" alt="Segundo banner da Artesanal Blumenau" loading="lazy"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/2-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/2.webp" alt="Segundo banner da Artesanal Blumenau" loading="eager"></picture>
       </div>
       <div class="ab-banner-slide" data-slide="2" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/3-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/3.webp" alt="Terceiro banner da Artesanal Blumenau" loading="lazy"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/3-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/3.webp" alt="Terceiro banner da Artesanal Blumenau" loading="eager"></picture>
       </div>
       <div class="ab-banner-slide ab-tip-slide ab-tip-novidades" data-slide="3" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/4-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/4.webp" alt="Banner com novidades do catálogo Artesanal Blumenau" loading="lazy"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/4-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/4.webp" alt="Banner com novidades do catálogo Artesanal Blumenau" loading="eager"></picture>
         <div class="ab-banner-fallback"><div class="ab-tip-copy"><span class="ab-tip-kicker">ARTESANAL BLUMENAU</span><h2>NOVIDADES NO CATÁLOGO</h2><p>Conheça as fragrâncias disponíveis e encontre sua próxima inspiração olfativa. Use a busca ou filtre por feminino, masculino e unissex.</p><a class="ab-tip-link" href="#catalogo">EXPLORAR FRAGRÂNCIAS <span aria-hidden="true">→</span></a></div><div class="ab-tip-art ab-bottle-art" aria-hidden="true"><span>AB</span><span>✦</span><span>AB</span></div></div>
       </div>
       <div class="ab-banner-slide" data-slide="4" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/5-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/5.webp" alt="Novo perfume ABU034 da Artesanal Blumenau" loading="lazy"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/5-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/5.webp" alt="Novo perfume ABU034 da Artesanal Blumenau" loading="eager"></picture>
       </div>
     </div>
     <button class="ab-carousel-arrow ab-carousel-prev" type="button" aria-label="Banner anterior">‹</button>
@@ -824,12 +824,15 @@
       body.ab-banner-lightbox-open { overflow: hidden !important; }
     }
 
-    .ab-banner-fallback{position:relative;z-index:0;display:flex;width:100%;height:100%;align-items:center;justify-content:space-between;padding:clamp(28px,6vw,84px);gap:24px}
+    .ab-banner-fallback{position:relative;z-index:0;display:flex;width:100%;height:100%;align-items:center;justify-content:space-between;padding:clamp(28px,6vw,84px);gap:24px;visibility:hidden}
     .ab-banner-slide.has-image .ab-banner-fallback{visibility:hidden}
+    /* Correção: o layout antigo (texto e fundo do projeto sem imagem) só aparece se a imagem do banner falhar. */
+    .ab-banner-slide.image-failed .ab-banner-fallback{visibility:visible}
     .ab-tip-slide{height:100%;min-height:0;align-items:center;justify-content:space-between;padding:clamp(28px,6vw,84px);gap:24px;color:#fff}
     .ab-tip-clima{background:radial-gradient(circle at 80% 50%,#d9e8f2 0,#7ba8bd 25%,transparent 48%),linear-gradient(110deg,#0c2738,#25546a 58%,#b3d3de)}
     .ab-tip-notas{background:radial-gradient(circle at 82% 52%,#f7d4d5 0,#d68d9e 25%,transparent 49%),linear-gradient(110deg,#382126,#754452 58%,#d9aeb4)}
     .ab-tip-novidades{background:radial-gradient(circle at 82% 50%,#d4b16c 0,#886537 24%,transparent 48%),linear-gradient(110deg,#171b21,#303b3e 60%,#6e624b)}
+    .ab-tip-novidades:not(.image-failed){background:#101114}
     .ab-tip-copy{position:relative;z-index:2;max-width:620px}
     .ab-tip-kicker{display:block;font-size:clamp(11px,1.2vw,15px);font-weight:700;letter-spacing:.18em;margin-bottom:12px;color:#e6c77d}
     .ab-tip-slide h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(28px,4.6vw,62px);line-height:.98;font-weight:700;letter-spacing:.015em;margin:0 0 14px;color:#fff}
@@ -968,10 +971,10 @@
         root.querySelectorAll('.ab-banner-file').forEach(img => { img.loading = 'eager'; });
       }
       root.querySelectorAll('.ab-banner-file').forEach(img => {
-        const loaded = () => { img.classList.add('is-loaded'); img.closest('.ab-banner-slide').classList.add('has-image'); };
+        const loaded = () => { img.classList.add('is-loaded'); img.closest('.ab-banner-slide').classList.add('has-image'); img.closest('.ab-banner-slide').classList.remove('image-failed'); };
         if (img.complete && img.naturalWidth > 0) loaded();
         img.addEventListener('load', loaded);
-        img.addEventListener('error', () => { img.classList.remove('is-loaded'); img.closest('.ab-banner-slide').classList.remove('has-image'); });
+        img.addEventListener('error', () => { img.classList.remove('is-loaded'); img.closest('.ab-banner-slide').classList.remove('has-image'); img.closest('.ab-banner-slide').classList.add('image-failed'); });
       });
       let active = 0, timer = null;
       function show(index){
