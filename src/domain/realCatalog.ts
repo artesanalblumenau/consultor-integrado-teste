@@ -746,6 +746,9 @@ function buildOfficialGuessCandidates(upperCode: string, inspirationRaw: string,
   const folders = genderFolders(genderLabel);
   const extensions = ['.webp', '.WEBP', '.png', '.PNG', '.jpg', '.JPG', '.jpeg'];
   const paths: string[] = [];
+  // Primeiro: o arquivo com o nome EXATAMENTE como está na coluna Inspiração (ex.: "Teste imagem.png").
+  const exactName = rawSafe.replace(/_+/g, ' ');
+  if (exactName) for (const folder of folders) for (const ext of ['.webp', '.png', '.jpg']) paths.push(`imagens/${folder}/${exactName}${ext}`);
   for (const folder of folders) {
     const names = [...new Set([inspiration, ...safeVariants])];
     if (code && safeName) {

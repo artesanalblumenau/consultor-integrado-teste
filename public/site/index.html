@@ -959,6 +959,9 @@
       }
     }
     .search-match { background: #d6ad45; color: #111827; font-weight: 700; border-radius: 3px; padding: 0 2px; }
+    /* Foto do perfume fica invisível até carregar de verdade (sem pisca-pisca enquanto procura o arquivo). */
+    img[data-image-candidates]{opacity:0;transition:opacity .15s ease}
+    img[data-image-candidates][data-image-ok="1"]{opacity:1}
     </style>
   <script>
     (function(){
@@ -2444,6 +2447,9 @@
       // Extensões aceitas, incluindo JPG.
       const extensions = ['.webp', '.WEBP', '.png', '.PNG', '.jpg', '.JPG', '.jpeg'];
       const upperCode = code.toUpperCase();
+      // Primeiro: o arquivo com o nome EXATAMENTE como está na coluna Inspiração (ex.: "Teste imagem.png").
+      const exactName = rawSafe.replace(/_+/g, ' ');
+      if (exactName) for (const folder of folders) for (const ext of ['.webp', '.png', '.jpg']) candidates.push('imagens/' + folder + '/' + exactName + ext);
       for (const folder of folders) {
         const names = [...new Set([inspiration, ...safeVariants])];
         if (code && safeName) names.push(code + '_' + safeName, upperCode + '_' + titleName.replace(/\s+/g, '_'), upperCode + '_' + plainTitle.replace(/\s+/g, '_'));
@@ -2474,18 +2480,55 @@
     function getPerfumeImage(perfume) {
       return getPerfumeImageCandidates(perfume)[0] || '';
     }
-    // Se a primeira convenção de nome não existir, tenta automaticamente as outras convenções aceitas.
+    // Imagem de perfume novo: se o primeiro nome não existir, testa os outros VÁRIOS ao mesmo tempo (em lotes)
+    // e mostra o primeiro da lista que existe. A foto fica invisível até carregar: o cliente não vê as tentativas.
+    function encontrarPrimeiraImagem(candidatos, inicio, testar, lote) {
+      lote = lote || 8;
+      return (async function () {
+        for (let i = inicio; i < candidatos.length; i += lote) {
+          const grupo = candidatos.slice(i, i + lote);
+          const resultados = await Promise.all(grupo.map(function (url) { return testar(url).catch(function () { return false; }); }));
+          const achou = resultados.indexOf(true);
+          if (achou >= 0) return i + achou;
+        }
+        return -1;
+      })();
+    }
+    function imagemExiste(url) {
+      return new Promise(function (resolve) {
+        const teste = new Image();
+        teste.onload = function () { resolve(teste.naturalWidth > 0); };
+        teste.onerror = function () { resolve(false); };
+        teste.src = url;
+      });
+    }
+    document.addEventListener('load', function(event) {
+      const img = event.target;
+      if (img && img.tagName === 'IMG' && img.dataset.imageCandidates) img.dataset.imageOk = '1';
+    }, true);
     document.addEventListener('error', function(event) {
       const img = event.target;
-      if (!img || img.tagName !== 'IMG' || !img.dataset.imageCandidates) return;
+      if (!img || img.tagName !== 'IMG' || !img.dataset.imageCandidates || img.dataset.imageSearching === '1') return;
       let candidates;
       try { candidates = JSON.parse(img.dataset.imageCandidates); } catch (_) { return; }
-      const next = Number(img.dataset.imageCandidateIndex || 0) + 1;
-      if (next < candidates.length) {
-        img.dataset.imageCandidateIndex = String(next);
-        img.src = candidates[next];
-      }
+      img.dataset.imageSearching = '1';
+      delete img.dataset.imageOk;
+      encontrarPrimeiraImagem(candidates, Number(img.dataset.imageCandidateIndex || 0) + 1, imagemExiste, 8).then(function (index) {
+        img.dataset.imageSearching = '';
+        if (index >= 0) {
+          img.dataset.imageCandidateIndex = String(index);
+          img.src = candidates[index];
+        } else {
+          img.dataset.imageCandidateIndex = String(candidates.length);
+        }
+      });
     }, true);
+    // Segurança: foto que já carregou antes de a página "perceber" aparece mesmo assim.
+    setInterval(function () {
+      document.querySelectorAll('img[data-image-candidates]:not([data-image-ok="1"])').forEach(function (img) {
+        if (img.complete && img.naturalWidth > 0) img.dataset.imageOk = '1';
+      });
+    }, 800);
 
     // Normaliza a busca para ignorar diferenças entre letras acentuadas e não acentuadas.
     function normalizeSearchText(value) {
@@ -3396,15 +3439,10 @@
         let imageCandidates = [];
         try { imageCandidates = JSON.parse((cardImg && cardImg.dataset.imageCandidates) || '[]'); } catch (_) {}
         modalImg.dataset.imageCandidates = JSON.stringify(imageCandidates);
-        modalImg.dataset.imageCandidateIndex = '0';
-        modalImg.onerror = function () {
-          const candidates = JSON.parse(this.dataset.imageCandidates || '[]');
-          const nextIndex = Number(this.dataset.imageCandidateIndex || '0') + 1;
-          if (nextIndex < candidates.length) {
-            this.dataset.imageCandidateIndex = String(nextIndex);
-            this.src = candidates[nextIndex];
-          }
-        };
+        modalImg.dataset.imageCandidateIndex = String(Math.max(0, Number((cardImg && cardImg.dataset.imageCandidateIndex) || 0)));
+        modalImg.dataset.imageSearching = '';
+        delete modalImg.dataset.imageOk;
+        modalImg.onerror = null;
         modalImg.src = (cardImg && (cardImg.currentSrc || cardImg.src)) || trigger.dataset.imageSrc || '';
         modalImg.alt = 'Imagem ampliada do perfume ' + title;
         setText('perfumeImageModalTitle', title ? 'INSPIRADO NO ' + title : '');

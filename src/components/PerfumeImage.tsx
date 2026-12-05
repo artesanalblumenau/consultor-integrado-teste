@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { browserImageExists, findFirstLoadable } from '../domain/imageProbe';
 import { CatalogProduct } from '../domain/catalog';
 
 interface PerfumeImageProps {
@@ -25,8 +26,24 @@ export function PerfumeImage({
   const candidates = perfume.imageCandidates?.length ? perfume.imageCandidates : perfume.image ? [perfume.image] : [];
   const candidatesKey = candidates.join('|');
   const [candidateIndex, setCandidateIndex] = useState(0);
-  useEffect(() => setCandidateIndex(0), [candidatesKey]);
-  const currentSrc = candidates[candidateIndex];
+  const [loaded, setLoaded] = useState(false);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    setCandidateIndex(0);
+    setLoaded(false);
+    setSearching(false);
+  }, [candidatesKey]);
+  const currentSrc = candidateIndex >= 0 ? candidates[candidateIndex] : undefined;
+
+  // Se o endereço não existir, procura os outros VÁRIOS ao mesmo tempo (sem piscar a foto quebrada na tela).
+  const handleError = () => {
+    if (searching) return;
+    setSearching(true);
+    void findFirstLoadable(candidates, candidateIndex + 1, browserImageExists).then((index) => {
+      setCandidateIndex(index);
+      setSearching(false);
+    });
+  };
 
   if (!currentSrc) {
     return (
@@ -47,8 +64,13 @@ export function PerfumeImage({
       alt={altOverride ?? perfume.imageAlt}
       loading={loading}
       referrerPolicy="no-referrer"
-      onLoad={onLoad}
-      onError={() => setCandidateIndex((index) => index + 1)}
+      onLoad={() => {
+        setLoaded(true);
+        onLoad?.();
+      }}
+      onError={handleError}
+      // Fica invisível até a foto certa carregar: o cliente não vê as tentativas.
+      style={{ opacity: loaded ? 1 : 0, transition: 'opacity 150ms ease' }}
       className={className}
     />
   );
