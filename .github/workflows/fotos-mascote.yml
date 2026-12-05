@@ -1,0 +1,25 @@
+name: Fotos do mascote do chat (antes e depois)
+on:
+  push:
+    branches: [fotos-mascote-chat-20261205]
+permissions:
+  contents: read
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npm run build && mv dist dist-depois
+      - run: git checkout origin/consultor-integrado-teste -- src public && npm run build && mv dist dist-antes && git checkout HEAD -- src public
+      - run: |
+          mkdir fotos
+          npx serve -s dist-antes -l 4001 & npx serve -s dist-depois -l 4002 & sleep 4
+          node scripts/fotos-mascote.mjs http://localhost:4001 antes
+          node scripts/fotos-mascote.mjs http://localhost:4002 depois
+      - uses: actions/upload-artifact@v4
+        with: { name: fotos-mascote, path: fotos }
