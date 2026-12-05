@@ -10,7 +10,7 @@ import { StorefrontStage } from './components/StorefrontStage';
 import { DrawerSection, TopBar } from './components/TopBar';
 import {
   CatalogProduct,
-  OFFICIAL_MASCOT_AB_IMAGE,
+  CHAT_MASCOT_AVATAR_IMAGE,
   buildConsultantWhatsAppHref,
   buildConversationWhatsAppHref,
   getCatalogItemById,
@@ -566,6 +566,28 @@ export default function App() {
               {/* Primary Navigation Bar */}
               <div className="px-3 sm:px-5 py-2 sm:py-0 sm:h-14 flex items-center justify-between gap-2 sm:gap-3">
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  {/* Mascote AB: mesmo rostinho com headphone do botão de fora, visível em celular e computador */}
+                  <button
+                    type="button"
+                    data-testid="chat-mascot-avatar"
+                    onClick={() => setMobileMascotOpen(true)}
+                    aria-label="Mascote AB, Consultor AB"
+                    className="inline-flex min-w-0 items-center gap-2 shrink-0 cursor-pointer lg:cursor-default lg:pointer-events-none rounded-full focus-visible:outline-2 focus-visible:outline-[#234736]"
+                  >
+                    <img
+                      src={CHAT_MASCOT_AVATAR_IMAGE}
+                      alt=""
+                      width={208}
+                      height={200}
+                      decoding="async"
+                      className="h-12 sm:h-11 w-auto shrink-0 select-none"
+                      draggable={false}
+                    />
+                    <span className="hidden min-[370px]:inline xl:hidden font-display text-[15px] sm:text-base font-semibold text-[#1F2421] leading-none whitespace-nowrap">
+                      Consultor AB
+                    </span>
+                  </button>
+
                   {!isEmbed && <button
                     type="button"
                     data-testid="back-to-catalog-button"
@@ -674,24 +696,7 @@ export default function App() {
                     {consultantExpanded ? <Minimize2 className="w-4 h-4" aria-hidden="true" /> : <Maximize2 className="w-4 h-4" aria-hidden="true" />}
                   </button>
 
-                  {/* Desktop/Tablet Mascote AB, Nova conversa & X */}
-                  <button
-                    type="button"
-                    onClick={() => setMobileMascotOpen(true)}
-                    aria-label="Ver mascote AB e caderno de consultoria"
-                    className="hidden sm:inline-flex lg:hidden items-center gap-1.5 pl-1 pr-2.5 h-9 rounded-xl border border-[#D8D3C8] bg-white hover:bg-[#EFECE5] text-xs font-medium text-[#1F2421] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
-                  >
-                    <span className="w-10 h-10 rounded-xl overflow-hidden bg-white border border-[#EAE6DD] shrink-0 shadow-sm">
-                      <img
-                        src={OFFICIAL_MASCOT_AB_IMAGE}
-                        alt="Mascote oficial AB"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-[50%_3%] scale-110"
-                      />
-                    </span>
-                    <span className="whitespace-nowrap">Mascote AB</span>
-                  </button>
-
+                  {/* Desktop/Tablet Nova conversa & X (o mascote agora fica à esquerda, em todos os tamanhos) */}
                   {!isEmbed && <button
                     type="button"
                     onClick={handleResetConversation}
@@ -714,27 +719,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Compact Mobile Secondary Strip: Mascote AB + Nova conversa + X */}
-              <div className="sm:hidden px-2.5 py-1.5 bg-white border-t border-[#EFECE5] flex items-center justify-between gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setMobileMascotOpen(true)}
-                  aria-label="Ver mascote AB e caderno de consultoria"
-                  className="inline-flex min-w-0 items-center gap-1.5 pr-1 py-0.5 rounded-lg text-xs font-medium text-[#1F2421] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#234736]"
-                >
-                  <span className="w-9 h-9 rounded-xl overflow-hidden bg-white border border-[#EAE6DD] shrink-0 shadow-sm">
-                    <img
-                      src={OFFICIAL_MASCOT_AB_IMAGE}
-                      alt="Mascote oficial AB"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-[50%_3%] scale-110"
-                    />
-                  </span>
-                  <span className="font-display text-[13px] font-semibold text-[#1F2421] leading-none whitespace-nowrap">
-                    Consultor AB
-                  </span>
-                </button>
-
+              {/* Compact Mobile Secondary Strip: Diag + Log + Nova conversa + X (o mascote fica na barra de cima) */}
+              <div className="sm:hidden px-2.5 py-1.5 bg-white border-t border-[#EFECE5] flex items-center justify-end gap-1.5">
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" onClick={handleToggleDiagnostics} aria-pressed={diagnosticsEnabled} className={`inline-flex items-center gap-1 px-2 h-8 rounded-lg border text-[9px] font-semibold whitespace-nowrap ${diagnosticsEnabled ? 'border-[#1E7E45] bg-[#EAF5EE] text-[#176437]' : 'border-[#D8D3C8] bg-[#FAF9F6] text-[#59645D]'}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${diagnosticsEnabled ? 'bg-[#1E7E45]' : 'bg-[#A0A8A2]'}`} />Diag {diagnosticsEnabled ? 'ON' : 'OFF'}

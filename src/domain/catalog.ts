@@ -286,6 +286,9 @@ export interface ReferencePerfumeMatch {
 export const OFFICIAL_MASCOT_AB_IMAGE =
   '/assets/aistudio/ChatGPT_Image_21_de_dez._de_2025__10_11_28_48492b90.png';
 
+/** Rostinho redondo com headphone (o mesmo do botão de fora), versão leve para a barra do chat. */
+export const CHAT_MASCOT_AVATAR_IMAGE = '/site/imagens/mascote-ab-avatar-chat.webp';
+
 const IMG_CITRUS = '/src/assets/images/bottle_citrus_botanical_1795147862526.jpg';
 const IMG_FLORAL = '/src/assets/images/bottle_floral_atelier_1795147861360.jpg';
 const IMG_WOODY = '/src/assets/images/bottle_woody_artisan_1795147861360.jpg';
