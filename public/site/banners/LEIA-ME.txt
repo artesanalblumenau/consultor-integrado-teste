@@ -1,12 +1,21 @@
-﻿PASTA DE BANNERS
+PASTA DE BANNERS (5 banners no carrossel do topo)
 
-O carrossel está preparado para quatro imagens independentes:
-1.webp = banner principal (PC)
-2.webp = segundo banner (PC)
-3.webp = terceiro banner (PC)
-4.webp = quarto banner (PC)
-1-mobile.webp a 4-mobile.webp = versões para celular.
+Nomes:
+  1.webp a 5.webp               = imagem do COMPUTADOR (padrão 2048 x 576)
+  1-mobile.webp a 5-mobile.webp = imagem do CELULAR   (padrão 1080 x 1200)
 
-As imagens foram otimizadas em WebP, mantendo dimensões e transparência.
-Para trocar uma imagem, mantenha o nome e a extensão .webp.
-Para adicionar ou remover slides além desses quatro, é necessário ajustar o HTML do carrossel.
+Para trocar um banner (consultor integrado, pelo site do GitHub):
+  1. Entre nesta pasta (public/site/banners) na branch consultor-integrado-teste.
+  2. Add file > Upload files > escolha a imagem > Commit changes.
+  3. Pode ser .webp, .png ou .jpg. O nome precisa ter o número do banner (1 a 5)
+     e, se for do celular, a palavra mobile ou celular. Ex.: 1.png, 1-mobile.jpg, banner 2 celular.png
+  4. Em 1 ou 2 minutos o ajudante automático transforma em .webp com o nome certo
+     e apaga a versão antiga. Nesse intervalo o site pode mostrar o banner antigo.
+
+Segurança:
+  - Se faltar a imagem do celular, o site usa a do computador (e vice-versa).
+  - Se um número não tiver imagem nenhuma, o banner é pulado (o 4º mostra o texto de reserva).
+  - Formato diferente do padrão não quebra: a imagem aparece inteira, com faixas escuras.
+    O ajudante avisa no GitHub (aba Actions > Banners automáticos).
+
+Catálogo oficial (zip): mesmos nomes; deixe só um arquivo por banner na pasta.

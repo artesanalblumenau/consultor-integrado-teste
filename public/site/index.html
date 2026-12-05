@@ -779,20 +779,20 @@
   <section class="ab-banner-carousel" aria-label="Destaques e dicas de perfumaria" aria-roledescription="carrossel">
     <div class="ab-banner-slides">
       <div class="ab-banner-slide is-active" data-slide="0" aria-hidden="false">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/1-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/1.webp" alt="Banner principal da Artesanal Blumenau" fetchpriority="high"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/1-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" data-banner-slot="1" src="/site/banners/1.webp" alt="Banner principal da Artesanal Blumenau" fetchpriority="high"></picture>
       </div>
       <div class="ab-banner-slide" data-slide="1" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/2-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/2.webp" alt="Segundo banner da Artesanal Blumenau" loading="eager"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/2-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" data-banner-slot="2" src="/site/banners/2.webp" alt="Segundo banner da Artesanal Blumenau" loading="eager"></picture>
       </div>
       <div class="ab-banner-slide" data-slide="2" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/3-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/3.webp" alt="Terceiro banner da Artesanal Blumenau" loading="eager"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/3-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" data-banner-slot="3" src="/site/banners/3.webp" alt="Terceiro banner da Artesanal Blumenau" loading="eager"></picture>
       </div>
       <div class="ab-banner-slide ab-tip-slide ab-tip-novidades" data-slide="3" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/4-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/4.webp" alt="Banner com novidades do catálogo Artesanal Blumenau" loading="eager"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/4-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" data-banner-slot="4" src="/site/banners/4.webp" alt="Banner com novidades do catálogo Artesanal Blumenau" loading="eager"></picture>
         <div class="ab-banner-fallback"><div class="ab-tip-copy"><span class="ab-tip-kicker">ARTESANAL BLUMENAU</span><h2>NOVIDADES NO CATÁLOGO</h2><p>Conheça as fragrâncias disponíveis e encontre sua próxima inspiração olfativa. Use a busca ou filtre por feminino, masculino e unissex.</p><a class="ab-tip-link" href="#catalogo">EXPLORAR FRAGRÂNCIAS <span aria-hidden="true">→</span></a></div><div class="ab-tip-art ab-bottle-art" aria-hidden="true"><span>AB</span><span>✦</span><span>AB</span></div></div>
       </div>
       <div class="ab-banner-slide" data-slide="4" aria-hidden="true">
-        <picture><source media="(max-width: 768px)" srcset="/site/banners/5-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" src="/site/banners/5.webp" alt="Novo perfume ABU034 da Artesanal Blumenau" loading="eager"></picture>
+        <picture><source media="(max-width: 768px)" srcset="/site/banners/5-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" data-banner-slot="5" src="/site/banners/5.webp" alt="Novo perfume ABU034 da Artesanal Blumenau" loading="eager"></picture>
       </div>
     </div>
     <button class="ab-carousel-arrow ab-carousel-prev" type="button" aria-label="Banner anterior">‹</button>
@@ -973,11 +973,66 @@
       if (window.matchMedia('(max-width: 768px)').matches) {
         root.querySelectorAll('.ab-banner-file').forEach(img => { img.loading = 'eager'; });
       }
+      /* Banners à prova de erro: se o .webp do banner não existir, procura .png/.jpg/.jpeg e, se ainda
+         faltar, usa a imagem do outro tamanho (celular <-> computador). Sem imagem nenhuma, o banner sai
+         do carrossel; o 4º mantém o layout de reserva. */
+      /*ab-banner-candidates:inicio*/
+      function abBannerCandidates(base, slot, mobile){
+        const exts = ['webp','png','jpg','jpeg'];
+        const own = exts.map(ext => base + slot + (mobile ? '-mobile' : '') + '.' + ext);
+        const other = exts.map(ext => base + slot + (mobile ? '' : '-mobile') + '.' + ext);
+        return own.concat(other);
+      }
+      /*ab-banner-candidates:fim*/
+      const bannerMobileQuery = window.matchMedia('(max-width: 768px)');
+      function abBannerProbe(url){
+        return new Promise(resolve => { const probe = new Image(); probe.onload = () => resolve(probe.naturalWidth > 0); probe.onerror = () => resolve(false); probe.src = url; });
+      }
+      function abBannerRemove(slide){
+        const i = slides.indexOf(slide);
+        if (i < 0 || slides.length <= 1) return;
+        const wasActive = i === active;
+        slides.splice(i, 1);
+        const dot = dots.splice(i, 1)[0];
+        slide.remove();
+        if (dot) dot.remove();
+        if (active > i || active >= slides.length) active = Math.max(0, active - 1);
+        if (wasActive || slides.length) show(active);
+      }
+      function abBannerFailed(img){
+        const slide = img.closest('.ab-banner-slide');
+        img.classList.remove('is-loaded');
+        slide.classList.remove('has-image');
+        if (slide.querySelector('.ab-banner-fallback')) { slide.classList.add('image-failed'); }
+        else abBannerRemove(slide);
+      }
+      async function abBannerSearch(img){
+        if (img.dataset.bannerSearching === '1') return;
+        img.dataset.bannerSearching = '1';
+        const current = img.currentSrc || img.src || '';
+        const base = current.replace(/[^\/]*$/, '');
+        const list = abBannerCandidates(base, img.dataset.bannerSlot, bannerMobileQuery.matches).filter(url => url !== current);
+        const results = await Promise.all(list.map(abBannerProbe));
+        const found = list[results.indexOf(true)];
+        img.dataset.bannerSearching = '';
+        if (!found) { abBannerFailed(img); return; }
+        const source = img.parentElement && img.parentElement.querySelector('source');
+        if (source) source.remove();
+        img.dataset.bannerFallback = '1';
+        img.src = found;
+      }
       root.querySelectorAll('.ab-banner-file').forEach(img => {
         const loaded = () => { img.classList.add('is-loaded'); img.closest('.ab-banner-slide').classList.add('has-image'); img.closest('.ab-banner-slide').classList.remove('image-failed'); };
         if (img.complete && img.naturalWidth > 0) loaded();
+        else if (img.complete && img.dataset.bannerSlot) abBannerSearch(img);
         img.addEventListener('load', loaded);
-        img.addEventListener('error', () => { img.classList.remove('is-loaded'); img.closest('.ab-banner-slide').classList.remove('has-image'); img.closest('.ab-banner-slide').classList.add('image-failed'); });
+        img.addEventListener('error', () => {
+          img.classList.remove('is-loaded');
+          if (img.dataset.bannerSlot && img.dataset.bannerFallback !== '1') { abBannerSearch(img); return; }
+          img.closest('.ab-banner-slide').classList.remove('has-image');
+          if (img.closest('.ab-banner-slide').querySelector('.ab-banner-fallback')) { img.closest('.ab-banner-slide').classList.add('image-failed'); }
+          else abBannerRemove(img.closest('.ab-banner-slide'));
+        });
       });
       let active = 0, timer = null;
       function show(index){
@@ -1040,7 +1095,7 @@
       }
       root.querySelector('.ab-carousel-prev').addEventListener('click',()=>{show(active-1);start();});
       root.querySelector('.ab-carousel-next').addEventListener('click',()=>{show(active+1);start();});
-      dots.forEach(dot=>dot.addEventListener('click',()=>{show(Number(dot.dataset.goSlide));start();}));
+      dots.forEach(dot=>dot.addEventListener('click',()=>{show(dots.indexOf(dot));start();}));
       root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
       root.addEventListener('focusin',stop);root.addEventListener('focusout',start);
       document.addEventListener('visibilitychange',()=>document.hidden?stop():start());

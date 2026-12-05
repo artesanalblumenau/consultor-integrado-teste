@@ -1,0 +1,45 @@
+name: Banners automáticos (converte para .webp com o nome certo)
+
+# Quando o dono sobe uma imagem em public/site/banners pelo site do GitHub, este ajudante
+# transforma em 1.webp ... 5.webp / 1-mobile.webp ... 5-mobile.webp e apaga o original.
+# O commit feito por ele não dispara este ajudante de novo (GITHUB_TOKEN não dispara workflows).
+on:
+  push:
+    branches: [consultor-integrado-teste]
+    paths: ['public/site/banners/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: banners-automaticos
+  cancel-in-progress: false
+
+jobs:
+  organizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: consultor-integrado-teste
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund sharp
+      - name: Organizar banners
+        run: |
+          export ARQUIVOS_ALTERADOS="$(git diff --name-only --diff-filter=AM ${{ github.event.before }} ${{ github.sha }} -- public/site/banners 2>/dev/null || true)"
+          npx tsx scripts/organizar-banners.ts
+      - name: Gravar (se mudou algo)
+        run: |
+          if [ -n "$(git status --porcelain public/site/banners)" ]; then
+            git config user.name "ajudante-dos-banners"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A public/site/banners
+            git commit -m "banners: ajudante automático converteu para .webp com o nome certo"
+            git pull --rebase origin consultor-integrado-teste
+            git push origin HEAD:consultor-integrado-teste
+          else
+            echo "Nada para gravar."
+          fi
