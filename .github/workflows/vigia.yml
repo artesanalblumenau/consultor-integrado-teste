@@ -1,0 +1,23 @@
+name: Vigia diário do Consultor AB (só confere; não publica nada)
+
+# Disparado todo dia pela tarefa agendada "Vigia diário do consultor" (commit vazio neste ramo).
+on:
+  push:
+    branches: [vigia-diario]
+
+permissions:
+  contents: read
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testes do próprio vigia
+        run: node --test scripts/vigia.test.mjs
+      - name: Conferir o consultor como um cliente
+        run: node scripts/vigia.mjs https://consultor-integrado-teste.artesanalblumenau.workers.dev
