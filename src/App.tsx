@@ -583,7 +583,7 @@ export default function App() {
                       className="h-12 sm:h-11 w-auto shrink-0 select-none"
                       draggable={false}
                     />
-                    <span className="hidden min-[440px]:inline xl:hidden font-display text-[15px] sm:text-base font-semibold text-[#1F2421] leading-none whitespace-nowrap">
+                    <span className="hidden min-[400px]:inline xl:hidden font-display text-[15px] sm:text-base font-semibold text-[#1F2421] leading-none whitespace-nowrap">
                       Consultor AB
                     </span>
                   </button>
