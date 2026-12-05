@@ -9,6 +9,8 @@ import {
   detectConversationGender,
   resolveGenderClarificationAnswer,
   shouldAskGenderClarification,
+  buildGenderReconfirmationText,
+  genderToReconfirm,
 } from './genderClarification.ts';
 import {
   CONFIDENTIAL_REFUSAL_MESSAGE,
@@ -522,6 +524,23 @@ export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null
       lastRecommendedIds: req.lastRecommendedIds ?? [],
       pendingQueryText: null,
       model: 'backend-gender-clarification',
+    };
+  }
+
+  // 4. Pedido NOVO sem gênero depois de cards de um gênero: confirma se continua na mesma linha
+  // (pedido do dono, 05/12: não presumir o gênero do pedido anterior).
+  const previousGender = genderToReconfirm(req);
+  if (previousGender) {
+    return {
+      replyText: buildGenderReconfirmationText(previousGender),
+      flow: req.flow ?? 'idle',
+      step: req.step ?? 'welcome',
+      profile: req.profile,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      pendingQueryText: null,
+      model: 'backend-gender-reconfirmation',
     };
   }
 

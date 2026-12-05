@@ -44,16 +44,33 @@ export function detectConversationGender(
   message: string,
   history: ChatApiRequest['history'] = []
 ): ConversationGender | null {
-  const texts = [
-    message,
-    ...history.slice(-4).reverse().filter((turn) => turn.sender === 'visitor').map((turn) => turn.text),
-  ];
-  for (const text of texts) {
-    const found = genderInText(text);
+  // Cliente deixou em aberto (pedido reescrito com o aviso): não volta para um gênero antigo.
+  if (message.includes(OPEN_GENDER_NOTE)) return null;
+  const first = genderInText(message);
+  if (first === 'aberto') return null;
+  if (first) return first;
+  const visitorTurns = history
+    .map((turn, index) => ({ turn, index }))
+    .filter(({ turn }) => turn.sender === 'visitor')
+    .slice(-4)
+    .reverse();
+  for (const { turn, index } of visitorTurns) {
+    const found = genderInText(turn.text);
     if (found === 'aberto') return null;
     if (found) return found;
+    // "em aberto" respondendo à pergunta de gênero: daí para trás não vale gênero antigo.
+    if (isOpenAnswerToGenderQuestion(history, index)) return null;
   }
   return null;
+}
+
+function isOpenAnswerToGenderQuestion(history: ChatApiRequest['history'], index: number): boolean {
+  const turn = history[index];
+  const previous = history[index - 1];
+  return Boolean(
+    turn && previous && previous.sender === 'ab' && isGenderQuestionText(previous.text) &&
+    turn.text.length <= 120 && OPEN_ANSWER.test(correctKeywordTypos(normalizeSearchableText(turn.text)))
+  );
 }
 
 /** Pergunta de gênero do consultor: a frase fixa ou qualquer pergunta que cite masculino e feminino/unissex. */
@@ -92,6 +109,54 @@ export function shouldAskGenderClarification(req: ChatApiRequest): boolean {
   return true;
 }
 
+/** Trecho fixo da pergunta de confirmação (pedido novo depois de cards de um gênero). */
+export const GENDER_RECONFIRM_SIGNATURE = 'como antes';
+
+const GENDER_PLURAL: Record<ConversationGender, string> = {
+  masculino: 'masculinos',
+  feminino: 'femininos',
+  compartilhavel: 'unissex',
+};
+
+export function buildGenderReconfirmationText(previous: ConversationGender): string {
+  const others = (['masculino', 'feminino', 'compartilhavel'] as ConversationGender[])
+    .filter((gender) => gender !== previous)
+    .map((gender) => GENDER_PLURAL[gender]);
+  return `${GENDER_CLARIFICATION_SIGNATURE}: quer continuar com perfumes ${GENDER_PLURAL[previous]}, ${GENDER_RECONFIRM_SIGNATURE}, ou prefere ${others.join(', ')} ou em aberto?`;
+}
+
+// Continuação da mesma busca: segue o gênero que já estava, sem perguntar.
+const FOLLOW_UP =
+  /\b(outras opcoes|outros perfumes|mais opcoes|alternativas|outro|outra|outros|outras|mais um|mais uma|desse|dessa|deste|desta)\b/;
+
+/**
+ * Pedido NOVO de perfume sem gênero depois de cards de um gênero (ex.: "unissex doce" e depois
+ * "quero perfume com notas de oceano"): em vez de presumir, pergunta se continua na mesma linha.
+ * Devolve o gênero anterior quando deve perguntar; null quando não deve.
+ */
+export function genderToReconfirm(req: ChatApiRequest): ConversationGender | null {
+  const history = req.history ?? [];
+  const normalized = correctKeywordTypos(normalizeSearchableText(req.message));
+  if ((req.lastRecommendedIds ?? []).length === 0) return null;
+  if (!isRecommendationRequest(req.message)) return null;
+  if (FOLLOW_UP.test(normalized)) return null;
+  if (/\bab[mfu]\s?\d{2,4}\b/.test(normalized)) return null;
+  if (/\b(parecido|parecida|similar|semelhante|tipo|inspirado|inspirada|igual|como o|como a|lembra|referencia)\b/.test(normalized)) return null;
+  if (/\b(quero ver|mostre|me mostra|mostrar|exiba|exibir)\b/.test(normalized)) return null;
+  if (classifyCommercialIntent(req.message) !== 'none') return null;
+  if (genderInText(req.message) !== null) return null;
+  if (wasClarificationAsked(history, 2)) return null;
+  return detectConversationGender('', history);
+}
+
+export function shouldReconfirmGender(req: ChatApiRequest): boolean {
+  return genderToReconfirm(req) !== null;
+}
+
+// Resposta à pergunta de confirmação que mantém o gênero anterior.
+const CONTINUE_ANSWER =
+  /^(sim|s|pode|pode ser|isso|claro|ok|mesma linha|na mesma linha|mesma|mesmo|o mesmo|a mesma|continua|continuar|continue|mantem|manter|mantenha|igual|como antes)\b/;
+
 const OPEN_ANSWER =
   /\b(em aberto|aberto|tanto faz|qualquer|qualquer um|todos|todas|de tudo|sem preferencia|indiferente|nao importa|pode ser todos|mostra tudo|mostre tudo)\b/;
 
@@ -113,6 +178,11 @@ export function resolveGenderClarificationAnswer(req: ChatApiRequest): string | 
   const gender = detectConversationGender(req.message, []);
   if (gender) return `${original} ${req.message}`.trim();
   if (OPEN_ANSWER.test(normalized)) return `${original} ${OPEN_GENDER_NOTE}`;
+  // "sim" / "mesma linha" na pergunta de confirmação: mantém o gênero de antes do pedido novo.
+  if (lastTurn.text.includes(GENDER_RECONFIRM_SIGNATURE) && CONTINUE_ANSWER.test(normalized.trim())) {
+    const previous = detectConversationGender('', history.slice(0, lastIndex - 1));
+    if (previous) return `${original} ${GENDER_PLURAL[previous]}`;
+  }
   return null;
 }
 
