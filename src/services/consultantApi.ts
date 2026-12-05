@@ -111,13 +111,53 @@ export async function fetchRealCatalog(
   }
 }
 
+/** Espera antes da nova tentativa automática (erro da Cloudflare ou queda de conexão). */
+export const CHAT_RETRY_DELAY_MS = 1500;
+/** Se a 1ª tentativa já demorou mais que isso, não repete (o cliente já esperou demais). */
+const CHAT_RETRY_MAX_ELAPSED_MS = 12000;
+
+/** Erro que não veio do consultor: a Cloudflare respondeu sem o JSON do consultor, ou a conexão caiu. */
+class TransientChatFailure extends Error {
+  constructor(message: string, readonly status = 0) {
+    super(message);
+  }
+}
+
 export async function sendMessageToAB(
+  payload: ChatApiRequest,
+  signal?: AbortSignal
+): Promise<ChatApiResponse> {
+  const startedAt = Date.now();
+  try {
+    return await postChatOnce(payload, signal);
+  } catch (error) {
+    if (!(error instanceof TransientChatFailure)) throw error;
+    if (signal?.aborted || Date.now() - startedAt > CHAT_RETRY_MAX_ELAPSED_MS) throw toUnavailableError(error);
+    // Nova tentativa automática, 1 vez só (pedido do dono, 05/12).
+    await new Promise((resolve) => window.setTimeout(resolve, CHAT_RETRY_DELAY_MS));
+    if (signal?.aborted) throw toUnavailableError(error);
+    try {
+      return await postChatOnce(payload, signal);
+    } catch (retryError) {
+      if (retryError instanceof TransientChatFailure) throw toUnavailableError(retryError);
+      throw retryError;
+    }
+  }
+}
+
+function toUnavailableError(failure: TransientChatFailure): ConsultantApiError {
+  // O Log mostra o código real (ex.: 503 da Cloudflare) ou 0 quando foi queda de conexão.
+  return new ConsultantApiError(DEFAULT_UNAVAILABLE_MESSAGE, failure.status ? 'UPSTREAM_UNAVAILABLE' : 'NETWORK_ERROR', failure.status, {
+    showWhatsAppCta: true,
+  });
+}
+
+async function postChatOnce(
   payload: ChatApiRequest,
   signal?: AbortSignal
 ): Promise<ChatApiResponse> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), CHAT_REQUEST_TIMEOUT_MS);
-
   const forwardAbort = () => controller.abort();
   signal?.addEventListener('abort', forwardAbort, { once: true });
 
@@ -141,6 +181,10 @@ export async function sendMessageToAB(
 
     if (!response.ok) {
       const errData = data as Partial<ChatApiErrorResponse> | null;
+      // Sem o JSON do consultor (ex.: página de erro 502/503/504 da Cloudflare): pode tentar de novo.
+      if (!errData || typeof errData !== 'object' || (!errData.code && !errData.error)) {
+        throw new TransientChatFailure(`HTTP ${response.status} sem resposta do consultor`, response.status);
+      }
       const retryHeader = response.headers.get('Retry-After');
       const parsedHeaderRetry =
         retryHeader && /^\d+$/.test(retryHeader.trim())
@@ -166,7 +210,7 @@ export async function sendMessageToAB(
 
     return data as ChatApiResponse;
   } catch (error) {
-    if (error instanceof ConsultantApiError) {
+    if (error instanceof ConsultantApiError || error instanceof TransientChatFailure) {
       throw error;
     }
     if (error instanceof DOMException && error.name === 'AbortError') {
@@ -180,9 +224,8 @@ export async function sendMessageToAB(
         { showWhatsAppCta: true }
       );
     }
-    throw new ConsultantApiError(DEFAULT_UNAVAILABLE_MESSAGE, 'NETWORK_ERROR', 0, {
-      showWhatsAppCta: true,
-    });
+    // Queda de conexão (fetch falhou antes de chegar resposta): pode tentar de novo.
+    throw new TransientChatFailure(error instanceof Error ? error.message : 'falha de conexão');
   } finally {
     window.clearTimeout(timeoutId);
     signal?.removeEventListener('abort', forwardAbort);
