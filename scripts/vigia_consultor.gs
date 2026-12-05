@@ -57,7 +57,10 @@ function conferirConsultor_() {
     detalhes: {
       perfumesNoCatalogo: ((r.catalogo.body && r.catalogo.body.products) || []).length,
       modeloQueRespondeu: (r.chat && r.chat.body && r.chat.body.model) || '-',
-      cardsMostrados: recs.map(function (p) { return (p.code || p.id) + ' (' + p.genderProfile + ')'; }).join(', ') || '-',
+      cardsMostrados: recs.map(function (p) {
+        const genero = p.genderProfile === 'compartilhavel' ? 'unissex' : p.genderProfile;
+        return (p.code || p.id) + ' (' + genero + ')';
+      }).join(', ') || '-',
       tempoDoChatSegundos: r.chat ? Math.round(r.chat.ms / 100) / 10 : '-',
       respostaDoPreco: ((r.preco && r.preco.body && r.preco.body.replyText) || '-').slice(0, 160),
     },
