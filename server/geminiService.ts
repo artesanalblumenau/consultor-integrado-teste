@@ -32,8 +32,10 @@ import {
   isOlfactoryProfileInquiry,
   isDailyQuotaExhaustedError,
   isPerMinuteRateLimitError,
+  isPriceInquiry,
   parseAndSanitizeGeminiResponse,
 } from '../src/domain/geminiConsultant.ts';
+import { formatBRL } from '../src/domain/catalog.ts';
 import {
   type RealCatalogSnapshot,
   buildProtectedOlfactorySummary,
@@ -526,6 +528,35 @@ export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null
   return null;
 }
 
+/** Resposta direta da planilha para "quanto custa o ABx...?" (um código só). Null = não é esse caso. */
+export function buildPriceByCodeReply(req: ChatApiRequest, catalog: RealCatalogSnapshot): ChatApiResponse | null {
+  const codes = [...new Set((req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase()))];
+  if (codes.length !== 1 || !isPriceInquiry(req.message)) return null;
+  const product = catalog.products.find((item) => (item.code ?? item.id).toUpperCase() === codes[0] || item.id.toUpperCase() === codes[0]);
+  if (!product) return null;
+  const code = product.code ?? product.id;
+  const inspiration = product.inspirationName ? ` (inspiração: ${product.inspirationName})` : '';
+  const priced = (product.volumes ?? []).filter((volume) => typeof volume.price === 'number' && volume.price > 0);
+  const prices = priced.map((volume, i) => `${formatBRL(volume.price as number)} ${i === 0 ? 'no frasco de' : 'no de'} ${volume.volumeLabel}`);
+  let replyText = prices.length > 0
+    ? `O ${code}${inspiration} custa ${prices.length > 1 ? `${prices.slice(0, -1).join(', ')} e ${prices[prices.length - 1]}` : prices[0]}.`
+    : `O valor do ${code}${inspiration} não está cadastrado no momento. Para consultar, fale com a nossa equipe pelo WhatsApp.`;
+  if (product.availabilityStatus && product.availabilityStatus !== 'disponivel') {
+    replyText += ` No momento ele está ${(product.availability ?? 'indisponível').toLowerCase()}.`;
+  }
+  return {
+    replyText,
+    flow: req.flow ?? 'idle',
+    step: req.step ?? 'welcome',
+    profile: req.profile,
+    recommendations: [],
+    recommendationReasons: {},
+    lastRecommendedIds: req.lastRecommendedIds ?? [],
+    pendingQueryText: null,
+    model: 'catalog-price-lookup',
+  };
+}
+
 export async function generateABConsultantReply(
   req: ChatApiRequest,
   catalog: RealCatalogSnapshot,
@@ -551,6 +582,13 @@ export async function generateABConsultantReply(
   const scentReply = buildScentReply(req, catalog, options.approvedSeaNotes ?? []);
   if (scentReply) {
     return scentReply;
+  }
+
+  // Preço por código ("quanto custa o ABM060?"): a planilha responde, sem IA e sem depender do
+  // gênero da conversa (antes, depois de um pedido unissex, a IA não via o masculino e dizia "não consta").
+  const priceByCode = buildPriceByCodeReply(req, catalog);
+  if (priceByCode) {
+    return priceByCode;
   }
 
   const recentVisitorHistory = (req.history ?? [])
@@ -719,6 +757,20 @@ export async function generateABConsultantReply(
     );
     selectedCatalog.totalAvailableCount = selectedCatalog.availableProducts.length;
     selectedCatalog.totalUnavailableCount = selectedCatalog.unavailableProducts.length;
+  }
+  // Código citado pelo cliente sempre entra na lista enviada à IA, qualquer que seja o gênero da conversa.
+  for (const code of new Set((req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((c) => c.toUpperCase()))) {
+    const cited = catalog.products.find((product) => (product.code ?? product.id).toUpperCase() === code || product.id.toUpperCase() === code);
+    if (!cited) continue;
+    const alreadyListed = [...selectedCatalog.availableProducts, ...selectedCatalog.unavailableProducts].some((product) => product.id === cited.id);
+    if (alreadyListed) continue;
+    if (catalog.availableProducts.some((product) => product.id === cited.id)) {
+      selectedCatalog.availableProducts = [cited, ...selectedCatalog.availableProducts];
+      selectedCatalog.totalAvailableCount = selectedCatalog.availableProducts.length;
+    } else {
+      selectedCatalog.unavailableProducts = [cited, ...selectedCatalog.unavailableProducts];
+      selectedCatalog.totalUnavailableCount = selectedCatalog.unavailableProducts.length;
+    }
   }
   const systemInstruction = buildABSystemInstruction(selectedCatalog);
   const contents = buildGeminiConversationContents(req, hint.summary);
