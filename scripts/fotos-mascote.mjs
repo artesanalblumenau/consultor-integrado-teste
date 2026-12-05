@@ -10,7 +10,7 @@ for (const [name, viewport, mobile] of sizes) {
   const pesadas = [];
   page.on('response', (r) => { const u = r.url(); if (/\.(png|webp|jpg)/i.test(u)) pesadas.push(`${r.status()} ${u.split('/').pop()}`); });
   await page.route('**/api/config', (r) => r.fulfill({ json: { consultantEnabled: true } }));
-  await page.goto(`${base}/consultor-embed.html?ab-embed=1`, { waitUntil: 'load' });
+  await page.goto(`${base}/consultor-embed?ab-embed=1`, { waitUntil: 'load' });
   await page.waitForTimeout(5000);
   await page.screenshot({ path: `fotos/${prefix}-${name}.png` });
   console.log(prefix, name, JSON.stringify(pesadas));
