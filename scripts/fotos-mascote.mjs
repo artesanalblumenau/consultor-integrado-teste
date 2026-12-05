@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 const [base, prefix] = process.argv.slice(2);
 const browser = await chromium.launch();
-const sizes = [['celular', { width: 370, height: 760 }, true], ['computador', { width: 900, height: 700 }, false]];
+const sizes = [['celular', { width: 366, height: 640 }, true], ['computador-normal', { width: 420, height: 620 }, false], ['computador-pequeno-ampliado', { width: 976, height: 700 }, false], ['computador-ampliado', { width: 1200, height: 760 }, false]];
 const escala = 1;
 for (const [name, viewport, mobile] of sizes) {
   const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: escala });
