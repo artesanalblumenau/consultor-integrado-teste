@@ -9,3 +9,8 @@ test('menu de cima: Árabes vem antes de Novidades', () => {
   const ordem = [...html.matchAll(/<button data-nav-filter="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(ordem, ['feminino', 'masculino', 'unissex', 'arabes', 'novidades']);
 });
+
+test('botões de filtro do catálogo: mesma ordem do menu de cima (Árabes antes de Novidades)', () => {
+  const ordem = [...html.matchAll(/id="filter-(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ordem, ['todos', 'masculino', 'feminino', 'unissex', 'arabes', 'novidades']);
+});
