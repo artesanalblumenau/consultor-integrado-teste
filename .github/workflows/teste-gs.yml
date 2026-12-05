@@ -1,0 +1,17 @@
+name: Teste do vigia do Google Apps Script (não publica nada)
+on:
+  push:
+    branches: [teste-apps-script-vigia]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: testarAgora (sempre manda e-mail)
+        run: node scripts/rodar-gs.cjs scripts/vigia_consultor.gs testarAgora
+      - name: vigiar (só manda e-mail se houver problema)
+        run: node scripts/rodar-gs.cjs scripts/vigia_consultor.gs vigiar
