@@ -564,7 +564,7 @@ export default function App() {
               className="bg-[#FAF9F6] border-b border-[#E5E1D8] shrink-0"
             >
               {/* Primary Navigation Bar */}
-              <div className="px-3 sm:px-5 py-2 sm:py-0 sm:h-14 flex items-center justify-between gap-2 sm:gap-3">
+              <div className="px-3 sm:px-5 py-2 sm:min-h-14 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                   {/* Mascote AB: mesmo rostinho com headphone do botão de fora, visível em celular e computador */}
                   <button
@@ -583,7 +583,7 @@ export default function App() {
                       className="h-12 sm:h-11 w-auto shrink-0 select-none"
                       draggable={false}
                     />
-                    <span className="hidden min-[370px]:inline xl:hidden font-display text-[15px] sm:text-base font-semibold text-[#1F2421] leading-none whitespace-nowrap">
+                    <span className="hidden min-[440px]:inline xl:hidden font-display text-[15px] sm:text-base font-semibold text-[#1F2421] leading-none whitespace-nowrap">
                       Consultor AB
                     </span>
                   </button>
@@ -608,7 +608,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 ml-auto">
                   <button type="button" onClick={handleToggleDiagnostics} aria-pressed={diagnosticsEnabled} title="Ativar ou pausar o diagnóstico" className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl border text-[10px] sm:text-xs font-semibold whitespace-nowrap shrink-0 ${diagnosticsEnabled ? 'border-[#1E7E45] bg-[#EAF5EE] text-[#176437]' : 'border-[#D8D3C8] bg-white text-[#59645D]'}`}><span className={`w-2 h-2 rounded-full ${diagnosticsEnabled ? 'bg-[#1E7E45]' : 'bg-[#A0A8A2]'}`} />Diagnóstico {diagnosticsEnabled ? 'ON' : 'OFF'}</button>
                   <button type="button" onClick={() => setDiagnosticsPanelOpen((open) => !open)} className="hidden sm:inline-flex items-center px-2.5 h-9 rounded-xl border border-[#D8D3C8] bg-white text-[10px] sm:text-xs font-medium whitespace-nowrap shrink-0">Log ({diagnosticEntries.length})</button>
                   {/* Prominent Commercial WhatsApp Link (direct wa.me chat with official Artesanal Blumenau number) */}
