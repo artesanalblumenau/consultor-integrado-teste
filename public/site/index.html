@@ -2179,6 +2179,27 @@
       });
     }
 
+    // Se a planilha falhar ou demorar, tenta de novo sozinha (até 3 vezes, esperando 1,5 s e 3 s),
+    // sem passar de ~25 s no total. Antes, uma falha deixava o catálogo com "0 fragrâncias".
+    /*ab-planilha-novas-tentativas:inicio*/
+    async function abCarregarPlanilhaComNovasTentativas(carregar, esperar, agora) {
+      const relogio = agora || function () { return Date.now(); };
+      const inicio = relogio();
+      const esperas = [1500, 3000];
+      let ultimoErro = null;
+      for (let tentativa = 0; tentativa <= esperas.length; tentativa++) {
+        try {
+          return await carregar();
+        } catch (erro) {
+          ultimoErro = erro;
+          if (tentativa === esperas.length || relogio() - inicio > 25000) break;
+          await esperar(esperas[tentativa]);
+        }
+      }
+      throw ultimoErro;
+    }
+    /*ab-planilha-novas-tentativas:fim*/
+
     function setMobileCatalogStatus(message, state, showRetry) {
       const bar = document.getElementById('ab-mobile-catalog-status');
       const text = document.getElementById('ab-mobile-catalog-status-text');
@@ -2203,7 +2224,9 @@
 
       try {
         // Usa o endpoint Google Visualization via <script> para evitar o bloqueio CORS.
-        const parsedRows = await loadGoogleSheetRows();
+        const parsedRows = await abCarregarPlanilhaComNovasTentativas(loadGoogleSheetRows, function (ms) {
+          return new Promise(function (resolve) { setTimeout(resolve, ms); });
+        });
 
         if (parsedRows.length < 2) {
           throw new Error("Planilha vazia ou sem linhas de produtos.");
