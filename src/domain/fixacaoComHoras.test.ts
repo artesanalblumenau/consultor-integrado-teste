@@ -77,3 +77,25 @@ test('estimativa obriga o número em horas, proíbe trocar por "ótima duração
   }
   assert.match(hints[0], /referência técnica baseada na densidade das notas/);
 });
+
+// Pedido do dono (06/12, 16h44), a partir de um exemplo do Google para um cítrico: a resposta deve
+// contar a EVOLUÇÃO no tempo, não só um total: primeiras 1 a 2 horas mais intensas, depois projeção
+// moderada e intimista (perto da pele), e o total estimado — tudo curto.
+test('fixação de um perfume: evolução no tempo (1 a 2 horas iniciais, depois moderada e intimista, total), curta', () => {
+  const history = [
+    { sender: 'visitor' as const, text: 'como é a fixação do ABM083?' },
+    { sender: 'ab' as const, text: 'Nossos perfumes costumam ter fixação de 4 a 12 horas ou mais. O ABM083 tem fundo de âmbar.' },
+  ];
+  const hints = [
+    hintFor('como é a fixação do ABM083?'),
+    hintFor('qual a projeção do ABM083?'),
+    buildPerfumeHintContext('mas quantas horas dura esse?', 'welcome', null, [ABM083], [], history).summary,
+  ];
+  for (const hint of hints) {
+    assert.match(hint, /EVOLUÇÃO NO TEMPO/);
+    assert.match(hint, /primeiras 1 a 2 horas/);
+    assert.match(hint, /moderada e intimista, mais perto da pele/);
+    assert.match(hint, /total estimado em horas/);
+    assert.match(hint, /no máximo 4 frases/);
+  }
+});
