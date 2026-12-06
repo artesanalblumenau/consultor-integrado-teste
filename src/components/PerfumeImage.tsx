@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { browserImageExists, findFirstLoadable } from '../domain/imageProbe';
 import { CatalogProduct } from '../domain/catalog';
 
@@ -26,14 +26,33 @@ export function PerfumeImage({
   const candidates = perfume.imageCandidates?.length ? perfume.imageCandidates : perfume.image ? [perfume.image] : [];
   const candidatesKey = candidates.join('|');
   const [candidateIndex, setCandidateIndex] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  // Guarda QUAL endereço já carregou (e não um sim/não que podia ser zerado depois de carregar).
+  // Antes, na segunda vez do mesmo perfume, a foto carregava na hora (já guardada no navegador) e a
+  // rotina de "começar do zero" apagava a marca: foto carregada, mas invisível (card em branco).
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const firstRunRef = useRef(true);
   useEffect(() => {
+    // Só recomeça a procura quando a lista de endereços MUDA (não na primeira vez que aparece).
+    if (firstRunRef.current) {
+      firstRunRef.current = false;
+      return;
+    }
     setCandidateIndex(0);
-    setLoaded(false);
     setSearching(false);
   }, [candidatesKey]);
   const currentSrc = candidateIndex >= 0 ? candidates[candidateIndex] : undefined;
+  const visible = loadedSrc === currentSrc;
+
+  // Se a foto já estiver pronta no navegador quando o card aparece, mostra na hora.
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (currentSrc && img && img.complete && img.naturalWidth > 0 && loadedSrc !== currentSrc) {
+      setLoadedSrc(currentSrc);
+      onLoad?.();
+    }
+  }, [currentSrc]);
 
   // Se o endereço não existir, procura os outros VÁRIOS ao mesmo tempo (sem piscar a foto quebrada na tela).
   const handleError = () => {
@@ -64,13 +83,15 @@ export function PerfumeImage({
       alt={altOverride ?? perfume.imageAlt}
       loading={loading}
       referrerPolicy="no-referrer"
+      ref={imgRef}
       onLoad={() => {
-        setLoaded(true);
+        if (loadedSrc === currentSrc) return;
+        setLoadedSrc(currentSrc ?? null);
         onLoad?.();
       }}
       onError={handleError}
       // Fica invisível até a foto certa carregar: o cliente não vê as tentativas.
-      style={{ opacity: loaded ? 1 : 0, transition: 'opacity 150ms ease' }}
+      style={{ opacity: visible ? 1 : 0, transition: 'opacity 150ms ease' }}
       className={className}
     />
   );
