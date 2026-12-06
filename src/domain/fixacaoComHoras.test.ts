@@ -55,3 +55,25 @@ test('instruções da IA: horas só quando o cliente perguntar; nunca por conta 
   assert.match(instruction, /só uma referência, não garantia nem regra/);
   assert.match(instruction, /Nunca compare com o original nem cite fonte externa/);
 });
+
+// Teste do dono no site (06/12, 15h57): a IA escreveu "costuma ser uma fragrância com ótima duração"
+// sem dar o número, e só citou as notas de fundo. Agora o número em horas é obrigatório (com base
+// técnica suficiente) e a resposta fala das notas que passam rápido (topo) e das que ficam (fundo).
+test('estimativa obriga o número em horas, proíbe trocar por "ótima duração" e fala de topo e fundo', () => {
+  const history = [
+    { sender: 'visitor' as const, text: 'como é a fixação do ABM083?' },
+    { sender: 'ab' as const, text: 'Nossos perfumes costumam ter fixação de 4 a 12 horas ou mais. O ABM083 tem fundo de âmbar.' },
+  ];
+  const hints = [
+    hintFor('como é a fixação do ABM083?'),
+    buildPerfumeHintContext('mas quantas horas dura esse?', 'welcome', null, [ABM083], [], history).summary,
+  ];
+  for (const hint of hints) {
+    assert.match(hint, /DEVE trazer o número em horas deste perfume/);
+    assert.match(hint, /de 8 a 12 horas ou mais/);
+    assert.match(hint, /NUNCA troque o número por expressões vagas como "ótima duração"/);
+    assert.match(hint, /notas de topo/);
+    assert.match(hint, /notas de fundo/);
+  }
+  assert.match(hints[0], /referência técnica baseada na densidade das notas/);
+});
