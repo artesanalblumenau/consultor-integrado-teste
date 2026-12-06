@@ -1,4 +1,5 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { buildBottleDescriptionReply } from './bottleDescription.ts';
 import type { CatalogProduct } from '../src/domain/catalog.ts';
 import { buildCatalogVocabulary, looksLikePerfumeRequest } from '../src/domain/perfumeRequestSignals.ts';
 import { enforceRecommendationComposition } from './recommendationComposition.ts';
@@ -638,6 +639,12 @@ export async function generateABConsultantReply(
       model: 'backend-vague-clarification',
       suppressCodeCards: true,
     };
+  }
+
+  // Descrição de frasco ("frasco com duas pernas pro ar"): não adivinha o perfume (dono, 06/12 18h08).
+  const bottleReply = buildBottleDescriptionReply(req);
+  if (bottleReply) {
+    return bottleReply;
   }
 
   // Busca por cheiro ("notas de oceano", "cheiro de baunilha"): a planilha decide se existe (família, depois notas).

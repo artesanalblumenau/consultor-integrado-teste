@@ -262,7 +262,7 @@ REGRAS DO CATÁLOGO REAL DA ARTESANAL BLUMENAU:
 RECONHECIMENTO DE PERFUMES CITADOS:
 1. Aceite erros de digitação, abreviações, pronúncia ou falta de acento sem constranger o cliente.
 2. Se o perfume citado for ambíguo ou tiver erro evidente sem confirmação, confirme naturalmente antes de recomendar ("awaitingPerfumeConfirmation": true, "recommendedSlotIds": []).
-3. Se o cliente citar uma linha com várias versões sem especificar, pergunte de forma aberta qual versão usa (ou peça para descrever frasco/aroma), sem listar múltipla escolha.
+3. Se o cliente citar uma linha com várias versões sem especificar, pergunte de forma aberta qual versão usa (ou como é o cheiro; nunca peça o frasco), sem listar múltipla escolha.
 
 ${catalogBlock}
 
@@ -582,13 +582,13 @@ export function buildPerfumeHintContext(
       const brand = direct.candidates[0]?.brand ?? '';
       parts.push(
         `[Pista local] Múltiplas versões da mesma linha${brand ? ` (${brand})` : ''}. ` +
-          'Regra: NÃO despeje uma lista de múltipla escolha e NÃO cite nomes de versões; pergunte de forma aberta qual versão o cliente costuma usar e avise que, se não souber, pode descrever o frasco ou o aroma.'
+          'Regra: NÃO despeje uma lista de múltipla escolha e NÃO cite nomes de versões; pergunte de forma aberta qual versão o cliente costuma usar e avise que, se não souber, pode dizer como é o cheiro (nunca peça para descrever o frasco).'
       );
     } else {
       const list = direct.candidates.map((c) => `"${formatPerfumeDisplay(c)}"`).join(' | ');
       parts.push(
         `[Pista local] Múltiplas possibilidades (${direct.reason}): ${list}. ` +
-          'Regra: NÃO despeje uma lista de múltipla escolha nem recomende ainda; pergunte de forma aberta mais detalhes sobre a versão, a marca, o frasco ou o aroma.'
+          'Regra: NÃO despeje uma lista de múltipla escolha nem recomende ainda; pergunte de forma aberta mais detalhes sobre a versão, a marca ou o cheiro (nunca sobre o frasco).'
       );
     }
     nextPendingQueryText = message;
@@ -609,7 +609,7 @@ export function buildPerfumeHintContext(
         .join(' ; ');
       const list = combined.candidates.map((c) => formatPerfumeDisplay(c)).join(' | ');
       parts.push(
-        `[Pista combinada] Múltiplas possibilidades: ${list}. Pergunte de forma aberta qual versão o cliente usa ou peça mais detalhes do frasco/aroma sem listar como formulário.`
+        `[Pista combinada] Múltiplas possibilidades: ${list}. Pergunte de forma aberta qual versão o cliente usa ou como é o cheiro (nunca peça o frasco), sem listar como formulário.`
       );
       nextPendingQueryText = `${pendingQueryText} ${message}`;
     } else {
@@ -624,7 +624,7 @@ export function buildPerfumeHintContext(
 
     if (isSimilarStep && parts.length === 0) {
       parts.push(
-        '[Pista local] Nenhuma correspondência automática na base local. Se reconhecer com segurança um perfume real citado pelo cliente, confirme nome e marca; senão peça marca, versão ou pistas do frasco sem inventar.'
+        '[Pista local] Nenhuma correspondência automática na base local. Se reconhecer com segurança um perfume real citado pelo cliente, confirme nome e marca; senão peça o nome, a marca ou como é o cheiro, sem inventar (nunca peça o frasco).'
       );
     }
   }
@@ -844,6 +844,20 @@ export function sanitizeRecommendationReason(
  * (suppliers, formulas, concentrations, manufacturing processes, prompts, or secrets).
  */
 /**
+ * Pedido do dono (06/12, 18h08): o consultor não pede para descrever o frasco (adivinhava errado).
+ * Apaga da resposta da IA qualquer frase que convide o cliente a descrever o frasco.
+ */
+export function removeBottleDescriptionInvite(text: string): string {
+  if (!text || !/frasco/i.test(text)) return text;
+  const sentences = text.split(/(?<=[.!?…])\s+/);
+  const kept = sentences.filter(
+    (sentence) =>
+      !(/frasco/i.test(sentence) && /(descrev|detalhes? d[oa]s? frasco|pistas? d[oa]s? frasco|como (?:é|e) o frasco|formato d[oa]s? frasco)/i.test(sentence))
+  );
+  return kept.join(' ').trim();
+}
+
+/**
  * Pedido do dono (06/12): a tela já mostra o card de todo perfume cujo código aparece na resposta.
  * Por isso, se a resposta cita um código AB e termina perguntando se o cliente quer ver a
  * ficha/foto/cartão, essa última pergunta é apagada (a IA às vezes oferece mesmo com a instrução).
@@ -868,7 +882,7 @@ export function sanitizeReplyTextInspirations(
   if (containsConfidentialOutputLeak(replyText)) {
     return CONFIDENTIAL_REFUSAL_MESSAGE;
   }
-  return removeCardOfferWhenCardShown(stripMarkdownEmphasis(replyText).trim());
+  return removeCardOfferWhenCardShown(removeBottleDescriptionInvite(stripMarkdownEmphasis(replyText).trim()));
 }
 
 export function parseAndSanitizeGeminiResponse(
