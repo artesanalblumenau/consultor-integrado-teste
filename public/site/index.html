@@ -758,12 +758,12 @@
     .ab-info-faq details p{margin:10px 0 0}
     .ab-info-mobile-only{display:none!important}
     /* Mascote ao lado do texto (Agendamento presencial): lado a lado no computador, acima no celular. */
-    .ab-info-with-mascot{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:28px;align-items:end;max-width:1000px}
+    .ab-info-with-mascot{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:28px;align-items:center;max-width:1000px}
     .ab-info-with-mascot .ab-info-panel{max-width:none}
-    .ab-info-mascot{width:100%;height:auto;max-height:340px;object-fit:contain;justify-self:center;animation:abMascoteEntra .7s ease-out both,abMascoteFlutua 4s ease-in-out .7s infinite}
+    .ab-info-mascot{width:100%;height:auto;max-height:320px;object-fit:contain;justify-self:center;animation:abMascoteEntra .7s ease-out both,abMascoteFlutua 4s ease-in-out .7s infinite}
     @keyframes abMascoteEntra{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
     @keyframes abMascoteFlutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-    @media (max-width:720px){.ab-info-with-mascot{grid-template-columns:1fr}.ab-info-mascot{order:-1;width:auto;max-height:210px;margin-bottom:-8px}}
+    @media (max-width:720px){.ab-info-with-mascot{grid-template-columns:1fr}.ab-info-mascot{order:-1;width:auto;max-height:170px;margin-bottom:-6px}}
     @media (prefers-reduced-motion:reduce){.ab-info-mascot{animation:none}}
     /* Nossos frascos: lado a lado no computador e empilhados no celular. */
     .ab-info-bottles{width:100%;max-width:960px;margin:0 auto}
