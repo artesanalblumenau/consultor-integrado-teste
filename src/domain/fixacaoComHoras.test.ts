@@ -107,12 +107,15 @@ test('fixação de um perfume: modelo de frase obrigatório com as 3 partes, igu
   for (const m of ['como é a fixação do ABM083?', 'quanto tempo dura o ABM083?']) {
     const hint = hintFor(m);
     assert.match(hint, /SIGA OBRIGATORIAMENTE este modelo/, m);
-    assert.match(hint, /"Nas primeiras \[N\] horas, /, m);
+    assert.match(hint, /\. Nas primeiras \[N\] horas, /, m);
     // A duração da saída não é fixa (dono, 16h53): depende das notas de topo de cada perfume.
     assert.match(hint, /\[N\] NÃO é fixo: escolha pelas notas de topo DESTE perfume/, m);
     assert.match(hint, /saída especiada, frutada, floral densa ou adocicada: 2 a 3 horas/, m);
     assert.match(hint, /Depois, a projeção fica /, m);
-    assert.match(hint, /No total, a estimativa é de \[X a Y\] horas na pele/, m);
+    // Dono (17h04): o TOTAL vem primeiro, depois as primeiras horas e o depois.
+    assert.match(hint, /"O \[código\] tem fixação estimada de \[X a Y\] horas na pele\. Nas primeiras \[N\] horas, /, m);
+    assert.match(hint, /total estimado em horas PRIMEIRO/, m);
+    assert.ok(!hint.includes('Nossos perfumes costumam ter fixação de 4 a 12 horas'), m);
     assert.match(hint, /NÃO pule nenhuma das 3 partes/, m);
   }
 });

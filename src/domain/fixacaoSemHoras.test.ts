@@ -33,7 +33,11 @@ test('instruções da IA: faixa geral da loja e proibido prometer horas; horas d
 test('degrau 1: "como é a fixação do ABM039?" → faixa da loja + notas + estimativa com aviso de que não é regra', () => {
   const hint = buildPerfumeHintContext('como é a fixação do ABM039?', 'welcome', null, [ABM039]).summary;
   assert.match(hint, /Pista de fixação — perfume específico/);
-  assert.ok(hint.includes(FAIXA_DA_LOJA));
+  // Mudança de regra PEDIDA PELO DONO (06/12, 17h04): para um perfume específico, a faixa geral da loja
+  // NÃO aparece (confundia ao lado da estimativa); a resposta começa pela estimativa total do perfume.
+  // A faixa da loja continua obrigatória na explicação geral (teste abaixo).
+  assert.ok(!hint.includes(FAIXA_DA_LOJA));
+  assert.match(hint, /NÃO use a faixa geral da loja/);
   assert.match(hint, /ESTIMATIVA/);
   assert.match(hint, /não uma regra nem garantia/);
   assert.doesNotMatch(hint, /cliente insistiu/);
