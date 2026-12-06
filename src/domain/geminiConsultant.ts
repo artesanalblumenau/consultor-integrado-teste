@@ -797,6 +797,22 @@ export function sanitizeRecommendationReason(
  * the customer, while maintaining server-side protection against confidential internal leaks
  * (suppliers, formulas, concentrations, manufacturing processes, prompts, or secrets).
  */
+/**
+ * Pedido do dono (06/12): a tela já mostra o card de todo perfume cujo código aparece na resposta.
+ * Por isso, se a resposta cita um código AB e termina perguntando se o cliente quer ver a
+ * ficha/foto/cartão, essa última pergunta é apagada (a IA às vezes oferece mesmo com a instrução).
+ */
+export function removeCardOfferWhenCardShown(text: string): string {
+  if (!text || !/\bAB[MFU]\d{2,4}\b/i.test(text)) return text;
+  const trimmed = text.trimEnd();
+  const lastSentence = trimmed.match(/(?:^|(?<=[.!?…]\s))([^.!?…]*\?)$/);
+  if (!lastSentence) return text;
+  const question = lastSentence[1];
+  if (!/\b(?:ficha|fichas|foto|fotos|cart[aã]o|card)\b/i.test(question)) return text;
+  if (!/\b(?:gostaria|deseja|quer|querer|posso|prefere|vamos|que tal|mostr)/i.test(question)) return text;
+  return trimmed.slice(0, trimmed.length - question.length).trimEnd();
+}
+
 export function sanitizeReplyTextInspirations(
   replyText: string,
   _recommendedProducts: CatalogProduct[] = [],
@@ -806,7 +822,7 @@ export function sanitizeReplyTextInspirations(
   if (containsConfidentialOutputLeak(replyText)) {
     return CONFIDENTIAL_REFUSAL_MESSAGE;
   }
-  return stripMarkdownEmphasis(replyText).trim();
+  return removeCardOfferWhenCardShown(stripMarkdownEmphasis(replyText).trim());
 }
 
 export function parseAndSanitizeGeminiResponse(
