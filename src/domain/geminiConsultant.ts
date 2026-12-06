@@ -453,6 +453,16 @@ export function buildPerfumeHintContext(
       );
     }
 
+    // 1a. Nome escrito diferente (achado por aproximação): confirmar com o cliente (dono, 06/12 18h28).
+    // O código citado faz a tela mostrar o card com a foto, para o cliente conferir.
+    const bestHit = catalogHits[0];
+    if (bestHit?.approximate && !catalogHits.some((hit) => hit.approximate === false)) {
+      const label = `${bestHit.product.code ?? bestHit.product.id} — ${bestHit.product.inspirationName?.trim() || bestHit.product.name}`;
+      parts.push(
+        `[Pista de grafia] O cliente escreveu o nome do perfume de um jeito diferente do catálogo; o mais provável é ${label}. Comece confirmando, curto e gentil: "Você quis dizer o ${label}? Confira na foto abaixo." Em seguida responda à pergunta considerando esse perfume. Se não for ele, o cliente vai corrigir. Nunca diga que o cliente escreveu errado.`
+      );
+    }
+
     // 1b. General bottle-size truth hint (ONLY when no specific perfume was matched, avoiding unsolicited offers)
     if (isSizeAsk && catalogHits.length === 0) {
       const volStats = summarizeCatalogVolumeAvailability(

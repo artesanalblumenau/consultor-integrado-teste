@@ -1385,7 +1385,36 @@ export function findOlfactoryCatalogAlternatives(
 export interface RealCatalogSearchHit {
   product: CatalogProduct;
   score: number;
+  /** true quando o nome só foi achado por aproximação (escrita diferente): o consultor confirma com o cliente. */
+  approximate?: boolean;
 }
+
+/**
+ * "Chave de som" de uma palavra, para achar nomes escritos como se falam (dono, 06/12):
+ * ph→f, y→i, w→v, k→c, z→s, qu→c, ou→o, ee→i, h mudo, letras dobradas e "e" final.
+ * Ex.: sauvage/sovage/souvage → "sovag"; euphoria/euforia → "euforia"; olympea/olimpia → "olimpea"/"olimpia".
+ */
+export function catalogSoundKey(word: string): string {
+  let w = normalizeCatalogKey(word);
+  w = w
+    .replace(/ph/g, 'f')
+    .replace(/qu/g, 'c')
+    .replace(/ck/g, 'c')
+    .replace(/y/g, 'i')
+    .replace(/w/g, 'v')
+    .replace(/k/g, 'c')
+    .replace(/z/g, 's')
+    .replace(/ou/g, 'o')
+    .replace(/au/g, 'o')
+    .replace(/ee/g, 'i')
+    .replace(/(^|[^cs])h/g, '$1')
+    .replace(/(.)\1+/g, '$1');
+  if (w.length > 4) w = w.replace(/e$/, '');
+  return w;
+}
+
+/** Números e palavras que o cliente usa no lugar do nome (1 million, uan million, ck uan). */
+const CATALOG_QUERY_SYNONYMS: Record<string, string> = { '1': 'one', uan: 'one', agua: 'acqua', aqua: 'acqua', acua: 'acqua' };
 
 function catalogTokenDistance(a: string, b: string): number {
   if (a === b) return 0;
@@ -1429,9 +1458,10 @@ export function findRealCatalogMatches(
 
   const queryTokens = normQuery
     .split(' ')
+    .map((t) => CATALOG_QUERY_SYNONYMS[t] ?? t)
     .filter(
       (t) =>
-        t.length >= 2 &&
+        (t.length >= 2 || /^\d$/.test(t)) &&
         ![
           'quero',
           'perfume',
@@ -1474,66 +1504,137 @@ export function findRealCatalogMatches(
 
   const hits: RealCatalogSearchHit[] = [];
 
+  // Palavras comuns da conversa: nunca viram nome de perfume por aproximação (só se escritas igual).
+  const COMMON_WORDS = new Set([
+    'doce', 'doces', 'fresco', 'fresca', 'floral', 'florais', 'amadeirado', 'amadeirada', 'citrico', 'citrica',
+    'intenso', 'intensa', 'marcante', 'leve', 'suave', 'forte', 'noite', 'dia', 'presente', 'perfume', 'perfumes',
+    'masculino', 'feminino', 'unissex', 'homem', 'mulher', 'cheiro', 'notas', 'nota', 'fixacao', 'loja', 'horario',
+    'quero', 'queria', 'gostaria', 'tem', 'algo', 'alguma', 'algum', 'para', 'parecido', 'igual', 'qual', 'quais',
+    'quanto', 'custa', 'valor', 'preco', 'tamanho', 'frasco', 'frascos', 'vende', 'vendem', 'comprar', 'entrega',
+    'oriental', 'aromatico', 'aquatico', 'frutado', 'gourmand', 'baunilha', 'trabalho', 'festa', 'verao', 'inverno',
+    'dura', 'duram', 'durar', 'duracao', 'tempo', 'fixa', 'fixam', 'fixar', 'rastro', 'projecao', 'projeta', 'intensidade',
+    'horas', 'hora', 'quantas', 'quantos', 'bem', 'mais', 'menos', 'melhor', 'pior', 'pele', 'roupa', 'cabelo', 'como',
+    'esse', 'essa', 'este', 'esta', 'isso', 'dele', 'dela', 'deles', 'delas', 'desse', 'dessa', 'voce', 'voces', 'vcs',
+    'obrigado', 'obrigada', 'certo', 'pode', 'sim', 'nao', 'ola', 'oi', 'bom', 'boa', 'tarde', 'noite', 'manha',
+    'cheiroso', 'cheirosa', 'gostoso', 'gostosa', 'bonito', 'bonita', 'parecido', 'parecida', 'semelhante', 'similar',
+    'opcao', 'opcoes', 'outro', 'outra', 'outros', 'outras', 'mesmo', 'mesma', 'tipo', 'estilo', 'ocasiao', 'casual',
+    'calor', 'frio', 'clima', 'chuva', 'praia', 'mar', 'oceano', 'limpo', 'sabonete', 'talco', 'madeira', 'flor', 'flores',
+    'fruta', 'frutas', 'cafe', 'chocolate', 'canela', 'couro', 'tabaco', 'musk', 'almiscar', 'ambar', 'rosa', 'jasmim',
+    'lavanda', 'menta', 'limao', 'laranja', 'pimenta', 'mel', 'amendoa', 'coco', 'pera', 'maca', 'cereja', 'pessego',
+    'volume', 'ml', 'pequeno', 'grande', 'barato', 'caro', 'promocao', 'desconto', 'pix', 'cartao', 'entregar', 'retirar',
+    'endereco', 'agendar', 'agendamento', 'whatsapp', 'telefone', 'pedido', 'enviar', 'envio', 'frete', 'correio',
+  ]);
+  // Tolerância: 1 letra; 2 letras só em palavra comprida que começa igual (pegaso/pegasus, invicto/invictus).
+  const soundClose = (a: string, b: string) => {
+    if (a === b) return true;
+    const len = Math.min(a.length, b.length);
+    if (len < 4) return false;
+    const d = catalogTokenDistance(a, b);
+    return d <= 1 || (d <= 2 && len >= 6 && a.slice(0, 4) === b.slice(0, 4));
+  };
+  const querySoundTokens = queryTokens.map((qt) => catalogSoundKey(qt));
+
   for (const product of candidateProducts) {
     let score = 0;
+    let exact = false;
     const codeNorm = normalizeCatalogKey(product.code ?? product.id);
-    const productNameNorm = normalizeSearchableText(product.name);
     const inspirationNorm = normalizeSearchableText(product.inspirationName ?? '');
     const searchableName = [product.name, product.inspirationName ?? '']
       .filter(Boolean)
       .join(' ');
     const nameNorm = normalizeSearchableText(searchableName);
-    const nameCompact = normalizeCatalogKey(searchableName);
+    // Nome inteiro junto ("badboy", "goodgirl", "lemale"): cada campo separado (antes os dois iam colados).
+    const fieldCompacts = [...new Set([normalizeCatalogKey(product.inspirationName ?? ''), normalizeCatalogKey(product.name)])]
+      .filter((c) => c.length >= 3);
     const brandNorm = normalizeSearchableText(product.referenceBrand ?? '');
 
     if (codeNorm && compactQuery.includes(codeNorm)) {
       score += 100;
+      exact = true;
     }
 
-    if (nameCompact.length >= 3 && compactQuery.includes(nameCompact)) {
-      score += 80 + Math.min(nameCompact.length, 20);
-    } else if (nameNorm.length >= 3 && normQuery.includes(nameNorm)) {
-      score += 75;
-    } else if (queryTokens.length > 0) {
-      const nameTokens = nameNorm.split(' ').filter((t) => t.length >= 2);
+    // Nome inteiro escrito certo (junto ou separado) = bônus; soma com as palavras abaixo.
+    const compactHit = fieldCompacts.find((c) => (c.length >= 5 || c === compactQuery) && compactQuery.includes(c));
+    const phraseHit = inspirationNorm.length >= 2 && ` ${normQuery} `.includes(` ${inspirationNorm} `);
+    let fullNameBonus = 0;
+    if (compactHit || phraseHit) {
+      fullNameBonus = 40;
+      exact = true;
+    }
+    if (queryTokens.length > 0 || fullNameBonus > 0) {
+      const nameTokens = nameNorm.split(' ').filter((t) => t.length >= 2 || /^\d$/.test(t));
       const brandTokens = brandNorm.split(' ').filter((t) => t.length >= 3);
+      const inspirationTokens = inspirationNorm.split(' ').filter((t) => t.length >= 2 || /^\d$/.test(t));
 
-      const inspirationTokens = inspirationNorm.split(' ').filter((t) => t.length >= 2);
-      let matchedInspirationTokens = 0;
+      // 'exato' = igual ou começo da palavra; 'aproximado' = erro de digitação ou mesma pronúncia.
+      const tokenMatch = (qt: string, qs: string, tokens: string[]): 'exato' | 'aproximado' | null => {
+        if (tokens.some((nt) => nt === qt || (qt.length >= 4 && nt.startsWith(qt)))) return 'exato';
+        if (COMMON_WORDS.has(qt)) return null;
+        // Palavra curta: só se soar exatamente igual ("wod" → "wood").
+        if (qt.length < 4) return qt.length === 3 && tokens.some((nt) => nt.length >= 3 && catalogSoundKey(nt) === qs) ? 'aproximado' : null;
+        const typo = qt.length >= 5 && tokens.some((nt) =>
+          nt.length >= 5 && catalogTokenDistance(qt, nt) <= (qt.length >= 8 ? 2 : 1)
+        );
+        if (typo) return 'aproximado';
+        const sound = tokens.some((nt) => {
+          if (nt.length < 4) return false;
+          return soundClose(qs, catalogSoundKey(nt));
+        });
+        return sound ? 'aproximado' : null;
+      };
+
+      let exactInsp = 0;
+      let fuzzyInsp = 0;
       let matchedNameTokens = 0;
-      for (const qt of queryTokens) {
-        const matchesToken = (tokens: string[]) => {
-          const exactOrPrefix = tokens.some((nt) => nt === qt || (qt.length >= 4 && nt.startsWith(qt)));
-          const typoMatch = !exactOrPrefix && qt.length >= 5 && tokens.some((nt) =>
-            nt.length >= 5 && catalogTokenDistance(qt, nt) <= (qt.length >= 8 ? 2 : 1)
-          );
-          return exactOrPrefix || typoMatch;
-        };
-        if (matchesToken(inspirationTokens)) matchedInspirationTokens += 1;
-        if (matchesToken(nameTokens)) matchedNameTokens += 1;
-      }
+      queryTokens.forEach((qt, i) => {
+        const inspMatch = tokenMatch(qt, querySoundTokens[i], inspirationTokens);
+        // Palavra que é a MARCA (ex.: "dior" no Miss Dior) pesa como aproximada: o nome decide.
+        const isBrandWord = brandTokens.includes(qt);
+        if (inspMatch === 'exato' && !isBrandWord) exactInsp += 1;
+        else if (inspMatch) fuzzyInsp += 1;
+        if (tokenMatch(qt, querySoundTokens[i], nameTokens)) matchedNameTokens += 1;
+      });
 
       // Inspiration is the reference the customer usually knows. Match its base
       // name independently so “Scandal masculino” finds both Homme variants.
-      if (matchedInspirationTokens > 0) {
-        score += 90 + matchedInspirationTokens * 24;
+      if (exactInsp + fuzzyInsp > 0) {
+        score += 90 + exactInsp * 30 + fuzzyInsp * 15;
+        // Quem acerta uma parte maior do nome vem antes ("phantom" → Phantom antes de Black Phanton).
+        score += (Math.min(exactInsp + fuzzyInsp * 0.5, inspirationTokens.length) / Math.max(inspirationTokens.length, 1)) * 20;
+        exact = exact || exactInsp > 0;
       } else if (matchedNameTokens > 0) {
         const ratio = matchedNameTokens / Math.max(nameTokens.length, 1);
         score += matchedNameTokens * 18 + ratio * 25;
       }
 
+      // Nome comprido escrito junto e com 1 letra errada ("spaicebomb" → Spicebomb).
+      if (score < 30) {
+        for (const c of fieldCompacts.filter((fc) => fc.length >= 8)) {
+          for (let len = c.length - 1; len <= c.length + 1 && score < 30; len += 1) {
+            for (let k = 0; k + len <= compactQuery.length; k += 1) {
+              if (catalogTokenDistance(compactQuery.slice(k, k + len), c) <= 1) {
+                score += 80;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      if (fullNameBonus > 0) score = Math.max(score, 90) + fullNameBonus;
+
       if (brandTokens.length > 0) {
         const brandHit = queryTokens.some((qt) =>
           brandTokens.some((bt) => bt === qt && qt.length >= 4)
         );
-        if (brandHit && matchedNameTokens > 0) {
+        if (brandHit && (matchedNameTokens > 0 || exactInsp + fuzzyInsp > 0)) {
           score += 15;
         }
       }
     }
 
     if (score >= 30) {
-      hits.push({ product, score });
+      hits.push({ product, score, approximate: !exact });
     }
   }
 
