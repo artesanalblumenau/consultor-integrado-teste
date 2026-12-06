@@ -27,17 +27,22 @@ test('instruções da IA: faixa geral da loja e proibido prometer horas; horas d
   assert.match(instruction, /só uma referência, não garantia/);
 });
 
-test('degrau 1: "como é a fixação do ABM039?" → faixa da loja + notas, SEM horas do perfume', () => {
+// Mudança de regra PEDIDA PELO DONO em 06/12 (opção B): na primeira pergunta sobre a fixação de um
+// perfume a IA já dá a ESTIMATIVA de horas, deixando claro que não é regra. A verificação continua:
+// faixa da loja presente, sem "cliente insistiu", e agora a estimativa com o aviso. Ver fixacaoComHoras.test.ts.
+test('degrau 1: "como é a fixação do ABM039?" → faixa da loja + notas + estimativa com aviso de que não é regra', () => {
   const hint = buildPerfumeHintContext('como é a fixação do ABM039?', 'welcome', null, [ABM039]).summary;
   assert.match(hint, /Pista de fixação — perfume específico/);
   assert.ok(hint.includes(FAIXA_DA_LOJA));
-  assert.match(hint, /NÃO dê horas próprias/);
+  assert.match(hint, /ESTIMATIVA/);
+  assert.match(hint, /não uma regra nem garantia/);
   assert.doesNotMatch(hint, /cliente insistiu/);
 });
 
-test('degrau 1: "quantas horas fixa o ABM039?" na primeira vez também não dá horas do perfume', () => {
+test('degrau 1: "quantas horas fixa o ABM039?" na primeira vez → estimativa com aviso', () => {
   const hint = buildPerfumeHintContext('quantas horas fixa o ABM039?', 'welcome', null, [ABM039]).summary;
-  assert.match(hint, /NÃO dê horas próprias/);
+  assert.match(hint, /ESTIMATIVA/);
+  assert.match(hint, /não uma regra nem garantia/);
 });
 
 test('degrau 2: depois da faixa geral, "mas quantas horas dura esse?" → expectativa com aviso de que não é garantia', () => {

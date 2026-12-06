@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { CatalogProduct } from './catalog';
+import { buildABSystemInstruction, buildPerfumeHintContext } from './geminiConsultant';
+
+// Regra do dono (06/12, opção B):
+// - Cliente PERGUNTA da fixação de um perfume → faixa da loja + estimativa de horas pelas notas,
+//   deixando muito claro que é estimativa, não regra (varia de pessoa para pessoa).
+// - NUNCA por conta própria: se o cliente pergunta das notas, do preço ou pede para conhecer o perfume,
+//   o consultor não fala de horas, fixação nem projeção.
+// - Nunca comparar com o perfume original nem citar internet/outra fonte.
+
+const ABM083 = {
+  id: 'ABM083', code: 'ABM083', name: 'ABM083', isDemo: false, inspirationName: 'Referência',
+  genderProfile: 'masculino', genderLabel: 'Masculino', familyLabel: 'Oriental Amadeirado', family: 'oriental',
+  availability: 'Disponível', availabilityStatus: 'disponivel', volumes: [{ volumeLabel: '60 ml', price: 92 }],
+  notesText: 'Topo: Bergamota, Limão. Coração: Lavanda. Fundo: Âmbar, Baunilha, Patchouli.',
+  pyramid: { top: ['Bergamota', 'Limão'], heart: ['Lavanda'], base: ['Âmbar', 'Baunilha', 'Patchouli'] },
+  occasions: [], occasionSummary: '', description: '', subtitle: '',
+} as unknown as CatalogProduct;
+
+const hintFor = (message: string) => buildPerfumeHintContext(message, 'welcome', null, [ABM083]).summary;
+
+test('opção B: pergunta da fixação de um perfume → estimativa já na primeira vez, com aviso claro', () => {
+  for (const m of ['como é a fixação do ABM083?', 'quanto tempo dura o ABM083?', 'o ABM083 fixa bem?']) {
+    const hint = hintFor(m);
+    assert.match(hint, /Pista de fixação — perfume específico/, m);
+    assert.match(hint, /ESTIMATIVA em faixa aproximada de horas/, m);
+    assert.match(hint, /não uma regra nem garantia/, m);
+    assert.match(hint, /fixação é individual/, m);
+    assert.match(hint, /cítricas e frescas costumam evaporar mais rápido/, m);
+    assert.match(hint, /nunca compare com o perfume original nem cite internet/, m);
+    assert.match(hint, /Nunca use "garantido"/, m);
+  }
+});
+
+test('nunca por conta própria: notas, preço, volume ou "me fala do perfume" não trazem fixação nem horas', () => {
+  for (const m of [
+    'quais as notas do ABM083?',
+    'me fala do ABM083',
+    'quanto custa o ABM083?',
+    'o ABM083 tem em 100 ml?',
+    'como é o cheiro do ABM083?',
+  ]) {
+    const hint = hintFor(m);
+    assert.doesNotMatch(hint, /Pista de fixação/, m);
+    assert.doesNotMatch(hint, /ESTIMATIVA/, m);
+  }
+});
+
+test('instruções da IA: horas só quando o cliente perguntar; nunca por conta própria; nunca comparar com o original', () => {
+  const instruction = buildABSystemInstruction({ availableProducts: [ABM083], unavailableProducts: [] });
+  assert.match(instruction, /SÓ se o cliente perguntar de fixação\/duração/);
+  assert.match(instruction, /NUNCA fale de horas, fixação ou projeção por conta própria/);
+  assert.match(instruction, /só uma referência, não garantia nem regra/);
+  assert.match(instruction, /Nunca compare com o original nem cite fonte externa/);
+});
