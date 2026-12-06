@@ -38,6 +38,7 @@ import {
   parseAndSanitizeGeminiResponse,
 } from '../src/domain/geminiConsultant.ts';
 import { formatBRL } from '../src/domain/catalog.ts';
+import { buildVagueClarificationText, detectVagueAttributeQuestion, resolveVagueClarificationAnswer } from './vagueFollowUp.ts';
 import {
   type RealCatalogSnapshot,
   buildProtectedOlfactorySummary,
@@ -429,6 +430,8 @@ export interface GenerateConsultantOptions {
   planCAfterMs?: number;
   /** Notas aprovadas pelo dono no grupo "Mar" (aba "Notas" da planilha Avaliacoes). */
   approvedSeaNotes?: string[];
+  /** Uso interno: a mensagem já é a pergunta clara montada a partir da resposta ao esclarecimento. */
+  vagueAnswerResolved?: boolean;
   /** Optional clock injection for deterministic cooldown testing. */
   now?: () => number;
   /** Optional dependency injection for unit testing retries/cancellation without network calls. */
@@ -586,6 +589,28 @@ export async function generateABConsultantReply(
     throw createAbortError();
   }
 
+  // Resposta ao esclarecimento da pergunta vaga ("dessas" / "em geral"): vira uma pergunta clara
+  // e a resposta não repete os cards já mostrados (regra do dono, 05/12).
+  const vagueAnswer = options.vagueAnswerResolved ? null : resolveVagueClarificationAnswer(req);
+  if (vagueAnswer) {
+    const answered = await generateABConsultantReply(
+      { ...req, message: vagueAnswer.message },
+      catalog,
+      { ...options, vagueAnswerResolved: true }
+    );
+    return {
+      ...answered,
+      // Plano C (IA fora do ar) escolhe cards; aqui não faz sentido: avisa com educação.
+      replyText: answered.model === 'backend-plano-c'
+        ? 'Não consegui buscar essa informação agora. Pode perguntar de novo em instantes ou falar com a nossa equipe pelo WhatsApp.'
+        : answered.replyText,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      suppressCodeCards: true,
+    };
+  }
+
   // Resposta à pergunta de gênero ("masculino", "em aberto"...): retoma o pedido original completo.
   const answeredRequest = resolveGenderClarificationAnswer(req);
   if (answeredRequest) {
@@ -595,6 +620,24 @@ export async function generateABConsultantReply(
   const fastReply = tryFastBackendReply(req);
   if (fastReply) {
     return fastReply;
+  }
+
+  // Pergunta vaga logo depois dos cards ("Como é a fixação"): não adivinha; pergunta se é sobre os
+  // perfumes mostrados ou em geral (sem IA, sem cards).
+  const vague = options.vagueAnswerResolved ? null : detectVagueAttributeQuestion(req, catalog);
+  if (vague) {
+    return {
+      replyText: buildVagueClarificationText(vague.topic, vague.shown.length),
+      flow: req.flow ?? 'idle',
+      step: req.step ?? 'welcome',
+      profile: req.profile,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      pendingQueryText: null,
+      model: 'backend-vague-clarification',
+      suppressCodeCards: true,
+    };
   }
 
   // Busca por cheiro ("notas de oceano", "cheiro de baunilha"): a planilha decide se existe (família, depois notas).

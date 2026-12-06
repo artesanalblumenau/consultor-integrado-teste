@@ -30,6 +30,7 @@ import {
   saveConsultationState,
 } from './domain/consultationStorage';
 import { buildChatHistoryFromMessages } from './domain/geminiConsultant';
+import { cardsFromReply } from './domain/replyCards';
 import {
   ABDiagnosticEntry, appendABDiagnosticEntry, clearABDiagnosticEntries,
   downloadABDiagnosticReport, loadABDiagnosticEntries, loadABDiagnosticsEnabled,
@@ -353,20 +354,7 @@ export default function App() {
 
       if (currentSeq !== requestSeqRef.current) return;
 
-      const frontendRecommendations = (() => {
-        if (apiResponse.recommendations.length > 0) return apiResponse.recommendations;
-        const mentionedCodes = new Set(
-          (apiResponse.replyText.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase())
-        );
-        if (mentionedCodes.size === 0) return undefined;
-        const products = catalogProducts.filter((product) =>
-          !product.isDemo && (
-            mentionedCodes.has((product.code ?? product.id).trim().toUpperCase()) ||
-            mentionedCodes.has(product.id.trim().toUpperCase())
-          )
-        );
-        return products.length > 0 ? products.slice(0, 4) : undefined;
-      })();
+      const frontendRecommendations = cardsFromReply(apiResponse, catalogProducts);
       recordDiagnostic('api-response', {
         elapsedMs: Date.now() - diagnosticStartedAt,
         model: apiResponse.model ?? 'not-reported',

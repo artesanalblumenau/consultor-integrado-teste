@@ -74,6 +74,8 @@ export interface GeminiStructuredReply {
 }
 
 export interface ChatApiResponse {
+  /** A tela não monta cards pelos códigos citados no texto (resposta sobre perfumes já mostrados). */
+  suppressCodeCards?: boolean;
   replyText: string;
   flow: ConsultationFlow;
   step: ConsultationStep;
