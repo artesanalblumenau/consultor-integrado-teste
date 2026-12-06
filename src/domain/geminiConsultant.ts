@@ -294,6 +294,25 @@ export function isPriceInquiry(message: string): boolean {
   );
 }
 
+/**
+ * Perfumes disponíveis cuja MARCA de referência aparece na mensagem (ex.: "Carolina Herrera", "Gaultier").
+ * Usado quando o cliente pergunta a fixação citando só a marca (dono, 06/12 17h19).
+ */
+export function fixationBrandProducts(message: string, products: CatalogProduct[]): CatalogProduct[] {
+  const query = ` ${normalizeSearchableText(message)} `;
+  const ignore = new Set(['paris', 'parfum', 'parfums', 'eau', 'pour', 'homme', 'femme', 'the', 'and', 'perfume', 'perfumes']);
+  return products.filter((product) => {
+    if (product.availabilityStatus && product.availabilityStatus !== 'disponivel') return false;
+    const brand = normalizeSearchableText(product.referenceBrand ?? '');
+    if (brand.length < 3) return false;
+    if (query.includes(` ${brand} `)) return true;
+    return brand
+      .split(' ')
+      .filter((token) => token.length >= 5 && !ignore.has(token))
+      .some((token) => query.includes(` ${token} `));
+  });
+}
+
 export function isFixationInquiry(message: string): boolean {
   const norm = normalizeSearchableText(message);
   if (!norm) return false;
@@ -474,6 +493,17 @@ export function buildPerfumeHintContext(
           fixationInsisted
             ? `[Pista de fixação — perfume específico — cliente insistiu] ${fixationAssessments.join(' ; ')}. O cliente insistiu nas horas deste perfume. Responda DIRETO, sem repetir toda a explicação. Onde houver BASE TÉCNICA SUFICIENTE, a resposta DEVE trazer o número em horas deste perfume, em faixa (ex.: "de 8 a 12 horas ou mais"), escolhido pelas notas reais; NUNCA troque o número por expressões vagas como "ótima duração", "boa performance" ou "longa duração". Conte a EVOLUÇÃO NO TEMPO, pelas notas reais. SIGA OBRIGATORIAMENTE este modelo, nesta ordem, preenchendo os colchetes: "O [código] tem fixação estimada de [X a Y] horas na pele. Nas primeiras [N] horas, [a saída de 2 ou 3 notas de topo] fica mais intensa, com projeção mais marcante. Depois, a projeção fica [moderada e intimista, mais perto da pele — para cítricos, frescos e aromáticos | ainda marcante por mais tempo, suavizando aos poucos — para fundo denso: baunilha, âmbar, resinas, gourmand, orientais], com [2 ou 3 notas de coração ou notas de fundo]." Depois disso, feche com o aviso curto. [N] NÃO é fixo: escolha pelas notas de topo DESTE perfume (saída cítrica, fresca ou aquática, muito volátil: cerca de 1 hora ou primeiras 1 a 2 horas; saída especiada, frutada, floral densa ou adocicada: 2 a 3 horas). NÃO pule nenhuma das 3 partes (total estimado em horas PRIMEIRO, saída, depois); no máximo 4 frases, sem listar todas as notas. Dê a EXPECTATIVA (estimativa) lembrando em uma frase que é só uma referência, não garantia, e que varia de pessoa para pessoa (pele, hidratação, temperatura corporal, clima e ambiente). Nunca use "garantido", "com certeza" ou adjetivos absolutos; nunca invente concentração; nunca compare com o perfume original nem cite internet ou outra fonte; nunca descreva o perfume original (frasco, marca, "nossa interpretação"). Mantenha recommendedSlotIds vazio se só perguntou sobre fixação.`
             : `[Pista de fixação — perfume específico] ${fixationAssessments.join(' ; ')}. O cliente perguntou sobre a fixação deste perfume. Se houver mais de um perfume nesta pista, use SOMENTE o perfume que o cliente escolheu na mensagem (ex.: "o tradicional", "o primeiro"); se não der para saber qual, pergunte. NÃO use a faixa geral da loja ("4 a 12 horas ou mais"): ela é só para pergunta sobre os perfumes em geral e confunde ao lado da estimativa deste perfume. Explique pelas notas reais, citando-as: as notas de topo são passageiras e as notas de fundo tendem a permanecer mais na pele (a família é só contexto e NUNCA justifica sozinha a duração; notas cítricas e frescas costumam evaporar mais rápido). Dê uma ESTIMATIVA em faixa aproximada de horas deste perfume. Onde houver BASE TÉCNICA SUFICIENTE, a resposta DEVE trazer o número em horas deste perfume, em faixa (ex.: "de 8 a 12 horas ou mais"), escolhido pelas notas reais; NUNCA troque o número por expressões vagas como "ótima duração", "boa performance" ou "longa duração". Conte a EVOLUÇÃO NO TEMPO, pelas notas reais. SIGA OBRIGATORIAMENTE este modelo, nesta ordem, preenchendo os colchetes: "O [código] tem fixação estimada de [X a Y] horas na pele. Nas primeiras [N] horas, [a saída de 2 ou 3 notas de topo] fica mais intensa, com projeção mais marcante. Depois, a projeção fica [moderada e intimista, mais perto da pele — para cítricos, frescos e aromáticos | ainda marcante por mais tempo, suavizando aos poucos — para fundo denso: baunilha, âmbar, resinas, gourmand, orientais], com [2 ou 3 notas de coração ou notas de fundo]." Depois disso, feche com o aviso curto. [N] NÃO é fixo: escolha pelas notas de topo DESTE perfume (saída cítrica, fresca ou aquática, muito volátil: cerca de 1 hora ou primeiras 1 a 2 horas; saída especiada, frutada, floral densa ou adocicada: 2 a 3 horas). NÃO pule nenhuma das 3 partes (total estimado em horas PRIMEIRO, saída, depois); no máximo 4 frases, sem listar todas as notas. Deixe muito claro que é só uma estimativa, não uma regra nem garantia: a fixação é individual e pode ser menor ou maior conforme pele, hidratação, temperatura corporal, clima e ambiente (tem quem sinta o perfume por muitas horas e quem sinta por menos tempo). Tom de modelo: "é uma referência técnica baseada na densidade das notas, e o tempo real pode ser menor ou maior". Nunca use "garantido", "com certeza" ou adjetivos absolutos; nunca invente concentração; nunca compare com o perfume original nem cite internet ou outra fonte; nunca descreva o perfume original (frasco, marca, "nossa interpretação"). Mantenha recommendedSlotIds vazio se só perguntou sobre fixação.`
+        );
+      } else if (fixationBrandProducts(message, realCatalogProducts).length > 0) {
+        // Cliente citou só a MARCA (ex.: "fixação do perfume da Carolina Herrera"): pergunta qual perfume.
+        const brandProducts = fixationBrandProducts(message, realCatalogProducts);
+        const brandName = brandProducts[0].referenceBrand ?? '';
+        const list = brandProducts
+          .slice(0, 12)
+          .map((product) => `${product.code ?? product.id} — ${product.inspirationName ?? product.name}`)
+          .join('; ');
+        parts.push(
+          `[Pista de fixação — só a marca] O cliente citou apenas a marca ${brandName}, sem dizer qual perfume. Temos ${brandProducts.length} perfumes inspirados nela: ${list}. NÃO dê horas nem a faixa geral da loja ainda: pergunte, de forma curta, qual desses perfumes ele quer saber (cite alguns pelo código e nome). Quando ele escolher, a fixação segue o modelo do perfume específico. Nunca descreva o perfume original. Mantenha recommendedSlotIds vazio.`
         );
       } else if (isDirectFixationAsk) {
         parts.push(
