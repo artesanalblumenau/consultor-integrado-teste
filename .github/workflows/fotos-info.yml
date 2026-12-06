@@ -1,0 +1,19 @@
+name: Fotos das páginas de Informações (não publica nada)
+on:
+  push:
+    branches: [fotos-imagens-informacoes-20261206]
+permissions:
+  contents: read
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          mkdir fotos
+          (cd public && python3 -m http.server 4010 >/dev/null 2>&1 &) ; sleep 2
+          node scripts/fotos-info.cjs
+          for f in fotos/*.png; do echo "FOTO-INICIO $f"; base64 -w 0 "$f"; echo; echo "FOTO-FIM"; done
