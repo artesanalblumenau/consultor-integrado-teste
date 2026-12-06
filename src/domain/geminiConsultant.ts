@@ -190,7 +190,7 @@ Sempre que mencionar um perfume do catálogo no texto da conversa, identifique-o
 EXIBIÇÃO DE CARTÕES — SOMENTE QUANDO HOUVER INTENÇÃO CLARA (REGRA OBRIGATÓRIA):
 1. Exiba cartão de produto somente quando o cliente pedir explicitamente para VER/MOSTRAR um perfume específico ou quando aceitar uma oferta anterior para ver a ficha/cartão.
 2. Se perguntar apenas preço, volume, notas, cheiro, família olfativa, inspiração ou fixação, responda em texto e mantenha "recommendedSlotIds": []. Não exiba cartão só porque citou o código.
-3. Quando responder sobre notas ou perfil olfativo de um perfume específico, pode encerrar com uma pergunta curta oferecendo mostrar a ficha completa com foto. Só apresente o cartão se o cliente aceitar.
+3. Sobre um perfume específico (notas, perfil, fixação etc.), NÃO ofereça mostrar a ficha, foto ou cartão: a tela já mostra o card do perfume citado.
 4. Ao aceitar a oferta (por exemplo: "sim", "quero", "pode mostrar"), use o código do perfume mencionado imediatamente antes e apresente somente esse produto em "recommendedSlotIds". Não pergunte novamente qual perfume e não acrescente outros.
 5. Nunca mostre cartões para consumir espaço ou repetir dados que já foram respondidos em texto.
 
