@@ -1,7 +1,7 @@
-name: Fotos das páginas de Informações (não publica nada)
+name: Fotos da Alteração 31 do catálogo oficial (não publica nada)
 on:
   push:
-    branches: [fotos-imagens-informacoes-20261206]
+    branches: [fotos-alteracao31-20261206]
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,6 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
       - run: |
           mkdir fotos
-          (cd public && python3 -m http.server 4010 >/dev/null 2>&1 &) ; sleep 2
+          (cd conferencia-catalogo && python3 -m http.server 4010 >/dev/null 2>&1 &) ; sleep 2
           node scripts/fotos-info.cjs
           for f in fotos/*.png; do echo "FOTO-INICIO $f"; base64 -w 0 "$f"; echo; echo "FOTO-FIM"; done
