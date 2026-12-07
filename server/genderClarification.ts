@@ -129,6 +129,18 @@ export function buildGenderReconfirmationText(previous: ConversationGender): str
 const FOLLOW_UP =
   /\b(outras opcoes|outros perfumes|mais opcoes|alternativas|outro|outra|outros|outras|mais um|mais uma|desse|dessa|deste|desta)\b/;
 
+// Pedido novo sem "quero" (dono, 06/12 22h26: "E perfume cítrico" depois de cards masculinos):
+// um estilo (cítrico, doce, amadeirado...) + uma palavra de pedido (perfume, algo, um, uma, opção).
+// "é doce?" / "e doce?" (sem palavra de pedido) fica de fora: é pergunta sobre o que já foi mostrado.
+const NEW_STYLE_WORDS =
+  /\b(citrico|citrica|citricos|doce|doces|fresco|fresca|frescos|amadeirado|amadeirada|amadeirados|floral|florais|frutado|frutada|oriental|orientais|gourmand|aquatico|aquatica|marinho|especiado|especiada|intenso|intensa|marcante|leve|suave|aromatico|aromatica|baunilha|couro|almiscarado|atalcado|verde|noite|dia|verao|inverno|trabalho|festa|academia|presente)\b/;
+const REQUEST_WORDS = /\b(perfume|perfumes|fragrancia|fragrancias|colonia|algo|um|uma|opcao|opcoes)\b/;
+
+function isShortNewStyleRequest(normalized: string): boolean {
+  if (normalized.split(/\s+/).filter(Boolean).length > 10) return false;
+  return NEW_STYLE_WORDS.test(normalized) && REQUEST_WORDS.test(normalized);
+}
+
 /**
  * Pedido NOVO de perfume sem gênero depois de cards de um gênero (ex.: "unissex doce" e depois
  * "quero perfume com notas de oceano"): em vez de presumir, pergunta se continua na mesma linha.
@@ -138,8 +150,9 @@ export function genderToReconfirm(req: ChatApiRequest): ConversationGender | nul
   const history = req.history ?? [];
   const normalized = correctKeywordTypos(normalizeSearchableText(req.message));
   if ((req.lastRecommendedIds ?? []).length === 0) return null;
-  if (!isRecommendationRequest(req.message)) return null;
+  if (!isRecommendationRequest(req.message) && !isShortNewStyleRequest(normalized)) return null;
   if (FOLLOW_UP.test(normalized)) return null;
+  if (/\b(esse|essa|este|esta|dele|dela|deles|delas|qual deles|qual delas|algum deles|alguma delas)\b/.test(normalized)) return null;
   if (/\bab[mfu]\s?\d{2,4}\b/.test(normalized)) return null;
   if (/\b(parecido|parecida|similar|semelhante|tipo|inspirado|inspirada|igual|como o|como a|lembra|referencia)\b/.test(normalized)) return null;
   if (/\b(quero ver|mostre|me mostra|mostrar|exiba|exibir)\b/.test(normalized)) return null;
