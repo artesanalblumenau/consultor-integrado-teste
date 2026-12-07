@@ -1,0 +1,57 @@
+name: Fotos de perfume automáticas (converte .png/.jpg para .webp)
+
+# Quando o dono sobe uma foto .png/.jpg em public/site/imagens/<masculinos|femininos|unissex> pelo site do
+# GitHub, este ajudante converte para .webp com o mesmo nome e apaga o original. Arquivos que o mapa fixo
+# aponta ficam como estão. O commit do ajudante não dispara workflows sozinho (GITHUB_TOKEN), por isso,
+# quando converte algo, ele chama a publicação ("Deploy Consultor AB") para o .webp entrar no ar.
+on:
+  push:
+    branches: [consultor-integrado-teste]
+    paths:
+      - 'public/site/imagens/masculinos/**'
+      - 'public/site/imagens/femininos/**'
+      - 'public/site/imagens/unissex/**'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: imagens-perfumes-automaticas
+  cancel-in-progress: false
+
+jobs:
+  organizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          # histórico completo: com fetch-depth 2, um envio com mais de um commit não achava as fotos novas.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund sharp
+      - name: Converter fotos
+        run: |
+          export ARQUIVOS_ALTERADOS="$(git diff --name-only --diff-filter=AM ${{ github.event.before }} ${{ github.sha }} -- public/site/imagens/masculinos public/site/imagens/femininos public/site/imagens/unissex 2>/dev/null || true)"
+          npx tsx scripts/organizar-imagens-perfumes.ts
+      - name: Gravar (se mudou algo) e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$(git status --porcelain public/site/imagens)" ]; then
+            git config user.name "ajudante-das-fotos"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A public/site/imagens/masculinos public/site/imagens/femininos public/site/imagens/unissex
+            git commit -m "fotos: ajudante automático converteu para .webp"
+            # npm install mexe no package-lock; --autostash guarda isso de lado para conseguir sincronizar.
+            git pull --rebase --autostash origin ${{ github.ref_name }}
+            git push origin HEAD:${{ github.ref_name }}
+            if [ "${{ github.ref_name }}" = "consultor-integrado-teste" ]; then
+              gh api -X POST repos/${{ github.repository }}/actions/workflows/deploy-cloudflare-test.yml/dispatches -f ref=consultor-integrado-teste
+            fi
+          else
+            echo "Nada para gravar."
+          fi
