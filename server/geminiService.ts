@@ -12,6 +12,7 @@ import {
   shouldAskGenderClarification,
   buildGenderReconfirmationText,
   genderToReconfirm,
+  genderForSafetyNet,
 } from './genderClarification.ts';
 import {
   CONFIDENTIAL_REFUSAL_MESSAGE,
@@ -37,6 +38,7 @@ import {
   isPerMinuteRateLimitError,
   isPriceInquiry,
   parseAndSanitizeGeminiResponse,
+  fixationBrandProducts,
 } from '../src/domain/geminiConsultant.ts';
 import { formatBRL } from '../src/domain/catalog.ts';
 import { buildVagueClarificationText, detectVagueAttributeQuestion, resolveVagueClarificationAnswer } from './vagueFollowUp.ts';
@@ -46,6 +48,7 @@ import {
   findOlfactoryCatalogAlternatives,
   normalizeSearchableText,
   selectRelevantCatalogSubset,
+  findRealCatalogMatches,
 } from '../src/domain/realCatalog.ts';
 
 let cachedClient: GoogleGenAI | null = null;
@@ -580,7 +583,53 @@ export function buildPriceByCodeReply(req: ChatApiRequest, catalog: RealCatalogS
   };
 }
 
+/**
+ * Rede de segurança do gênero (dono, 06/12 22h32). Olha a SAÍDA, não as palavras do cliente:
+ * conversa com gênero + resposta que mostraria perfumes NOVOS (nos cards ou citados no texto, que a tela
+ * transforma em cards) + cliente não disse o gênero agora → em vez de mostrar, pergunta se continua no gênero.
+ */
+export function applyGenderSafetyNet(
+  req: ChatApiRequest,
+  result: ChatApiResponse,
+  catalog: RealCatalogSnapshot
+): ChatApiResponse {
+  const gender = genderForSafetyNet(req);
+  if (!gender) return result;
+  // Perfume citado pelo nome ("e o sauvage?"): é aquele perfume, seja qual for o gênero.
+  if (findRealCatalogMatches(req.message, catalog.availableProducts ?? catalog.products, 3).length > 0) return result;
+  // Só a marca ("perfumes da Carolina Herrera"): o consultor lista os da marca e pergunta qual.
+  if (fixationBrandProducts(req.message, catalog.availableProducts ?? catalog.products).length > 0) return result;
+  // Já mostrados + os que o consultor citou na última resposta ("qual versão?" → "o tradicional").
+  const lastAbText = [...(req.history ?? [])].reverse().find((turn) => turn.sender === 'ab')?.text ?? '';
+  const shown = new Set(
+    [...(req.lastRecommendedIds ?? []), ...(lastAbText.match(/\bAB[MFU]\d{2,4}\b/gi) ?? [])].map((id) => id.toUpperCase())
+  );
+  const cardCodes = (result.recommendations ?? []).map((item) => String(item.code ?? item.id).toUpperCase());
+  const textCodes = (result.replyText.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase());
+  const newCodes = [...cardCodes, ...textCodes].filter((code) => !shown.has(code));
+  if (newCodes.length === 0) return result;
+  return {
+    replyText: buildGenderReconfirmationText(gender),
+    flow: req.flow ?? result.flow ?? 'idle',
+    step: req.step ?? result.step ?? 'welcome',
+    profile: req.profile ?? result.profile,
+    recommendations: [],
+    recommendationReasons: {},
+    lastRecommendedIds: req.lastRecommendedIds ?? [],
+    pendingQueryText: null,
+    model: 'backend-gender-reconfirmation',
+  } as ChatApiResponse;
+}
+
 export async function generateABConsultantReply(
+  req: ChatApiRequest,
+  catalog: RealCatalogSnapshot,
+  options: GenerateConsultantOptions = {}
+): Promise<ChatApiResponse> {
+  return applyGenderSafetyNet(req, await generateABConsultantReplyCore(req, catalog, options), catalog);
+}
+
+async function generateABConsultantReplyCore(
   req: ChatApiRequest,
   catalog: RealCatalogSnapshot,
   options: GenerateConsultantOptions = {}

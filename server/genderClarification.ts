@@ -218,3 +218,24 @@ function findOriginalRequest(history: ChatApiRequest['history'], index: number):
   if (isEarlierAnswer) return findOriginalRequest(history, index - 2) ?? turn.text;
   return turn.text;
 }
+
+/**
+ * Rede de segurança do gênero (dono, 06/12 22h32: não depender de frases como "quero"/"procuro").
+ * Parte da MENSAGEM: devolve o gênero da conversa quando o cliente NÃO disse gênero agora e a mensagem
+ * não é continuação, resposta à pergunta de gênero, "em aberto", código ou pedido comercial.
+ * Quem decide se vão aparecer perfumes NOVOS é applyGenderSafetyNet (server/geminiService.ts).
+ */
+export function genderForSafetyNet(req: ChatApiRequest): ConversationGender | null {
+  const history = req.history ?? [];
+  if ((req.lastRecommendedIds ?? []).length === 0) return null;
+  if (req.message.includes(OPEN_GENDER_NOTE)) return null;
+  if (genderInText(req.message) !== null) return null;
+  const normalized = correctKeywordTypos(normalizeSearchableText(req.message));
+  if (FOLLOW_UP.test(normalized)) return null;
+  if (/\b(mesmo estilo|mesma linha|parecido|parecida|similar|semelhante|igual|desse estilo)\b/.test(normalized)) return null;
+  if (/\bab[mfu]\s?\d{2,4}\b/.test(normalized)) return null;
+  if (classifyCommercialIntent(req.message) !== 'none') return null;
+  const lastTurn = history[history.length - 1];
+  if (lastTurn?.sender === 'ab' && isGenderQuestionText(lastTurn.text)) return null;
+  return detectConversationGender('', history);
+}
