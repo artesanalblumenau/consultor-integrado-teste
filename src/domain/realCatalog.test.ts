@@ -944,7 +944,9 @@ test('Improvement 3: assessFixationTechnicalBasis separates detailed notes from 
       'Feminino',
       '',
       'Oriental Amadeirado',
-      'A nota de topo é: Jasmim Sambac. A nota de coração é: Cashmeran. A nota de fundo é: Âmbar.',
+      // 07/12: o singular ("A nota de topo é:") agora é separado em topo/coração/fundo. Para manter esta
+      // verificação (notas escritas, mas sem a separação), o exemplo passou a ser uma lista corrida.
+      'Contém Jasmim Sambac, Cashmeran e Âmbar.',
       'SIM',
       '',
       '92',

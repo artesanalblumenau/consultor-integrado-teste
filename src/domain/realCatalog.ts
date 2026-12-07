@@ -374,13 +374,13 @@ export function parseOlfactoryPyramidFromNotes(notesText: string): OlfactoryPyra
   if (!text) return null;
 
   const topMatch = text.match(
-    /notas?\s+de\s+(?:topo|sa[ií]da)\s*(?:s[aã]o)?\s*:\s*([^.]+)/i
+    /notas?\s+de\s+(?:topo|sa[ií]da)\s*(?:s[aã]o|[eé])?\s*:\s*([^.]+)/i
   );
   const heartMatch = text.match(
-    /notas?\s+de\s+cora[çc][aã]o\s*(?:s[aã]o)?\s*:\s*([^.]+)/i
+    /notas?\s+de\s+cora[çc][aã]o\s*(?:s[aã]o|[eé])?\s*:\s*([^.]+)/i
   );
   const baseMatch = text.match(
-    /notas?\s+de\s+fundo\s*(?:s[aã]o)?\s*:\s*([^.]+)/i
+    /notas?\s+de\s+fundo\s*(?:s[aã]o|[eé])?\s*:\s*([^.]+)/i
   );
 
   const top = topMatch ? splitNotesSegment(topMatch[1]) : [];
