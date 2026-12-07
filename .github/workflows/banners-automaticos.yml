@@ -5,7 +5,7 @@ name: Banners automáticos (converte para .webp com o nome certo)
 # O commit feito por ele não dispara este ajudante de novo (GITHUB_TOKEN não dispara workflows).
 on:
   push:
-    branches: [consultor-integrado-teste]
+    branches: [consultor-integrado-teste, teste-fotos-automaticas-20261207]
     paths: ['public/site/banners/**']
 
 permissions:
