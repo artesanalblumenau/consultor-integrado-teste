@@ -1866,21 +1866,12 @@
     @media(min-width:640px){.ab-cart-overlay{align-items:center;padding:24px}.ab-cart-panel{border-radius:20px;max-height:88vh}.ab-cart-fab{left:24px;bottom:24px}}
     @media(max-width:380px){.ab-cart-fab{left:10px;bottom:18px;padding:11px 12px;font-size:12px}.ab-cart-panel{padding:16px}}
     /*ab-botoes-celular:inicio*/
-    /* Botões flutuantes (07/12): carrinho redondo com ícone + número e seta de voltar ao topo pequena,
-       para não tamparem o PEDIR, o ADICIONAR e o texto dos cards.
-       Celular: seta ao lado do carrinho, na linha de baixo. Computador: no canto esquerdo, fora dos cards, seta em cima do carrinho. */
+    /* Carrinho (07/12): botão redondo com ícone + número no canto esquerdo, para não tampar o PEDIR,
+       o ADICIONAR e o texto dos cards (celular e computador). A seta de voltar ao topo continua no meio (escolha do dono). */
     .ab-cart-fab{left:18px;bottom:24px;width:56px;height:56px;padding:0;gap:0;justify-content:center;border-radius:50%}
     .ab-cart-fab .ab-cart-label{display:none}
     .ab-cart-fab .ab-cart-count{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;border:2px solid #151922}
-    @media (max-width:639px){
-      #abVoltarTopo{left:86px;right:auto;bottom:31px;width:42px;height:42px;transform:translate(0,8px)}
-      #abVoltarTopo.ab-visible{transform:translate(0,0)}
-    }
-    @media (min-width:640px){
-      .ab-cart-fab{left:20px;bottom:24px;width:60px;height:60px}
-      #abVoltarTopo{left:29px;right:auto;bottom:98px;width:42px;height:42px;transform:translate(0,8px)}
-      #abVoltarTopo.ab-visible{transform:translate(0,0)}
-    }
+    @media (min-width:640px){.ab-cart-fab{left:20px;bottom:24px;width:60px;height:60px}}
     /*ab-botoes-celular:fim*/
   </style>
   <button type="button" class="ab-cart-fab" id="abCartOpen" aria-label="Abrir carrinho de compras">
