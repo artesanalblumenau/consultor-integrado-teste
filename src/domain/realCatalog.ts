@@ -1570,6 +1570,8 @@ export function findRealCatalogMatches(
       const tokenMatch = (qt: string, qs: string, tokens: string[]): 'exato' | 'aproximado' | null => {
         if (tokens.some((nt) => nt === qt || (qt.length >= 4 && nt.startsWith(qt)))) return 'exato';
         if (COMMON_WORDS.has(qt)) return null;
+        // Código (abu011, abm083) só vale exato: 1 número diferente é OUTRO perfume (dono, 06/12 23h33).
+        if (/^ab[mfu]\d+$/.test(qt) || /\d/.test(qt)) return null;
         // Palavra curta: só se soar exatamente igual ("wod" → "wood").
         if (qt.length < 4) return qt.length === 3 && tokens.some((nt) => nt.length >= 3 && catalogSoundKey(nt) === qs) ? 'aproximado' : null;
         const typo = qt.length >= 5 && tokens.some((nt) =>
@@ -1634,8 +1636,14 @@ export function findRealCatalogMatches(
     }
 
     if (score >= 30) {
-      hits.push({ product, score, approximate: !exact });
+      hits.push({ product, score, approximate: !exact, byCode: Boolean(codeNorm && compactQuery.includes(codeNorm)) } as RealCatalogSearchHit);
     }
+  }
+  // Cliente citou código: a resposta é sobre esse(s) perfume(s), sem "parecidos".
+  if (hits.some((hit) => (hit as RealCatalogSearchHit & { byCode?: boolean }).byCode)) {
+    const onlyCodes = hits.filter((hit) => (hit as RealCatalogSearchHit & { byCode?: boolean }).byCode);
+    hits.length = 0;
+    hits.push(...onlyCodes);
   }
 
   hits.sort((a, b) => b.score - a.score);
