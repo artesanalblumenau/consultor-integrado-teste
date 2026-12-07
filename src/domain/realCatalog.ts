@@ -276,6 +276,10 @@ export function parseAvailabilityStatus(raw: unknown): {
   if (key.includes('producao')) {
     return { status: 'em_producao', label: 'Em Produção' };
   }
+  // "Em breve" (07/12): ainda não chegou — não é recomendado e o catálogo não mostra botões de compra.
+  if (key.includes('breve')) {
+    return { status: 'em_breve', label: 'Em Breve' };
+  }
   return { status: 'disponivel', label: String(raw).trim() || 'Disponível' };
 }
 
