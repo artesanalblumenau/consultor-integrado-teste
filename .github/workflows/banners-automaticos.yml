@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: banners-automaticos
@@ -21,8 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: consultor-integrado-teste
-          fetch-depth: 2
+          ref: ${{ github.ref_name }}
+          # histórico completo: com fetch-depth 2, um envio com mais de um commit não achava a imagem nova.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,15 +33,22 @@ jobs:
         run: |
           export ARQUIVOS_ALTERADOS="$(git diff --name-only --diff-filter=AM ${{ github.event.before }} ${{ github.sha }} -- public/site/banners 2>/dev/null || true)"
           npx tsx scripts/organizar-banners.ts
-      - name: Gravar (se mudou algo)
+      - name: Gravar (se mudou algo) e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$(git status --porcelain public/site/banners)" ]; then
             git config user.name "ajudante-dos-banners"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A public/site/banners
             git commit -m "banners: ajudante automático converteu para .webp com o nome certo"
-            git pull --rebase origin consultor-integrado-teste
-            git push origin HEAD:consultor-integrado-teste
+            # npm install mexe no package-lock; --autostash guarda isso de lado para conseguir sincronizar.
+            git pull --rebase --autostash origin ${{ github.ref_name }}
+            git push origin HEAD:${{ github.ref_name }}
+            # O commit do ajudante não publica sozinho; chama a publicação para o banner novo entrar no ar.
+            if [ "${{ github.ref_name }}" = "consultor-integrado-teste" ]; then
+              gh api -X POST repos/${{ github.repository }}/actions/workflows/deploy-cloudflare-test.yml/dispatches -f ref=consultor-integrado-teste
+            fi
           else
             echo "Nada para gravar."
           fi
