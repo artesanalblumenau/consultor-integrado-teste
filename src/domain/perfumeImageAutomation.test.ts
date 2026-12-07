@@ -103,5 +103,6 @@ test('ajudante no GitHub: acorda só com as 3 pastas de fotos e republica o site
   // O commit do ajudante não publica sozinho; ele chama a publicação para o .webp novo entrar no ar.
   assert.match(workflow, /deploy-cloudflare-test\.yml\/dispatches/);
   assert.match(workflow, /git pull --rebase --autostash/);
+  assert.match(workflow, /fetch-depth: 0/);
   assert.doesNotMatch(workflow, /--force|push -f/);
 });
