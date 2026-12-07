@@ -5,7 +5,7 @@ import fs from 'node:fs';
 // Botões flutuantes no celular (análise visual do dono, 07/12, item M1): "Meu carrinho", a seta de
 // voltar ao topo e o mascote ficavam juntos embaixo e tampavam o PEDIR e o texto dos cards.
 // No celular: carrinho vira botão redondo com ícone + número; a seta sai do meio e fica pequena,
-// em cima do carrinho. No computador nada muda.
+// ao lado do carrinho, na mesma linha de baixo. No computador nada muda.
 const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
 
 function mobileBlock(): string {
@@ -25,9 +25,9 @@ test('celular: o carrinho vira botão redondo (56 px) com ícone e número, sem 
   assert.match(html, /<span class="ab-cart-label">Meu carrinho<\/span>/);
 });
 
-test('celular: a seta de voltar ao topo sai do meio da tela e fica pequena, em cima do carrinho', () => {
+test('celular: a seta de voltar ao topo sai do meio da tela e fica pequena, ao lado do carrinho (mesma linha de baixo)', () => {
   const css = mobileBlock();
-  assert.match(css, /#abVoltarTopo\{[^}]*left:18px[^}]*bottom:92px[^}]*width:42px[^}]*height:42px[^}]*transform:translate\(0,8px\)/);
+  assert.match(css, /#abVoltarTopo\{[^}]*left:86px[^}]*bottom:31px[^}]*width:42px[^}]*height:42px[^}]*transform:translate\(0,8px\)/);
   assert.match(css, /#abVoltarTopo\.ab-visible\{[^}]*transform:translate\(0,0\)/);
 });
 
