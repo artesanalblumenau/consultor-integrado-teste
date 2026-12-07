@@ -3,7 +3,7 @@
 // deixar claro ("deles", "desses 3", código, nome). Vaga → o consultor pergunta: das opções
 // mostradas ou dos perfumes em geral? Sem IA. A resposta do cliente vira uma pergunta clara.
 import type { ChatApiRequest } from '../src/domain/geminiConsultant.ts';
-import { isFixationInquiry, isRecommendationRequest } from '../src/domain/geminiConsultant.ts';
+import { isFixationAsDesire, isFixationInquiry, isRecommendationRequest } from '../src/domain/geminiConsultant.ts';
 import { correctKeywordTypos } from '../src/domain/keywordTypos.ts';
 import { findRealCatalogMatches, normalizeSearchableText, type RealCatalogSnapshot } from '../src/domain/realCatalog.ts';
 
@@ -50,6 +50,8 @@ export function detectVagueAttributeQuestion(
   const topic = topicOf(norm);
   if (!topic || !isFixationInquiry(req.message) && !/\b(rastro|intensidade|intenso|forte|fraco)\b/.test(norm)) return null;
   if (isRecommendationRequest(req.message) || /\b(quero|procuro|busco|gostaria|preciso)\b/.test(norm)) return null;
+  // "mais doce com fixação": fixação como qualidade desejada = pedido, não pergunta vaga (dono, 06/12 22h56).
+  if (isFixationAsDesire(req.message)) return null;
   if (/\bab[mfu]\s?\d{2,4}\b/.test(norm)) return null;
   if (CLEARLY_SHOWN.test(norm) || CLEARLY_GENERAL.test(norm)) return null;
   if (findRealCatalogMatches(req.message, catalog.products, 1).length > 0) return null;

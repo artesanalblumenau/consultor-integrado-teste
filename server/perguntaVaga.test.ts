@@ -148,3 +148,10 @@ test('fluxo completo: se a IA estiver fora do ar na resposta "dessas", avisa com
   assert.doesNotMatch(r.replyText, /Separei|opções que combinam/);
   assert.equal(r.suppressCodeCards, true);
 });
+
+test('"Mais doce com fixação" depois dos cards é pedido (fixação desejada), não pergunta vaga (dono, 06/12 22h56)', () => {
+  for (const m of ['Mais doce com fixação', 'algo com boa fixação', 'um que dure mais']) {
+    assert.equal(detectVagueAttributeQuestion(req(m), SNAPSHOT), null, m);
+  }
+  assert.ok(detectVagueAttributeQuestion(req('Como é a fixação'), SNAPSHOT), 'pergunta vaga de verdade continua');
+});

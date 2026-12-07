@@ -321,6 +321,22 @@ export function isFixationInquiry(message: string): boolean {
   );
 }
 
+/**
+ * "fixação" como QUALIDADE DESEJADA num pedido ("doce com fixação", "que fixe mais", "longa duração")
+ * — é pedido de perfume, não pergunta sobre fixação (teste do dono no celular, 06/12 22h56).
+ * Pergunta de verdade ("como é a fixação do X?", "fixa bem?", "tem boa fixação?") não entra.
+ */
+export function isFixationAsDesire(message: string): boolean {
+  const norm = normalizeSearchableText(message);
+  if (!norm || /\?\s*$/.test(message.trim()) && !/\b(quero|queria|procuro|busco|gostaria|preciso)\b/.test(norm)) {
+    // Frase terminando em "?" sem "quero/procuro" é pergunta ("tem boa fixação?").
+    if (!/\b(com|que)\b/.test(norm) || /^(tem|ele|ela|o|a|esse|essa|qual|como|quanto)\b/.test(norm)) return false;
+  }
+  return /\b(?:com (?:uma? )?(?:boa |otima |alta |muita |mais |longa |excelente |forte )?(?:fixacao|duracao|projecao|durabilidade|performance)|que (?:fixe|fixa|dure|dura|segure|projete|tenha (?:boa |otima |alta |muita |mais )?(?:fixacao|projecao|duracao))(?: (?:mais|bem|bastante|muito|o dia todo|o dia inteiro))?|fixe mais|dure mais|longa duracao|mais fixacao|maior fixacao)\b/.test(
+    norm
+  );
+}
+
 export function isOlfactoryProfileInquiry(message: string): boolean {
   const norm = normalizeSearchableText(message);
   if (!norm) return false;
@@ -361,7 +377,7 @@ export function buildPerfumeHintContext(
   let matchedReferenceSummary: string | null = null;
 
   // In a recommendation request, “boa fixação” is a desired product attribute, not a request for a technical explanation.
-  const isDirectFixationAsk = isFixationInquiry(message) && !isRecommendationRequest(message);
+  const isDirectFixationAsk = isFixationInquiry(message) && !isRecommendationRequest(message) && !isFixationAsDesire(message);
   const isSizeAsk = isBottleSizeInquiry(message);
   const isPriceAsk = isPriceInquiry(message);
   const isOlfactoryProfileAsk = isOlfactoryProfileInquiry(message);
