@@ -1865,9 +1865,17 @@
     .ab-cart-send{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:14px;border-radius:12px;background:#12a86b;color:#fff;font-weight:800;margin-top:14px}
     @media(min-width:640px){.ab-cart-overlay{align-items:center;padding:24px}.ab-cart-panel{border-radius:20px;max-height:88vh}.ab-cart-fab{left:24px;bottom:24px}}
     @media(max-width:380px){.ab-cart-fab{left:10px;bottom:18px;padding:11px 12px;font-size:12px}.ab-cart-panel{padding:16px}}
+    /*ab-botoes-celular:inicio*/
+    /* Carrinho (07/12): botão redondo com ícone + número no canto esquerdo, para não tampar o PEDIR,
+       o ADICIONAR e o texto dos cards (celular e computador). A seta de voltar ao topo continua no meio (escolha do dono). */
+    .ab-cart-fab{left:18px;bottom:24px;width:56px;height:56px;padding:0;gap:0;justify-content:center;border-radius:50%}
+    .ab-cart-fab .ab-cart-label{display:none}
+    .ab-cart-fab .ab-cart-count{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;border:2px solid #151922}
+    @media (min-width:640px){.ab-cart-fab{left:20px;bottom:24px;width:60px;height:60px}}
+    /*ab-botoes-celular:fim*/
   </style>
   <button type="button" class="ab-cart-fab" id="abCartOpen" aria-label="Abrir carrinho de compras">
-    <i class="fa-solid fa-cart-shopping text-lg" aria-hidden="true"></i><span>Meu carrinho</span><span class="ab-cart-count" id="abCartCount">0</span>
+    <i class="fa-solid fa-cart-shopping text-lg" aria-hidden="true"></i><span class="ab-cart-label">Meu carrinho</span><span class="ab-cart-count" id="abCartCount">0</span>
   </button>
   <div class="ab-cart-overlay" id="abCartOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="abCartTitle">
     <section class="ab-cart-panel">
