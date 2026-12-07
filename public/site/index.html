@@ -2313,6 +2313,7 @@
           const rawDisponibilidade = getVal(row, colIndices.disponibilidade, -1).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
           const emTestes = ['em testes', 'em teste', 'testes', 'teste', 'em desenvolvimento', 'em desenvolvimento/testes'].includes(rawDisponibilidade);
           const emProducao = ['em producao', 'producao'].includes(rawDisponibilidade);
+          const emBreve = ['em breve', 'embreve', 'breve', 'chega em breve'].includes(rawDisponibilidade.replace(/\s+/g, ' '));
           const emFalta = ['em falta', 'falta', 'indisponivel', 'indisponível', 'esgotado', 'esgotada', 'nao', 'não'].includes(rawDisponibilidade);
           // VISIVEL em branco mantém o perfume publicado; valores negativos ocultam o item.
           const rawVisivel = getVal(row, colIndices.visivel, -1).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -2344,6 +2345,7 @@
             emFalta: emFalta,
             emTestes: emTestes,
             emProducao: emProducao,
+            emBreve: emBreve,
             imagem: getVal(row, colIndices.imagem, -1)
           });
         }
@@ -2849,6 +2851,11 @@
               <div class="shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-brand-border/60 flex flex-col items-center justify-center gap-2 min-w-[220px]" data-order-panel>
                 <div class="w-full text-center bg-amber-700 text-white font-bold text-sm uppercase tracking-wider px-5 py-4 rounded-xl border border-amber-600">EM TESTES</div>
                 <span class="text-xs text-stone-400">Em fase de testes</span>
+              </div>
+            ` : p.emBreve ? `
+              <div class="shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-brand-border/60 flex flex-col items-center justify-center gap-2 min-w-[220px]" data-order-panel>
+                <div class="w-full text-center bg-amber-700 text-white font-bold text-sm uppercase tracking-wider px-5 py-4 rounded-xl border border-amber-600">EM BREVE</div>
+                <span class="text-xs text-stone-400">Chega em breve</span>
               </div>
             ` : p.emProducao ? `
               <div class="shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-brand-border/60 flex flex-col items-center justify-center gap-2 min-w-[220px]" data-order-panel>

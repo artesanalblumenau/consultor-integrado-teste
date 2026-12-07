@@ -567,7 +567,9 @@ export function buildPriceByCodeReply(req: ChatApiRequest, catalog: RealCatalogS
   let replyText = prices.length > 0
     ? `O ${code}${inspiration} custa ${prices.length > 1 ? `${prices.slice(0, -1).join(', ')} e ${prices[prices.length - 1]}` : prices[0]}.`
     : `O valor do ${code}${inspiration} não está cadastrado no momento. Para consultar, fale com a nossa equipe pelo WhatsApp.`;
-  if (product.availabilityStatus && product.availabilityStatus !== 'disponivel') {
+  if (product.availabilityStatus === 'em_breve') {
+    replyText += ' Ele chega em breve.';
+  } else if (product.availabilityStatus && product.availabilityStatus !== 'disponivel') {
     replyText += ` No momento ele está ${(product.availability ?? 'indisponível').toLowerCase()}.`;
   }
   return {
