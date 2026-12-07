@@ -28,7 +28,8 @@ export type CatalogAvailabilityStatus =
   | 'disponivel'
   | 'em_falta'
   | 'em_testes'
-  | 'em_producao';
+  | 'em_producao'
+  | 'em_breve';
 
 export interface ProductVolumePrice {
   volumeLabel: string;
