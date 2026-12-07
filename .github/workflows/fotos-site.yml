@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --no-audit --no-fund playwright http-server && npx playwright install --with-deps chromium
-      - run: (npx http-server public -p 8080 -s &) && sleep 3 && node scripts/fotos-site.mjs
+      - run: node scripts/fotos-site.mjs
       - name: Guardar as fotos nesta branch de teste
         run: |
           git config user.name "fotos-do-site"
