@@ -6,6 +6,7 @@ on:
       - fix-official-image-cards
       - fix-local-image-map-20261203
       - fix-aquatic-profile-recommendations-20261203
+      - teste-fotos-automaticas-20261207
   pull_request:
     branches:
       - main

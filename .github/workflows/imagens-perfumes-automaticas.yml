@@ -6,7 +6,7 @@ name: Fotos de perfume automáticas (converte .png/.jpg para .webp)
 # quando converte algo, ele chama a publicação ("Deploy Consultor AB") para o .webp entrar no ar.
 on:
   push:
-    branches: [consultor-integrado-teste]
+    branches: [consultor-integrado-teste, teste-fotos-automaticas-20261207]
     paths:
       - 'public/site/imagens/masculinos/**'
       - 'public/site/imagens/femininos/**'
