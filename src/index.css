@@ -47,3 +47,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Números normais (0 e 1 do tamanho certo) na fonte dos títulos: o código ABU011 aparecia como "ABUo11",
+   com o 1 parecendo "I" (dono, 06/12 23h36). Só muda o desenho dos números; a fonte continua a mesma. */
+.font-display {
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
+}
