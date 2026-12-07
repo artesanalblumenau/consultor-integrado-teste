@@ -2839,7 +2839,7 @@
               </div>
 
               ${p.casaFragrancia ? `<div class="text-[10px] sm:text-xs text-stone-400 -mt-1 pl-1">${String(p.casaFragrancia).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')}</div>` : ''}
-              <button type="button" class="catalog-review-link text-[11px] sm:text-xs text-brand-gold hover:text-brand-goldLight text-left" data-review-code="${String(p.codigo || '').replace(/"/g, '&quot;')}"><span class="review-stars" aria-hidden="true">☆☆☆☆☆</span> <span class="text-stone-400">Avaliar este perfume</span></button>
+              <button type="button" class="catalog-review-link text-[11px] sm:text-xs text-brand-gold hover:text-brand-goldLight text-left" data-review-code="${String(p.codigo || '').replace(/"/g, '&quot;')}"><span class="review-stars" aria-hidden="true">☆</span> <span class="text-stone-400">Avaliar</span></button>
 
               <!-- LINHA 2: FAMÍLIA OLFATIVA -->
               <div class="text-xs sm:text-sm font-medium text-stone-300">
@@ -3315,9 +3315,10 @@
           const stars = button.querySelector('.review-stars');
           const label = button.querySelector('span.text-stone-400');
           if (!stars || !label) return;
+          // Sem avaliação: só "☆ Avaliar", pequeno (07/12: cinco estrelas vazias em todo card pareciam "ninguém avaliou").
           if (!reviews.length) {
-            if (stars.textContent !== '☆☆☆☆☆') stars.textContent = '☆☆☆☆☆';
-            if (label.textContent !== 'Avaliar este perfume') label.textContent = 'Avaliar este perfume';
+            if (stars.textContent !== '☆') stars.textContent = '☆';
+            if (label.textContent !== 'Avaliar') label.textContent = 'Avaliar';
             return;
           }
           const average = reviews.reduce(function (sum, item) { return sum + (Number(item.nota) || 0); }, 0) / reviews.length;
