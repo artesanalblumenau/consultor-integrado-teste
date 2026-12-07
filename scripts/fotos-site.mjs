@@ -1,7 +1,7 @@
 // Fotos de antes (site no ar) e depois (versão nova servida localmente) no celular. Não altera nada.
 import { chromium, devices } from 'playwright';
 import fs from 'node:fs';
-const OUT = 'fotos-site';
+const OUT = 'fotos-site'; // rodada 2
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function fotos(nome, url) {
