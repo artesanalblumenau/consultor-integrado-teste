@@ -337,10 +337,12 @@ export function isFixationAsDesire(message: string): boolean {
   );
 }
 
+// Estilo com masculino/feminino/plural ("fresca", "doces", "amadeiradas", "adocicada"): antes só "fresco",
+// "doce"... e a resposta "Fresca" fazia o sistema jogar fora os perfumes escolhidos pela IA (08/12).
 export function isOlfactoryProfileInquiry(message: string): boolean {
   const norm = normalizeSearchableText(message);
   if (!norm) return false;
-  return /\b(?:cheiro|aroma|aromas|notas|nota|piramide|familia olfativa|como e o|como e a|qual o cheiro|perfil olfativo|caracteristicas?|parecido|similar|doce|citrico|floral|amadeirado|oriental|aromatico|fresco|aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|suave|marcante|intenso)\b/.test(
+  return /\b(?:cheiro|aroma|aromas|notas|nota|piramide|familia olfativa|como e o|como e a|qual o cheiro|perfil olfativo|caracteristicas?|parecido|similar|doces?|adocicad\w*|citric\w*|floral|florais|amadeirad\w*|oriental|orientais|aromatic\w*|fresc\w*|aquatic\w*|marinh\w*|oceanic\w*|salin\w*|ozonic\w*|suaves?|marcantes?|intens\w*)\b/.test(
     norm
   );
 }

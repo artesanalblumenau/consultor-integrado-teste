@@ -169,6 +169,16 @@ function catalogVocabularyFor(catalog: RealCatalogSnapshot): Set<string> {
   return vocab;
 }
 
+const PROMISE_OF_OPTIONS =
+  /\b(?:separei|selecionei|escolhi|reuni|trouxe|trago|seguem|aqui estao|aqui vao|confira)\b[^.!?]{0,80}\b(?:opcao|opcoes|sugestao|sugestoes|perfumes?|fragrancias?|alternativas?)\b/;
+
+/** A resposta promete perfumes ("separei 3 opções") mas não traz nenhum: nem card, nem código ABx no texto. */
+export function promisesOptionsWithoutProducts(reply: ChatApiResponse): boolean {
+  if ((reply.recommendations ?? []).length > 0) return false;
+  if (/\bAB[MFU]\d{2,4}\b/i.test(reply.replyText ?? '')) return false;
+  return PROMISE_OF_OPTIONS.test(normalizeSearchableText(reply.replyText ?? ''));
+}
+
 /** Texto padrão do plano C (sem IA). Sem prometer nada além dos cards mostrados. */
 export function planCReplyText(count: number): string {
   const opcoes = count === 1 ? '1 opção' : `${count} opções`;
@@ -1189,7 +1199,17 @@ async function generateABConsultantReplyCore(
   });
 
   try {
-    return await Promise.race([modelReply, earlyPlanC]);
+    const reply = await Promise.race([modelReply, earlyPlanC]);
+    // Promessa vazia (08/12): a resposta diz "separei 3 opções" mas não traz nenhum perfume (nem card nem
+    // código no texto). Num pedido de perfume, o sistema escolhe os cards (plano C) em vez da promessa vazia.
+    if (reply.model !== 'backend-plano-c' && promisesOptionsWithoutProducts(reply)) {
+      const planC = buildPlanCReply(req, catalog, effectiveGenderHint, recentVisitorHistory);
+      if (planC) {
+        console.warn(`[planoC] a resposta prometeu opções sem perfumes; cards escolhidos pelo sistema: ${planC.recommendations.map((p) => p.code).join(', ')}`);
+        return planC;
+      }
+    }
+    return reply;
   } catch (error) {
     // Plano C: nenhum modelo respondeu (ocupado, demora, cota). Se é pedido de perfume,
     // o próprio sistema escolhe os cards (regra 2+1) para o cliente nunca ficar sem resposta.
