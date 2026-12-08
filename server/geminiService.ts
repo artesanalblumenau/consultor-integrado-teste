@@ -666,7 +666,9 @@ async function generateABConsultantReplyCore(
     ? null
     : resolveVagueClarificationAnswer(req) ?? resolveUnclearVagueAnswer(req, catalog) ?? resolveClearShownQuestion(req, catalog);
   if (shownFollowUp) {
-    const answered = await generateABConsultantReply(
+    // Direto no núcleo: a rede do gênero não pode trocar a explicação por "quer continuar com masculinos?"
+    // quando a IA está fora e o plano C escolheu cards (site, 08/12 11h). A rede ainda vale na resposta final.
+    const answered = await generateABConsultantReplyCore(
       { ...req, message: shownFollowUp.message },
       catalog,
       { ...options, vagueAnswerResolved: true }
