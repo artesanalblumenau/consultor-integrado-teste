@@ -110,6 +110,15 @@
       -webkit-text-fill-color: transparent;
     }
 
+    /*ab-notas-card-css:inicio*/
+    /* M6 (07/12): no celular, Topo / Coração / Fundo um embaixo do outro; no computador, na mesma linha
+       separados por " · " (assim o card não fica mais alto onde a tela é larga). */
+    @media (min-width: 640px) {
+      .ab-notas-linhas > div { display: inline; }
+      .ab-notas-linhas > div + div::before { content: " · "; color: #C5A059; font-weight: 700; }
+    }
+    /*ab-notas-card-css:fim*/
+
     /* Ajustes responsivos: prioriza leitura e uso com uma mão no celular. */
     @media (max-width: 639px) {
       html { scroll-padding-top: 150px; }
@@ -2662,6 +2671,46 @@
     }
 
     // Destaca na descrição as palavras pesquisadas, inclusive quando a busca não tem acentos.
+    /*ab-notas-card:inicio*/
+    // M6 (07/12): separa as notas do card em Topo · Coração · Fundo (mesma leitura da janela do perfume).
+    // Sem "topo/coração/fundo" no texto da planilha → devolve null e o card mostra o texto corrido como antes.
+    function abSepararNotasCard(rawNotes) {
+      const raw = String(rawNotes || '').replace(/\s+/g, ' ').trim();
+      const labelPattern = /(?:\bnotas?\s+de\s+)?(topo|cora[cç][aã]o|fundo)\s*(?:(?:s[aã]o|é|e)\s*)?:\s*/gi;
+      const matches = Array.from(raw.matchAll(labelPattern));
+      const values = {};
+      matches.forEach((match, index) => {
+        const label = match[1].toLowerCase();
+        const key = /cora[cç][aã]o/.test(label) ? 'coracao' : label;
+        const start = match.index + match[0].length;
+        const end = index + 1 < matches.length ? matches[index + 1].index : raw.length;
+        const value = raw.slice(start, end).trim()
+          .replace(/[.;,\s]*\bAs?\s*$/i, '')
+          .replace(/[.;,\s]+$/, '')
+          .trim();
+        if (value) values[key] = value;
+      });
+      return ['topo', 'coracao', 'fundo'].some(k => values[k]) ? values : null;
+    }
+    function abNotasCardHtml(rawNotes, searchTerm) {
+      const partes = abSepararNotasCard(rawNotes);
+      if (!partes) {
+        return `<div class="text-xs text-stone-400 flex items-start gap-1.5 leading-relaxed">
+                <span class="text-brand-gold shrink-0 mt-0.5">💧</span>
+                <span><strong class="text-stone-300">Notas:</strong> ${highlightSearchText(rawNotes, searchTerm)}</span>
+              </div>`;
+      }
+      const linhas = [['topo', 'Topo'], ['coracao', 'Coração'], ['fundo', 'Fundo']]
+        .filter(([k]) => partes[k])
+        .map(([k, rotulo]) => `<div><strong class="text-stone-300">${rotulo}:</strong> ${highlightSearchText(partes[k], searchTerm)}</div>`)
+        .join('');
+      return `<div class="ab-notas-card text-xs text-stone-400 flex items-start gap-1.5 leading-relaxed">
+                <span class="text-brand-gold shrink-0 mt-0.5">💧</span>
+                <div class="ab-notas-linhas space-y-0.5">${linhas}</div>
+              </div>`;
+    }
+    /*ab-notas-card:fim*/
+
     function highlightSearchText(value, searchTerm) {
       const original = String(value || '');
       const term = normalizeSearchText(searchTerm).trim();
@@ -2877,10 +2926,7 @@
               </div>
 
               <!-- LINHA 3: NOTAS OLFATIVAS -->
-              <div class="text-xs text-stone-400 flex items-start gap-1.5 leading-relaxed">
-                <span class="text-brand-gold shrink-0 mt-0.5">💧</span>
-                <span><strong class="text-stone-300">Notas:</strong> ${highlightSearchText(p.notas, currentSearchTerm)}</span>
-              </div>
+              ${abNotasCardHtml(p.notas, currentSearchTerm)}
               </div>
             </div>
 
