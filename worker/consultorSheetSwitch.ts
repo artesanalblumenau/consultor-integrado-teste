@@ -3,17 +3,17 @@
  * lida pelo mesmo Apps Script do letreiro e do rodapé (campo statusConsultor).
  * Só desliga com "desativado" explícito. Falha, demora ou resposta estranha → consultor ligado.
  * Guarda o resultado por 1 minuto (falha: 30 s) para não ler a planilha a cada mensagem.
+ * Cada pedido faz a sua própria leitura (nunca espera a leitura de outro cliente): na Cloudflare, uma leitura
+ * compartilhada cortada no meio prendia todos os clientes seguintes daquele servidor (erro 1101, 08/12).
  */
 const OK_TTL_MS = 60_000;
 const FAIL_TTL_MS = 30_000;
 const TIMEOUT_MS = 3_000;
 
 let cache: { url: string; until: number; off: boolean } | null = null;
-let pending: Promise<boolean> | null = null;
 
 export function resetSheetSwitchCache(): void {
   cache = null;
-  pending = null;
 }
 
 async function readSheet(url: string): Promise<{ off: boolean; ok: boolean }> {
@@ -39,12 +39,7 @@ async function readSheet(url: string): Promise<{ off: boolean; ok: boolean }> {
 export async function sheetSaysConsultantOff(url: string): Promise<boolean> {
   const now = Date.now();
   if (cache && cache.url === url && now < cache.until) return cache.off;
-  if (!pending) {
-    pending = readSheet(url).then(({ off, ok }) => {
-      cache = { url, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), off };
-      pending = null;
-      return off;
-    });
-  }
-  return pending;
+  const { off, ok } = await readSheet(url);
+  cache = { url, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), off };
+  return off;
 }

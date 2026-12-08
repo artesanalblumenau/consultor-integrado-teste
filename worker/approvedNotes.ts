@@ -3,17 +3,16 @@
  * Só as APROVADAS no grupo "Mar" entram no "cheiro de mar" da busca por cheiro.
  * Falha, demora (3 s) ou resposta estranha → lista vazia: o consultor segue com as notas de mar que já conhece.
  * Guarda o resultado por 10 minutos (falha: 2 minutos).
+ * Cada pedido faz a sua própria leitura (nunca espera a leitura de outro cliente; ver consultorSheetSwitch.ts).
  */
 const OK_TTL_MS = 10 * 60_000;
 const FAIL_TTL_MS = 2 * 60_000;
 const TIMEOUT_MS = 3_000;
 
 let cache: { url: string; until: number; notes: string[] } | null = null;
-let pending: Promise<string[]> | null = null;
 
 export function resetApprovedNotesCache(): void {
   cache = null;
-  pending = null;
 }
 
 async function read(url: string): Promise<{ notes: string[]; ok: boolean }> {
@@ -40,12 +39,7 @@ export async function loadApprovedSeaNotes(url: string | undefined): Promise<str
   const target = url?.trim();
   if (!target) return [];
   if (cache && cache.url === target && Date.now() < cache.until) return cache.notes;
-  if (!pending) {
-    pending = read(target).then(({ notes, ok }) => {
-      cache = { url: target, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), notes };
-      pending = null;
-      return notes;
-    });
-  }
-  return pending;
+  const { notes, ok } = await read(target);
+  cache = { url: target, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), notes };
+  return notes;
 }
