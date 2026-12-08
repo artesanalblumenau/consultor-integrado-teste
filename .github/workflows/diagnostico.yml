@@ -9,18 +9,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Conversar com o site de teste
+      - name: Conversar com o site de teste igual a tela do chat
         run: |
           U=https://consultor-integrado-teste.artesanalblumenau.workers.dev
-          echo "== health"; curl -s -m 20 -w "\nHTTP %{http_code}\n" $U/api/health || true
-          echo "== config"; curl -s -m 20 -w "\nHTTP %{http_code}\n" $U/api/config || true
-          echo "== catalog"; curl -s -m 30 -o /tmp/c.json -w "HTTP %{http_code} bytes %{size_download}\n" $U/api/catalog || true; head -c 300 /tmp/c.json; echo
-          for m in "Quero perfume unissex" "quero perfume doce masculino"; do
-            sid="diagnostico$(date +%s%N)abc"
-            echo "== chat: $m"
+          W='Olá! Sou o AB, consultor olfativo da Artesanal Blumenau. Como posso ajudar você a encontrar seu próximo perfume?'
+          P='{"goalLabel":null,"occasionLabel":null,"familyLabel":null,"intensityLabel":null,"recipientLabel":null,"referenceNote":null,"occasionTag":null,"preferredFamily":null,"preferredIntensity":null,"genderHint":null}'
+          for m in "Quero perfume unissex"; do
+            sid="ab-$(date +%s%N)-diagnostico"
+            body="{\"message\":\"$m\",\"history\":[{\"sender\":\"ab\",\"text\":\"$W\"}],\"profile\":$P,\"flow\":\"idle\",\"step\":\"welcome\",\"lastRecommendedIds\":[],\"pendingQueryText\":null}"
+            echo "== chat igual a tela: $m"; echo "$body"
             curl -s -m 40 -D /tmp/h.txt -w "\nHTTP %{http_code} tempo %{time_total}s\n" -X POST $U/api/chat \
-              -H 'content-type: application/json' -H "x-ab-session-id: $sid" \
-              --data "{\"message\":\"$m\",\"history\":[]}" | head -c 1500 || true
-            grep -i "^cf-ray\|^server\|^content-type" /tmp/h.txt || true
-            sleep 3
+              -H 'Content-Type: application/json' -H "X-AB-Session-ID: $sid" -H 'Origin: '$U -H 'Referer: '$U'/consultor-embed.html?ab-embed=1' \
+              -H 'User-Agent: Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' \
+              --data "$body" | head -c 800 || true
+            echo; cat /tmp/h.txt | head -20
           done
+          echo "== pagina do chat"; curl -s -m 20 -o /tmp/p.html -w "HTTP %{http_code}\n" "$U/consultor-embed.html?ab-embed=1"; grep -o 'src="[^"]*\.js"' /tmp/p.html | head
