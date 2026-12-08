@@ -732,6 +732,36 @@
 
     </div>
 
+  <!--ab-cabecalho-celular:inicio-->
+  <style>
+    /* M4 (07/12): no celular, ao rolar a página o cabeçalho encolhe (some o logo; menu e busca menores).
+       Volta ao normal perto do topo. Computador não muda. */
+    @media (max-width: 639px) {
+      body.ab-header-compact header > div { padding-top: 0.4rem; padding-bottom: 0.45rem; gap: 0.35rem; }
+      body.ab-header-compact header > div > a { display: none; }
+      body.ab-header-compact header nav a,
+      body.ab-header-compact header nav button { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+      body.ab-header-compact #searchInput { min-height: 38px; padding-top: 0.4rem; padding-bottom: 0.4rem; }
+    }
+  </style>
+  <script>
+    (function () {
+      // Liga/desliga com folga (encolhe depois de 140 px, volta só abaixo de 30 px) para não tremer.
+      var mq = window.matchMedia('(max-width: 639px)');
+      function atualizarCabecalho() {
+        var y = window.scrollY || 0;
+        var compacto = document.body.classList.contains('ab-header-compact');
+        if (!mq.matches) { if (compacto) document.body.classList.remove('ab-header-compact'); return; }
+        if (!compacto && y > 140) document.body.classList.add('ab-header-compact');
+        else if (compacto && y < 30) document.body.classList.remove('ab-header-compact');
+      }
+      window.addEventListener('scroll', atualizarCabecalho, { passive: true });
+      window.addEventListener('resize', atualizarCabecalho);
+      atualizarCabecalho();
+    })();
+  </script>
+  <!--ab-cabecalho-celular:fim-->
+
   <style>
     /* Adendo isolado: menu INFORMAÇÕES e visualização de um tópico por vez. */
     .ab-info-dropdown{position:relative}
