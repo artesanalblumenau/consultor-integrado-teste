@@ -728,6 +728,7 @@
           <input
             type="text"
             id="searchInput"
+            enterkeyhint="search"
             oninput="handleSearch(this.value)"
             placeholder="Buscar perfume, código, marca ou nota olfativa..."
             aria-label="Buscar por perfume, código, marca ou nota olfativa"
@@ -770,6 +771,26 @@
     })();
   </script>
   <!--ab-cabecalho-celular:fim-->
+  <!--ab-teclado-busca:inicio-->
+  <script>
+    /* Teclado do celular na busca (07/12): a tecla "Buscar" do teclado fecha o teclado, e arrastar a tela
+       com o dedo também fecha, para os resultados ficarem à vista. A busca e o texto digitado não mudam. */
+    (function () {
+      var campo = document.getElementById('searchInput');
+      if (!campo) return;
+      campo.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.keyCode === 13) {
+          e.preventDefault();
+          campo.blur();
+        }
+      });
+      document.addEventListener('touchmove', function (e) {
+        if (document.activeElement !== campo || e.target === campo) return;
+        campo.blur();
+      }, { passive: true });
+    })();
+  </script>
+  <!--ab-teclado-busca:fim-->
 
   <style>
     /* Adendo isolado: menu INFORMAÇÕES e visualização de um tópico por vez. */
