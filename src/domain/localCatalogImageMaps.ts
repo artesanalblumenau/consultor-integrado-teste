@@ -110,7 +110,7 @@ export const LOCAL_CATALOG_IMAGE_MAPS: CatalogImageMaps = {
     "ABF020": "imagens/femininos/ABF020_Poison_Girl_Dior.webp",
     "ABF106": "imagens/femininos/ABF106_Valaya_Exclusif.webp",
     "ABF018": "imagens/femininos/ABF018_Fuel_For_Life_Unlilimited.webp",
-    "ABF025": "imagens/femininos/ABF025_Hypnose_Lancome.webp",
+    "ABF025": "imagens/femininos/Hypnose.webp",
     "ABF034": "imagens/femininos/ABF034_Fantasy_Britney_Spears.webp",
     "ABF006": "imagens/femininos/ABF006_Chance_Chanel.webp",
     "ABF087": "imagens/femininos/ABF087_Acqua_Di_Gioia.webp",
