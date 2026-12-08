@@ -156,9 +156,15 @@ async function handleCatalogItem(rawCode: string): Promise<Response> {
 /** Consultor ligado? Desliga se o painel da Cloudflare (CONSULTOR_ATIVO=false) OU a planilha disser DESATIVADO. */
 async function consultantEnabled(env: Env): Promise<boolean> {
   if ((env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() === 'false') return false;
-  const sheetUrl = env.MENSAGENS_SITE_URL?.trim();
-  if (!sheetUrl) return true;
-  return !(await sheetSaysConsultantOff(sheetUrl));
+  try {
+    const sheetUrl = env.MENSAGENS_SITE_URL?.trim();
+    if (!sheetUrl) return true;
+    return !(await sheetSaysConsultantOff(sheetUrl));
+  } catch (error) {
+    // Erro inesperado ao conferir a planilha: segue ligado (nunca derrubar o atendimento com erro 1101).
+    console.warn('[consultor] erro ao conferir a chave da planilha (segue ligado):', error instanceof Error ? error.message : String(error));
+    return true;
+  }
 }
 
 async function handleChat(request: Request, env: Env): Promise<Response> {
