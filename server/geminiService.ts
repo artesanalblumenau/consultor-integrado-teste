@@ -41,7 +41,15 @@ import {
   fixationBrandProducts,
 } from '../src/domain/geminiConsultant.ts';
 import { formatBRL } from '../src/domain/catalog.ts';
-import { buildVagueClarificationText, detectVagueAttributeQuestion, resolveVagueClarificationAnswer } from './vagueFollowUp.ts';
+import {
+  buildShownReconfirmationText,
+  buildVagueClarificationText,
+  detectVagueAttributeQuestion,
+  resolveClearShownQuestion,
+  resolveUnclearVagueAnswer,
+  resolveVagueClarificationAnswer,
+  strayFromShown,
+} from './vagueFollowUp.ts';
 import {
   type RealCatalogSnapshot,
   buildProtectedOlfactorySummary,
@@ -651,16 +659,20 @@ async function generateABConsultantReplyCore(
     throw createAbortError();
   }
 
-  // Resposta ao esclarecimento da pergunta vaga ("dessas" / "em geral"): vira uma pergunta clara
-  // e a resposta não repete os cards já mostrados (regra do dono, 05/12).
-  const vagueAnswer = options.vagueAnswerResolved ? null : resolveVagueClarificationAnswer(req);
-  if (vagueAnswer) {
+  // Pergunta sobre os perfumes de cima (regra do dono, 05/12 e 08/12): resposta ao "das opções ou em geral?"
+  // ("dessas", "exato de cada um deles", "em geral"), ou pergunta clara ("qual a fixação deles?").
+  // A IA recebe a pergunta JUNTO com os códigos da tela e a resposta não mostra cards.
+  const shownFollowUp = options.vagueAnswerResolved
+    ? null
+    : resolveVagueClarificationAnswer(req) ?? resolveUnclearVagueAnswer(req, catalog) ?? resolveClearShownQuestion(req, catalog);
+  if (shownFollowUp) {
     const answered = await generateABConsultantReply(
-      { ...req, message: vagueAnswer.message },
+      { ...req, message: shownFollowUp.message },
       catalog,
       { ...options, vagueAnswerResolved: true }
     );
-    return {
+    const shownIds = req.lastRecommendedIds ?? [];
+    const base = {
       ...answered,
       // Plano C (IA fora do ar) escolhe cards; aqui não faz sentido: avisa com educação.
       replyText: answered.model === 'backend-plano-c'
@@ -668,9 +680,26 @@ async function generateABConsultantReplyCore(
         : answered.replyText,
       recommendations: [],
       recommendationReasons: {},
-      lastRecommendedIds: req.lastRecommendedIds ?? [],
+      lastRecommendedIds: shownIds,
       suppressCodeCards: true,
     };
+    // Trava (dono, 08/12): pergunta sobre os de cima nunca responde com OUTROS perfumes. Se a IA se
+    // perdeu (ou o sistema trocou o assunto), o cliente não vê isso: o consultor pergunta de novo.
+    const lost =
+      shownFollowUp.scope !== 'general' &&
+      answered.model !== 'backend-plano-c' &&
+      (strayFromShown(answered, shownIds) || answered.model === 'backend-gender-reconfirmation');
+    if (lost) {
+      const topic = 'topic' in shownFollowUp ? shownFollowUp.topic : 'a fixação';
+      console.warn(`[trava-mostrados] resposta falava de outros perfumes; perguntando de novo (modelo ${answered.model})`);
+      return {
+        ...base,
+        replyText: buildShownReconfirmationText(topic, shownIds),
+        pendingQueryText: null,
+        model: 'backend-shown-reconfirmation',
+      };
+    }
+    return base;
   }
 
   // Resposta à pergunta de gênero ("masculino", "em aberto"...): retoma o pedido original completo.
@@ -1005,10 +1034,14 @@ async function generateABConsultantReplyCore(
           isOlfactoryProfileInquiry(req.message) &&
           isRecommendationRequest([...recentVisitorHistory.slice(-4), req.message].join(' ')) &&
           Boolean(effectiveGenderHint);
+        // Pergunta sobre os perfumes de cima ("qual a fixação deles?"): é explicação, não escolha de perfumes.
+        // Sem isso, o sistema escolhia outros cards e trocava a explicação da IA por "Separei 3 opções...".
+        const answeringAboutShown = Boolean(options.vagueAnswerResolved);
         const shouldRenderRecommendationSelection =
+          !answeringAboutShown &&
           commercialIntent !== 'mixed' &&
           (isRecommendationRequest(req.message) || hasPendingRecommendationFollowUp);
-        if (!explicitViewRequest && !shouldRenderRecommendationSelection) {
+        if (answeringAboutShown || (!explicitViewRequest && !shouldRenderRecommendationSelection)) {
           parsed.recommendations = [];
           parsed.recommendationReasons = {};
         }

@@ -63,6 +63,13 @@ export function detectVagueAttributeQuestion(
 const ANSWER_GENERAL = /\b(em geral|no geral|geral|normalmente|de voces|da loja|do catalogo|todos os perfumes|de todos|de todos os perfumes|perfumes em geral)\b/;
 const ANSWER_SHOWN =
   /^(sim|s|isso|esses|essas|desses|dessas|deles|delas|eles|elas|os 3|as 3|dos 3|das 3|os tres|das tres|dos tres|todos|todas|os mostrados|das opcoes|dos perfumes|desses perfumes|dessas opcoes)\b|\b(que voce mostrou|que mostrou|mostrados|mostradas|acima|das opcoes|dessas opcoes|desses perfumes|indicados|sugeridos)\b/;
+// Mais jeitos de dizer "desses de cima" em qualquer parte da frase (conversa do dono, 08/12 10h12:
+// "exato de cada um deles" não era entendido e a IA falou de outros perfumes).
+const ANSWER_SHOWN_ANYWHERE =
+  /\b(deles|delas|desses|dessas|destes|destas|esses|essas|estes|estas|cada um|cada uma|exato|exata|exatamente|isso mesmo|isso ai|esses ai|me mostrou|mostrou|apareceram|os tres|as tres|os 3|as 3|dos 3|das 3|dos tres|das tres|opcoes|os de cima|as de cima|de cima)\b/;
+
+// "quero outras opções", "quero perfume feminino": pedido novo, não é resposta sobre os de cima.
+const NEW_REQUEST_HINT = /\b(outro|outra|outros|outras|mais opcoes|novas?|novos?|diferentes?)\b|\b(quero|procuro|busco|gostaria)\b.*\bperfumes?\b/;
 
 /** Resposta à pergunta de esclarecimento → pergunta clara para a IA. Null = não é resposta a ela. */
 export function resolveVagueClarificationAnswer(
@@ -80,10 +87,103 @@ export function resolveVagueClarificationAnswer(
     const generalTopic = topic === 'a duração (fixação)' ? 'a fixação' : topic;
     return { scope: 'general', message: `Como funciona ${generalTopic} dos perfumes em geral?` };
   }
-  if (ANSWER_SHOWN.test(norm)) {
+  if (ANSWER_SHOWN.test(norm) || (ANSWER_SHOWN_ANYWHERE.test(norm) && !NEW_REQUEST_HINT.test(norm))) {
     const codes = (req.lastRecommendedIds ?? []).map((id) => id.toUpperCase());
     const list = codes.length > 1 ? `${codes.slice(0, -1).join(', ')} e ${codes[codes.length - 1]}` : codes[0] ?? '';
     return { scope: 'shown', message: `Como é ${topic} dos perfumes ${list} que você me mostrou? Explique a fixação de cada um.` };
   }
   return null;
+}
+
+function codeList(codes: string[]): string {
+  return codes.length > 1 ? `${codes.slice(0, -1).join(', ')} e ${codes[codes.length - 1]}` : codes[0] ?? '';
+}
+
+function shownCodes(req: ChatApiRequest): string[] {
+  return (req.lastRecommendedIds ?? []).map((id) => id.toUpperCase());
+}
+
+/**
+ * Resposta à pergunta "das opções ou em geral?" que a lista de palavras não reconheceu (ex.: "aqueles lá").
+ * Em vez de mandar a frase solta para a IA (que não sabia quais perfumes estavam na tela e escolhia
+ * outros), manda a frase JUNTO com os perfumes da tela, para a IA entender. Pedido novo, código ou
+ * nome de perfume → null (segue o fluxo normal).
+ */
+export function resolveUnclearVagueAnswer(
+  req: ChatApiRequest,
+  catalog: RealCatalogSnapshot
+): { message: string; scope: 'unclear'; topic: string } | null {
+  const history = req.history ?? [];
+  const lastAbIndex = history.map((turn) => turn.sender).lastIndexOf('ab');
+  const lastAb = history[lastAbIndex];
+  if (!lastAb || lastAbIndex !== history.length - 1 || !VAGUE_QUESTION_SIGNATURE.test(lastAb.text)) return null;
+  const codes = shownCodes(req);
+  if (codes.length === 0) return null;
+  const norm = normalized(req.message);
+  if (!norm || norm.split(/\s+/).length > 12) return null;
+  if (isRecommendationRequest(req.message) || /\b(quero|procuro|busco|gostaria|preciso)\b/.test(norm)) return null;
+  if (/\bab[mfu]\s?\d{2,4}\b/.test(norm)) return null;
+  // Nome de outro perfume ("e o sauvage?") → segue normal. Palavras de 1-2 letras ficam de fora da busca
+  // ("aqueles lá" não é o La Belle).
+  const withoutTinyWords = req.message.split(/\s+/).filter((word) => word.replace(/[^\p{L}\d]/gu, '').length > 2).join(' ');
+  if (withoutTinyWords && findRealCatalogMatches(withoutTinyWords, catalog.products, 1).length > 0) return null;
+  const topicMatch = lastAb.text.match(/saber (.+?) (?:das \d+ opções|da opção) que te mostrei/);
+  const topic = topicMatch ? topicMatch[1] : 'a fixação';
+  const list = codeList(codes);
+  return {
+    scope: 'unclear',
+    topic,
+    message:
+      `Perguntei se o cliente queria saber ${topic} dos perfumes ${list} que mostrei ou ${topic} dos perfumes em geral, ` +
+      `e ele respondeu: "${req.message.trim()}". Se for sobre esses perfumes, explique ${topic} de cada um: ${list}. ` +
+      `Se for em geral, explique em geral. Não cite nenhum outro perfume.`,
+  };
+}
+
+// Pergunta que deixa claro que é sobre os perfumes de cima, no plural ("qual a fixação deles?").
+const CLEARLY_SHOWN_PLURAL =
+  /\b(deles|delas|desses|dessas|destes|destas|esses|essas|estes|estas|eles|elas|os 3|as 3|dos 3|das 3|os tres|as tres|dos tres|das tres|cada um|cada uma|que voce mostrou|que mostrou|mostrados|mostradas|acima|indicados|indicadas|sugeridos|sugeridas)\b/;
+
+/**
+ * Pergunta clara sobre fixação/duração/projeção/intensidade dos perfumes de cima ("qual a fixação deles?").
+ * A IA recebe a pergunta junto com os códigos da tela (antes recebia só "deles" e podia falar de outros).
+ */
+export function resolveClearShownQuestion(
+  req: ChatApiRequest,
+  catalog: RealCatalogSnapshot
+): { message: string; scope: 'shown'; topic: string } | null {
+  const codes = shownCodes(req);
+  if (codes.length === 0) return null;
+  const norm = normalized(req.message);
+  if (!norm || norm.split(/\s+/).length > 14) return null;
+  const topic = topicOf(norm);
+  if (!topic || !isFixationInquiry(req.message) && !/\b(rastro|intensidade|intenso|forte|fraco)\b/.test(norm)) return null;
+  if (isRecommendationRequest(req.message) || /\b(quero|procuro|busco|gostaria|preciso)\b/.test(norm)) return null;
+  if (isFixationAsDesire(req.message)) return null;
+  if (/\bab[mfu]\s?\d{2,4}\b/.test(norm)) return null;
+  if (!CLEARLY_SHOWN_PLURAL.test(norm)) return null;
+  if (findRealCatalogMatches(req.message, catalog.products, 1).length > 0) return null;
+  const list = codeList(codes);
+  return {
+    scope: 'shown',
+    topic,
+    message: `${req.message.trim()} (pergunta sobre os perfumes ${list} que você me mostrou; responda sobre cada um deles e não cite nenhum outro perfume)`,
+  };
+}
+
+/** A resposta da IA fala de perfume que NÃO estava na tela? (código no texto ou nos cards) */
+export function strayFromShown(
+  reply: { replyText: string; recommendations?: Array<{ id?: string; code?: string }> },
+  shownIds: string[]
+): boolean {
+  const shown = new Set(shownIds.map((id) => id.toUpperCase()));
+  const textCodes = (reply.replyText.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase());
+  const cardCodes = (reply.recommendations ?? []).map((item) => String(item.code ?? item.id ?? '').toUpperCase());
+  return [...textCodes, ...cardCodes].some((code) => code && !shown.has(code));
+}
+
+/** Quando a IA se perde: pergunta de novo, citando os perfumes de cima (a tela não monta cards por eles). */
+export function buildShownReconfirmationText(topic: string, shownIds: string[]): string {
+  const codes = shownIds.map((id) => id.toUpperCase());
+  return `Só para confirmar (${codeList(codes)}, acima): ${buildVagueClarificationText(topic, codes.length).replace(/^Só para eu entender: v/, 'v')}`;
 }
