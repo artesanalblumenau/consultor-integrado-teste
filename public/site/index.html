@@ -110,6 +110,15 @@
       -webkit-text-fill-color: transparent;
     }
 
+    /*ab-notas-card-css:inicio*/
+    /* M6 (07/12): no celular, Topo / Coração / Fundo um embaixo do outro; no computador, na mesma linha
+       separados por " · " (assim o card não fica mais alto onde a tela é larga). */
+    @media (min-width: 640px) {
+      .ab-notas-linhas > div { display: inline; }
+      .ab-notas-linhas > div + div::before { content: " · "; color: #C5A059; font-weight: 700; }
+    }
+    /*ab-notas-card-css:fim*/
+
     /* Ajustes responsivos: prioriza leitura e uso com uma mão no celular. */
     @media (max-width: 639px) {
       html { scroll-padding-top: 150px; }
@@ -2697,7 +2706,7 @@
         .join('');
       return `<div class="ab-notas-card text-xs text-stone-400 flex items-start gap-1.5 leading-relaxed">
                 <span class="text-brand-gold shrink-0 mt-0.5">💧</span>
-                <div class="space-y-0.5">${linhas}</div>
+                <div class="ab-notas-linhas space-y-0.5">${linhas}</div>
               </div>`;
     }
     /*ab-notas-card:fim*/
