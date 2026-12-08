@@ -184,3 +184,12 @@ test('nome de outro perfume depois da pergunta ("e o sauvage?") não vira pergun
   assert.ok(sauvage, 'fixture tem o Sauvage');
   assert.equal(resolveUnclearVagueAnswer({ message: 'e o sauvage?', history: AFTER_VAGUE, profile: createEmptyProfile(), lastRecommendedIds: SHOWN }, SNAPSHOT), null);
 });
+
+test('IA fora do ar na resposta "em geral" (conversa com gênero): aviso educado, nunca "quer continuar com masculinos?" (site, 08/12 11h)', async () => {
+  const r = await ask('em geral', AFTER_VAGUE, async () => { throw Object.assign(new Error('503 UNAVAILABLE'), { status: 503 }); });
+  assert.notEqual(r.model, 'backend-gender-reconfirmation');
+  assert.doesNotMatch(r.replyText, /continuar com perfumes/);
+  assert.match(r.replyText, /Não consegui buscar essa informação agora/);
+  assert.equal(r.recommendations.length, 0);
+  assert.equal(r.suppressCodeCards, true);
+});
