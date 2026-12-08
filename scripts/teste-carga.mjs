@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function chat(sessionId, message, history) {
   const inicio = Date.now();
-  let status = 0, body = null, erro = null;
+  let status = 0, body = null, erro = null, detalhe = null;
   try {
     const res = await fetch(`${BASE}/api/chat`, {
       method: 'POST',
@@ -47,14 +47,23 @@ async function chat(sessionId, message, history) {
       // Guarda a resposta crua do erro (página da Cloudflare, código 1102 etc.) e os cabeçalhos que explicam a causa.
       const h = {}; for (const k of ['cf-ray', 'server', 'content-type', 'cf-cache-status', 'retry-after']) { const v = res.headers.get(k); if (v) h[k] = v; }
       erro = body ? null : `nao-json ${JSON.stringify(h)} :: ${bruto.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400)}`;
+      // Diagnóstico completo de TODO erro (desde 08/12): de onde veio e qual o código.
+      // - Erro do próprio consultor: sempre traz "code" (ex.: CATALOG_UNAVAILABLE, UPSTREAM_UNAVAILABLE).
+      // - Erro do Cloudflare: não traz "code" do consultor; costuma trazer um número 1xxx (ex.: 1102 = limite de processamento).
+      const todos = {}; for (const [k, v] of res.headers) if (!/^(set-cookie|report-to|nel|alt-svc|accept-ranges)$/i.test(k)) todos[k] = v.slice(0, 200);
+      const texto = bruto.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const codigoCf = (body && (body.error_code ?? body.errorCode ?? body.cf_error_code)) ?? (texto.match(/\b(?:error|erro|code)[\s:#-]*(1\d{3})\b/i)?.[1] ?? (/cloudflare/i.test(bruto) ? texto.match(/\b(1\d{3})\b/)?.[1] : null) ?? null);
+      const origem = body?.code ? 'consultor' : (codigoCf || /cloudflare/i.test(bruto) || res.headers.get('cf-mitigated')) ? 'cloudflare' : 'desconhecida';
+      detalhe = { origem, codigoCloudflare: codigoCf ? String(codigoCf) : null, cfRay: res.headers.get('cf-ray'), horaUtc: new Date().toISOString(), cabecalhos: todos, corpoBruto: bruto.slice(0, 1500) };
     }
-  } catch (e) { erro = e instanceof Error ? e.message : String(e); }
+  } catch (e) { erro = e instanceof Error ? `${e.name}: ${e.message}${e.cause ? ` (causa: ${e.cause?.code ?? e.cause?.message ?? e.cause})` : ''}` : String(e); detalhe = { origem: 'conexao', horaUtc: new Date().toISOString() }; }
   const recs = Array.isArray(body?.recommendations) ? body.recommendations : [];
   return {
     message, status, ms: Date.now() - inicio, erro,
     model: body?.model ?? null, code: body?.code ?? null,
     cards: recs.map((r) => `${r.code ?? r.id}:${r.genderProfile ?? '?'}`),
-    texto: String(body?.replyText ?? body?.error ?? '').slice(0, 160),
+    texto: String(body?.replyText ?? (typeof body?.error === 'string' ? body.error : '') ?? '').slice(0, 160),
+    detalhe,
   };
 }
 
@@ -63,7 +72,7 @@ function resumo(nome, itens) {
   const tempos = ok.map((i) => i.ms).sort((a, b) => a - b);
   const q = (p) => (tempos.length ? tempos[Math.min(tempos.length - 1, Math.floor(p * tempos.length))] : null);
   const porModelo = {}; for (const i of ok) porModelo[i.model ?? 'sem nome'] = (porModelo[i.model ?? 'sem nome'] || 0) + 1;
-  const falhas = {}; for (const i of itens.filter((x) => !(x.status === 200 && !x.erro))) { const k = `${i.status || 'sem resposta'} ${i.code || i.erro || ''}`.trim(); falhas[k] = (falhas[k] || 0) + 1; }
+  const falhas = {}; for (const i of itens.filter((x) => !(x.status === 200 && !x.erro))) { const d = i.detalhe ?? {}; const k = `${i.status || 'sem resposta'} ${d.origem ?? ''}${d.codigoCloudflare ? ` ${d.codigoCloudflare}` : ''} ${i.code || (i.erro && !i.erro.startsWith('nao-json') ? i.erro.slice(0, 80) : '')}`.replace(/\s+/g, ' ').trim(); falhas[k] = (falhas[k] || 0) + 1; }
   return { nome, total: itens.length, ok: ok.length, falhas, porModelo, tempoMs: { min: tempos[0] ?? null, mediana: q(0.5), p95: q(0.95), max: tempos.at(-1) ?? null } };
 }
 
@@ -106,6 +115,11 @@ for (const c of conversas.filter((x) => !x.regraOk)) {
 // Detalhe de cada falha nos degraus.
 for (const d of relatorio.degraus) for (const i of d.itens.filter((x) => !(x.status === 200 && !x.erro))) {
   console.log('FALHA', d.nome, JSON.stringify({ status: i.status, code: i.code, ms: i.ms, erro: i.erro, texto: i.texto }));
+  // Linha completa para achar a causa (cf-ray = número para procurar nos Logs do Cloudflare).
+  console.log('FALHA-DETALHE', d.nome, JSON.stringify({ status: i.status, ms: i.ms, ...(i.detalhe ?? {}) }));
+}
+for (const c of conversas) for (const p of [c.p1, c.p2].filter((x) => !(x.status === 200 && !x.erro))) {
+  console.log('FALHA-DETALHE conversa', JSON.stringify({ status: p.status, ms: p.ms, code: p.code, ...(p.detalhe ?? {}) }));
 }
 writeFileSync('relatorio-carga.json', JSON.stringify(relatorio, null, 2));
 
