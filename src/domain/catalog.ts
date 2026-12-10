@@ -655,11 +655,10 @@ export const REFERENCE_PERFUME_MAP: ReferencePerfumeMatch[] = [
   },
 ];
 
+// Mesmo formato de antes (toLocaleString usa este mesmo formatador por dentro); criado uma vez só.
+const BRL_FORMAT = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 export function formatBRL(value: number): string {
-  return value.toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  });
+  return BRL_FORMAT.format(value);
 }
 
 export function getCatalogItemById(id: string): CatalogProduct | undefined {

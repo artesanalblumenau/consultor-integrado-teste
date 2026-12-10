@@ -1270,36 +1270,51 @@ export function extractPerfumeCandidatePhrase(rawInput: string): string {
  * treats single-character substitution, insertion, deletion, AND adjacent transposition
  * ("chnel" <-> "chanel", "malbce" <-> "malbec") as distance 1.
  */
+// Busca de nomes mais leve (10/12): mesma conta de sempre, mas reaproveitando 3 linhas da tabela em vez de
+// montar uma tabela nova a cada par de palavras (a conta só olha a linha atual e as 2 de cima).
+let dlPrev2 = new Int32Array(64);
+let dlPrev = new Int32Array(64);
+let dlCurr = new Int32Array(64);
 export function damerauLevenshtein(a: string, b: string): number {
   const m = a.length;
   const n = b.length;
   if (m === 0) return n;
   if (n === 0) return m;
 
-  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-  for (let i = 0; i <= m; i++) dp[i][0] = i;
-  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  if (dlCurr.length < n + 1) {
+    dlPrev2 = new Int32Array(n + 1);
+    dlPrev = new Int32Array(n + 1);
+    dlCurr = new Int32Array(n + 1);
+  }
+  let prev2 = dlPrev2;
+  let prev = dlPrev;
+  let curr = dlCurr;
+  for (let j = 0; j <= n; j++) prev[j] = j;
 
   for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    const ai = a.charCodeAt(i - 1);
+    const aiPrev = i > 1 ? a.charCodeAt(i - 2) : -1;
     for (let j = 1; j <= n; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let val = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + cost
-      );
-      if (
-        i > 1 &&
-        j > 1 &&
-        a[i - 1] === b[j - 2] &&
-        a[i - 2] === b[j - 1]
-      ) {
-        val = Math.min(val, dp[i - 2][j - 2] + 1);
+      const bj = b.charCodeAt(j - 1);
+      const cost = ai === bj ? 0 : 1;
+      let val = prev[j] + 1;
+      const ins = curr[j - 1] + 1;
+      if (ins < val) val = ins;
+      const sub = prev[j - 1] + cost;
+      if (sub < val) val = sub;
+      if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && aiPrev === bj) {
+        const tr = prev2[j - 2] + 1;
+        if (tr < val) val = tr;
       }
-      dp[i][j] = val;
+      curr[j] = val;
     }
+    const t = prev2;
+    prev2 = prev;
+    prev = curr;
+    curr = t;
   }
-  return dp[m][n];
+  return prev[n];
 }
 
 function stringSimilarity(a: string, b: string): number {
@@ -1387,17 +1402,36 @@ const GENERIC_NON_PERFUME_TERMS = new Set([
   'obrigada',
 ]);
 
-function scoreSinglePerfume(
-  queryNorm: string,
-  queryPhonetic: string,
-  queryNoDoubles: string,
-  queryTokens: string[],
-  perfume: KnownReferencePerfume
-): { score: number; matchedExplicitVersion: boolean; matchedByPackagingOrBrand: boolean } {
+// Busca de nomes mais leve (10/12): tudo o que depende só do perfume (nomes sem acento, versão "pelo som",
+// palavras, irmãos da mesma linha) é preparado UMA vez e reaproveitado em todas as mensagens.
+// As contas e a ordem são as mesmas de antes (teste buscaNomesMesmoResultado.test.ts).
+const EXPLICIT_VERSION_KEYWORDS = [
+  'elixir', 'parfum', 'profumo', 'edt', 'edp', 'eau de toilette', 'eau de parfum', 'intense', 'intensement', 'blush',
+  'rose', 'sexy', 'black', 'gold', 'victory', 'absolu', 'urbe', 'oud', 'blue', 'red', 'blooming', 'bomb', 'dolce',
+  'men', 'nyc', 'prata', 'preto', 'rosa', 'vermelho', 'azul', 'dourado', 'tradicional', 'classico',
+];
+
+interface PreparedTarget {
+  target: string;
+  noDoubles: string;
+  phonetic: string;
+}
+interface PreparedPerfume {
+  brandNorm: string;
+  targets: PreparedTarget[];
+  targetTokens: { token: string; phonetic: string }[];
+  clueNorms: string[];
+  /** Palavras de versão que distinguem este perfume (não são de todos os irmãos e estão no nome/versão/apelido). */
+  versionKeywords: string[];
+}
+const PREPARED_PERFUMES = new Map<KnownReferencePerfume, PreparedPerfume>();
+
+function preparePerfume(perfume: KnownReferencePerfume): PreparedPerfume {
+  const cached = PREPARED_PERFUMES.get(perfume);
+  if (cached) return cached;
   const brandNorm = normalizePerfumeText(perfume.brand);
   const nameNorm = normalizePerfumeText(perfume.name);
   const versionNorm = perfume.versionLabel ? normalizePerfumeText(perfume.versionLabel) : '';
-
   const allTargets = [
     nameNorm,
     `${nameNorm} ${brandNorm}`,
@@ -1405,14 +1439,100 @@ function scoreSinglePerfume(
     ...perfume.aliases.map(normalizePerfumeText),
     ...perfume.phoneticForms.map(normalizePerfumeText),
   ];
+  const targetTokens = Array.from(
+    new Set(
+      [
+        ...nameNorm.split(' '),
+        ...brandNorm.split(' '),
+        ...perfume.aliases.flatMap((a) => normalizePerfumeText(a).split(' ')),
+      ].filter((t) => t.length >= 2)
+    )
+  ).map((token) => ({ token, phonetic: toPortuguesePhonetic(token) }));
+  const siblings = KNOWN_PERFUMES.filter((item) => item.lineId === perfume.lineId);
+  const isSharedByAllSiblings = (kw: string) =>
+    siblings.length >= 2 &&
+    siblings.every(
+      (sib) =>
+        normalizePerfumeText(sib.name).includes(kw) ||
+        normalizePerfumeText(sib.versionLabel ?? '').includes(kw)
+    );
+  const versionKeywords = EXPLICIT_VERSION_KEYWORDS.filter(
+    (kw) =>
+      !isSharedByAllSiblings(kw) &&
+      (containsWholePhrase(nameNorm, kw) ||
+        containsWholePhrase(versionNorm, kw) ||
+        perfume.aliases.some((a) => containsWholePhrase(normalizePerfumeText(a), kw)))
+  );
+  const prepared: PreparedPerfume = {
+    brandNorm,
+    targets: allTargets.map((target) => ({ target, noDoubles: collapseDoubles(target), phonetic: toPortuguesePhonetic(target) })),
+    targetTokens,
+    clueNorms: perfume.packagingClues.map(normalizePerfumeText),
+    versionKeywords,
+  };
+  PREPARED_PERFUMES.set(perfume, prepared);
+  return prepared;
+}
+
+/**
+ * Maior semelhança possível entre dois textos contando só as letras que eles têm em comum ("distância de
+ * saco de letras"). Cada troca, letra a mais, a menos ou invertida muda essa contagem em no máximo 1, então
+ * a distância real nunca é menor e a semelhança real nunca passa deste valor.
+ */
+const bagCounts = new Int32Array(128);
+function similarityUpperBound(a: string, b: string): number {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const maxLen = Math.max(a.length, b.length);
+  let extraA = 0;
+  let extraB = 0;
+  let other: Map<number, number> | null = null;
+  for (let i = 0; i < a.length; i++) {
+    const c = a.charCodeAt(i);
+    if (c < 128) bagCounts[c]++;
+    else (other ??= new Map()).set(c, (other.get(c) ?? 0) + 1);
+  }
+  for (let i = 0; i < b.length; i++) {
+    const c = b.charCodeAt(i);
+    if (c < 128) {
+      if (bagCounts[c] > 0) bagCounts[c]--;
+      else extraB++;
+    } else {
+      const n = other?.get(c) ?? 0;
+      if (n > 0) other!.set(c, n - 1);
+      else extraB++;
+    }
+  }
+  for (let i = 0; i < a.length; i++) {
+    const c = a.charCodeAt(i);
+    if (c < 128) {
+      extraA += bagCounts[c];
+      bagCounts[c] = 0;
+    }
+  }
+  if (other) for (const n of other.values()) extraA += n;
+  return 1 - Math.max(extraA, extraB) / maxLen;
+}
+
+function scoreSinglePerfume(
+  queryNorm: string,
+  queryPhonetic: string,
+  queryNoDoubles: string,
+  queryTokens: string[],
+  perfume: KnownReferencePerfume,
+  queryTokenPhonetics: string[] = queryTokens.map((qt) => toPortuguesePhonetic(qt))
+): { score: number; matchedExplicitVersion: boolean; matchedByPackagingOrBrand: boolean } {
+  const prepared = preparePerfume(perfume);
+  const brandNorm = prepared.brandNorm;
 
   let bestScore = 0;
 
-  for (const target of allTargets) {
+  // 1-2. Conferências baratas de todos os nomes primeiro (igual, contido na frase, começo do nome).
+  for (const { target, noDoubles } of prepared.targets) {
     if (!target) continue;
 
     // 1. Exact or collapsed-double exact match
-    if (queryNorm === target || queryNoDoubles === collapseDoubles(target)) {
+    if (queryNorm === target || queryNoDoubles === noDoubles) {
       bestScore = Math.max(bestScore, 1.0);
       continue;
     }
@@ -1429,52 +1549,34 @@ function scoreSinglePerfume(
         bestScore = Math.max(bestScore, 0.78 + 0.14 * ratio);
       }
     }
-
-    // 3. Normalized Damerau-Levenshtein similarity
-    const rawSim = stringSimilarity(queryNorm, target);
-    const noDoubleSim = stringSimilarity(queryNoDoubles, collapseDoubles(target));
-
-    // 4. Portuguese phonetic similarity
-    const targetPhonetic = toPortuguesePhonetic(target);
-    const phonSim = stringSimilarity(queryPhonetic, targetPhonetic);
-
-    const combined = Math.max(rawSim, noDoubleSim * 0.99, phonSim * 0.96);
-    if (combined > bestScore) {
-      bestScore = combined;
-    }
   }
 
   // 5. Token-level fuzzy coverage (helps when visitor writes partial words or mixes brand + misspelled name)
   if (queryTokens.length > 0) {
-    const targetTokens = Array.from(
-      new Set(
-        [
-          ...nameNorm.split(' '),
-          ...brandNorm.split(' '),
-          ...perfume.aliases.flatMap((a) => normalizePerfumeText(a).split(' ')),
-        ].filter((t) => t.length >= 2)
-      )
-    );
-
     let tokenHits = 0;
-    for (const qt of queryTokens) {
+    queryTokens.forEach((qt, index) => {
       let bestTokenSim = 0;
-      const qtPhon = toPortuguesePhonetic(qt);
-      for (const tt of targetTokens) {
+      const qtPhon = queryTokenPhonetics[index];
+      for (const { token: tt, phonetic: ttPhon } of prepared.targetTokens) {
         if (tt === qt || (qt.length >= 4 && tt.startsWith(qt))) {
           bestTokenSim = 1;
           break;
         }
+        // Abaixo de 0,75 a palavra não conta; e só interessa se superar a melhor até aqui.
+        const floor = Math.max(bestTokenSim, 0.75);
+        const rawBound = similarityUpperBound(qt, tt);
+        const phonBound = similarityUpperBound(qtPhon, ttPhon) * 0.95;
+        if (rawBound < floor && phonBound < floor) continue;
         const sim = Math.max(
-          stringSimilarity(qt, tt),
-          stringSimilarity(qtPhon, toPortuguesePhonetic(tt)) * 0.95
+          rawBound >= floor ? stringSimilarity(qt, tt) : 0,
+          phonBound >= floor ? stringSimilarity(qtPhon, ttPhon) * 0.95 : 0
         );
         if (sim > bestTokenSim) bestTokenSim = sim;
       }
       if (bestTokenSim >= 0.75) {
         tokenHits += bestTokenSim;
       }
-    }
+    });
     const coverage = tokenHits / queryTokens.length;
     if (queryTokens.length >= 2 && coverage >= 0.75) {
       bestScore = Math.max(bestScore, 0.72 + 0.2 * coverage);
@@ -1484,8 +1586,7 @@ function scoreSinglePerfume(
   // 6. Packaging & brand clues (e.g. "frasco de sapatinho", "barrinha de ouro", "gota dourada da dior")
   let matchedByPackagingOrBrand = false;
   let clueBoost = 0;
-  for (const clue of perfume.packagingClues) {
-    const clueNorm = normalizePerfumeText(clue);
+  for (const clueNorm of prepared.clueNorms) {
     if (clueNorm.length >= 4 && queryNorm.includes(clueNorm)) {
       clueBoost = Math.max(clueBoost, 0.86);
       matchedByPackagingOrBrand = true;
@@ -1502,61 +1603,26 @@ function scoreSinglePerfume(
   }
   bestScore = Math.max(bestScore, clueBoost);
 
+  // 3-4. Semelhança letra a letra e "pelo som" por último: com o melhor resultado já alto, quase todas
+  // as contas pesadas são puladas (só interessam se puderem superá-lo). Resultado final = o maior valor,
+  // em qualquer ordem, igual a antes.
+  for (const { target, noDoubles, phonetic } of prepared.targets) {
+    if (!target) continue;
+    if (queryNorm === target || queryNoDoubles === noDoubles) continue;
+
+    const rawSim = similarityUpperBound(queryNorm, target) > bestScore ? stringSimilarity(queryNorm, target) : 0;
+    const noDoubleSim = similarityUpperBound(queryNoDoubles, noDoubles) * 0.99 > bestScore ? stringSimilarity(queryNoDoubles, noDoubles) : 0;
+    const phonSim = similarityUpperBound(queryPhonetic, phonetic) * 0.96 > bestScore ? stringSimilarity(queryPhonetic, phonetic) : 0;
+
+    const combined = Math.max(rawSim, noDoubleSim * 0.99, phonSim * 0.96);
+    if (combined > bestScore) {
+      bestScore = combined;
+    }
+  }
+
   // Check if visitor explicitly mentioned a distinguishing version token
   // (a token is distinguishing only if it does NOT appear in every sibling of the same line)
-  const siblings = KNOWN_PERFUMES.filter((item) => item.lineId === perfume.lineId);
-  const isSharedByAllSiblings = (kw: string) =>
-    siblings.length >= 2 &&
-    siblings.every(
-      (sib) =>
-        normalizePerfumeText(sib.name).includes(kw) ||
-        normalizePerfumeText(sib.versionLabel ?? '').includes(kw)
-    );
-
-  const explicitVersionKeywords = [
-    'elixir',
-    'parfum',
-    'profumo',
-    'edt',
-    'edp',
-    'eau de toilette',
-    'eau de parfum',
-    'intense',
-    'intensement',
-    'blush',
-    'rose',
-    'sexy',
-    'black',
-    'gold',
-    'victory',
-    'absolu',
-    'urbe',
-    'oud',
-    'blue',
-    'red',
-    'blooming',
-    'bomb',
-    'dolce',
-    'men',
-    'nyc',
-    'prata',
-    'preto',
-    'rosa',
-    'vermelho',
-    'azul',
-    'dourado',
-    'tradicional',
-    'classico',
-  ];
-
-  const matchedExplicitVersion = explicitVersionKeywords.some(
-    (kw) =>
-      !isSharedByAllSiblings(kw) &&
-      containsWholePhrase(queryNorm, kw) &&
-      (containsWholePhrase(nameNorm, kw) ||
-        containsWholePhrase(versionNorm, kw) ||
-        perfume.aliases.some((a) => containsWholePhrase(normalizePerfumeText(a), kw)))
-  );
+  const matchedExplicitVersion = prepared.versionKeywords.some((kw) => containsWholePhrase(queryNorm, kw));
 
   return { score: bestScore, matchedExplicitVersion, matchedByPackagingOrBrand };
 }
@@ -1596,13 +1662,15 @@ export function matchPerfumeQuery(rawInput: string): PerfumeMatchResult {
     return { status: 'unknown' };
   }
 
+  const queryTokenPhonetics = queryTokens.map((qt) => toPortuguesePhonetic(qt));
   const scored = KNOWN_PERFUMES.map((perfume) => {
     const res = scoreSinglePerfume(
       queryNorm,
       queryPhonetic,
       queryNoDoubles,
       queryTokens,
-      perfume
+      perfume,
+      queryTokenPhonetics
     );
     return { perfume, ...res };
   }).sort((a, b) => {

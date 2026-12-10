@@ -52,8 +52,21 @@ export function normalizeCatalogKey(value: unknown): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
+// Busca de nomes mais leve (10/12): os mesmos nomes e notas são "limpos" (sem acento, minúsculo) muitas vezes
+// por mensagem; guarda o resultado (mesma limpeza de sempre).
+const SEARCHABLE_TEXT_MEMO = new Map<string, string>();
 export function normalizeSearchableText(value: unknown): string {
-  return String(value ?? '')
+  const raw = String(value ?? '');
+  const cached = SEARCHABLE_TEXT_MEMO.get(raw);
+  if (cached !== undefined) return cached;
+  const result = normalizeSearchableTextUncached(raw);
+  if (SEARCHABLE_TEXT_MEMO.size >= 5000) SEARCHABLE_TEXT_MEMO.clear();
+  SEARCHABLE_TEXT_MEMO.set(raw, result);
+  return result;
+}
+
+function normalizeSearchableTextUncached(raw: string): string {
+  return raw
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -1438,6 +1451,68 @@ function catalogTokenDistance(a: string, b: string): number {
   return previous[b.length];
 }
 
+// Busca de nomes mais leve (10/12): o que depende só do perfume (nome sem acento, palavras, "chave de som")
+// é preparado uma vez por perfume; e o resultado de cada perfume para a mesma frase fica guardado por um
+// tempo (a mesma mensagem é procurada várias vezes no mesmo pedido). Mesmas contas de antes
+// (teste src/domain/buscaNomesMesmoResultado.test.ts).
+interface PreparedCatalogName {
+  source: string;
+  codeNorm: string;
+  inspirationNorm: string;
+  fieldCompacts: string[];
+  nameTokens: string[];
+  nameSounds: string[];
+  brandTokens: string[];
+  inspirationTokens: string[];
+  inspirationSounds: string[];
+}
+const PREPARED_CATALOG_NAMES = new WeakMap<CatalogProduct, PreparedCatalogName>();
+
+function prepareCatalogName(product: CatalogProduct): PreparedCatalogName {
+  const source = [product.code ?? product.id, product.name, product.inspirationName ?? '', product.referenceBrand ?? ''].join('\u0001');
+  const cached = PREPARED_CATALOG_NAMES.get(product);
+  if (cached && cached.source === source) return cached;
+  const codeNorm = normalizeCatalogKey(product.code ?? product.id);
+  const inspirationNorm = normalizeSearchableText(product.inspirationName ?? '');
+  const searchableName = [product.name, product.inspirationName ?? ''].filter(Boolean).join(' ');
+  const nameNorm = normalizeSearchableText(searchableName);
+  const fieldCompacts = [...new Set([normalizeCatalogKey(product.inspirationName ?? ''), normalizeCatalogKey(product.name)])]
+    .filter((c) => c.length >= 3);
+  const brandNorm = normalizeSearchableText(product.referenceBrand ?? '');
+  const nameTokens = nameNorm.split(' ').filter((t) => t.length >= 2 || /^\d$/.test(t));
+  const inspirationTokens = inspirationNorm.split(' ').filter((t) => t.length >= 2 || /^\d$/.test(t));
+  const prepared: PreparedCatalogName = {
+    source,
+    codeNorm,
+    inspirationNorm,
+    fieldCompacts,
+    nameTokens,
+    nameSounds: nameTokens.map((t) => catalogSoundKey(t)),
+    brandTokens: brandNorm.split(' ').filter((t) => t.length >= 3),
+    inspirationTokens,
+    inspirationSounds: inspirationTokens.map((t) => catalogSoundKey(t)),
+  };
+  PREPARED_CATALOG_NAMES.set(product, prepared);
+  return prepared;
+}
+
+type CatalogNameScore = { score: number; exact: boolean; byCode: boolean } | null;
+const CATALOG_NAME_SCORES = new WeakMap<CatalogProduct, { source: string; byQuery: Map<string, CatalogNameScore> }>();
+const CATALOG_NAME_SCORES_PER_PRODUCT = 64;
+
+/** Mesmo que catalogTokenDistance(a, b) <= 1 (1 letra trocada, a mais ou a menos), sem montar a tabela inteira. */
+function catalogWithinOneEdit(a: string, b: string): boolean {
+  if (a === b) return true;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0;
+  while (i < la && i < lb && a[i] === b[i]) i += 1;
+  if (la === lb) return a.slice(i + 1) === b.slice(i + 1);
+  if (la > lb) return a.slice(i + 1) === b.slice(i);
+  return a.slice(i) === b.slice(i + 1);
+}
+
 export function findRealCatalogMatches(
   query: string,
   products: CatalogProduct[],
@@ -1528,29 +1603,32 @@ export function findRealCatalogMatches(
     'volume', 'ml', 'pequeno', 'grande', 'barato', 'caro', 'promocao', 'desconto', 'pix', 'cartao', 'entregar', 'retirar',
     'endereco', 'agendar', 'agendamento', 'whatsapp', 'telefone', 'pedido', 'enviar', 'envio', 'frete', 'correio',
   ]);
-  // Tolerância: 1 letra; 2 letras só em palavra comprida que começa igual (pegaso/pegasus, invicto/invictus).
-  const soundClose = (a: string, b: string) => {
-    if (a === b) return true;
-    const len = Math.min(a.length, b.length);
-    if (len < 4) return false;
-    const d = catalogTokenDistance(a, b);
-    return d <= 1 || (d <= 2 && len >= 6 && a.slice(0, 4) === b.slice(0, 4));
-  };
+  // Tolerância: 1 letra; 2 letras só em palavra comprida que começa igual (pegaso/pegasus, invicto/invictus): soundCloseMemo.
   const querySoundTokens = queryTokens.map((qt) => catalogSoundKey(qt));
+  // Contas entre a mesma palavra do cliente e a mesma palavra de perfume se repetem entre perfumes: faz uma vez.
+  const distanceMemo = new Map<string, number>();
+  const tokenDistance = (x: string, y: string) => {
+    const key = `${x}\u0001${y}`;
+    let d = distanceMemo.get(key);
+    if (d === undefined) {
+      d = catalogTokenDistance(x, y);
+      distanceMemo.set(key, d);
+    }
+    return d;
+  };
+  const soundCloseMemo = (x: string, y: string) => {
+    if (x === y) return true;
+    const len = Math.min(x.length, y.length);
+    if (len < 4) return false;
+    const d = tokenDistance(x, y);
+    return d <= 1 || (d <= 2 && len >= 6 && x.slice(0, 4) === y.slice(0, 4));
+  };
 
-  for (const product of candidateProducts) {
+  const scoreProduct = (product: CatalogProduct): CatalogNameScore => {
     let score = 0;
     let exact = false;
-    const codeNorm = normalizeCatalogKey(product.code ?? product.id);
-    const inspirationNorm = normalizeSearchableText(product.inspirationName ?? '');
-    const searchableName = [product.name, product.inspirationName ?? '']
-      .filter(Boolean)
-      .join(' ');
-    const nameNorm = normalizeSearchableText(searchableName);
-    // Nome inteiro junto ("badboy", "goodgirl", "lemale"): cada campo separado (antes os dois iam colados).
-    const fieldCompacts = [...new Set([normalizeCatalogKey(product.inspirationName ?? ''), normalizeCatalogKey(product.name)])]
-      .filter((c) => c.length >= 3);
-    const brandNorm = normalizeSearchableText(product.referenceBrand ?? '');
+    const { codeNorm, inspirationNorm, fieldCompacts, nameTokens, nameSounds, brandTokens, inspirationTokens, inspirationSounds } =
+      prepareCatalogName(product);
 
     if (codeNorm && compactQuery.includes(codeNorm)) {
       score += 100;
@@ -1566,25 +1644,21 @@ export function findRealCatalogMatches(
       exact = true;
     }
     if (queryTokens.length > 0 || fullNameBonus > 0) {
-      const nameTokens = nameNorm.split(' ').filter((t) => t.length >= 2 || /^\d$/.test(t));
-      const brandTokens = brandNorm.split(' ').filter((t) => t.length >= 3);
-      const inspirationTokens = inspirationNorm.split(' ').filter((t) => t.length >= 2 || /^\d$/.test(t));
-
       // 'exato' = igual ou começo da palavra; 'aproximado' = erro de digitação ou mesma pronúncia.
-      const tokenMatch = (qt: string, qs: string, tokens: string[]): 'exato' | 'aproximado' | null => {
+      const tokenMatch = (qt: string, qs: string, tokens: string[], sounds: string[]): 'exato' | 'aproximado' | null => {
         if (tokens.some((nt) => nt === qt || (qt.length >= 4 && nt.startsWith(qt)))) return 'exato';
         if (COMMON_WORDS.has(qt)) return null;
         // Código (abu011, abm083) só vale exato: 1 número diferente é OUTRO perfume (dono, 06/12 23h33).
         if (/^ab[mfu]\d+$/.test(qt) || /\d/.test(qt)) return null;
         // Palavra curta: só se soar exatamente igual ("wod" → "wood").
-        if (qt.length < 4) return qt.length === 3 && tokens.some((nt) => nt.length >= 3 && catalogSoundKey(nt) === qs) ? 'aproximado' : null;
+        if (qt.length < 4) return qt.length === 3 && tokens.some((nt, k) => nt.length >= 3 && sounds[k] === qs) ? 'aproximado' : null;
         const typo = qt.length >= 5 && tokens.some((nt) =>
-          nt.length >= 5 && catalogTokenDistance(qt, nt) <= (qt.length >= 8 ? 2 : 1)
+          nt.length >= 5 && tokenDistance(qt, nt) <= (qt.length >= 8 ? 2 : 1)
         );
         if (typo) return 'aproximado';
-        const sound = tokens.some((nt) => {
+        const sound = tokens.some((nt, k) => {
           if (nt.length < 4) return false;
-          return soundClose(qs, catalogSoundKey(nt));
+          return soundCloseMemo(qs, sounds[k]);
         });
         return sound ? 'aproximado' : null;
       };
@@ -1593,12 +1667,12 @@ export function findRealCatalogMatches(
       let fuzzyInsp = 0;
       let matchedNameTokens = 0;
       queryTokens.forEach((qt, i) => {
-        const inspMatch = tokenMatch(qt, querySoundTokens[i], inspirationTokens);
+        const inspMatch = tokenMatch(qt, querySoundTokens[i], inspirationTokens, inspirationSounds);
         // Palavra que é a MARCA (ex.: "dior" no Miss Dior) pesa como aproximada: o nome decide.
         const isBrandWord = brandTokens.includes(qt);
         if (inspMatch === 'exato' && !isBrandWord) exactInsp += 1;
         else if (inspMatch) fuzzyInsp += 1;
-        if (tokenMatch(qt, querySoundTokens[i], nameTokens)) matchedNameTokens += 1;
+        if (tokenMatch(qt, querySoundTokens[i], nameTokens, nameSounds)) matchedNameTokens += 1;
       });
 
       // Inspiration is the reference the customer usually knows. Match its base
@@ -1618,7 +1692,7 @@ export function findRealCatalogMatches(
         for (const c of fieldCompacts.filter((fc) => fc.length >= 8)) {
           for (let len = c.length - 1; len <= c.length + 1 && score < 30; len += 1) {
             for (let k = 0; k + len <= compactQuery.length; k += 1) {
-              if (catalogTokenDistance(compactQuery.slice(k, k + len), c) <= 1) {
+              if (catalogWithinOneEdit(compactQuery.slice(k, k + len), c)) {
                 score += 80;
                 break;
               }
@@ -1639,8 +1713,25 @@ export function findRealCatalogMatches(
       }
     }
 
-    if (score >= 30) {
-      hits.push({ product, score, approximate: !exact, byCode: Boolean(codeNorm && compactQuery.includes(codeNorm)) } as RealCatalogSearchHit);
+    return score >= 30 ? { score, exact, byCode: Boolean(codeNorm && compactQuery.includes(codeNorm)) } : null;
+  };
+
+  for (const product of candidateProducts) {
+    // A memória vale só enquanto o nome do perfume não mudou (catálogo novo traz outro objeto ou outro nome).
+    const { source } = prepareCatalogName(product);
+    let memo = CATALOG_NAME_SCORES.get(product);
+    if (!memo || memo.source !== source) {
+      memo = { source, byQuery: new Map() };
+      CATALOG_NAME_SCORES.set(product, memo);
+    }
+    let result = memo.byQuery.get(query);
+    if (result === undefined) {
+      result = scoreProduct(product);
+      if (memo.byQuery.size >= CATALOG_NAME_SCORES_PER_PRODUCT) memo.byQuery.delete(memo.byQuery.keys().next().value as string);
+      memo.byQuery.set(query, result);
+    }
+    if (result) {
+      hits.push({ product, score: result.score, approximate: !result.exact, byCode: result.byCode } as RealCatalogSearchHit);
     }
   }
   // Cliente citou código: a resposta é sobre esse(s) perfume(s), sem "parecidos".

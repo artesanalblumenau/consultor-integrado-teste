@@ -23,7 +23,7 @@ const REAL = rows.map((r) => ({
   genderLabel: r.genderProfile === 'compartilhavel' ? 'Unissex' : r.genderProfile === 'masculino' ? 'Masculino' : 'Feminino',
 })) as unknown as CatalogProduct[];
 const NOMES = fs.readFileSync(new URL('./fixtures/catalogo-nomes-20261206.txt', import.meta.url), 'utf8').split(/[;\n]/).filter(Boolean)
-  .map((line) => {
+  .map((line: string) => {
     const [code, insp, brand] = line.split('|');
     const genderProfile = code[2] === 'M' ? 'masculino' : code[2] === 'F' ? 'feminino' : 'compartilhavel';
     return { id: code, code, name: insp, inspirationName: insp, referenceBrand: brand, genderProfile, availabilityStatus: 'disponivel', isDemo: false } as unknown as CatalogProduct;

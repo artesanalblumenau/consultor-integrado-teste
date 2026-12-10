@@ -40,7 +40,7 @@ async function ask(message: string, replyText = 'Resposta da IA.') {
   resetFallbackDailyQuotaCooldown();
   const calls: string[] = [];
   const result = await generateABConsultantReply(
-    { message, history: HISTORY_UNISSEX, profile: { ...createEmptyProfile(), genderHint: 'compartilhavel' }, lastRecommendedIds: SHOWN },
+    { message, history: HISTORY_UNISSEX, profile: createEmptyProfile(), lastRecommendedIds: SHOWN },
     SNAPSHOT,
     {
       callModel: async (_model: string, systemInstruction: string) => {
