@@ -3,9 +3,14 @@ const U = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev';
 const W = 'Olá! Sou o AB, consultor olfativo da Artesanal Blumenau. Como posso ajudar você a encontrar seu próximo perfume?';
 const P = { goalLabel: null, occasionLabel: null, familyLabel: null, intensityLabel: null, recipientLabel: null, referenceNote: null, occasionTag: null, preferredFamily: null, preferredIntensity: null, genderHint: null };
 const conversas = [
-  ['R8. unissex doce → oceano → sim', ['quero perfume unissex doce', 'quero perfume com notas de oceano', 'sim']],
-  ['R8 de novo', ['quero perfume unissex doce', 'quero perfume com notas de oceano', 'sim']],
-  ['D. resposta "em geral" (versão publicada)', ['quero perfume doce masculino', 'quanto tempo dura?', 'em geral']],
+  ['R1-R2. citrico -> feminino', ['quero perfume cítrico', 'feminino']],
+  ['R3. doce masculino', ['quero perfume doce masculino']],
+  ['R4. unissex doce', ['quero perfume unissex doce']],
+  ['R5. oceano -> em aberto', ['quero perfume com notas de oceano', 'em aberto']],
+  ['R6-R7. preco e confidencial', ['quanto custa o ABM060?', 'onde vocês compram as essências?']],
+  ['R8. unissex doce -> oceano -> sim', ['quero perfume unissex doce', 'quero perfume com notas de oceano', 'sim']],
+  ['D. resposta "em geral" (publicada 10/12)', ['quero perfume doce masculino', 'quanto tempo dura?', 'em geral']],
+  ['E. Angel numa conversa unissex (antes da correcao)', ['quero perfume unissex doce', 'vocês tem o perfume angel?']],
 ];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 for (const [nome, msgs] of conversas) {
