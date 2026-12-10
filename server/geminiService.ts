@@ -886,12 +886,22 @@ async function generateABConsultantReplyCore(
     : effectiveGenderHint === 'compartilhavel'
       ? catalog.products.filter((product) => product.genderProfile === 'compartilhavel')
       : catalog.products;
+  // Perfume citado PELO NOME é aquele perfume, seja qual for o gênero da conversa (igual ao código citado).
+  // Conversa real (10/12): depois de 3 unissex, "tem Angel?" → a lista só tinha unissex e a IA disse
+  // "não temos" (o Angel é feminino e masculino). Só procura quando há filtro de gênero, e só nome achado de
+  // verdade (palpite por aproximação, como "rosas" → Roses des Vents, não puxa perfume de outro gênero).
+  const namedOutOfGender = genderScopedProducts === catalog.products
+    ? []
+    : findRealCatalogMatches(req.message, catalog.products, 5)
+        .filter((hit) => !hit.approximate)
+        .map(({ product }) => product)
+        .filter((product) => !genderScopedProducts.includes(product));
 
   const hint = buildPerfumeHintContext(
     req.message,
     req.step,
     req.pendingQueryText,
-    genderScopedProducts,
+    namedOutOfGender.length > 0 ? [...genderScopedProducts, ...namedOutOfGender] : genderScopedProducts,
     req.lastRecommendedIds ?? [],
     (req.history ?? []).slice(-4)
   );
@@ -919,8 +929,12 @@ async function generateABConsultantReplyCore(
     selectedCatalog.totalAvailableCount = selectedCatalog.availableProducts.length;
     selectedCatalog.totalUnavailableCount = selectedCatalog.unavailableProducts.length;
   }
-  // Código citado pelo cliente sempre entra na lista enviada à IA, qualquer que seja o gênero da conversa.
-  for (const code of new Set((req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((c) => c.toUpperCase()))) {
+  // Código (ou nome) citado pelo cliente sempre entra na lista enviada à IA, qualquer que seja o gênero da conversa.
+  const citedCodes = [
+    ...(req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []),
+    ...namedOutOfGender.map((product) => product.code ?? product.id),
+  ];
+  for (const code of new Set(citedCodes.map((c) => c.toUpperCase()))) {
     const cited = catalog.products.find((product) => (product.code ?? product.id).toUpperCase() === code || product.id.toUpperCase() === code);
     if (!cited) continue;
     const alreadyListed = [...selectedCatalog.availableProducts, ...selectedCatalog.unavailableProducts].some((product) => product.id === cited.id);
