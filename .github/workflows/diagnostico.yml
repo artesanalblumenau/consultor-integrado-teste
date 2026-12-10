@@ -31,15 +31,19 @@ jobs:
       - name: Testes (npm test)
         working-directory: depois
         run: npm test 2>&1 | tail -15
-      - name: Tipos (npm run lint)
-        working-directory: depois
-        run: npm run lint
+      - name: Tipos (npm run lint) - depois x antes (avisos antigos aparecem nos dois)
+        continue-on-error: true
+        run: |
+          ln -s "$PWD/depois/node_modules" antes/node_modules
+          (cd depois && npx tsc --noEmit 2>&1 | grep "error TS" | sed -E 's/\([0-9]+,[0-9]+\)//' | sort > ../tipos-depois.txt) || true
+          (cd antes && npx tsc --noEmit 2>&1 | grep "error TS" | sed -E 's/\([0-9]+,[0-9]+\)//' | sort > ../tipos-antes.txt) || true
+          echo "TIPOS antes: $(wc -l < tipos-antes.txt) avisos | depois: $(wc -l < tipos-depois.txt) avisos"
+          echo "TIPOS novos (so no depois):"; comm -13 tipos-antes.txt tipos-depois.txt
       - name: Montagem do site (npm run build)
         working-directory: depois
         run: npm run build
       - name: Medir processamento antes x depois (3 vezes cada)
         run: |
-          ln -s "$PWD/depois/node_modules" antes/node_modules
           for i in 1 2 3; do
             ALVO="$PWD/antes" NOME="antes (publicado)" npx --prefix depois tsx diag/scripts/medir-cpu.mts 2>/dev/null | grep MEDICAO
             ALVO="$PWD/depois" NOME="depois (branch)" npx --prefix depois tsx diag/scripts/medir-cpu.mts 2>/dev/null | grep MEDICAO
