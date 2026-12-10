@@ -5,13 +5,39 @@ on:
 permissions:
   contents: read
 jobs:
-  diag:
+  conferir-branch:
+    # Confere uma branch de correção SEM publicar: instala tudo, roda os testes, os tipos, a montagem do site
+    # e mede o processamento antes (versão publicada) x depois (branch).
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      BRANCH: fix-cpu-nomes-escritos-errado-20261210
+      PUBLICADO: consultor-integrado-teste
     steps:
       - uses: actions/checkout@v4
+        with: { path: diag }
+      - uses: actions/checkout@v4
+        with: { ref: ${{ env.BRANCH }}, path: depois }
+      - uses: actions/checkout@v4
+        with: { ref: ${{ env.PUBLICADO }}, path: antes }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Roteiro de conversas contra o site de teste
-        run: node scripts/roteiro.mjs
+        with: { node-version: 22 }
+      - name: Instalar
+        working-directory: depois
+        run: npm ci
+      - name: Testes (npm test)
+        working-directory: depois
+        run: npm test 2>&1 | tail -15
+      - name: Tipos (npm run lint)
+        working-directory: depois
+        run: npm run lint
+      - name: Montagem do site (npm run build)
+        working-directory: depois
+        run: npm run build
+      - name: Medir processamento antes x depois (3 vezes cada)
+        run: |
+          ln -s "$PWD/depois/node_modules" antes/node_modules
+          for i in 1 2 3; do
+            ALVO="$PWD/antes" NOME="antes (publicado)" npx --prefix depois tsx diag/scripts/medir-cpu.mts 2>/dev/null | grep MEDICAO
+            ALVO="$PWD/depois" NOME="depois (branch)" npx --prefix depois tsx diag/scripts/medir-cpu.mts 2>/dev/null | grep MEDICAO
+          done
