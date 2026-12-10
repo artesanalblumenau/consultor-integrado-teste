@@ -10,18 +10,21 @@ jobs:
     # e mede o processamento antes (versão publicada) x depois (branch).
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env:
-      BRANCH: fix-cpu-nomes-escritos-errado-20261210
-      PUBLICADO: consultor-integrado-teste
     steps:
       - uses: actions/checkout@v4
-        with: { path: diag }
+        with:
+          path: diag
       - uses: actions/checkout@v4
-        with: { ref: ${{ env.BRANCH }}, path: depois }
+        with:
+          ref: fix-cpu-nomes-escritos-errado-20261210
+          path: depois
       - uses: actions/checkout@v4
-        with: { ref: ${{ env.PUBLICADO }}, path: antes }
+        with:
+          ref: consultor-integrado-teste
+          path: antes
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - name: Instalar
         working-directory: depois
         run: npm ci
