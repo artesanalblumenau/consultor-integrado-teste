@@ -5,25 +5,23 @@ on:
 permissions:
   contents: read
 jobs:
-  diag:
+  conferir-branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: fix-fidelidade-ano-fixo-20261211
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fidelidade no site (versao do ciclo de 12 meses)
+      - run: npm ci
+      - name: Testes (todos)
+        run: npm test 2>&1 | tail -12
+      - name: Tipos (antes eram 11 avisos antigos)
         run: |
-          U=https://consultor-integrado-teste.artesanalblumenau.workers.dev
-          echo "STATUS: $(curl -sS --max-time 20 $U/api/fidelidade/status)"
-          P=$(curl -sS --max-time 20 $U/)
-          echo "TEXTO 12 MESES NOVO: $(echo "$P" | grep -c 'A partir da primeira compra, você tem 12 meses para juntar 10 perfumes')"
-          echo "TEXTO SO PAGAS: $(echo "$P" | grep -c 'Valem apenas compras pagas')"
-          echo "TEXTO ATE DATA: $(echo "$P" | grep -c 'para juntar 10 perfumes.</p>')"
-          echo "TEXTO ANTIGO (deve ser 0): $(echo "$P" | grep -c 'depois disso, ela deixa de contar')"
-          echo "CONSULTA TESTE: $(curl -sS --max-time 20 "$U/api/fidelidade?numero=47999991234")"
-      - name: Google (codigo novo responde 'inicio' no status)
-        run: |
-          G=https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec
-          echo "GOOGLE STATUS: $(curl -sSL --max-time 30 "$G?status=1")"
+          npx tsc --noEmit > tsc.txt 2>&1 || true
+          echo "AVISOS DE TIPO: $(grep -c 'error TS' tsc.txt)"
+          grep 'error TS' tsc.txt | grep -i fidelid || echo "nenhum aviso nos arquivos da fidelidade"
+      - name: Montagem do site
+        run: npm run build 2>&1 | tail -5
