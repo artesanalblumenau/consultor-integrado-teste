@@ -52,3 +52,18 @@ test('"Nossos frascos" continua igual (sem ícone)', () => {
   assert.doesNotMatch(line, /ab-info-icon/);
   assert.match(line, /frasco-60ml-medidas\.png/);
 });
+
+// Fidelidade (pedido do Luciano, 11/12 15h): o quadro tem o formulário e não sobra coluna para o ícone.
+// Exceção de propósito à regra "ícone dentro do quadro": no computador largo ele fica FORA, no espaço
+// vazio à direita; em telas menores, pequeno ao lado de "Como funciona". Classe própria (não ab-info-with-icon).
+test('fidelidade: ícone ao lado de "Como funciona" (celular) e fora do quadro à direita (computador largo)', () => {
+  const line = pageLine('fidelidade');
+  assert.match(line, /<img class="ab-fid-icone" src="\/site\/imagens\/informacoes\/icone-fidelidade\.webp" alt="[^"]+" width="\d+" height="\d+" loading="lazy" decoding="async"><h3>Como funciona<\/h3>/);
+  assert.match(html, /\.ab-fidelidade\{position:relative\}/);
+  assert.match(html, /@media \(min-width:1100px\)\{\.ab-fidelidade \.ab-fid-icone\{float:none;position:absolute;left:calc\(100% \+ 40px\);top:0;width:220px/);
+  assert.match(html, /@media \(max-width:720px\)\{\.ab-fidelidade \.ab-fid-icone\{width:76px\}\}/);
+  assert.match(html, /@media \(prefers-reduced-motion:reduce\)\{\.ab-fidelidade \.ab-fid-icone\{animation:none\}\}/);
+  const bytes = fs.readFileSync(new URL('../../public/site/imagens/informacoes/icone-fidelidade.webp', import.meta.url));
+  assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP');
+  assert.ok(bytes.length < 120 * 1024, `pesado demais: ${bytes.length}`);
+});
