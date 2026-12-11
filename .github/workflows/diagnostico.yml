@@ -5,23 +5,23 @@ on:
 permissions:
   contents: read
 jobs:
-  conferir-branch:
+  diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: fix-fidelidade-ciclo-12-meses-20261210
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
-      - name: Testes (todos)
-        run: npm test 2>&1 | tail -12
-      - name: Tipos (antes eram 11 avisos antigos)
+      - name: Fidelidade no site (versao do ciclo de 12 meses)
         run: |
-          npx tsc --noEmit > tsc.txt 2>&1 || true
-          echo "AVISOS DE TIPO: $(grep -c 'error TS' tsc.txt)"
-          grep 'error TS' tsc.txt | grep -i fidelid || echo "nenhum aviso nos arquivos da fidelidade"
-      - name: Montagem do site
-        run: npm run build 2>&1 | tail -5
+          U=https://consultor-integrado-teste.artesanalblumenau.workers.dev
+          echo "STATUS: $(curl -sS --max-time 20 $U/api/fidelidade/status)"
+          P=$(curl -sS --max-time 20 $U/)
+          echo "TEXTO 12 MESES NOVO: $(echo "$P" | grep -c 'A partir da primeira compra, você tem 12 meses para juntar 10 perfumes')"
+          echo "TEXTO SO PAGAS: $(echo "$P" | grep -c 'Valem apenas compras pagas')"
+          echo "TEXTO ATE DATA: $(echo "$P" | grep -c 'para juntar 10 perfumes.</p>')"
+          echo "TEXTO ANTIGO (deve ser 0): $(echo "$P" | grep -c 'depois disso, ela deixa de contar')"
+          echo "CONSULTA TESTE: $(curl -sS --max-time 20 "$U/api/fidelidade?numero=47999991234")"
+      - name: Roteiro de conversas contra o site de teste
+        run: node scripts/roteiro.mjs
