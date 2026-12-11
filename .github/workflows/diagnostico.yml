@@ -5,19 +5,13 @@ on:
 permissions:
   contents: read
 jobs:
-  diag:
+  carga:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Moldura no site
-        run: |
-          U=https://consultor-integrado-teste.artesanalblumenau.workers.dev
-          P=$(curl -sS --max-time 20 $U/)
-          echo "MOLDURA: $(echo "$P" | grep -c 'Moldura (escolha do Luciano')"
-          echo "FIDELIDADE DENTRO: $(echo "$P" | grep -c 'padding-right:250px')"
-      - name: Roteiro de conversas contra o site de teste
-        run: node scripts/roteiro.mjs
+      - name: Teste de carga (fase devagar e fase rajada)
+        run: node scripts/carga.mjs
