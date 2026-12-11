@@ -5,23 +5,23 @@ on:
 permissions:
   contents: read
 jobs:
-  diag:
+  conferir-branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: fix-fidelidade-ciclo-12-meses-20261210
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fidelidade no site (deve estar desligada)
+      - run: npm ci
+      - name: Testes (todos)
+        run: npm test 2>&1 | tail -12
+      - name: Tipos (antes eram 11 avisos antigos)
         run: |
-          U=https://consultor-integrado-teste.artesanalblumenau.workers.dev
-          echo "STATUS: $(curl -sS --max-time 20 $U/api/fidelidade/status)"
-          echo "CONSULTA: $(curl -sS --max-time 20 "$U/api/fidelidade?numero=47900000000")"
-          echo "MENU NA PAGINA: $(curl -sS --max-time 20 $U/ | grep -c 'data-fidelidade-menu')"
-          P=$(curl -sS --max-time 20 $U/)
-          echo "TEXTO TAXA: $(echo "$P" | grep -c 'taxa de entrega ou de envio e outras despesas ficam por conta do cliente')"
-          echo "TEXTO BRINDE: $(echo "$P" | grep -c 'O brinde é sempre um perfume de 60 ml e não vale como crédito ou desconto')"
-          echo "TEXTO 12 MESES: $(echo "$P" | grep -c 'depois disso, ela deixa de contar')"
-      - name: Roteiro de conversas contra o site de teste
-        run: node scripts/roteiro.mjs
+          npx tsc --noEmit > tsc.txt 2>&1 || true
+          echo "AVISOS DE TIPO: $(grep -c 'error TS' tsc.txt)"
+          grep 'error TS' tsc.txt | grep -i fidelid || echo "nenhum aviso nos arquivos da fidelidade"
+      - name: Montagem do site
+        run: npm run build 2>&1 | tail -5
