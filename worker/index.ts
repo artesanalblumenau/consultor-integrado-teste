@@ -8,6 +8,7 @@ import { normalizeSearchableText } from '../src/domain/realCatalog.ts';
 import { getRealCatalogSnapshot } from '../server/catalogService.ts';
 import { generateABConsultantReply, tryFastBackendReply } from '../server/geminiService.ts';
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
+import { handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
 import { createGeminiRestCall } from './gemini.ts';
 import { CircuitBreaker } from '../server/circuitBreaker.ts';
 import {
@@ -34,6 +35,8 @@ export interface Env {
   MENSAGENS_SITE_URL?: string;
   /** Script "Rotinas de Notas" (aba "Notas" da planilha Avaliacoes): notas aprovadas no grupo Mar. */
   NOTAS_APROVADAS_URL?: string;
+  /** Script da planilha Google "Fidelidade AB" (programa de fidelidade). Sem ele, a consulta diz "em breve". */
+  FIDELIDADE_URL?: string;
   AI?: AiBinding;
   ESPIAO_TOKEN?: string;
 }
@@ -342,6 +345,8 @@ export default {
         }
       }
       if (path === '/api/chat' && request.method === 'POST') return handleChat(request, env);
+      if (path === '/api/fidelidade/status' && request.method === 'GET') return handleFidelidadeStatus(env.FIDELIDADE_URL);
+      if (path === '/api/fidelidade' && request.method === 'GET') return handleFidelidade(url, clientIp(request), env.FIDELIDADE_URL);
       return json({ error: 'Rota não encontrada.' }, 404);
     }
 

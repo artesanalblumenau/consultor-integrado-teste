@@ -1,0 +1,168 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// Programa de fidelidade (Luciano, 10/12/2026). As contas ficam no script do Google
+// (fidelidade/fidelidade-google.gs); aqui elas rodam fora do Google para provar as regras.
+const codigo = fs.readFileSync(new URL('../fidelidade/fidelidade-google.gs', import.meta.url), 'utf8');
+const ctx: Record<string, unknown> = {};
+vm.createContext(ctx);
+vm.runInContext(codigo, ctx);
+type Cliente = { saldo: number; brindesDisponiveis: number; progresso: number; faltam: number; proximoVencimento: { data: string; quantidade: number } | null };
+const calcularNoVm = ctx.calcularFidelidade as (linhas: object[], hoje: string, inicio?: string) => { clientes: Record<string, Cliente>; avisos: string[] };
+// O resultado vem de outro "espaço" (vm): passa por JSON para comparar objetos normalmente.
+const calcular = (linhas: object[], hoje: string, inicio?: string) =>
+  JSON.parse(JSON.stringify(calcularNoVm(linhas, hoje, inicio))) as ReturnType<typeof calcularNoVm>;
+const normalizar = ctx.normalizarWhatsapp as (v: unknown) => string | null;
+const lerEnvio = ctx.lerEnvioDoExcel as (t: string) => { segredo: string; linhas: Record<string, string>[] };
+
+let n = 3000;
+const venda = (data: string, qtd: number, extra: Record<string, unknown> = {}) =>
+  ({ linha: ++n, qtd, tipo: 'Perfume Unissex', ml: 60, whatsapp: '47 99999-1234', situacao: 'Pago', data, ...extra });
+const brinde = (data: string, extra: Record<string, unknown> = {}) =>
+  ({ linha: ++n, qtd: 1, tipo: 'Perfume Feminino', ml: 60, whatsapp: '47999991234', situacao: 'Brinde', data, ...extra });
+const NUM = '47999991234';
+
+test('fidelidade: WhatsApp escrito de vários jeitos vira o mesmo número (com DDD)', () => {
+  for (const v of ['(47) 99999-1234', '47 9 9999-1234', '+55 47 99999-1234', '5547999991234', '47999991234', '4799991234']) {
+    assert.equal(normalizar(v), NUM, v);
+  }
+  assert.equal(normalizar('(47) 3333-4444'), '4733334444', 'fixo com DDD vale');
+  for (const v of ['99999-1234', '', null, '123', 'Bruno Garcia - 47 9251']) assert.equal(normalizar(v), null, String(v));
+});
+
+test('fidelidade: 10 perfumes pagos = 1 brinde; compras de 60 ml e 100 ml somam a Qtd', () => {
+  const r = calcular([venda('2026-12-01', 4), venda('2026-12-02', 6, { ml: 100, tipo: 'Perfume Masculino' })], '2026-12-10');
+  assert.deepEqual(r.clientes[NUM], { saldo: 10, brindesDisponiveis: 1, progresso: 0, faltam: 10, proximoVencimento: { data: '2027-12-01', quantidade: 4 } });
+});
+
+test('fidelidade: só conta SITUAÇÃO "Pago", perfume, 60/100 ml (difusor, outro tamanho e venda em aberto não contam)', () => {
+  const r = calcular([
+    venda('2026-12-01', 3),
+    venda('2026-12-01', 5, { situacao: '' }),
+    venda('2026-12-01', 5, { situacao: 'Cancelado' }),
+    venda('2026-12-01', 5, { tipo: 'Difusor Aromas Cinturinha', ml: 100 }),
+    venda('2026-12-01', 5, { ml: 30 }),
+    venda('2026-12-01', 2, { situacao: ' pago ' }),
+  ], '2026-12-10');
+  assert.equal(r.clientes[NUM].saldo, 5);
+  assert.equal(r.clientes[NUM].faltam, 5);
+});
+
+test('fidelidade: brinde desconta 10 (os mais antigos primeiro) e sobram os outros (12 → 2)', () => {
+  const r = calcular([venda('2026-01-10', 5), venda('2026-03-10', 7), brinde('2026-04-01')], '2026-04-02');
+  const c = r.clientes[NUM];
+  assert.equal(c.saldo, 2);
+  assert.equal(c.brindesDisponiveis, 0);
+  assert.equal(c.faltam, 8);
+  assert.deepEqual(c.proximoVencimento, { data: '2027-03-10', quantidade: 2 }, 'os 2 que sobraram são da compra de março');
+  assert.deepEqual(r.avisos, []);
+});
+
+test('fidelidade: cada compra vale 12 meses (vence no mesmo dia do ano seguinte)', () => {
+  const linhas = [venda('2026-01-15', 5), venda('2027-02-01', 5)];
+  assert.equal(calcular(linhas, '2027-01-14').clientes[NUM].saldo, 5, 'antes de 2027-02-01 só existe a 1ª compra');
+  assert.equal(calcular(linhas, '2027-02-01').clientes[NUM].saldo, 5, 'em 2027-02-01: a 1ª venceu (15/01) e entrou a 2ª');
+  assert.equal(calcular([venda('2026-01-15', 5), venda('2026-12-01', 5)], '2027-01-14').clientes[NUM].saldo, 10);
+  assert.equal(calcular([venda('2026-01-15', 5), venda('2026-12-01', 5)], '2027-01-15').clientes[NUM].saldo, 5);
+});
+
+test('fidelidade: brinde lançado sem 10 perfumes válidos gera aviso (para o Luciano conferir)', () => {
+  const r = calcular([venda('2026-12-01', 4), brinde('2026-12-05')], '2026-12-10');
+  assert.equal(r.clientes[NUM].saldo, 0);
+  assert.equal(r.avisos.length, 1);
+  assert.match(r.avisos[0], /brinde lançado/);
+});
+
+test('fidelidade: números diferentes não se juntam; WhatsApp sem DDD e data inválida viram aviso', () => {
+  const r = calcular([
+    venda('2026-12-01', 6),
+    venda('2026-12-01', 6, { whatsapp: '(47) 98888-0000' }),
+    venda('2026-12-01', 6, { whatsapp: '98888-0000' }),
+    venda('', 6),
+  ], '2026-12-10');
+  assert.equal(r.clientes[NUM].saldo, 6);
+  assert.equal(r.clientes['47988880000'].saldo, 6);
+  assert.equal(r.avisos.length, 2);
+});
+
+test('fidelidade: data de início — vendas antes dela não contam', () => {
+  const r = calcular([venda('2026-11-30', 5), venda('2026-12-01', 3)], '2026-12-10', '2026-12-01');
+  assert.equal(r.clientes[NUM].saldo, 3);
+});
+
+test('fidelidade: salvar várias vezes não soma em dobro (o envio substitui a lista inteira)', () => {
+  const texto = 'segredo\n3001\t2\tPerfume Unissex\t60\t47999991234\tPago\t2026-12-01\n3002\t1\tDifusor\t100\t47999991234\tPago\t2026-12-01\n';
+  const envio = lerEnvio(texto);
+  assert.equal(envio.segredo, 'segredo');
+  assert.equal(envio.linhas.length, 2);
+  const umaVez = calcular(envio.linhas, '2026-12-10').clientes[NUM].saldo;
+  const deNovo = calcular(lerEnvio(texto).linhas, '2026-12-10').clientes[NUM].saldo;
+  assert.equal(umaVez, 2);
+  assert.equal(deNovo, 2);
+});
+
+test('fidelidade: a resposta para o site não leva nome, valores nem o que a pessoa comprou', () => {
+  const doGet = fs.readFileSync(new URL('../fidelidade/fidelidade-google.gs', import.meta.url), 'utf8').split('function doGet(')[1].split('\n}\n')[0];
+  assert.doesNotMatch(doGet, /tipo|comprador|valor|linhas:/i);
+});
+
+test('fidelidade: palavra secreta opcional — em branco aceita; ligada, só aceita a mesma palavra', () => {
+  const ctx2: Record<string, unknown> = {};
+  vm.createContext(ctx2);
+  vm.runInContext(codigo, ctx2);
+  const confere = () => vm.runInContext('[palavraConfere(""), palavraConfere("qualquer")]', ctx2) as boolean[];
+  assert.deepEqual([...confere()], [true, true], 'sem palavra (decisão de 10/12)');
+  vm.runInContext("PALAVRA_SECRETA = 'perfume123';", ctx2);
+  assert.deepEqual([...confere()], [false, false]);
+  assert.equal(vm.runInContext('palavraConfere("perfume123")', ctx2), true);
+  // O envio do Excel sem palavra (1ª linha vazia) continua sendo lido certo.
+  const envio = lerEnvio('\n3001\t2\tPerfume Unissex\t60\t47999991234\tPago\t2026-12-01');
+  assert.equal(envio.segredo, '');
+  assert.equal(envio.linhas.length, 1);
+});
+
+test('fidelidade: só conta os 3 tipos de perfume (Masculino, Feminino, Unissex); aromatizador e outros não', () => {
+  const r = calcular([
+    venda('2026-12-01', 1, { tipo: 'Perfume Masculino' }),
+    venda('2026-12-01', 1, { tipo: 'perfume  feminino ' }),
+    venda('2026-12-01', 1, { tipo: 'PERFUME UNISSEX' }),
+    venda('2026-12-01', 5, { tipo: 'Difusor Aromas Cinturinha', ml: 100 }),
+    venda('2026-12-01', 5, { tipo: 'Aromatizador', ml: 100 }),
+    venda('2026-12-01', 5, { tipo: 'Perfume Capilar', ml: 60 }),
+    venda('2026-12-01', 5, { tipo: 'Perfume', ml: 60 }),
+  ], '2026-12-10');
+  assert.equal(r.clientes[NUM].saldo, 3);
+});
+
+test('fidelidade: o nome do comprador chega à planilha Google, mas a resposta ao site continua sem nome', () => {
+  const comNome = lerEnvio('\n3096\t1\tPerfume Unissex\t60\t4799321202\tPago\t2026-12-09\tBruno Garcia');
+  assert.equal(comNome.linhas[0].comprador, 'Bruno Garcia');
+  assert.equal(comNome.linhas[0].linha, '3096');
+  const semNome = lerEnvio('\n3096\t1\tPerfume Unissex\t60\t4799321202\tPago\t2026-12-09');
+  assert.equal(semNome.linhas[0].comprador, '', 'Excel com o código antigo (sem o nome) continua funcionando');
+  const r = calcular(comNome.linhas, '2026-12-10');
+  assert.doesNotMatch(JSON.stringify(r.clientes), /Bruno/);
+  assert.match(codigo, /var CABECALHO_VENDAS = \['Comprador', 'Qtd', 'Tipo', 'Ml', 'WhatsApp', 'Situação', 'Data Venda', 'Linha no Excel'\];/);
+});
+
+test('fidelidade: data como o Google mostra na aba Vendas (05/12/2026) vale igual a 2026-12-05 — a consulta do site lê essa aba', () => {
+  const diaDe = ctx.diaDe as (v: string) => number | null;
+  assert.equal(diaDe('05/12/2026'), diaDe('2026-12-05'));
+  assert.equal(diaDe('5/12/2026'), diaDe('2026-12-05'));
+  assert.equal(diaDe('05/12/26'), diaDe('2026-12-05'), 'coluna formatada como dd/mm/aa (Luciano, 10/12 22h20)');
+  assert.equal(diaDe('31/02/2026'), null, 'data que não existe');
+  const comoNaAba = calcular([venda('05/12/2026', 1, { tipo: 'Perfume Masculino' })], '2026-12-10');
+  const comoDoExcel = calcular([venda('2026-12-05', 1, { tipo: 'Perfume Masculino' })], '2026-12-10');
+  assert.deepEqual(comoNaAba.clientes, comoDoExcel.clientes);
+  assert.equal(comoNaAba.clientes[NUM].saldo, 1);
+  assert.deepEqual(comoNaAba.avisos, []);
+});
+
+test('fidelidade (liga/desliga): só "ATIVO" na aba Config liga; o resto deixa desligado', () => {
+  const siteAtivo = ctx.siteAtivo as (v: unknown) => boolean;
+  for (const v of ['ATIVO', 'ativo', ' Ativo ']) assert.equal(siteAtivo(v), true, v);
+  for (const v of ['DESATIVADO', '', 'sim', 'ativado?', null]) assert.equal(siteAtivo(v), false, String(v));
+  assert.match(codigo, /setValue\('DESATIVADO'\)/, 'a aba Config nasce DESATIVADO');
+});

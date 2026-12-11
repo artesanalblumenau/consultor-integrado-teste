@@ -711,6 +711,7 @@
           <button data-nav-filter="arabes" type="button" onclick="setFilterAndShowResults('arabes')" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase text-stone-300 hover:text-brand-gold px-1 sm:px-2 py-2 transition"><span>Árabes</span></button>
           <button data-nav-filter="novidades" type="button" onclick="setFilterAndShowResults('novidades')" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wider uppercase text-stone-300 hover:text-brand-gold px-2 sm:px-3 py-2 transition"><i class="fa-solid fa-sparkles"></i><span>Novidades</span></button>
           <button type="button" onclick="openInfoTopic('frascos')" class="hidden sm:inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase text-stone-300 hover:text-brand-gold px-1 sm:px-2 py-2 transition"><span>Nossos frascos</span></button>
+          <button type="button" data-fidelidade-menu onclick="openInfoTopic('fidelidade')" class="hidden sm:inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase text-stone-300 hover:text-brand-gold px-1 sm:px-2 py-2 transition"><i class="fa-solid fa-gift text-brand-gold"></i><span>Fidelidade</span></button>
           <div class="ab-info-dropdown relative shrink-0" id="abInfoDropdown">
             <button type="button" id="abInfoToggle" aria-expanded="false" aria-controls="abInfoMenu" onclick="toggleInfoMenu()" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase text-stone-300 hover:text-brand-gold px-1 sm:px-2 py-2 transition"><span>Informações</span><i class="fa-solid fa-chevron-down text-brand-gold text-[9px]"></i></button>
             <div id="abInfoMenu" class="ab-info-menu hidden" role="menu" aria-label="Informações">
@@ -718,6 +719,7 @@
               <button type="button" role="menuitem" onclick="openInfoTopic('comprar')"><i class="fa-solid fa-bag-shopping"></i>Como comprar</button>
               <button type="button" role="menuitem" onclick="openInfoTopic('entrega')"><i class="fa-solid fa-truck"></i>Entrega e retirada</button>
               <button type="button" role="menuitem" onclick="openInfoTopic('frascos')"><i class="fa-solid fa-flask"></i>Nossos frascos</button>
+              <button type="button" role="menuitem" data-fidelidade-menu onclick="openInfoTopic('fidelidade')"><i class="fa-solid fa-gift"></i>Fidelidade</button>
               <button type="button" role="menuitem" onclick="openInfoTopic('duvidas')"><i class="fa-regular fa-circle-question"></i>Dúvidas frequentes</button>
               <button type="button" role="menuitem" onclick="openInfoTopic('sobre-loja')"><i class="fa-solid fa-store"></i>Sobre loja</button>
             </div>
@@ -3672,19 +3674,84 @@
   const content=document.getElementById('abInfoTopicContent');
   if(!menu||!toggle||!content)return;
   window.toggleInfoMenu=function(){const opening=menu.classList.contains('hidden');menu.classList.toggle('hidden');toggle.setAttribute('aria-expanded',String(opening));};
-  window.closeInfoTopic=function(){document.body.classList.remove('ab-info-view-active');menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');content.innerHTML='';if(/^#informacoes-(agendamento|comprar|entrega|duvidas|sobre-loja|frascos)$/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search);}window.scrollTo({top:0,behavior:'smooth'});};
+  window.closeInfoTopic=function(){document.body.classList.remove('ab-info-view-active');menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');content.innerHTML='';if(/^#informacoes-(agendamento|comprar|entrega|duvidas|sobre-loja|frascos|fidelidade)$/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search);}window.scrollTo({top:0,behavior:'smooth'});};
   const topics={
     'sobre-loja':{title:'Sobre loja',intro:'',html:'<div class="ab-info-panel ab-info-has-icon"><img class="ab-info-icon" src="/site/imagens/informacoes/icone-sobre-loja.webp" alt="Ícone de localização com mapa e relógio" width="565" height="480" loading="lazy" decoding="async"><div class="ab-info-body"><p>Não temos loja física, mas atendemos presencialmente em Blumenau somente com horário marcado. Assim, você pode conhecer e experimentar nossos perfumes antes de comprar. Entre em contato pelo WhatsApp para agendar sua visita!</p></div></div>'},
     frascos:{title:'Nossos frascos',intro:'Conheça os detalhes das nossas embalagens e entenda como identificamos cada fragrância.',html:'<div class="ab-info-bottles"><div class="ab-info-bottles-grid"><img class="ab-info-bottle-image" src="/site/imagens/informacoes/frasco-60ml-medidas.png" alt="Frasco de 60 ml: altura de 11 cm e largura de 4,5 cm" loading="lazy"><img class="ab-info-bottle-image" src="/site/imagens/informacoes/frasco-100ml-medidas.png" alt="Frasco de 100 ml: altura de 13 cm e largura de 6,5 cm" loading="lazy"></div><img class="ab-info-code-image" src="/site/imagens/informacoes/codigo-fragrancias.png" alt="Como funciona o código: ABF feminino, ABM masculino e ABU unissex" loading="lazy"></div>'},
     agendamento:{title:'Agendamento presencial',intro:'Experimente nossos perfumes com tranquilidade, em um horário combinado.',html:'<div class="ab-info-panel ab-info-has-icon"><img class="ab-info-icon" src="/site/imagens/informacoes/icone-agendamento.webp" alt="Ícone de calendário com relógio" width="569" height="480" loading="lazy" decoding="async"><div class="ab-info-body"><h3>Como funciona?</h3><p>Não temos uma loja física aberta ao público, mas você pode agendar um horário para experimentar nossos perfumes antes de comprar.</p><p>O atendimento é realizado com horário combinado em Blumenau.</p><a class="ab-info-action" href="https://wa.me/5547999321202?text=Ol%C3%A1!%20Gostaria%20de%20agendar%20um%20hor%C3%A1rio%20para%20experimentar%20os%20perfumes." target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Agendar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a></div></div>'},
     comprar:{title:'Como comprar',intro:'Faça seu pedido de forma simples pelo catálogo e WhatsApp.',html:'<div class="ab-info-panel ab-info-has-icon"><img class="ab-info-icon" src="/site/imagens/informacoes/icone-como-comprar.webp" alt="Ícone de celular com carrinho de compras" width="416" height="480" loading="lazy" decoding="async"><div class="ab-info-body"><h3>Passo a passo</h3><ul><li>Escolha a fragrância no catálogo.</li><li>Selecione o tamanho desejado disponível no produto.</li><li>O WhatsApp será aberto para você confirmar seu pedido.</li><li>Combinaremos os detalhes do pedido e do pagamento pelo atendimento.</li></ul><h3 style="margin-top:22px">Formas de pagamento</h3><p>Aceitamos <strong style="color:#e5bd67">Pix, cartão de crédito e dinheiro.</strong></p><a class="ab-info-action" href="https://wa.me/5547999321202" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Falar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a></div></div>'},
     entrega:{title:'Entrega e retirada',intro:'Confira as opções para receber seu pedido ou combinar a retirada.',html:'<div class="ab-info-panel ab-info-has-icon"><img class="ab-info-icon" src="/site/imagens/informacoes/icone-entrega.webp" alt="Ícone de entrega por motoboy" width="640" height="373" loading="lazy" decoding="async"><div class="ab-info-body"><h3>Opções disponíveis</h3><ul><li><strong style="color:#e5bd67">Retirada no local:</strong> sem custo, com horário agendado.</li><li><strong style="color:#e5bd67">Entrega por motoboy:</strong> com taxa de entrega.</li><li><strong style="color:#e5bd67">Envio para outras cidades:</strong> por Correios ou transportadora, conforme o caso.</li></ul><p>O valor da entrega ou do frete é confirmado conforme o endereço e a opção escolhida.</p><a class="ab-info-action" href="https://wa.me/5547999321202?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20as%20op%C3%A7%C3%B5es%20de%20entrega%20e%20retirada." target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Consultar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a></div></div>'},
+    fidelidade:{title:'Programa de fidelidade',intro:'A cada 10 perfumes comprados, você ganha 1 perfume de 60 ml por nossa conta.',html:'<div class="ab-info-panel ab-fidelidade"><div class="ab-info-body"><h3>Consulte seus perfumes</h3><form id="abFidelidadeForm" class="ab-fid-form" onsubmit="return window.abConsultarFidelidade(event)" novalidate><label for="abFidelidadeNumero">Seu WhatsApp (com DDD)</label><div class="ab-fid-linha"><input id="abFidelidadeNumero" type="tel" inputmode="tel" autocomplete="tel" placeholder="(47) 99999-1234" maxlength="20"><button type="submit">Consultar</button></div></form><div id="abFidelidadeResultado" class="ab-fid-resultado" aria-live="polite"></div><h3>Como funciona</h3><ul><li>A cada <strong style="color:#e5bd67">10 perfumes</strong> comprados (de 60 ml ou 100 ml), o próximo perfume de <strong style="color:#e5bd67">60 ml</strong> é por nossa conta.</li><li>As compras são somadas pelo número de WhatsApp usado no pedido: um número por cliente (não é possível juntar compras de números diferentes).</li><li>Cada compra vale por 12 meses a partir da data da venda.</li><li>Completou 10? É só chamar a gente no WhatsApp para combinar a retirada do seu perfume.</li></ul><p class="ab-fid-nota">Seu número é usado apenas para contar suas compras no programa. A consulta mostra só a quantidade de perfumes, sem nomes ou detalhes das compras.</p></div></div>'},
     duvidas:{title:'Dúvidas frequentes',intro:'Respostas rápidas às dúvidas mais comuns sobre nossos perfumes e pedidos.',html:'<div class="ab-info-panel ab-info-has-icon ab-info-faq"><img class="ab-info-icon" src="/site/imagens/informacoes/icone-duvidas.webp" alt="Ícone de balões de dúvidas" width="617" height="480" loading="lazy" decoding="async"><div class="ab-info-body"><details><summary>Qual a diferença entre contratipo e perfume original?</summary><p>Os contratipos são fragrâncias inspiradas em referências olfativas conhecidas, com identidade e apresentação próprias.</p></details><details><summary>Qual é a fixação dos perfumes?</summary><p>A duração de um perfume, seja ele contratipo ou original, é uma experiência única para cada pessoa. O tipo de pele (mais ou menos oleosa), a temperatura corporal, a hidratação da pele e o ambiente em que a pessoa está afetam a fixação. Por isso, a performance do perfume pode ser diferente em cada um. A melhor forma de garantir uma maior fixação é hidratar bem a pele antes de aplicar o perfume.</p><p>É importante lembrar que, assim como os originais, a fixação dos nossos contratipos varia. Temos perfumes que podem durar de 4 a 12 horas ou mais, dependendo não só da sua pele, mas também das notas e da composição de cada fragrância.</p></details><details><summary>Quais são as formas de pagamento?</summary><p>Aceitamos Pix, cartão de crédito e dinheiro.</p></details><details><summary>Vocês enviam para outras cidades?</summary><p>Sim. O envio pode ser feito por Correios ou transportadora, conforme o destino e a opção combinada.</p></details><details><summary>Aviso sobre marcas e imagens de referência</summary><p>As imagens, fotografias e nomes de marcas exibidos em nosso catálogo são utilizados exclusivamente como referência visual e olfativa, com a finalidade de facilitar a identificação das fragrâncias que inspiram nossos produtos.</p><p>A Artesanal Blumenau é uma marca independente e não possui qualquer vínculo, associação, parceria, autorização ou representação oficial das marcas mencionadas ou de seus respectivos fabricantes e titulares.</p><p>Nossos produtos são fragrâncias autorais inspiradas em referências do mercado, comercializadas sob a identidade da Artesanal Blumenau, não sendo produtos originais, licenciados ou fabricados pelas marcas citadas.</p><p>Todas as marcas, nomes e imagens de terceiros pertencem aos seus respectivos titulares.</p></details></div></div>'}
   };
   window.openInfoTopic=function(key){const t=topics[key];if(!t)return;content.innerHTML='<span class="ab-info-kicker">Informações</span><h1 class="ab-info-title">'+t.title+'</h1><p class="ab-info-intro">'+t.intro+'</p>'+t.html;document.body.classList.add('ab-info-view-active');menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');history.replaceState(null,'','#informacoes-'+key);window.scrollTo({top:0,behavior:'smooth'});};
   document.addEventListener('click',function(e){if(!e.target.closest('#abInfoDropdown')){menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');if(document.body.classList.contains('ab-info-view-active'))window.closeInfoTopic();}});
-  const hash=location.hash.match(/^#informacoes-(agendamento|comprar|entrega|duvidas|sobre-loja|frascos)$/);if(hash)window.openInfoTopic(hash[1]);
+  const hash=location.hash.match(/^#informacoes-(agendamento|comprar|entrega|duvidas|sobre-loja|frascos|fidelidade)$/);if(hash)window.openInfoTopic(hash[1]);
+})();
+</script>
+
+<!-- Programa de fidelidade (Luciano, 10/12/2026): consulta pelo WhatsApp em /api/fidelidade. Só mostra a contagem. -->
+<style id="ab-fidelidade-style">
+  /* Liga/desliga (aba Config, B2, da planilha "Fidelidade AB"): sem ATIVO, o menu da fidelidade fica escondido. */
+  body:not(.ab-fidelidade-on) [data-fidelidade-menu]{display:none!important}
+  .ab-fidelidade .ab-fid-form label{display:block;font-size:.85rem;color:#d6d3d1;margin:.25rem 0 .4rem}
+  .ab-fidelidade .ab-fid-linha{display:flex;gap:.5rem;flex-wrap:wrap}
+  .ab-fidelidade .ab-fid-linha input{flex:1 1 12rem;min-width:0;background:rgba(28,25,23,.7);border:1px solid rgba(229,189,103,.7);border-radius:.75rem;padding:.7rem .9rem;color:#fff;font-size:16px}
+  .ab-fidelidade .ab-fid-linha input:focus{outline:none;border-color:#e5bd67}
+  .ab-fidelidade .ab-fid-linha button{background:#e5bd67;color:#1c1917;font-weight:700;border-radius:.75rem;padding:.7rem 1.2rem;text-transform:uppercase;letter-spacing:.04em;font-size:.8rem}
+  .ab-fidelidade .ab-fid-linha button:disabled{opacity:.6}
+  .ab-fidelidade .ab-fid-resultado{margin:1rem 0 1.25rem}
+  .ab-fidelidade .ab-fid-resultado:empty{display:none}
+  .ab-fid-cartao{border:1px solid rgba(229,189,103,.45);border-radius:1rem;padding:1rem;background:rgba(229,189,103,.06)}
+  .ab-fid-cartao p{margin:.35rem 0}
+  .ab-fid-cartao .ab-fid-grande{font-size:1.15rem;color:#fff;font-weight:600}
+  .ab-fid-bolinhas{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
+  .ab-fid-bolinhas span{width:1.6rem;height:1.6rem;border-radius:999px;border:2px solid rgba(229,189,103,.7);display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;color:#1c1917}
+  .ab-fid-bolinhas span.cheia{background:#e5bd67}
+  .ab-fid-aviso{color:#fca5a5}
+  .ab-fidelidade .ab-fid-nota{font-size:.78rem;color:#a8a29e;margin-top:1rem}
+</style>
+<script id="ab-fidelidade-script">
+(function(){
+  function el(id){return document.getElementById(id);}
+  function dataBr(iso){var p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'';}
+  function mostrar(html){var r=el('abFidelidadeResultado');if(r)r.innerHTML=html;}
+  function bolinhas(cheias){var h='';for(var i=1;i<=10;i++){h+='<span class="'+(i<=cheias?'cheia':'')+'">'+(i<=cheias?'✓':'')+'</span>';}return '<div class="ab-fid-bolinhas" aria-hidden="true">'+h+'</div>';}
+  window.abTextoFidelidade=function(s){
+    if(!s||!s.encontrado){return '<div class="ab-fid-cartao"><p class="ab-fid-grande">Ainda não encontramos compras neste número.</p><p>As compras aparecem aqui depois de registradas pela loja. Confira se digitou o mesmo WhatsApp usado no pedido.</p></div>';}
+    var h='<div class="ab-fid-cartao">';
+    if(s.brindesDisponiveis>0){
+      h+='<p class="ab-fid-grande">🎁 Parabéns! Você tem '+(s.brindesDisponiveis>1?s.brindesDisponiveis+' perfumes':'1 perfume')+' de 60 ml por nossa conta.</p><p>Chame a gente no WhatsApp para combinar a retirada.</p>';
+      if(s.progresso>0)h+='<p>E já tem '+s.progresso+' de 10 para o próximo.</p>';
+    }else{
+      h+='<p class="ab-fid-grande">Você tem '+s.progresso+' de 10 perfumes.</p><p>Faltam '+s.faltam+' para ganhar um perfume de 60 ml!</p>';
+    }
+    h+=bolinhas(s.progresso);
+    if(s.proximoVencimento&&s.proximoVencimento.quantidade>0){h+='<p style="font-size:.8rem;color:#a8a29e">'+s.proximoVencimento.quantidade+(s.proximoVencimento.quantidade>1?' perfumes vencem':' perfume vence')+' em '+dataBr(s.proximoVencimento.data)+' (cada compra vale 12 meses).</p>';}
+    return h+'</div>';
+  };
+  window.abVerificarFidelidade=function(){
+    return fetch('/api/fidelidade/status',{cache:'no-store'})
+      .then(function(res){return res.ok?res.json():{};})
+      .then(function(b){if(b&&b.ativa===true)document.body.classList.add('ab-fidelidade-on');else document.body.classList.remove('ab-fidelidade-on');})
+      .catch(function(){document.body.classList.remove('ab-fidelidade-on');});
+  };
+  window.abVerificarFidelidade();
+  window.abConsultarFidelidade=function(ev){
+    if(ev&&ev.preventDefault)ev.preventDefault();
+    var campo=el('abFidelidadeNumero');var botao=document.querySelector('#abFidelidadeForm button');
+    var digitos=String(campo&&campo.value||'').replace(/\D/g,'');
+    if(digitos.length<10){mostrar('<p class="ab-fid-aviso">Digite o WhatsApp com DDD, por exemplo (47) 99999-1234.</p>');if(campo)campo.focus();return false;}
+    if(botao){botao.disabled=true;botao.textContent='Consultando...';}
+    mostrar('<p>Consultando...</p>');
+    fetch('/api/fidelidade?numero='+encodeURIComponent(digitos),{cache:'no-store'})
+      .then(function(res){return res.json().catch(function(){return {};}).then(function(b){return {ok:res.ok,b:b};});})
+      .then(function(r){mostrar(r.ok?window.abTextoFidelidade(r.b):'<p class="ab-fid-aviso">'+(r.b&&r.b.error?r.b.error:'Não conseguimos consultar agora. Tente de novo em alguns minutos.')+'</p>');})
+      .catch(function(){mostrar('<p class="ab-fid-aviso">Não conseguimos consultar agora. Tente de novo em alguns minutos.</p>');})
+      .then(function(){if(botao){botao.disabled=false;botao.textContent='Consultar';}});
+    return false;
+  };
 })();
 </script>
 

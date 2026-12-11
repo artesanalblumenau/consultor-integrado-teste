@@ -1,0 +1,332 @@
+/**
+ * PROGRAMA DE FIDELIDADE — Artesanal Blumenau (script da planilha Google "Fidelidade AB")
+ *
+ * O que faz:
+ *  1. Recebe do Excel do Luciano (ao salvar) a lista das vendas com WhatsApp e SUBSTITUI a lista anterior
+ *     (salvar 1 ou 6 vezes dá o mesmo resultado; nunca soma em dobro).
+ *  2. Faz a conta por número de WhatsApp e escreve na aba "Saldos" (e avisa por e-mail quem chegou a 10).
+ *  3. Responde ao site o saldo de UM número (só a contagem: nada de nome, valores ou o que comprou).
+ *
+ * Regras (combinadas com o Luciano em 10/12/2026):
+ *  - Conta por número de WhatsApp (coluna AB do Excel). Um número = um cliente.
+ *  - Só vendas com SITUAÇÃO "Pago"; só Perfume Masculino / Feminino / Unissex (coluna Tipo) de 60 ml ou 100 ml;
+ *    soma a coluna Qtd.
+ *  - A cada 10 perfumes, 1 perfume de 60 ml grátis.
+ *  - Cada compra vale 12 meses a partir da Data Venda.
+ *  - Brinde: o Luciano lança a saída no Excel com SITUAÇÃO "Brinde". Ela desconta 10 perfumes
+ *    (os mais antigos primeiro) e não conta como compra. Se tinha 12, sobram 2.
+ *  - Opcional: aba "Config", célula B1 = data de início do programa (vendas antes dela não contam).
+ *  - LIGA/DESLIGA no site: aba "Config", célula B2 = ATIVO ou DESATIVADO (começa DESATIVADO).
+ *    DESATIVADO = o "Fidelidade" some do menu do site e a consulta não responde.
+ *
+ * PALAVRA SECRETA (opcional; decisão do Luciano em 10/12: por enquanto SEM). Em branco ('') = aceita qualquer envio.
+ * Para ligar depois: escreva a mesma palavra aqui e no Excel. Sem ela, quem descobrir o endereço do script
+ * consegue mandar uma lista falsa (a lista certa volta no próximo salvamento do Excel).
+ */
+var PALAVRA_SECRETA = '';
+
+var PERFUMES_POR_BRINDE = 10;
+var MESES_DE_VALIDADE = 12;
+
+// ---------------------------------------------------------------------------------------------
+// Contas (sem nada do Google: dá para testar fora da planilha)
+// ---------------------------------------------------------------------------------------------
+
+/** Só os números, com DDD. Aceita "+55 (47) 9 9999-1234", "47999991234", "4799991234" (celular antigo sem o 9). */
+function normalizarWhatsapp(valor) {
+  var d = String(valor == null ? '' : valor).replace(/\D/g, '');
+  if ((d.length === 12 || d.length === 13) && d.indexOf('55') === 0) d = d.slice(2);
+  if (d.length === 10 && /[6-9]/.test(d.charAt(2))) d = d.slice(0, 2) + '9' + d.slice(2);
+  return d.length === 10 || d.length === 11 ? d : null;
+}
+
+function semAcento(texto) {
+  return String(texto == null ? '' : texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/** Só "Perfume Masculino", "Perfume Feminino" ou "Perfume Unissex" (sem ligar para maiúscula, acento ou espaço sobrando). */
+function ehPerfume(tipo) {
+  var t = semAcento(tipo).replace(/\s+/g, ' ');
+  return t === 'perfume masculino' || t === 'perfume feminino' || t === 'perfume unissex';
+}
+
+/**
+ * "2026-12-05", "05/12/2026" ou "05/12/26" → número de dias (para comparar datas sem fuso horário).
+ * O Google transforma sozinho "2026-12-05" em 05/12/2026 na aba Vendas (visto no teste de 10/12, 22h19).
+ */
+function diaDe(iso) {
+  var texto = String(iso || '').trim();
+  var br = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(texto); // dd/mm/aaaa ou dd/mm/aa (formato que o Luciano usa)
+  if (br) texto = (br[3].length === 2 ? '20' + br[3] : br[3]) + '-' + ('0' + br[2]).slice(-2) + '-' + ('0' + br[1]).slice(-2);
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
+  if (!m) return null;
+  var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  var d = new Date(t);
+  if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
+  return Math.round(t / 86400000);
+}
+
+/** Mesmo dia, N meses depois (31/01 + 1 mês → 28 ou 29/02). Devolve número de dias. */
+function somarMeses(dia, meses) {
+  var d = new Date(dia * 86400000);
+  var ano = d.getUTCFullYear();
+  var mes = d.getUTCMonth() + meses;
+  var alvoAno = ano + Math.floor(mes / 12);
+  var alvoMes = ((mes % 12) + 12) % 12;
+  var ultimoDia = new Date(Date.UTC(alvoAno, alvoMes + 1, 0)).getUTCDate();
+  return Math.round(Date.UTC(alvoAno, alvoMes, Math.min(d.getUTCDate(), ultimoDia)) / 86400000);
+}
+
+function isoDe(dia) {
+  return new Date(dia * 86400000).toISOString().slice(0, 10);
+}
+
+/**
+ * linhas: [{ linha, qtd, tipo, ml, whatsapp, situacao, data }] (data em "AAAA-MM-DD")
+ * hojeIso: "AAAA-MM-DD"; inicioIso: "AAAA-MM-DD" ou vazio.
+ * Devolve { clientes: { numero: { saldo, brindesDisponiveis, progresso, faltam, proximoVencimento } }, avisos: [] }
+ */
+function calcularFidelidade(linhas, hojeIso, inicioIso) {
+  var hoje = diaDe(hojeIso);
+  var inicio = inicioIso ? diaDe(inicioIso) : null;
+  var avisos = [];
+  var eventos = {};
+
+  (linhas || []).forEach(function (l) {
+    var situacao = semAcento(l.situacao);
+    if (situacao !== 'pago' && situacao !== 'brinde') return; // aberto, cancelado etc.: não conta
+    var numero = normalizarWhatsapp(l.whatsapp);
+    if (!numero) {
+      avisos.push('Linha ' + l.linha + ': WhatsApp "' + l.whatsapp + '" incompleto (precisa do DDD).');
+      return;
+    }
+    var dia = diaDe(l.data);
+    if (dia === null) {
+      avisos.push('Linha ' + l.linha + ': Data Venda vazia ou inválida.');
+      return;
+    }
+    if (inicio !== null && dia < inicio) return;
+    var qtd = Math.floor(Number(String(l.qtd == null || l.qtd === '' ? 1 : l.qtd).replace(',', '.')));
+    if (!(qtd > 0)) qtd = 1;
+    if (situacao === 'pago') {
+      var ml = parseInt(String(l.ml).replace(/\D/g, ''), 10);
+      if (!ehPerfume(l.tipo) || (ml !== 60 && ml !== 100)) return; // difusor, vela, outros tamanhos: não conta
+    }
+    (eventos[numero] = eventos[numero] || []).push({ dia: dia, qtd: qtd, brinde: situacao === 'brinde', linha: Number(l.linha) || 0 });
+  });
+
+  var clientes = {};
+  Object.keys(eventos).forEach(function (numero) {
+    // Ordem: data; no mesmo dia, compras antes do brinde; depois a ordem da planilha.
+    var lista = eventos[numero].sort(function (a, b) {
+      return a.dia - b.dia || Number(a.brinde) - Number(b.brinde) || a.linha - b.linha;
+    });
+    var lotes = []; // perfumes válidos, do mais antigo para o mais novo: { dia, qtd }
+    var vencer = function (diaAtual) {
+      while (lotes.length && somarMeses(lotes[0].dia, MESES_DE_VALIDADE) <= diaAtual) lotes.shift();
+    };
+    lista.forEach(function (e) {
+      vencer(e.dia);
+      if (!e.brinde) {
+        lotes.push({ dia: e.dia, qtd: e.qtd });
+        return;
+      }
+      var precisa = PERFUMES_POR_BRINDE * e.qtd;
+      var tem = lotes.reduce(function (s, x) { return s + x.qtd; }, 0);
+      if (tem < precisa) {
+        avisos.push('Linha ' + e.linha + ': brinde lançado para ' + numero + ' com só ' + tem + ' perfume(s) válido(s).');
+      }
+      while (precisa > 0 && lotes.length) {
+        var usa = Math.min(precisa, lotes[0].qtd);
+        lotes[0].qtd -= usa;
+        precisa -= usa;
+        if (lotes[0].qtd === 0) lotes.shift();
+      }
+    });
+    vencer(hoje);
+    var saldo = lotes.reduce(function (s, x) { return s + x.qtd; }, 0);
+    var progresso = saldo % PERFUMES_POR_BRINDE;
+    clientes[numero] = {
+      saldo: saldo,
+      brindesDisponiveis: Math.floor(saldo / PERFUMES_POR_BRINDE),
+      progresso: progresso,
+      faltam: PERFUMES_POR_BRINDE - progresso,
+      proximoVencimento: lotes.length ? { data: isoDe(somarMeses(lotes[0].dia, MESES_DE_VALIDADE)), quantidade: lotes[0].qtd } : null,
+    };
+  });
+  return { clientes: clientes, avisos: avisos };
+}
+
+/** Liga/desliga do site (aba Config, B2): só "ATIVO" liga; vazio, DESATIVADO ou qualquer outra coisa = desligado. */
+function siteAtivo(valor) {
+  return semAcento(valor) === 'ativo';
+}
+
+/** Sem palavra secreta configurada, aceita; com ela, só o envio com a mesma palavra. */
+function palavraConfere(recebida) {
+  return !PALAVRA_SECRETA || recebida === PALAVRA_SECRETA;
+}
+
+/**
+ * Texto que o Excel manda: 1ª linha = palavra secreta; depois uma venda por linha, campos separados por TAB:
+ * linha no Excel, Qtd, Tipo, Ml, WhatsApp, Situação, Data Venda, Comprador (o comprador fica só na planilha).
+ */
+function lerEnvioDoExcel(texto) {
+  var partes = String(texto || '').replace(/\r/g, '').split('\n');
+  var segredo = partes.shift();
+  var linhas = partes.filter(function (p) { return p.trim() !== ''; }).map(function (p) {
+    var c = p.split('\t');
+    return { linha: c[0], qtd: c[1], tipo: c[2], ml: c[3], whatsapp: c[4], situacao: c[5], data: c[6], comprador: c[7] || '' };
+  });
+  return { segredo: segredo, linhas: linhas };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Parte do Google (planilha, e-mail, endereço da Web)
+// ---------------------------------------------------------------------------------------------
+
+// Pedido do Luciano (10/12, 22h): o nome do comprador na 1ª coluna; a linha do Excel vai para o fim (os Avisos usam).
+var CABECALHO_VENDAS = ['Comprador', 'Qtd', 'Tipo', 'Ml', 'WhatsApp', 'Situação', 'Data Venda', 'Linha no Excel'];
+
+function hojeIso_() {
+  return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
+}
+
+function inicioIso_(planilha) {
+  var aba = planilha.getSheetByName('Config');
+  if (!aba) return '';
+  var v = aba.getRange('B1').getValue();
+  if (v instanceof Date) return Utilities.formatDate(v, 'America/Sao_Paulo', 'yyyy-MM-dd');
+  return diaDe(String(v).trim()) === null ? '' : String(v).trim();
+}
+
+/** Cria a aba Config na 1ª vez (começa DESATIVADO) e devolve se a fidelidade está ligada no site. */
+function config_(planilha, criar) {
+  var aba = planilha.getSheetByName('Config');
+  if (!aba && !criar) return false;
+  if (!aba) aba = planilha.insertSheet('Config');
+  if (criar) {
+    if (aba.getRange('A1').getValue() === '') aba.getRange('A1').setValue('Data de início (opcional)');
+    if (aba.getRange('A2').getValue() === '') aba.getRange('A2').setValue('Fidelidade no site (ATIVO ou DESATIVADO)');
+    if (String(aba.getRange('B2').getValue()).trim() === '') aba.getRange('B2').setValue('DESATIVADO');
+  }
+  return siteAtivo(aba.getRange('B2').getDisplayValue());
+}
+
+function aba_(planilha, nome) {
+  return planilha.getSheetByName(nome) || planilha.insertSheet(nome);
+}
+
+function lerVendasGuardadas_(planilha) {
+  var aba = planilha.getSheetByName('Vendas');
+  if (!aba || aba.getLastRow() < 2) return [];
+  return aba.getRange(2, 1, aba.getLastRow() - 1, 8).getDisplayValues().map(function (r) {
+    return { comprador: r[0], qtd: r[1], tipo: r[2], ml: r[3], whatsapp: r[4], situacao: r[5], data: r[6], linha: r[7] };
+  });
+}
+
+function formatarNumero_(n) {
+  return '(' + n.slice(0, 2) + ') ' + n.slice(2, n.length - 4) + '-' + n.slice(-4);
+}
+
+/** O Excel chama isto ao salvar. */
+function doPost(e) {
+  var envio = lerEnvioDoExcel(e && e.postData ? e.postData.contents : '');
+  if (!palavraConfere(envio.segredo)) {
+    return ContentService.createTextOutput('ERRO: palavra secreta diferente');
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var planilha = SpreadsheetApp.getActiveSpreadsheet();
+    config_(planilha, true);
+    // 1. Substitui a lista inteira (nunca soma em dobro).
+    var vendas = aba_(planilha, 'Vendas');
+    vendas.clearContents();
+    var valores = [CABECALHO_VENDAS].concat(envio.linhas.map(function (l) {
+      return [l.comprador, l.qtd, l.tipo, l.ml, "'" + l.whatsapp, l.situacao, "'" + l.data, l.linha];
+    }));
+    vendas.getRange(1, 1, valores.length, 8).setValues(valores);
+    // 2. Saldos e avisos.
+    var conta = calcularFidelidade(envio.linhas, hojeIso_(), inicioIso_(planilha));
+    escreverSaldos_(planilha, conta);
+    avisarQuemChegouA10_(conta);
+    return ContentService.createTextOutput('OK ' + envio.linhas.length + ' vendas');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function escreverSaldos_(planilha, conta) {
+  var saldos = aba_(planilha, 'Saldos');
+  saldos.clear();
+  var linhas = [['WhatsApp', 'Perfumes válidos', 'Brindes para retirar', 'Faltam para o próximo', 'Próximo vencimento']];
+  Object.keys(conta.clientes).sort(function (a, b) { return conta.clientes[b].saldo - conta.clientes[a].saldo; }).forEach(function (n) {
+    var c = conta.clientes[n];
+    linhas.push([formatarNumero_(n), c.saldo, c.brindesDisponiveis, c.faltam,
+      c.proximoVencimento ? c.proximoVencimento.quantidade + ' em ' + c.proximoVencimento.data.split('-').reverse().join('/') : '']);
+  });
+  saldos.getRange(1, 1, linhas.length, 5).setValues(linhas);
+  saldos.getRange(1, 1, 1, 5).setFontWeight('bold');
+  for (var i = 1; i < linhas.length; i++) {
+    if (linhas[i][2] > 0) saldos.getRange(i + 1, 1, 1, 5).setBackground('#fde68a');
+  }
+  var avisos = aba_(planilha, 'Avisos');
+  avisos.clear();
+  var av = [['Avisos da última atualização (' + hojeIso_().split('-').reverse().join('/') + ')']].concat(
+    conta.avisos.length ? conta.avisos.map(function (a) { return [a]; }) : [['Nenhum aviso.']]);
+  avisos.getRange(1, 1, av.length, 1).setValues(av);
+}
+
+/** E-mail para o Luciano só na PRIMEIRA vez que um número passa a ter brinde para retirar. */
+function avisarQuemChegouA10_(conta) {
+  var props = PropertiesService.getScriptProperties();
+  var jaAvisados = JSON.parse(props.getProperty('AVISADOS') || '{}');
+  var novos = [];
+  var agora = {};
+  Object.keys(conta.clientes).forEach(function (n) {
+    var b = conta.clientes[n].brindesDisponiveis;
+    if (b > 0) {
+      agora[n] = b;
+      if (!(jaAvisados[n] >= b)) novos.push(formatarNumero_(n) + ' — ' + b + ' brinde(s) de 60 ml para retirar');
+    }
+  });
+  props.setProperty('AVISADOS', JSON.stringify(agora));
+  if (novos.length) {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Fidelidade AB: cliente atingiu 10 perfumes',
+      'Clientes com brinde liberado:\n\n' + novos.join('\n') + '\n\nQuando entregar, lance no Excel com SITUAÇÃO "Brinde".');
+  }
+}
+
+/** O site chama isto: ?status=1 → se está ligada; ?numero=47999991234 → só a contagem daquele número. */
+function doGet(e) {
+  var p = e && e.parameter ? e.parameter : {};
+  var planilha = SpreadsheetApp.getActiveSpreadsheet();
+  var ativo = config_(planilha, false);
+  var numero = normalizarWhatsapp(p.numero);
+  var resposta;
+  if (p.status) {
+    resposta = { ok: true, ativo: ativo };
+  } else if (!ativo) {
+    resposta = { ok: false, erro: 'desativado' };
+  } else if (!numero) {
+    resposta = { ok: false, erro: 'numero-invalido' };
+  } else {
+    var conta = calcularFidelidade(lerVendasGuardadas_(planilha), hojeIso_(), inicioIso_(planilha));
+    var c = conta.clientes[numero];
+    resposta = c
+      ? { ok: true, encontrado: true, saldo: c.saldo, brindesDisponiveis: c.brindesDisponiveis, progresso: c.progresso, faltam: c.faltam, proximoVencimento: c.proximoVencimento }
+      : { ok: true, encontrado: false };
+  }
+  return ContentService.createTextOutput(JSON.stringify(resposta)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Para testar no editor do Google: Executar → testarComExemplo. Não mexe nas abas. */
+function testarComExemplo() {
+  var r = calcularFidelidade([
+    { linha: 3001, qtd: 6, tipo: 'Perfume Unissex', ml: 60, whatsapp: '(47) 99999-1234', situacao: 'Pago', data: '2026-12-01' },
+    { linha: 3002, qtd: 6, tipo: 'Perfume Feminino', ml: 100, whatsapp: '47 999991234', situacao: 'Pago', data: '2026-12-05' },
+    { linha: 3003, qtd: 1, tipo: 'Perfume Feminino', ml: 60, whatsapp: '47999991234', situacao: 'Brinde', data: '2026-12-06' },
+  ], hojeIso_(), '');
+  Logger.log(JSON.stringify(r)); // esperado: saldo 2, faltam 8
+}
