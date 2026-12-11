@@ -37,7 +37,7 @@ function normalizarWhatsapp(valor) {
 }
 
 function semAcento(texto) {
-  return String(texto == null ? '' : texto).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  return String(texto == null ? '' : texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
 /** "2026-12-05" → número de dias (para comparar datas sem fuso horário). */
