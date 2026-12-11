@@ -5,15 +5,19 @@ on:
 permissions:
   contents: read
 jobs:
-  fidelidade-google:
-    # Pergunta ao script do Google da fidelidade o saldo de um número INVENTADO (só leitura).
+  diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - name: Consultar o script do Google (numero inventado)
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fidelidade no site (deve estar desligada)
         run: |
-          URL="https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec"
-          for n in 47900000000; do
-            echo "== numero=$n"; curl -sS -L --max-time 30 "$URL?status=1"; echo
-            curl -sS -L --max-time 30 -w '\nHTTP %{http_code} em %{time_total}s\n' "$URL?numero=$n" | head -c 600; echo
-          done
+          U=https://consultor-integrado-teste.artesanalblumenau.workers.dev
+          echo "STATUS: $(curl -sS --max-time 20 $U/api/fidelidade/status)"
+          echo "CONSULTA: $(curl -sS --max-time 20 "$U/api/fidelidade?numero=47900000000")"
+          echo "MENU NA PAGINA: $(curl -sS --max-time 20 $U/ | grep -c 'data-fidelidade-menu')"
+      - name: Roteiro de conversas contra o site de teste
+        run: node scripts/roteiro.mjs
