@@ -3728,7 +3728,7 @@
       h+='<p class="ab-fid-grande">Você tem '+s.progresso+' de 10 perfumes.</p><p>Faltam '+s.faltam+' para ganhar um perfume de 60 ml!</p>';
     }
     h+=bolinhas(s.progresso);
-    if(s.proximoVencimento&&s.proximoVencimento.quantidade>0){h+='<p style="font-size:.8rem;color:#a8a29e">Você tem até '+dataBr(s.proximoVencimento.data)+' para juntar 10 perfumes.</p>';}
+    if(s.proximoVencimento&&s.proximoVencimento.data){h+='<p style="font-size:.8rem;color:#a8a29e">Você tem até '+dataBr(s.proximoVencimento.data)+' para juntar 10 perfumes.</p>';}
     return h+'</div>';
   };
   // Data de início (aba Config, B1): aparece sozinha nas regras quando estiver preenchida.

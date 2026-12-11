@@ -12,8 +12,9 @@
  *  - Só vendas com SITUAÇÃO "Pago"; só Perfume Masculino / Feminino / Unissex (coluna Tipo) de 60 ml ou 100 ml;
  *    soma a coluna Qtd.
  *  - A cada 10 perfumes, 1 perfume de 60 ml grátis.
- *  - A 1ª compra abre a contagem: 12 meses (até o mesmo dia do ano seguinte) para juntar 10. Não juntou → zera
- *    (fica registrado na aba Histórico) e a próxima compra abre outra contagem. Juntou → 1 brinde e zera.
+ *  - A 1ª compra abre um ano (até o mesmo dia do ano seguinte). Dentro desse ano, cada 10 perfumes = 1 brinde
+ *    (comprou 20 → 2). O que sobrar no fim do ano se perde (fica registrado na aba Histórico) e a próxima
+ *    compra abre outro ano. Regra do Luciano (11/12, 00h39): "10 perfumes em um ano".
  *  - Brinde: o Luciano lança a entrega no Excel com SITUAÇÃO "Brinde" (não conta como compra). Brinde sem prazo para retirar.
  *  - Opcional: aba "Config", célula B1 = data de início do programa (vendas antes dela não contam).
  *  - LIGA/DESLIGA no site: aba "Config", célula B2 = ATIVO ou DESATIVADO (começa DESATIVADO).
@@ -27,8 +28,6 @@ var PALAVRA_SECRETA = '';
 
 var PERFUMES_POR_BRINDE = 10;
 var MESES_DE_VALIDADE = 12;
-// O que passa de 10 na mesma compra (ex.: tinha 9, comprou 3): false = se perde (provisório); true = abre a próxima contagem.
-var SOBRA_ABRE_PROXIMA = false;
 
 // ---------------------------------------------------------------------------------------------
 // Contas (sem nada do Google: dá para testar fora da planilha)
@@ -124,9 +123,9 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
     var lista = eventos[numero].sort(function (a, b) {
       return a.dia - b.dia || Number(a.brinde) - Number(b.brinde) || a.linha - b.linha;
     });
-    // Regra do Luciano (10/12, 23h52): a 1ª compra abre a contagem; o cliente tem 12 meses (até o mesmo dia do
-    // ano seguinte, inclusive) para juntar 10. Juntou → ganha 1 perfume de 60 ml e a contagem zera.
-    // Não juntou → no dia seguinte ao prazo zera tudo (fica registrado) e a próxima compra abre outra contagem.
+    // Regra do Luciano (11/12, 00h39): a 1ª compra abre um ano (até o mesmo dia do ano seguinte, inclusive).
+    // Cada 10 perfumes dentro do ano = 1 brinde; o ano NÃO recomeça ao ganhar. No dia seguinte ao fim do ano,
+    // o que sobrou zera (fica registrado) e a próxima compra abre outro ano.
     var inicioCiclo = null;
     var contagem = 0;
     var brindes = 0;
@@ -157,10 +156,7 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
         var ganhos = Math.floor(contagem / PERFUMES_POR_BRINDE);
         brindes += ganhos;
         historico.push({ numero: numero, data: isoDe(e.dia), evento: 'Ganhou ' + (ganhos > 1 ? ganhos + ' brindes' : 'brinde') + ' (' + contagem + ' perfumes)' });
-        var sobra = contagem % PERFUMES_POR_BRINDE;
-        // PENDENTE (Luciano vai decidir): o que passa de 10 na mesma compra. Hoje: se perde (SOBRA_ABRE_PROXIMA = false).
-        contagem = SOBRA_ABRE_PROXIMA ? sobra : 0;
-        inicioCiclo = contagem > 0 ? e.dia : null;
+        contagem = contagem % PERFUMES_POR_BRINDE; // a sobra continua valendo até o fim do mesmo ano
       }
     });
     fecharSeVenceu(hoje);
@@ -170,7 +166,7 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
       progresso: contagem,
       faltam: PERFUMES_POR_BRINDE - contagem,
       // Até quando a contagem atual vale (o site mostra "você tem até dd/mm/aaaa para completar os 10").
-      proximoVencimento: inicioCiclo !== null && contagem > 0 ? { data: isoDe(somarMeses(inicioCiclo, MESES_DE_VALIDADE)), quantidade: contagem } : null,
+      proximoVencimento: inicioCiclo !== null ? { data: isoDe(somarMeses(inicioCiclo, MESES_DE_VALIDADE)), quantidade: contagem } : null,
     };
   });
   return { clientes: clientes, avisos: avisos, historico: historico };
@@ -368,5 +364,5 @@ function testarComExemplo() {
     { linha: 3002, qtd: 6, tipo: 'Perfume Feminino', ml: 100, whatsapp: '47 999991234', situacao: 'Pago', data: '2026-12-05' },
     { linha: 3003, qtd: 1, tipo: 'Perfume Feminino', ml: 60, whatsapp: '47999991234', situacao: 'Brinde', data: '2026-12-06' },
   ], hojeIso_(), '');
-  Logger.log(JSON.stringify(r)); // esperado: ganhou 1 brinde com 12 (sobra se perde), retirou; contagem 0
+  Logger.log(JSON.stringify(r)); // esperado: ganhou 1 brinde com 12, retirou; contagem 2 até 01/12/2027
 }
