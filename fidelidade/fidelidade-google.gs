@@ -9,7 +9,7 @@
  *
  * Regras (combinadas com o Luciano em 10/12/2026):
  *  - Conta por número de WhatsApp (coluna AB do Excel). Um número = um cliente.
- *  - Só vendas com SITUAÇÃO "Pago"; só perfume (coluna Tipo começando com "Perfume") de 60 ml ou 100 ml;
+ *  - Só vendas com SITUAÇÃO "Pago"; só Perfume Masculino / Feminino / Unissex (coluna Tipo) de 60 ml ou 100 ml;
  *    soma a coluna Qtd.
  *  - A cada 10 perfumes, 1 perfume de 60 ml grátis.
  *  - Cada compra vale 12 meses a partir da Data Venda.
@@ -40,6 +40,12 @@ function normalizarWhatsapp(valor) {
 
 function semAcento(texto) {
   return String(texto == null ? '' : texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/** Só "Perfume Masculino", "Perfume Feminino" ou "Perfume Unissex" (sem ligar para maiúscula, acento ou espaço sobrando). */
+function ehPerfume(tipo) {
+  var t = semAcento(tipo).replace(/\s+/g, ' ');
+  return t === 'perfume masculino' || t === 'perfume feminino' || t === 'perfume unissex';
 }
 
 /** "2026-12-05" → número de dias (para comparar datas sem fuso horário). */
@@ -95,9 +101,8 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
     var qtd = Math.floor(Number(String(l.qtd == null || l.qtd === '' ? 1 : l.qtd).replace(',', '.')));
     if (!(qtd > 0)) qtd = 1;
     if (situacao === 'pago') {
-      var ehPerfume = semAcento(l.tipo).indexOf('perfume') === 0;
       var ml = parseInt(String(l.ml).replace(/\D/g, ''), 10);
-      if (!ehPerfume || (ml !== 60 && ml !== 100)) return; // difusor, vela, outros tamanhos: não conta
+      if (!ehPerfume(l.tipo) || (ml !== 60 && ml !== 100)) return; // difusor, vela, outros tamanhos: não conta
     }
     (eventos[numero] = eventos[numero] || []).push({ dia: dia, qtd: qtd, brinde: situacao === 'brinde', linha: Number(l.linha) || 0 });
   });

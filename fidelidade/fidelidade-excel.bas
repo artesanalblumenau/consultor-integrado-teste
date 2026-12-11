@@ -2,7 +2,8 @@
 ' PROGRAMA DE FIDELIDADE - Artesanal Blumenau (Excel do Luciano, Windows)
 ' Cole TUDO isto em "EstaPasta_de_trabalho" (ThisWorkbook) no editor de macros (Alt+F11).
 '
-' Ao SALVAR a planilha, manda para o Google SÓ estas colunas das vendas com WhatsApp:
+' Ao SALVAR a planilha, manda para o Google SÓ as linhas de Perfume Masculino / Feminino / Unissex
+' (coluna B) que têm WhatsApp, e SÓ estas colunas:
 '   A (Qtd), B (Tipo), D (Ml), AB (WhatsApp), AC (SITUAÇÃO), AD (Data Venda).
 ' Nome, valores, custos e o resto NÃO saem do seu computador.
 ' Cada envio SUBSTITUI o anterior: salvar várias vezes nunca soma em dobro.
@@ -31,7 +32,7 @@ Private Sub EnviarFidelidade()
     Dim texto As String, r As Long, total As Long
     texto = PALAVRA_SECRETA
     For r = 2 To ultima
-        If Limpo(ws.Cells(r, "AB").Value) <> "" Then
+        If Limpo(ws.Cells(r, "AB").Value) <> "" And EhPerfume(ws.Cells(r, "B").Value) Then
             texto = texto & vbLf & r & vbTab & _
                 Limpo(ws.Cells(r, "A").Value) & vbTab & _
                 Limpo(ws.Cells(r, "B").Value) & vbTab & _
@@ -77,6 +78,13 @@ Private Function Limpo(ByVal v As Variant) As String
     End If
     s = Replace(Replace(Replace(s, vbTab, " "), vbCr, " "), vbLf, " ")
     Limpo = Trim(s)
+End Function
+
+' Só Perfume Masculino, Perfume Feminino ou Perfume Unissex (difusor, vela etc. não saem do computador).
+Private Function EhPerfume(ByVal v As Variant) As Boolean
+    Dim t As String
+    t = LCase(Application.WorksheetFunction.Trim(Limpo(v)))
+    EhPerfume = (t = "perfume masculino" Or t = "perfume feminino" Or t = "perfume unissex")
 End Function
 
 ' Data no formato AAAA-MM-DD (o Google entende sem confusão de dia/mês).

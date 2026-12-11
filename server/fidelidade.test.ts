@@ -122,3 +122,16 @@ test('fidelidade: palavra secreta opcional — em branco aceita; ligada, só ace
   assert.equal(envio.segredo, '');
   assert.equal(envio.linhas.length, 1);
 });
+
+test('fidelidade: só conta os 3 tipos de perfume (Masculino, Feminino, Unissex); aromatizador e outros não', () => {
+  const r = calcular([
+    venda('2026-12-01', 1, { tipo: 'Perfume Masculino' }),
+    venda('2026-12-01', 1, { tipo: 'perfume  feminino ' }),
+    venda('2026-12-01', 1, { tipo: 'PERFUME UNISSEX' }),
+    venda('2026-12-01', 5, { tipo: 'Difusor Aromas Cinturinha', ml: 100 }),
+    venda('2026-12-01', 5, { tipo: 'Aromatizador', ml: 100 }),
+    venda('2026-12-01', 5, { tipo: 'Perfume Capilar', ml: 60 }),
+    venda('2026-12-01', 5, { tipo: 'Perfume', ml: 60 }),
+  ], '2026-12-10');
+  assert.equal(r.clientes[NUM].saldo, 3);
+});

@@ -111,3 +111,9 @@ test('fidelidade: o endereço do script do Google está configurado no site de t
   const config = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   assert.match(config, /"FIDELIDADE_URL": "https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec"/);
 });
+
+test('fidelidade: o Excel só manda linhas de Perfume Masculino, Feminino ou Unissex (o resto fica no computador)', () => {
+  const macro = fs.readFileSync(new URL('../fidelidade/fidelidade-excel.bas', import.meta.url), 'utf8');
+  assert.match(macro, /If Limpo\(ws\.Cells\(r, "AB"\)\.Value\) <> "" And EhPerfume\(ws\.Cells\(r, "B"\)\.Value\) Then/);
+  assert.match(macro, /t = "perfume masculino" Or t = "perfume feminino" Or t = "perfume unissex"/);
+});
