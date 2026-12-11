@@ -10,7 +10,7 @@ const ctx: Record<string, unknown> = {};
 vm.createContext(ctx);
 vm.runInContext(codigo, ctx);
 type Cliente = { saldo: number; brindesDisponiveis: number; progresso: number; faltam: number; proximoVencimento: { data: string; quantidade: number } | null };
-const calcularNoVm = ctx.calcularFidelidade as (linhas: object[], hoje: string, inicio?: string) => { clientes: Record<string, Cliente>; avisos: string[] };
+const calcularNoVm = ctx.calcularFidelidade as (linhas: object[], hoje: string, inicio?: string) => { clientes: Record<string, Cliente>; avisos: string[]; historico: { numero: string; data: string; evento: string }[] };
 // O resultado vem de outro "espaço" (vm): passa por JSON para comparar objetos normalmente.
 const calcular = (linhas: object[], hoje: string, inicio?: string) =>
   JSON.parse(JSON.stringify(calcularNoVm(linhas, hoje, inicio))) as ReturnType<typeof calcularNoVm>;
