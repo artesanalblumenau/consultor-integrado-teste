@@ -9,11 +9,15 @@ import { normalizarWhatsapp, resetFidelidadeLimiter } from './fidelidade.ts';
 const GOOGLE = 'https://script.google.com/macros/s/EXEMPLO/exec';
 const base: Env = { ASSETS: { fetch: async () => new Response('ok') }, FIDELIDADE_URL: GOOGLE };
 
-async function consultar(numero: string, env: Env, google: () => Promise<Response>, ip = '1.2.3.4') {
+// O liga/desliga (aba Config, B2) é perguntado ao Google com ?status=1; nestes testes ele está ATIVO,
+// a não ser que o teste diga outra coisa. "chamadas" lista só as consultas de saldo.
+async function consultar(numero: string, env: Env, google: () => Promise<Response>, ip = '1.2.3.4', status: () => Promise<Response> = async () => Response.json({ ok: true, ativo: true })) {
   const realFetch = globalThis.fetch;
   const chamadas: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL) => {
-    chamadas.push(String(input instanceof Request ? input.url : input));
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes('status=1')) return status();
+    chamadas.push(url);
     return google();
   }) as typeof fetch;
   try {
@@ -118,4 +122,56 @@ test('fidelidade: o Excel só manda linhas de Perfume Masculino, Feminino ou Uni
   const macro = fs.readFileSync(new URL('../fidelidade/fidelidade-excel.bas', import.meta.url), 'utf8');
   assert.match(macro, /If Limpo\(ws\.Cells\(r, "AB"\)\.Value\) <> "" And EhPerfume\(ws\.Cells\(r, "B"\)\.Value\) Then/);
   assert.match(macro, /t = "perfume masculino" Or t = "perfume feminino" Or t = "perfume unissex"/);
+});
+
+async function status(env: Env, google: () => Promise<Response>) {
+  const realFetch = globalThis.fetch;
+  const chamadas: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    chamadas.push(String(input instanceof Request ? input.url : input));
+    return google();
+  }) as typeof fetch;
+  try {
+    const res = await worker.fetch(new Request('https://x.dev/api/fidelidade/status'), env);
+    return { body: (await res.json()) as { ativa: boolean }, chamadas };
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+test('fidelidade (liga/desliga): Config B2 = ATIVO → menu aparece; DESATIVADO, vazio ou erro → escondido', async () => {
+  resetFidelidadeLimiter();
+  const ligada = await status(base, async () => Response.json({ ok: true, ativo: true }));
+  assert.deepEqual(ligada.body, { ativa: true });
+  assert.deepEqual(ligada.chamadas, [`${GOOGLE}?status=1`]);
+  for (const google of [
+    async () => Response.json({ ok: true, ativo: false }),
+    async () => Response.json({ ok: true }),
+    async () => new Response('erro', { status: 500 }),
+    async () => { throw new Error('timeout'); },
+    async () => new Response('<html>login</html>'),
+  ]) {
+    resetFidelidadeLimiter();
+    assert.deepEqual((await status(base, google)).body, { ativa: false });
+  }
+  resetFidelidadeLimiter();
+  assert.deepEqual((await status({ ...base, FIDELIDADE_URL: undefined }, async () => Response.json({ ok: true, ativo: true }))).body, { ativa: false });
+});
+
+test('fidelidade (liga/desliga): lido no máximo 1 vez por minuto (não pesa no Google)', async () => {
+  resetFidelidadeLimiter();
+  const primeira = await status(base, async () => Response.json({ ok: true, ativo: true }));
+  const segunda = await status(base, async () => Response.json({ ok: true, ativo: false }));
+  assert.equal(primeira.chamadas.length, 1);
+  assert.equal(segunda.chamadas.length, 0, 'usa o valor guardado');
+  assert.deepEqual(segunda.body, { ativa: true });
+});
+
+test('fidelidade (liga/desliga): DESATIVADO → a consulta pelo site não responde a contagem', async () => {
+  resetFidelidadeLimiter();
+  const r = await consultar('47999991234', base, async () => Response.json({ ok: true, encontrado: true, saldo: 3, brindesDisponiveis: 0, progresso: 3, faltam: 7 }), '1.2.3.4',
+    async () => Response.json({ ok: true, ativo: false }));
+  assert.equal(r.status, 503);
+  assert.equal(r.body.code, 'FIDELIDADE_DESATIVADA');
+  assert.deepEqual(r.chamadas, [], 'nem pergunta o saldo ao Google');
 });

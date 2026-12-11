@@ -16,6 +16,8 @@
  *  - Brinde: o Luciano lança a saída no Excel com SITUAÇÃO "Brinde". Ela desconta 10 perfumes
  *    (os mais antigos primeiro) e não conta como compra. Se tinha 12, sobram 2.
  *  - Opcional: aba "Config", célula B1 = data de início do programa (vendas antes dela não contam).
+ *  - LIGA/DESLIGA no site: aba "Config", célula B2 = ATIVO ou DESATIVADO (começa DESATIVADO).
+ *    DESATIVADO = o "Fidelidade" some do menu do site e a consulta não responde.
  *
  * PALAVRA SECRETA (opcional; decisão do Luciano em 10/12: por enquanto SEM). Em branco ('') = aceita qualquer envio.
  * Para ligar depois: escreva a mesma palavra aqui e no Excel. Sem ela, quem descobrir o endereço do script
@@ -155,6 +157,11 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
   return { clientes: clientes, avisos: avisos };
 }
 
+/** Liga/desliga do site (aba Config, B2): só "ATIVO" liga; vazio, DESATIVADO ou qualquer outra coisa = desligado. */
+function siteAtivo(valor) {
+  return semAcento(valor) === 'ativo';
+}
+
 /** Sem palavra secreta configurada, aceita; com ela, só o envio com a mesma palavra. */
 function palavraConfere(recebida) {
   return !PALAVRA_SECRETA || recebida === PALAVRA_SECRETA;
@@ -193,6 +200,19 @@ function inicioIso_(planilha) {
   return diaDe(String(v).trim()) === null ? '' : String(v).trim();
 }
 
+/** Cria a aba Config na 1ª vez (começa DESATIVADO) e devolve se a fidelidade está ligada no site. */
+function config_(planilha, criar) {
+  var aba = planilha.getSheetByName('Config');
+  if (!aba && !criar) return false;
+  if (!aba) aba = planilha.insertSheet('Config');
+  if (criar) {
+    if (aba.getRange('A1').getValue() === '') aba.getRange('A1').setValue('Data de início (opcional)');
+    if (aba.getRange('A2').getValue() === '') aba.getRange('A2').setValue('Fidelidade no site (ATIVO ou DESATIVADO)');
+    if (String(aba.getRange('B2').getValue()).trim() === '') aba.getRange('B2').setValue('DESATIVADO');
+  }
+  return siteAtivo(aba.getRange('B2').getDisplayValue());
+}
+
 function aba_(planilha, nome) {
   return planilha.getSheetByName(nome) || planilha.insertSheet(nome);
 }
@@ -219,6 +239,7 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     var planilha = SpreadsheetApp.getActiveSpreadsheet();
+    config_(planilha, true);
     // 1. Substitui a lista inteira (nunca soma em dobro).
     var vendas = aba_(planilha, 'Vendas');
     vendas.clearContents();
@@ -277,14 +298,20 @@ function avisarQuemChegouA10_(conta) {
   }
 }
 
-/** O site chama isto: ?numero=47999991234 → só a contagem daquele número. */
+/** O site chama isto: ?status=1 → se está ligada; ?numero=47999991234 → só a contagem daquele número. */
 function doGet(e) {
-  var numero = normalizarWhatsapp(e && e.parameter ? e.parameter.numero : '');
+  var p = e && e.parameter ? e.parameter : {};
+  var planilha = SpreadsheetApp.getActiveSpreadsheet();
+  var ativo = config_(planilha, false);
+  var numero = normalizarWhatsapp(p.numero);
   var resposta;
-  if (!numero) {
+  if (p.status) {
+    resposta = { ok: true, ativo: ativo };
+  } else if (!ativo) {
+    resposta = { ok: false, erro: 'desativado' };
+  } else if (!numero) {
     resposta = { ok: false, erro: 'numero-invalido' };
   } else {
-    var planilha = SpreadsheetApp.getActiveSpreadsheet();
     var conta = calcularFidelidade(lerVendasGuardadas_(planilha), hojeIso_(), inicioIso_(planilha));
     var c = conta.clientes[numero];
     resposta = c

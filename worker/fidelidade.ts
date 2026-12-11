@@ -30,6 +30,42 @@ const consultasPorPessoa = new Map<string, number[]>();
 
 export function resetFidelidadeLimiter(): void {
   consultasPorPessoa.clear();
+  statusGuardado = null;
+}
+
+// Liga/desliga (aba Config, B2, da planilha "Fidelidade AB"): lido no máximo 1 vez por minuto.
+// Planilha fora do ar ou demorando → DESLIGADO (o lado seguro: o menu some). Nunca guarda Promise entre pedidos.
+const STATUS_VALIDO_MS = 60_000;
+const STATUS_FALHA_MS = 15_000;
+const TEMPO_MAXIMO_STATUS_MS = 4_000;
+let statusGuardado: { ativa: boolean; ate: number } | null = null;
+
+export async function fidelidadeAtiva(enderecoGoogle: string | undefined, agora: number = Date.now()): Promise<boolean> {
+  const endereco = enderecoGoogle?.trim();
+  if (!endereco) return false;
+  if (statusGuardado && agora < statusGuardado.ate) return statusGuardado.ativa;
+  let ativa = false;
+  let valido = STATUS_FALHA_MS;
+  try {
+    const alvo = new URL(endereco);
+    alvo.searchParams.set('status', '1');
+    const google = await fetch(alvo.toString(), { signal: AbortSignal.timeout(TEMPO_MAXIMO_STATUS_MS), redirect: 'follow' });
+    if (google.ok) {
+      const corpo = (await google.json()) as { ok?: unknown; ativo?: unknown };
+      if (corpo && corpo.ok === true) {
+        ativa = corpo.ativo === true;
+        valido = STATUS_VALIDO_MS;
+      }
+    }
+  } catch (error) {
+    console.warn('[fidelidade] liga/desliga não respondeu (fica desligado):', error instanceof Error ? error.message : String(error));
+  }
+  statusGuardado = { ativa, ate: agora + valido };
+  return ativa;
+}
+
+export async function handleFidelidadeStatus(enderecoGoogle: string | undefined): Promise<Response> {
+  return resposta({ ativa: await fidelidadeAtiva(enderecoGoogle) });
 }
 
 function podeConsultar(pessoa: string, agora: number): boolean {
@@ -89,6 +125,9 @@ export async function handleFidelidade(
   const endereco = enderecoGoogle?.trim();
   if (!endereco) {
     return resposta({ code: 'FIDELIDADE_INDISPONIVEL', error: 'A consulta da fidelidade estará disponível em breve.' }, 503);
+  }
+  if (!(await fidelidadeAtiva(endereco, agora))) {
+    return resposta({ code: 'FIDELIDADE_DESATIVADA', error: 'O programa de fidelidade estará disponível em breve.' }, 503);
   }
   try {
     const alvo = new URL(endereco);

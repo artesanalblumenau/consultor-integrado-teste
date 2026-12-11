@@ -159,3 +159,10 @@ test('fidelidade: data como o Google mostra na aba Vendas (05/12/2026) vale igua
   assert.equal(comoNaAba.clientes[NUM].saldo, 1);
   assert.deepEqual(comoNaAba.avisos, []);
 });
+
+test('fidelidade (liga/desliga): só "ATIVO" na aba Config liga; o resto deixa desligado', () => {
+  const siteAtivo = ctx.siteAtivo as (v: unknown) => boolean;
+  for (const v of ['ATIVO', 'ativo', ' Ativo ']) assert.equal(siteAtivo(v), true, v);
+  for (const v of ['DESATIVADO', '', 'sim', 'ativado?', null]) assert.equal(siteAtivo(v), false, String(v));
+  assert.match(codigo, /setValue\('DESATIVADO'\)/, 'a aba Config nasce DESATIVADO');
+});

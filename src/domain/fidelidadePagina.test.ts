@@ -7,31 +7,37 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
 const script = html.split('<script id="ab-fidelidade-script">')[1]?.split('</script>')[0] ?? '';
 
-function pagina(respostaApi?: { status: number; body: unknown }) {
+function pagina(respostaApi?: { status: number; body: unknown }, ativa = true) {
   const elementos: Record<string, { value?: string; innerHTML: string; focus(): void }> = {
     abFidelidadeNumero: { value: '', innerHTML: '', focus() {} },
     abFidelidadeResultado: { innerHTML: '', focus() {} },
   };
   const botao = { disabled: false, textContent: 'Consultar' };
   const chamadas: string[] = [];
+  const classes = new Set<string>();
   const janela: Record<string, unknown> = {};
   const ctx = {
     window: janela,
-    document: { getElementById: (id: string) => elementos[id] ?? null, querySelector: () => botao },
+    document: {
+      getElementById: (id: string) => elementos[id] ?? null,
+      querySelector: () => botao,
+      body: { classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) } },
+    },
     fetch: async (url: string) => {
+      if (url === '/api/fidelidade/status') return { ok: true, json: async () => ({ ativa }) };
       chamadas.push(url);
       return { ok: (respostaApi?.status ?? 200) < 400, json: async () => respostaApi?.body ?? {} };
     },
   };
   vm.runInNewContext(script, ctx);
-  return { janela: janela as { abTextoFidelidade(s: unknown): string; abConsultarFidelidade(e?: unknown): boolean }, elementos, chamadas };
+  return { janela: janela as { abTextoFidelidade(s: unknown): string; abConsultarFidelidade(e?: unknown): boolean }, elementos, chamadas, classes };
 }
 const semTags = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const espera = () => new Promise((r) => setTimeout(r, 0));
 
 test('fidelidade: "Fidelidade" aparece no menu de cima (computador) e no menu Informações (celular)', () => {
   assert.match(html, /onclick="openInfoTopic\('fidelidade'\)" class="hidden sm:inline-flex[^"]*"><i class="fa-solid fa-gift[^"]*"><\/i><span>Fidelidade<\/span>/);
-  assert.match(html, /role="menuitem" onclick="openInfoTopic\('fidelidade'\)"><i class="fa-solid fa-gift"><\/i>Fidelidade<\/button>/);
+  assert.match(html, /role="menuitem" data-fidelidade-menu onclick="openInfoTopic\('fidelidade'\)"><i class="fa-solid fa-gift"><\/i>Fidelidade<\/button>/);
   assert.match(html, /fidelidade:\{title:'Programa de fidelidade'/);
   assert.equal((html.match(/frascos\|fidelidade\)\$/g) ?? []).length, 2, 'o endereço #informacoes-fidelidade abre a página');
 });
@@ -75,4 +81,15 @@ test('fidelidade: consulta manda só os números e mostra o saldo; erro do servi
   fora.janela.abConsultarFidelidade({ preventDefault() {} });
   for (let i = 0; i < 5; i++) await espera();
   assert.match(fora.elementos.abFidelidadeResultado.innerHTML, /Tente de novo em alguns minutos/);
+});
+
+test('fidelidade (liga/desliga): o menu começa escondido e só aparece quando a planilha diz ATIVO', async () => {
+  assert.match(html, /body:not\(\.ab-fidelidade-on\) \[data-fidelidade-menu\]\{display:none!important\}/);
+  assert.equal((html.match(/data-fidelidade-menu onclick="openInfoTopic\('fidelidade'\)"/g) ?? []).length, 2, 'os dois botões (computador e celular)');
+  const ligada = pagina(undefined, true);
+  for (let i = 0; i < 5; i++) await espera();
+  assert.ok(ligada.classes.has('ab-fidelidade-on'));
+  const desligada = pagina(undefined, false);
+  for (let i = 0; i < 5; i++) await espera();
+  assert.ok(!desligada.classes.has('ab-fidelidade-on'));
 });
