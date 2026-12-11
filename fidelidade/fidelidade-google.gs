@@ -48,9 +48,15 @@ function ehPerfume(tipo) {
   return t === 'perfume masculino' || t === 'perfume feminino' || t === 'perfume unissex';
 }
 
-/** "2026-12-05" → número de dias (para comparar datas sem fuso horário). */
+/**
+ * "2026-12-05", "05/12/2026" ou "05/12/26" → número de dias (para comparar datas sem fuso horário).
+ * O Google transforma sozinho "2026-12-05" em 05/12/2026 na aba Vendas (visto no teste de 10/12, 22h19).
+ */
 function diaDe(iso) {
-  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+  var texto = String(iso || '').trim();
+  var br = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(texto); // dd/mm/aaaa ou dd/mm/aa (formato que o Luciano usa)
+  if (br) texto = (br[3].length === 2 ? '20' + br[3] : br[3]) + '-' + ('0' + br[2]).slice(-2) + '-' + ('0' + br[1]).slice(-2);
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
   if (!m) return null;
   var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
   var d = new Date(t);
@@ -217,7 +223,7 @@ function doPost(e) {
     var vendas = aba_(planilha, 'Vendas');
     vendas.clearContents();
     var valores = [CABECALHO_VENDAS].concat(envio.linhas.map(function (l) {
-      return [l.comprador, l.qtd, l.tipo, l.ml, "'" + l.whatsapp, l.situacao, l.data, l.linha];
+      return [l.comprador, l.qtd, l.tipo, l.ml, "'" + l.whatsapp, l.situacao, "'" + l.data, l.linha];
     }));
     vendas.getRange(1, 1, valores.length, 8).setValues(valores);
     // 2. Saldos e avisos.

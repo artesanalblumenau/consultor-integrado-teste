@@ -146,3 +146,16 @@ test('fidelidade: o nome do comprador chega à planilha Google, mas a resposta a
   assert.doesNotMatch(JSON.stringify(r.clientes), /Bruno/);
   assert.match(codigo, /var CABECALHO_VENDAS = \['Comprador', 'Qtd', 'Tipo', 'Ml', 'WhatsApp', 'Situação', 'Data Venda', 'Linha no Excel'\];/);
 });
+
+test('fidelidade: data como o Google mostra na aba Vendas (05/12/2026) vale igual a 2026-12-05 — a consulta do site lê essa aba', () => {
+  const diaDe = ctx.diaDe as (v: string) => number | null;
+  assert.equal(diaDe('05/12/2026'), diaDe('2026-12-05'));
+  assert.equal(diaDe('5/12/2026'), diaDe('2026-12-05'));
+  assert.equal(diaDe('05/12/26'), diaDe('2026-12-05'), 'coluna formatada como dd/mm/aa (Luciano, 10/12 22h20)');
+  assert.equal(diaDe('31/02/2026'), null, 'data que não existe');
+  const comoNaAba = calcular([venda('05/12/2026', 1, { tipo: 'Perfume Masculino' })], '2026-12-10');
+  const comoDoExcel = calcular([venda('2026-12-05', 1, { tipo: 'Perfume Masculino' })], '2026-12-10');
+  assert.deepEqual(comoNaAba.clientes, comoDoExcel.clientes);
+  assert.equal(comoNaAba.clientes[NUM].saldo, 1);
+  assert.deepEqual(comoNaAba.avisos, []);
+});
