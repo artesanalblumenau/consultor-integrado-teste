@@ -5,22 +5,23 @@ on:
 permissions:
   contents: read
 jobs:
-  diag:
+  conferir-branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: fix-planoc-nome-20261211
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fidelidade no site (texto novo)
+      - run: npm ci
+      - name: Testes (todos)
+        run: npm test 2>&1 | tail -12
+      - name: Tipos (antes eram 11 avisos antigos)
         run: |
-          U=https://consultor-integrado-teste.artesanalblumenau.workers.dev
-          echo "STATUS: $(curl -sS --max-time 20 $U/api/fidelidade/status)"
-          P=$(curl -sS --max-time 20 $U/)
-          echo "TEXTO ZERA: $(echo "$P" | grep -c 'Passou o prazo, a contagem zera e recomeça na próxima compra')"
-          echo "TEXTO BRINDE: $(echo "$P" | grep -c 'O brinde não vale como crédito ou desconto. A taxa de entrega ou de envio fica por conta do cliente.')"
-          echo "LISTA COM BOLINHA: $(echo "$P" | grep -c 'ul class="ab-fid-regras"')"
-          echo "TEXTO ANTIGO (deve ser 0): $(echo "$P" | grep -c 'outras despesas ficam por conta do cliente')"
-      - name: Roteiro de conversas contra o site de teste
-        run: node scripts/roteiro.mjs
+          npx tsc --noEmit > tsc.txt 2>&1 || true
+          echo "AVISOS DE TIPO: $(grep -c 'error TS' tsc.txt)"
+          grep 'error TS' tsc.txt | grep -i 'planoC\|geminiService' || echo "nenhum aviso nos arquivos mexidos"
+      - name: Montagem do site
+        run: npm run build 2>&1 | tail -5
