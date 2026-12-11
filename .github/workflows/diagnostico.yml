@@ -5,22 +5,13 @@ on:
 permissions:
   contents: read
 jobs:
-  conferir-branch:
+  diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: fix-busca-nome-de-20261211
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
-      - name: Testes (todos)
-        run: npm test 2>&1 | tail -12
-      - name: Tipos (antes eram 11 avisos antigos)
-        run: |
-          npx tsc --noEmit > tsc.txt 2>&1 || true
-          echo "AVISOS DE TIPO: $(grep -c 'error TS' tsc.txt)"
-      - name: Montagem do site
-        run: npm run build 2>&1 | tail -3
+      - name: Roteiro de conversas contra o site de teste
+        run: node scripts/roteiro.mjs

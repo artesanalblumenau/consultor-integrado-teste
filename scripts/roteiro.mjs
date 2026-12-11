@@ -16,6 +16,8 @@ const conversas = [
   ['E. Angel numa conversa unissex (publicado 10/12)', ['quero perfume unissex doce', 'vocês tem o perfume angel?']],
   ['F. Good Girl numa conversa masculina', ['quero perfume doce masculino', 'tem o good girl?']],
   ['G. nome escrito errado', ['quanto custa o sovage?']],
+  ['H. "de" nao puxa Bleu de Chanel (11/12)', ['quero perfume unissex doce', 'qual desses é bom para presente de natal?']],
+  ['I. Bleu de Chanel pelo nome numa conversa unissex', ['quero perfume unissex doce', 'tem o bleu de chanel?']],
 ];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 for (const [nome, msgs] of conversas) {
