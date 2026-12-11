@@ -232,6 +232,17 @@ export function planCNamedProducts(
   return { products: approx.slice(0, 2), approximate: approx.length > 0 };
 }
 
+/**
+ * O nome do perfume foi citado DE VERDADE? Pelo menos uma palavra própria do nome (coluna Inspiração) está na frase.
+ * A busca de nomes acha o "Bleu de Chanel" em "notas de oceano" ou "presente de natal" por causa do "de" (11/12).
+ */
+export function nameReallyCited(message: string, product: CatalogProduct): boolean {
+  const words = new Set(normalizeSearchableText(message).split(' ').filter(Boolean));
+  return normalizeSearchableText(product.inspirationName?.trim() || '')
+    .split(' ')
+    .some((word) => word.length >= 3 && !PLAN_C_NAME_STOPWORDS.has(word) && words.has(word));
+}
+
 function planCNameLabel(product: CatalogProduct): string {
   return `${product.code ?? product.id} — ${product.inspirationName?.trim() || product.name}`;
 }
@@ -677,7 +688,11 @@ export function applyGenderSafetyNet(
   const gender = genderForSafetyNet(req);
   if (!gender) return result;
   // Perfume citado pelo nome ("e o sauvage?"): é aquele perfume, seja qual for o gênero.
-  if (findRealCatalogMatches(req.message, catalog.availableProducts ?? catalog.products, 3).length > 0) return result;
+  if (
+    findRealCatalogMatches(req.message, catalog.availableProducts ?? catalog.products, 3).some(
+      (hit) => hit.approximate || nameReallyCited(req.message, hit.product)
+    )
+  ) return result;
   // Só a marca ("perfumes da Carolina Herrera"): o consultor lista os da marca e pergunta qual.
   if (fixationBrandProducts(req.message, catalog.availableProducts ?? catalog.products).length > 0) return result;
   // Já mostrados + os que o consultor citou na última resposta ("qual versão?" → "o tradicional").
@@ -954,7 +969,7 @@ async function generateABConsultantReplyCore(
   const namedOutOfGender = genderScopedProducts === catalog.products
     ? []
     : findRealCatalogMatches(req.message, catalog.products, 5)
-        .filter((hit) => !hit.approximate)
+        .filter((hit) => !hit.approximate && nameReallyCited(req.message, hit.product))
         .map(({ product }) => product)
         .filter((product) => !genderScopedProducts.includes(product));
 
