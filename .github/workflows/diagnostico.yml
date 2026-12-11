@@ -20,6 +20,7 @@ jobs:
           P=$(curl -sS --max-time 20 $U/)
           echo "TEXTO ZERA: $(echo "$P" | grep -c 'Passou o prazo, a contagem zera e recomeça na próxima compra')"
           echo "TEXTO BRINDE: $(echo "$P" | grep -c 'O brinde não vale como crédito ou desconto. A taxa de entrega ou de envio fica por conta do cliente.')"
+          echo "LISTA COM BOLINHA: $(echo "$P" | grep -c 'ul class="ab-fid-regras"')"
           echo "TEXTO ANTIGO (deve ser 0): $(echo "$P" | grep -c 'outras despesas ficam por conta do cliente')"
       - name: Roteiro de conversas contra o site de teste
         run: node scripts/roteiro.mjs
