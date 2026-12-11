@@ -205,6 +205,37 @@ export function planCReplyText(count: number): string {
   return `Separei ${opcoes} do nosso catálogo que combinam com o que você procura. Se quiser, posso mostrar outras opções com esse mesmo perfil ou explorar fragrâncias diferentes.`;
 }
 
+const PLAN_C_NAME_STOPWORDS = new Set(['de', 'do', 'da', 'des', 'du', 'la', 'le', 'les', 'el', 'the', 'for', 'pour', 'by', 'and', 'et', 'eau', 'men', 'man', 'homme', 'femme', 'woman', 'women', 'parfum', 'perfume', 'edp', 'edt', 'intense', 'ou', 'e', 'o', 'a']);
+
+/**
+ * Perfume citado PELO NOME, para o plano C (pedido do Luciano, 11/12 12h08). Conversa real no pico do Google:
+ * "tem o angel?" caiu no plano C e mostrou 3 unissex quaisquer. Só vale nome achado de verdade: pelo menos uma
+ * palavra própria do nome (Inspiração) está na frase do cliente (a busca solta acha o "Bleu de Chanel" em
+ * "notas de oceano" por causa do "de"). Escrita diferente ("sovage" → Sauvage) só quando não há acerto exato.
+ */
+export function planCNamedProducts(
+  message: string,
+  catalog: RealCatalogSnapshot
+): { products: CatalogProduct[]; approximate: boolean } {
+  const hits = findRealCatalogMatches(message, catalog.availableProducts ?? catalog.products, 6);
+  if (!hits.length) return { products: [], approximate: false };
+  const words = new Set(normalizeSearchableText(message).split(' ').filter(Boolean));
+  const ownWords = (product: CatalogProduct) =>
+    normalizeSearchableText(product.inspirationName?.trim() || '')
+      .split(' ')
+      .filter((word) => word.length >= 3 && !PLAN_C_NAME_STOPWORDS.has(word));
+  const exact = hits
+    .filter((hit) => !hit.approximate && ownWords(hit.product).some((word) => words.has(word)))
+    .map((hit) => hit.product);
+  if (exact.length) return { products: exact.slice(0, 3), approximate: false };
+  const approx = hits.filter((hit) => hit.approximate && ownWords(hit.product).length > 0).map((hit) => hit.product);
+  return { products: approx.slice(0, 2), approximate: approx.length > 0 };
+}
+
+function planCNameLabel(product: CatalogProduct): string {
+  return `${product.code ?? product.id} — ${product.inspirationName?.trim() || product.name}`;
+}
+
 /**
  * Plano C: escolhe os cards sem IA, quando nenhum modelo respondeu.
  * Só age em pedido de perfume; segue a regra 2+1 (unissex → 3 unissex; gênero em aberto → um de cada).
@@ -215,6 +246,24 @@ export function buildPlanCReply(
   genderHint: 'feminino' | 'masculino' | 'compartilhavel' | null,
   recentVisitorHistory: string[]
 ): ChatApiResponse | null {
+  // Perfume pedido pelo nome ("tem o angel?"): mostra esse perfume, de qualquer gênero, mesmo se já foi mostrado.
+  const named = planCNamedProducts(req.message, catalog);
+  if (named.products.length) {
+    const lista = named.products.map(planCNameLabel).join(', ');
+    return {
+      replyText: named.approximate
+        ? `Você quis dizer o ${planCNameLabel(named.products[0])}? Confira nos cards.`
+        : `Temos sim! Do nosso catálogo: ${lista}. Confira nos cards.`,
+      flow: 'discover',
+      step: 'recommended',
+      profile: req.profile,
+      recommendations: named.products,
+      recommendationReasons: {},
+      lastRecommendedIds: named.products.map((product) => product.id),
+      pendingQueryText: null,
+      model: 'backend-plano-c',
+    };
+  }
   const visitorText = [...recentVisitorHistory.slice(-4), req.message].join(' ');
   if (!looksLikePerfumeRequest(visitorText, catalogVocabularyFor(catalog))) {
     console.warn('[planoC] não aplicado: não é pedido de perfume');
