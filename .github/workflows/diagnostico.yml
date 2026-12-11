@@ -5,46 +5,15 @@ on:
 permissions:
   contents: read
 jobs:
-  conferir-branch:
-    # Confere uma branch de correção SEM publicar: instala tudo, roda os testes, os tipos, a montagem do site
-    # e mede o processamento antes (versão publicada) x depois (branch).
+  fidelidade-google:
+    # Pergunta ao script do Google da fidelidade o saldo de um número INVENTADO (só leitura).
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          path: diag
-      - uses: actions/checkout@v4
-        with:
-          ref: fix-fidelidade-20261210
-          path: depois
-      - uses: actions/checkout@v4
-        with:
-          ref: consultor-integrado-teste
-          path: antes
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Instalar
-        working-directory: depois
-        run: npm ci
-      - name: Testes (npm test)
-        working-directory: depois
-        run: npm test 2>&1 | tail -15
-      - name: Tipos (npm run lint) - depois x antes (avisos antigos aparecem nos dois)
-        continue-on-error: true
+      - name: Consultar o script do Google (numero inventado)
         run: |
-          ln -s "$PWD/depois/node_modules" antes/node_modules
-          (cd depois && npx tsc --noEmit 2>&1 | grep "error TS" | sed -E 's/\([0-9]+,[0-9]+\)//' | sort > ../tipos-depois.txt) || true
-          (cd antes && npx tsc --noEmit 2>&1 | grep "error TS" | sed -E 's/\([0-9]+,[0-9]+\)//' | sort > ../tipos-antes.txt) || true
-          echo "TIPOS antes: $(wc -l < tipos-antes.txt) avisos | depois: $(wc -l < tipos-depois.txt) avisos"
-          echo "TIPOS novos (so no depois):"; comm -13 tipos-antes.txt tipos-depois.txt
-      - name: Montagem do site (npm run build)
-        working-directory: depois
-        run: npm run build
-      - name: Medir processamento antes x depois (3 vezes cada)
-        run: |
-          for i in 1 2 3; do
-            ALVO="$PWD/antes" NOME="antes (publicado)" npx --prefix depois tsx diag/scripts/medir-cpu.mts 2>/dev/null | grep MEDICAO
-            ALVO="$PWD/depois" NOME="depois (branch)" npx --prefix depois tsx diag/scripts/medir-cpu.mts 2>/dev/null | grep MEDICAO
+          URL="https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec"
+          for n in 47900000000 abc; do
+            echo "== numero=$n"
+            curl -sS -L --max-time 30 -w '\nHTTP %{http_code} em %{time_total}s\n' "$URL?numero=$n" | head -c 600; echo
           done
