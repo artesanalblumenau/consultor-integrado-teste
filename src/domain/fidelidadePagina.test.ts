@@ -45,7 +45,8 @@ test('fidelidade: "Fidelidade" aparece no menu de cima (computador) e no menu In
 test('fidelidade: as regras combinadas aparecem na página', () => {
   const pag = semTags(html.split("fidelidade:{title:'Programa de fidelidade'")[1].split("duvidas:{title:")[0]);
   for (const regra of ['10 perfumes', '60 ml ou 100 ml', 'um número por cliente', '12 meses', 'WhatsApp',
-    'taxa de entrega ou de envio e outras despesas ficam por conta do cliente']) assert.ok(pag.includes(regra), regra);
+    'taxa de entrega ou de envio e outras despesas ficam por conta do cliente',
+    'não vale como crédito, desconto ou troca', 'abater o valor de um perfume de 100 ml']) assert.ok(pag.includes(regra), regra);
 });
 
 test('fidelidade: textos do resultado (7 de 10, brinde liberado, não encontrado)', () => {
