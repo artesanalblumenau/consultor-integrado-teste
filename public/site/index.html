@@ -3712,11 +3712,15 @@
   .ab-fid-aviso{color:#fca5a5}
   /* "Como funciona" em tópicos, com bolinha dourada e espaço entre os itens (pedido do Luciano, 11/12: no celular virava um bloco só). */
   /* Ícone da fidelidade (pedido do Luciano, 11/12): não cabe dentro do quadro como nas outras páginas.
-     Computador largo: FORA do quadro, no espaço vazio à direita, no meio da altura do quadro (margem negativa = metade da altura, porque a animação usa transform). Telas menores: pequeno ao lado de "Como funciona". */
+     Computador: dentro do quadro (mais largo), à direita, no meio da altura (margem negativa = metade da altura, porque a animação usa transform). Telas menores: pequeno ao lado de "Como funciona". */
   .ab-fidelidade{position:relative}
   .ab-fidelidade .ab-fid-icone{float:right;width:110px;height:auto;margin:-.25rem 0 .25rem .75rem;animation:abIconeEntra .6s ease-out both}
-  @media (min-width:1100px){.ab-fidelidade .ab-fid-icone{float:none;position:absolute;left:calc(100% + 40px);top:50%;width:220px;margin:-87px 0 0}}
-  @media (max-width:720px){.ab-fidelidade .ab-fid-icone{width:76px}}
+  /* Moldura (escolha do Luciano, 11/12 15h42): o ícone fica dentro de um quadrinho escuro com borda dourada, não "voando".
+     Fidelidade no computador: o quadro do texto fica mais largo e o ícone entra DENTRO dele, à direita, no meio da altura. */
+  .ab-info-has-icon .ab-info-icon,.ab-fidelidade .ab-fid-icone{box-sizing:border-box;padding:16px;border-radius:22px;background:radial-gradient(circle at 50% 35%,#2a2f39 0%,#1b1f27 70%);border:1px solid rgba(229,189,103,.55);box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+  .ab-info-has-icon .ab-info-icon{width:160px;max-height:none}
+  @media (min-width:1000px){.ab-info-panel.ab-fidelidade{max-width:980px;padding-right:250px}.ab-fidelidade .ab-fid-icone{float:none;position:absolute;right:32px;top:50%;width:190px;margin:-79px 0 0}}
+  @media (max-width:720px){.ab-info-has-icon .ab-info-icon,.ab-fidelidade .ab-fid-icone{padding:8px;border-radius:14px}.ab-info-has-icon .ab-info-icon{width:96px}.ab-fidelidade .ab-fid-icone{width:96px}}
   @media (prefers-reduced-motion:reduce){.ab-fidelidade .ab-fid-icone{animation:none}}
   .ab-fidelidade .ab-fid-regras{list-style:none;padding:0;margin:.75rem 0 1rem}
   .ab-fidelidade .ab-fid-regras li{position:relative;padding-left:1.35rem;margin:0 0 .85rem;line-height:1.5}

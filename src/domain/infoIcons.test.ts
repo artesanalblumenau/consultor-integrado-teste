@@ -56,14 +56,25 @@ test('"Nossos frascos" continua igual (sem ícone)', () => {
 // Fidelidade (pedido do Luciano, 11/12 15h): o quadro tem o formulário e não sobra coluna para o ícone.
 // Exceção de propósito à regra "ícone dentro do quadro": no computador largo ele fica FORA, no espaço
 // vazio à direita; em telas menores, pequeno ao lado de "Como funciona". Classe própria (não ab-info-with-icon).
+// Atualizado 11/12 15h42: com a moldura, o ícone voltou para DENTRO do quadro também no computador.
 test('fidelidade: ícone ao lado de "Como funciona" (celular) e fora do quadro à direita (computador largo)', () => {
   const line = pageLine('fidelidade');
   assert.match(line, /<img class="ab-fid-icone" src="\/site\/imagens\/informacoes\/icone-fidelidade\.webp" alt="[^"]+" width="\d+" height="\d+" loading="lazy" decoding="async"><h3>Como funciona<\/h3>/);
   assert.match(html, /\.ab-fidelidade\{position:relative\}/);
-  assert.match(html, /@media \(min-width:1100px\)\{\.ab-fidelidade \.ab-fid-icone\{float:none;position:absolute;left:calc\(100% \+ 40px\);top:50%;width:220px;margin:-87px 0 0\}/, 'no meio da altura do quadro (pedido do Luciano 11/12 15h05)');
-  assert.match(html, /@media \(max-width:720px\)\{\.ab-fidelidade \.ab-fid-icone\{width:76px\}\}/);
+  // Mudado de propósito pelo Luciano (11/12 15h42): no computador o ícone agora fica DENTRO do quadro (mais largo),
+  // à direita e no meio da altura; antes ficava fora, no fundo preto.
+  assert.match(html, /@media \(min-width:1000px\)\{\.ab-info-panel\.ab-fidelidade\{max-width:980px;padding-right:250px\}\.ab-fidelidade \.ab-fid-icone\{float:none;position:absolute;right:32px;top:50%;width:190px;margin:-79px 0 0\}\}/, 'dentro do quadro, no meio da altura');
+  assert.match(html, /\.ab-fidelidade \.ab-fid-icone\{width:96px\}\}/, 'celular: pequeno ao lado de "Como funciona"');
   assert.match(html, /@media \(prefers-reduced-motion:reduce\)\{\.ab-fidelidade \.ab-fid-icone\{animation:none\}\}/);
   const bytes = fs.readFileSync(new URL('../../public/site/imagens/informacoes/icone-fidelidade.webp', import.meta.url));
   assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP');
   assert.ok(bytes.length < 120 * 1024, `pesado demais: ${bytes.length}`);
+});
+
+// Moldura (escolha do Luciano, 11/12 15h42, entre sombra, pedestal e moldura): o ícone não fica "voando" no fundo
+// preto; fica num quadrinho escuro com borda dourada. Vale para as 5 páginas e para a Fidelidade; no celular, menor.
+test('moldura dos ícones: quadrinho escuro com borda dourada nas 5 páginas e na Fidelidade; no celular, mais fina', () => {
+  assert.match(html, /\.ab-info-has-icon \.ab-info-icon,\.ab-fidelidade \.ab-fid-icone\{box-sizing:border-box;padding:16px;border-radius:22px;background:radial-gradient\([^)]*\);border:1px solid rgba\(229,189,103,\.55\);box-shadow:/);
+  assert.match(html, /\.ab-info-has-icon \.ab-info-icon\{width:160px;max-height:none\}/);
+  assert.match(html, /@media \(max-width:720px\)\{\.ab-info-has-icon \.ab-info-icon,\.ab-fidelidade \.ab-fid-icone\{padding:8px;border-radius:14px\}\.ab-info-has-icon \.ab-info-icon\{width:96px\}/);
 });
