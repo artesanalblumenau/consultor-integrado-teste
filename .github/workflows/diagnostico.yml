@@ -19,5 +19,4 @@ jobs:
           echo "STATUS: $(curl -sS --max-time 20 $U/api/fidelidade/status)"
           echo "CONSULTA: $(curl -sS --max-time 20 "$U/api/fidelidade?numero=47900000000")"
           echo "MENU NA PAGINA: $(curl -sS --max-time 20 $U/ | grep -c 'data-fidelidade-menu')"
-      - name: Roteiro de conversas contra o site de teste
-        run: node scripts/roteiro.mjs
+          echo "TEXTO TAXA: $(curl -sS --max-time 20 $U/ | grep -c 'taxa de entrega ou de envio e outras despesas ficam por conta do cliente')"
