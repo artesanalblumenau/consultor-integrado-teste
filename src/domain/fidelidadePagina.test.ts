@@ -49,7 +49,8 @@ test('fidelidade: as regras combinadas aparecem na página', () => {
     'taxa de entrega ou de envio e outras despesas ficam por conta do cliente',
     'O brinde é sempre um perfume de 60 ml e não vale como crédito ou desconto',
     // Regra mudada de propósito pelo Luciano (10/12, 23h52): 12 meses a partir da 1ª compra, depois zera.
-    'você tem 12 meses para completar 10 perfumes', 'a contagem zera e recomeça na próxima compra',
+    // Texto encurtado a pedido do Luciano (11/12, 00h10).
+    'A partir da primeira compra, você tem 12 meses para juntar 10 perfumes',
     'Valem apenas compras pagas']) assert.ok(pag.includes(regra), regra);
 });
 
@@ -57,7 +58,7 @@ test('fidelidade: textos do resultado (7 de 10, brinde liberado, não encontrado
   const { janela } = pagina();
   const sete = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3, proximoVencimento: { data: '2027-12-01', quantidade: 4 } }));
   assert.match(sete, /Você tem 7 de 10 perfumes\. Faltam 3 para ganhar um perfume de 60 ml!/);
-  assert.match(sete, /Você tem até 01\/12\/2027 para completar os 10\. Depois disso, a contagem zera\./);
+  assert.match(sete, /Você tem até 01\/12\/2027 para juntar 10 perfumes\./);
   assert.equal((janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3 }).match(/class="cheia"/g) ?? []).length, 7);
   const brinde = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 12, brindesDisponiveis: 1, progresso: 2, faltam: 8, proximoVencimento: null }));
   assert.match(brinde, /Parabéns! Você tem 1 perfume de 60 ml por nossa conta/);
