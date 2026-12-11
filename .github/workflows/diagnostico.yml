@@ -23,5 +23,7 @@ jobs:
           echo "TEXTO ATE DATA: $(echo "$P" | grep -c 'para juntar 10 perfumes.</p>')"
           echo "TEXTO ANTIGO (deve ser 0): $(echo "$P" | grep -c 'depois disso, ela deixa de contar')"
           echo "CONSULTA TESTE: $(curl -sS --max-time 20 "$U/api/fidelidade?numero=47999991234")"
-      - name: Roteiro de conversas contra o site de teste
-        run: node scripts/roteiro.mjs
+      - name: Google (codigo novo responde 'inicio' no status)
+        run: |
+          G=https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec
+          echo "GOOGLE STATUS: $(curl -sSL --max-time 30 "$G?status=1")"
