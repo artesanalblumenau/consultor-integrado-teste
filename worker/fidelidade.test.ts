@@ -106,3 +106,8 @@ test('fidelidade: o Excel manda só Qtd, Tipo, Ml, WhatsApp, Situação e Data (
   assert.deepEqual([...new Set(colunas)].sort(), ['A', 'AB', 'AC', 'AD', 'B', 'D']);
   assert.match(macro, /Workbook_AfterSave/);
 });
+
+test('fidelidade: o endereço do script do Google está configurado no site de teste (wrangler.jsonc)', () => {
+  const config = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(config, /"FIDELIDADE_URL": "https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec"/);
+});

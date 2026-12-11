@@ -14,7 +14,9 @@
   "vars": {
     "MENSAGENS_SITE_URL": "https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec",
     // Aba "Notas" da planilha Avaliacoes (script "Rotinas de Notas"): notas aprovadas pelo dono no grupo Mar.
-    "NOTAS_APROVADAS_URL": "https://script.google.com/macros/s/AKfycbxstZpkwl7Wd1cWHPoKNDeK0Lj3EwNeh8sbN0z6U5HR6xKIO882cqRICfM0DPowzWJ_PQ/exec"
+    "NOTAS_APROVADAS_URL": "https://script.google.com/macros/s/AKfycbxstZpkwl7Wd1cWHPoKNDeK0Lj3EwNeh8sbN0z6U5HR6xKIO882cqRICfM0DPowzWJ_PQ/exec",
+    // Programa de fidelidade: script da planilha Google "Fidelidade AB" (o site pergunta só a contagem de um número).
+    "FIDELIDADE_URL": "https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec"
   },
   "assets": {
     "directory": "./dist",
