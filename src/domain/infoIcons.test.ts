@@ -60,7 +60,7 @@ test('fidelidade: Ã­cone ao lado de "Como funciona" (celular) e fora do quadro Ã
   const line = pageLine('fidelidade');
   assert.match(line, /<img class="ab-fid-icone" src="\/site\/imagens\/informacoes\/icone-fidelidade\.webp" alt="[^"]+" width="\d+" height="\d+" loading="lazy" decoding="async"><h3>Como funciona<\/h3>/);
   assert.match(html, /\.ab-fidelidade\{position:relative\}/);
-  assert.match(html, /@media \(min-width:1100px\)\{\.ab-fidelidade \.ab-fid-icone\{float:none;position:absolute;left:calc\(100% \+ 40px\);top:0;width:220px/);
+  assert.match(html, /@media \(min-width:1100px\)\{\.ab-fidelidade \.ab-fid-icone\{float:none;position:absolute;left:calc\(100% \+ 40px\);top:50%;width:220px;margin:-87px 0 0\}/, 'no meio da altura do quadro (pedido do Luciano 11/12 15h05)');
   assert.match(html, /@media \(max-width:720px\)\{\.ab-fidelidade \.ab-fid-icone\{width:76px\}\}/);
   assert.match(html, /@media \(prefers-reduced-motion:reduce\)\{\.ab-fidelidade \.ab-fid-icone\{animation:none\}\}/);
   const bytes = fs.readFileSync(new URL('../../public/site/imagens/informacoes/icone-fidelidade.webp', import.meta.url));

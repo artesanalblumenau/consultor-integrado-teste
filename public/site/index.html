@@ -3712,10 +3712,10 @@
   .ab-fid-aviso{color:#fca5a5}
   /* "Como funciona" em tópicos, com bolinha dourada e espaço entre os itens (pedido do Luciano, 11/12: no celular virava um bloco só). */
   /* Ícone da fidelidade (pedido do Luciano, 11/12): não cabe dentro do quadro como nas outras páginas.
-     Computador largo: FORA do quadro, no espaço vazio à direita. Telas menores: pequeno ao lado de "Como funciona". */
+     Computador largo: FORA do quadro, no espaço vazio à direita, no meio da altura do quadro (margem negativa = metade da altura, porque a animação usa transform). Telas menores: pequeno ao lado de "Como funciona". */
   .ab-fidelidade{position:relative}
   .ab-fidelidade .ab-fid-icone{float:right;width:110px;height:auto;margin:-.25rem 0 .25rem .75rem;animation:abIconeEntra .6s ease-out both}
-  @media (min-width:1100px){.ab-fidelidade .ab-fid-icone{float:none;position:absolute;left:calc(100% + 40px);top:0;width:220px;margin:0}}
+  @media (min-width:1100px){.ab-fidelidade .ab-fid-icone{float:none;position:absolute;left:calc(100% + 40px);top:50%;width:220px;margin:-87px 0 0}}
   @media (max-width:720px){.ab-fidelidade .ab-fid-icone{width:76px}}
   @media (prefers-reduced-motion:reduce){.ab-fidelidade .ab-fid-icone{animation:none}}
   .ab-fidelidade .ab-fid-regras{list-style:none;padding:0;margin:.75rem 0 1rem}
