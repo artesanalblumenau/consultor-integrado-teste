@@ -53,6 +53,8 @@ test('fidelidade: as regras combinadas aparecem na página', () => {
     // Regra mudada de propósito pelo Luciano (10/12, 23h52): 12 meses a partir da 1ª compra, depois zera.
     // Texto encurtado a pedido do Luciano (11/12, 00h10).
     'A partir da primeira compra, você tem 12 meses para juntar 10 perfumes',
+    // Acréscimo pedido pelo Luciano (11/12, 11h21): dizer que zera depois do prazo.
+    'Passou o prazo, a contagem zera e recomeça na próxima compra',
     'Valem apenas compras pagas']) assert.ok(pag.includes(regra), regra);
 });
 
