@@ -162,7 +162,13 @@ test('fidelidade: data como o Google mostra na aba Vendas (05/12/2026) vale igua
 
 test('fidelidade (liga/desliga): só "ATIVO" na aba Config liga; o resto deixa desligado', () => {
   const siteAtivo = ctx.siteAtivo as (v: unknown) => boolean;
-  for (const v of ['ATIVO', 'ativo', ' Ativo ']) assert.equal(siteAtivo(v), true, v);
-  for (const v of ['DESATIVADO', '', 'sim', 'ativado?', null]) assert.equal(siteAtivo(v), false, String(v));
+  for (const v of ['ATIVO', 'ativo', ' Ativo ', 'ATIVADO']) assert.equal(siteAtivo(v), true, v);
+  for (const v of ['DESATIVADO', 'desativado', '', 'sim', 'ativado?', null]) assert.equal(siteAtivo(v), false, String(v));
   assert.match(codigo, /setValue\('DESATIVADO'\)/, 'a aba Config nasce DESATIVADO');
+});
+
+test('fidelidade (liga/desliga): a célula B2 vira caixa de seleção só com ATIVO e DESATIVADO', () => {
+  assert.match(codigo, /requireValueInList\(\['ATIVO', 'DESATIVADO'\], true\)/);
+  assert.match(codigo, /aba\.getRange\('B2'\)\.setDataValidation\(regra\)/);
+  assert.match(codigo, /function prepararConfig\(\)/);
 });

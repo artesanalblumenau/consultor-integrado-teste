@@ -157,9 +157,10 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
   return { clientes: clientes, avisos: avisos };
 }
 
-/** Liga/desliga do site (aba Config, B2): só "ATIVO" liga; vazio, DESATIVADO ou qualquer outra coisa = desligado. */
+/** Liga/desliga do site (aba Config, B2): "ATIVO" (ou "ATIVADO") liga; vazio, DESATIVADO ou qualquer outra coisa = desligado. */
 function siteAtivo(valor) {
-  return semAcento(valor) === 'ativo';
+  var v = semAcento(valor);
+  return v === 'ativo' || v === 'ativado';
 }
 
 /** Sem palavra secreta configurada, aceita; com ela, só o envio com a mesma palavra. */
@@ -209,8 +210,20 @@ function config_(planilha, criar) {
     if (aba.getRange('A1').getValue() === '') aba.getRange('A1').setValue('Data de início (opcional)');
     if (aba.getRange('A2').getValue() === '') aba.getRange('A2').setValue('Fidelidade no site (ATIVO ou DESATIVADO)');
     if (String(aba.getRange('B2').getValue()).trim() === '') aba.getRange('B2').setValue('DESATIVADO');
+    caixaDeSelecao_(aba);
   }
   return siteAtivo(aba.getRange('B2').getDisplayValue());
+}
+
+/** B2 vira uma caixa de seleção com só ATIVO e DESATIVADO (pedido do Luciano, 10/12 23h): é só clicar e escolher. */
+function caixaDeSelecao_(aba) {
+  var regra = SpreadsheetApp.newDataValidation().requireValueInList(['ATIVO', 'DESATIVADO'], true).setAllowInvalid(false).build();
+  aba.getRange('B2').setDataValidation(regra);
+}
+
+/** Para rodar 1 vez no editor (Executar → prepararConfig): cria a aba Config e a caixa de seleção sem precisar salvar o Excel. */
+function prepararConfig() {
+  config_(SpreadsheetApp.getActiveSpreadsheet(), true);
 }
 
 function aba_(planilha, nome) {
