@@ -16,7 +16,7 @@ jobs:
           path: diag
       - uses: actions/checkout@v4
         with:
-          ref: fix-cpu-nomes-escritos-errado-20261210
+          ref: fix-fidelidade-20261210
           path: depois
       - uses: actions/checkout@v4
         with:
