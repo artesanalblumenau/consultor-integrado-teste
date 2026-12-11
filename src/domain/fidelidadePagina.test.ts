@@ -46,8 +46,10 @@ test('fidelidade: "Fidelidade" aparece no menu de cima (computador) e no menu In
 test('fidelidade: as regras combinadas aparecem na página', () => {
   const pag = semTags(html.split("fidelidade:{title:'Programa de fidelidade'")[1].split("duvidas:{title:")[0]);
   for (const regra of ['10 perfumes', '60 ml ou 100 ml', 'um número por cliente', 'WhatsApp',
-    'taxa de entrega ou de envio e outras despesas ficam por conta do cliente',
-    'O brinde é sempre um perfume de 60 ml e não vale como crédito ou desconto',
+    // Texto enxugado a pedido do Luciano (11/12, 10h51): sem repetir "por nossa conta"; o 60 ml continua no 1º item.
+    'você ganha 1 perfume de 60 ml',
+    'A taxa de entrega ou de envio fica por conta do cliente',
+    'O brinde não vale como crédito ou desconto',
     // Regra mudada de propósito pelo Luciano (10/12, 23h52): 12 meses a partir da 1ª compra, depois zera.
     // Texto encurtado a pedido do Luciano (11/12, 00h10).
     'A partir da primeira compra, você tem 12 meses para juntar 10 perfumes',
