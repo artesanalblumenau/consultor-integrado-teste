@@ -4,8 +4,9 @@
 '
 ' Ao SALVAR a planilha, manda para o Google SÓ as linhas de Perfume Masculino / Feminino / Unissex
 ' (coluna B) que têm WhatsApp, e SÓ estas colunas:
-'   A (Qtd), B (Tipo), D (Ml), AB (WhatsApp), AC (SITUAÇÃO), AD (Data Venda).
-' Nome, valores, custos e o resto NÃO saem do seu computador.
+'   A (Qtd), B (Tipo), D (Ml), AA (Comprador), AB (WhatsApp), AC (SITUAÇÃO), AD (Data Venda).
+' O nome do comprador vai só para a SUA planilha Google (o site nunca mostra nome).
+' Valores, custos e o resto NÃO saem do seu computador.
 ' Cada envio SUBSTITUI o anterior: salvar várias vezes nunca soma em dobro.
 ' Sem internet: a planilha salva normal e só aparece um aviso; vai no próximo salvamento.
 '
@@ -39,7 +40,8 @@ Private Sub EnviarFidelidade()
                 Limpo(ws.Cells(r, "D").Value) & vbTab & _
                 Limpo(ws.Cells(r, "AB").Value) & vbTab & _
                 Limpo(ws.Cells(r, "AC").Value) & vbTab & _
-                DataIso(ws.Cells(r, "AD").Value)
+                DataIso(ws.Cells(r, "AD").Value) & vbTab & _
+                Limpo(ws.Cells(r, "AA").Value)
             total = total + 1
         End If
     Next r

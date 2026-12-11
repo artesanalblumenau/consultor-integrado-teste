@@ -100,10 +100,12 @@ test('fidelidade: o site e o script do Google entendem o WhatsApp do mesmo jeito
   }
 });
 
-test('fidelidade: o Excel manda só Qtd, Tipo, Ml, WhatsApp, Situação e Data (nunca o nome do comprador nem valores)', () => {
+// Regra mudada de propósito pelo Luciano (10/12, 22h): o nome do comprador (coluna AA) vai para a planilha Google dele.
+// Continua verificado: nenhuma coluna de valores/custos sai do Excel, e o site nunca recebe o nome (testes acima).
+test('fidelidade: o Excel manda só Qtd, Tipo, Ml, Comprador, WhatsApp, Situação e Data (nunca valores ou custos)', () => {
   const macro = fs.readFileSync(new URL('../fidelidade/fidelidade-excel.bas', import.meta.url), 'utf8');
   const colunas = [...macro.matchAll(/ws\.Cells\(r, "([A-Z]+)"\)/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(colunas)].sort(), ['A', 'AB', 'AC', 'AD', 'B', 'D']);
+  assert.deepEqual([...new Set(colunas)].sort(), ['A', 'AA', 'AB', 'AC', 'AD', 'B', 'D']);
   assert.match(macro, /Workbook_AfterSave/);
 });
 

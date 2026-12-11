@@ -135,3 +135,14 @@ test('fidelidade: só conta os 3 tipos de perfume (Masculino, Feminino, Unissex)
   ], '2026-12-10');
   assert.equal(r.clientes[NUM].saldo, 3);
 });
+
+test('fidelidade: o nome do comprador chega à planilha Google, mas a resposta ao site continua sem nome', () => {
+  const comNome = lerEnvio('\n3096\t1\tPerfume Unissex\t60\t4799321202\tPago\t2026-12-09\tBruno Garcia');
+  assert.equal(comNome.linhas[0].comprador, 'Bruno Garcia');
+  assert.equal(comNome.linhas[0].linha, '3096');
+  const semNome = lerEnvio('\n3096\t1\tPerfume Unissex\t60\t4799321202\tPago\t2026-12-09');
+  assert.equal(semNome.linhas[0].comprador, '', 'Excel com o código antigo (sem o nome) continua funcionando');
+  const r = calcular(comNome.linhas, '2026-12-10');
+  assert.doesNotMatch(JSON.stringify(r.clientes), /Bruno/);
+  assert.match(codigo, /var CABECALHO_VENDAS = \['Comprador', 'Qtd', 'Tipo', 'Ml', 'WhatsApp', 'Situação', 'Data Venda', 'Linha no Excel'\];/);
+});

@@ -154,13 +154,16 @@ function palavraConfere(recebida) {
   return !PALAVRA_SECRETA || recebida === PALAVRA_SECRETA;
 }
 
-/** Texto que o Excel manda: 1ª linha = palavra secreta; depois uma venda por linha, campos separados por TAB. */
+/**
+ * Texto que o Excel manda: 1ª linha = palavra secreta; depois uma venda por linha, campos separados por TAB:
+ * linha no Excel, Qtd, Tipo, Ml, WhatsApp, Situação, Data Venda, Comprador (o comprador fica só na planilha).
+ */
 function lerEnvioDoExcel(texto) {
   var partes = String(texto || '').replace(/\r/g, '').split('\n');
   var segredo = partes.shift();
   var linhas = partes.filter(function (p) { return p.trim() !== ''; }).map(function (p) {
     var c = p.split('\t');
-    return { linha: c[0], qtd: c[1], tipo: c[2], ml: c[3], whatsapp: c[4], situacao: c[5], data: c[6] };
+    return { linha: c[0], qtd: c[1], tipo: c[2], ml: c[3], whatsapp: c[4], situacao: c[5], data: c[6], comprador: c[7] || '' };
   });
   return { segredo: segredo, linhas: linhas };
 }
@@ -169,7 +172,8 @@ function lerEnvioDoExcel(texto) {
 // Parte do Google (planilha, e-mail, endereço da Web)
 // ---------------------------------------------------------------------------------------------
 
-var CABECALHO_VENDAS = ['Linha no Excel', 'Qtd', 'Tipo', 'Ml', 'WhatsApp', 'Situação', 'Data Venda'];
+// Pedido do Luciano (10/12, 22h): o nome do comprador na 1ª coluna; a linha do Excel vai para o fim (os Avisos usam).
+var CABECALHO_VENDAS = ['Comprador', 'Qtd', 'Tipo', 'Ml', 'WhatsApp', 'Situação', 'Data Venda', 'Linha no Excel'];
 
 function hojeIso_() {
   return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
@@ -190,8 +194,8 @@ function aba_(planilha, nome) {
 function lerVendasGuardadas_(planilha) {
   var aba = planilha.getSheetByName('Vendas');
   if (!aba || aba.getLastRow() < 2) return [];
-  return aba.getRange(2, 1, aba.getLastRow() - 1, 7).getDisplayValues().map(function (r) {
-    return { linha: r[0], qtd: r[1], tipo: r[2], ml: r[3], whatsapp: r[4], situacao: r[5], data: r[6] };
+  return aba.getRange(2, 1, aba.getLastRow() - 1, 8).getDisplayValues().map(function (r) {
+    return { comprador: r[0], qtd: r[1], tipo: r[2], ml: r[3], whatsapp: r[4], situacao: r[5], data: r[6], linha: r[7] };
   });
 }
 
@@ -213,9 +217,9 @@ function doPost(e) {
     var vendas = aba_(planilha, 'Vendas');
     vendas.clearContents();
     var valores = [CABECALHO_VENDAS].concat(envio.linhas.map(function (l) {
-      return [l.linha, l.qtd, l.tipo, l.ml, "'" + l.whatsapp, l.situacao, l.data];
+      return [l.comprador, l.qtd, l.tipo, l.ml, "'" + l.whatsapp, l.situacao, l.data, l.linha];
     }));
-    vendas.getRange(1, 1, valores.length, 7).setValues(valores);
+    vendas.getRange(1, 1, valores.length, 8).setValues(valores);
     // 2. Saldos e avisos.
     var conta = calcularFidelidade(envio.linhas, hojeIso_(), inicioIso_(planilha));
     escreverSaldos_(planilha, conta);
