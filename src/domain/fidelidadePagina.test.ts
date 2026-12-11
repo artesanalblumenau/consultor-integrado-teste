@@ -115,3 +115,9 @@ test('fidelidade: a data de início (aba Config, B1) aparece sozinha nas regras;
   for (let i = 0; i < 5; i++) await espera();
   assert.equal(semData.elementos.abFidelidadeInicio.hidden, true);
 });
+
+test('fidelidade: o "Como funciona" aparece em tópicos com bolinha (no celular virava um bloco só — pedido do Luciano 11/12)', () => {
+  assert.match(html, /<h3>Como funciona<\/h3><ul class="ab-fid-regras">/);
+  assert.match(html, /\.ab-fidelidade \.ab-fid-regras li::before\{content:'';[^}]*border-radius:999px;background:#e5bd67\}/);
+  assert.match(html, /\.ab-fidelidade \.ab-fid-regras li\[hidden\]\{display:none\}/, 'a linha da data de início continua escondida sem a B1');
+});
