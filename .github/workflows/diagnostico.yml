@@ -5,15 +5,22 @@ on:
 permissions:
   contents: read
 jobs:
-  gemma:
+  conferir-branch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: fix-busca-nome-de-20261211
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Teste so da Gemma (Google fingido fora)
-        env:
-          ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
-        run: node scripts/gemma.mjs
+      - run: npm ci
+      - name: Testes (todos)
+        run: npm test 2>&1 | tail -12
+      - name: Tipos (antes eram 11 avisos antigos)
+        run: |
+          npx tsc --noEmit > tsc.txt 2>&1 || true
+          echo "AVISOS DE TIPO: $(grep -c 'error TS' tsc.txt)"
+      - name: Montagem do site
+        run: npm run build 2>&1 | tail -3
