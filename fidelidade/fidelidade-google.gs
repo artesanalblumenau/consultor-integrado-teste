@@ -12,9 +12,9 @@
  *  - Só vendas com SITUAÇÃO "Pago"; só Perfume Masculino / Feminino / Unissex (coluna Tipo) de 60 ml ou 100 ml;
  *    soma a coluna Qtd.
  *  - A cada 10 perfumes, 1 perfume de 60 ml grátis.
- *  - Cada compra vale 12 meses a partir da Data Venda.
- *  - Brinde: o Luciano lança a saída no Excel com SITUAÇÃO "Brinde". Ela desconta 10 perfumes
- *    (os mais antigos primeiro) e não conta como compra. Se tinha 12, sobram 2.
+ *  - A 1ª compra abre a contagem: 12 meses (até o mesmo dia do ano seguinte) para juntar 10. Não juntou → zera
+ *    (fica registrado na aba Histórico) e a próxima compra abre outra contagem. Juntou → 1 brinde e zera.
+ *  - Brinde: o Luciano lança a entrega no Excel com SITUAÇÃO "Brinde" (não conta como compra). Brinde sem prazo para retirar.
  *  - Opcional: aba "Config", célula B1 = data de início do programa (vendas antes dela não contam).
  *  - LIGA/DESLIGA no site: aba "Config", célula B2 = ATIVO ou DESATIVADO (começa DESATIVADO).
  *    DESATIVADO = o "Fidelidade" some do menu do site e a consulta não responde.
@@ -27,6 +27,8 @@ var PALAVRA_SECRETA = '';
 
 var PERFUMES_POR_BRINDE = 10;
 var MESES_DE_VALIDADE = 12;
+// O que passa de 10 na mesma compra (ex.: tinha 9, comprou 3): false = se perde (provisório); true = abre a próxima contagem.
+var SOBRA_ABRE_PROXIMA = false;
 
 // ---------------------------------------------------------------------------------------------
 // Contas (sem nada do Google: dá para testar fora da planilha)
@@ -116,45 +118,62 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
   });
 
   var clientes = {};
+  var historico = [];
   Object.keys(eventos).forEach(function (numero) {
     // Ordem: data; no mesmo dia, compras antes do brinde; depois a ordem da planilha.
     var lista = eventos[numero].sort(function (a, b) {
       return a.dia - b.dia || Number(a.brinde) - Number(b.brinde) || a.linha - b.linha;
     });
-    var lotes = []; // perfumes válidos, do mais antigo para o mais novo: { dia, qtd }
-    var vencer = function (diaAtual) {
-      while (lotes.length && somarMeses(lotes[0].dia, MESES_DE_VALIDADE) <= diaAtual) lotes.shift();
+    // Regra do Luciano (10/12, 23h52): a 1ª compra abre a contagem; o cliente tem 12 meses (até o mesmo dia do
+    // ano seguinte, inclusive) para juntar 10. Juntou → ganha 1 perfume de 60 ml e a contagem zera.
+    // Não juntou → no dia seguinte ao prazo zera tudo (fica registrado) e a próxima compra abre outra contagem.
+    var inicioCiclo = null;
+    var contagem = 0;
+    var brindes = 0;
+    var fecharSeVenceu = function (diaAtual) {
+      if (inicioCiclo === null) return;
+      var prazo = somarMeses(inicioCiclo, MESES_DE_VALIDADE);
+      if (diaAtual > prazo) {
+        if (contagem > 0) historico.push({ numero: numero, data: isoDe(prazo + 1), evento: 'Zerou por prazo de 12 meses (tinha ' + contagem + ')' });
+        inicioCiclo = null;
+        contagem = 0;
+      }
     };
     lista.forEach(function (e) {
-      vencer(e.dia);
-      if (!e.brinde) {
-        lotes.push({ dia: e.dia, qtd: e.qtd });
+      fecharSeVenceu(e.dia);
+      if (e.brinde) {
+        if (brindes >= e.qtd) {
+          brindes -= e.qtd;
+          historico.push({ numero: numero, data: isoDe(e.dia), evento: 'Brinde retirado' });
+        } else {
+          avisos.push('Linha ' + e.linha + ': brinde lançado para ' + numero + ' sem brinde disponível (tinha ' + brindes + ').');
+          brindes = Math.max(0, brindes - e.qtd);
+        }
         return;
       }
-      var precisa = PERFUMES_POR_BRINDE * e.qtd;
-      var tem = lotes.reduce(function (s, x) { return s + x.qtd; }, 0);
-      if (tem < precisa) {
-        avisos.push('Linha ' + e.linha + ': brinde lançado para ' + numero + ' com só ' + tem + ' perfume(s) válido(s).');
-      }
-      while (precisa > 0 && lotes.length) {
-        var usa = Math.min(precisa, lotes[0].qtd);
-        lotes[0].qtd -= usa;
-        precisa -= usa;
-        if (lotes[0].qtd === 0) lotes.shift();
+      if (inicioCiclo === null) inicioCiclo = e.dia;
+      contagem += e.qtd;
+      if (contagem >= PERFUMES_POR_BRINDE) {
+        var ganhos = Math.floor(contagem / PERFUMES_POR_BRINDE);
+        brindes += ganhos;
+        historico.push({ numero: numero, data: isoDe(e.dia), evento: 'Ganhou ' + (ganhos > 1 ? ganhos + ' brindes' : 'brinde') + ' (' + contagem + ' perfumes)' });
+        var sobra = contagem % PERFUMES_POR_BRINDE;
+        // PENDENTE (Luciano vai decidir): o que passa de 10 na mesma compra. Hoje: se perde (SOBRA_ABRE_PROXIMA = false).
+        contagem = SOBRA_ABRE_PROXIMA ? sobra : 0;
+        inicioCiclo = contagem > 0 ? e.dia : null;
       }
     });
-    vencer(hoje);
-    var saldo = lotes.reduce(function (s, x) { return s + x.qtd; }, 0);
-    var progresso = saldo % PERFUMES_POR_BRINDE;
+    fecharSeVenceu(hoje);
     clientes[numero] = {
-      saldo: saldo,
-      brindesDisponiveis: Math.floor(saldo / PERFUMES_POR_BRINDE),
-      progresso: progresso,
-      faltam: PERFUMES_POR_BRINDE - progresso,
-      proximoVencimento: lotes.length ? { data: isoDe(somarMeses(lotes[0].dia, MESES_DE_VALIDADE)), quantidade: lotes[0].qtd } : null,
+      saldo: contagem,
+      brindesDisponiveis: brindes,
+      progresso: contagem,
+      faltam: PERFUMES_POR_BRINDE - contagem,
+      // Até quando a contagem atual vale (o site mostra "você tem até dd/mm/aaaa para completar os 10").
+      proximoVencimento: inicioCiclo !== null && contagem > 0 ? { data: isoDe(somarMeses(inicioCiclo, MESES_DE_VALIDADE)), quantidade: contagem } : null,
     };
   });
-  return { clientes: clientes, avisos: avisos };
+  return { clientes: clientes, avisos: avisos, historico: historico };
 }
 
 /** Liga/desliga do site (aba Config, B2): "ATIVO" (ou "ATIVADO") liga; vazio, DESATIVADO ou qualquer outra coisa = desligado. */
@@ -273,17 +292,25 @@ function doPost(e) {
 function escreverSaldos_(planilha, conta) {
   var saldos = aba_(planilha, 'Saldos');
   saldos.clear();
-  var linhas = [['WhatsApp', 'Perfumes válidos', 'Brindes para retirar', 'Faltam para o próximo', 'Próximo vencimento']];
+  var linhas = [['WhatsApp', 'Perfumes na contagem', 'Brindes para retirar', 'Faltam para o próximo', 'Prazo para completar os 10']];
   Object.keys(conta.clientes).sort(function (a, b) { return conta.clientes[b].saldo - conta.clientes[a].saldo; }).forEach(function (n) {
     var c = conta.clientes[n];
     linhas.push([formatarNumero_(n), c.saldo, c.brindesDisponiveis, c.faltam,
-      c.proximoVencimento ? c.proximoVencimento.quantidade + ' em ' + c.proximoVencimento.data.split('-').reverse().join('/') : '']);
+      c.proximoVencimento ? 'até ' + c.proximoVencimento.data.split('-').reverse().join('/') : '']);
   });
   saldos.getRange(1, 1, linhas.length, 5).setValues(linhas);
   saldos.getRange(1, 1, 1, 5).setFontWeight('bold');
   for (var i = 1; i < linhas.length; i++) {
     if (linhas[i][2] > 0) saldos.getRange(i + 1, 1, 1, 5).setBackground('#fde68a');
   }
+  // Histórico (pedido do Luciano): fica registrado quando zerou por prazo, quando ganhou e quando retirou.
+  var hist = aba_(planilha, 'Histórico');
+  hist.clear();
+  var linhasHist = [['Data', 'WhatsApp', 'O que aconteceu']].concat((conta.historico || []).slice().sort(function (a, b) {
+    return a.data < b.data ? 1 : a.data > b.data ? -1 : 0;
+  }).map(function (h) { return ["'" + h.data.split('-').reverse().join('/'), formatarNumero_(h.numero), h.evento]; }));
+  hist.getRange(1, 1, linhasHist.length, 3).setValues(linhasHist);
+  hist.getRange(1, 1, 1, 3).setFontWeight('bold');
   var avisos = aba_(planilha, 'Avisos');
   avisos.clear();
   var av = [['Avisos da última atualização (' + hojeIso_().split('-').reverse().join('/') + ')']].concat(
@@ -319,7 +346,7 @@ function doGet(e) {
   var numero = normalizarWhatsapp(p.numero);
   var resposta;
   if (p.status) {
-    resposta = { ok: true, ativo: ativo };
+    resposta = { ok: true, ativo: ativo, inicio: inicioIso_(planilha) || null };
   } else if (!ativo) {
     resposta = { ok: false, erro: 'desativado' };
   } else if (!numero) {
@@ -341,5 +368,5 @@ function testarComExemplo() {
     { linha: 3002, qtd: 6, tipo: 'Perfume Feminino', ml: 100, whatsapp: '47 999991234', situacao: 'Pago', data: '2026-12-05' },
     { linha: 3003, qtd: 1, tipo: 'Perfume Feminino', ml: 60, whatsapp: '47999991234', situacao: 'Brinde', data: '2026-12-06' },
   ], hojeIso_(), '');
-  Logger.log(JSON.stringify(r)); // esperado: saldo 2, faltam 8
+  Logger.log(JSON.stringify(r)); // esperado: ganhou 1 brinde com 12 (sobra se perde), retirou; contagem 0
 }

@@ -32,9 +32,11 @@ test('fidelidade: WhatsApp escrito de vários jeitos vira o mesmo número (com D
   for (const v of ['99999-1234', '', null, '123', 'Bruno Garcia - 47 9251']) assert.equal(normalizar(v), null, String(v));
 });
 
-test('fidelidade: 10 perfumes pagos = 1 brinde; compras de 60 ml e 100 ml somam a Qtd', () => {
+test('fidelidade: 10 perfumes pagos dentro de 12 meses = 1 brinde; 60 ml e 100 ml somam a Qtd; a contagem zera', () => {
   const r = calcular([venda('2026-12-01', 4), venda('2026-12-02', 6, { ml: 100, tipo: 'Perfume Masculino' })], '2026-12-10');
-  assert.deepEqual(r.clientes[NUM], { saldo: 10, brindesDisponiveis: 1, progresso: 0, faltam: 10, proximoVencimento: { data: '2027-12-01', quantidade: 4 } });
+  assert.deepEqual(r.clientes[NUM], { saldo: 0, brindesDisponiveis: 1, progresso: 0, faltam: 10, proximoVencimento: null });
+  const meio = calcular([venda('2026-12-01', 4)], '2026-12-10');
+  assert.deepEqual(meio.clientes[NUM].proximoVencimento, { data: '2027-12-01', quantidade: 4 }, 'prazo = mesmo dia do ano seguinte');
 });
 
 test('fidelidade: só conta SITUAÇÃO "Pago", perfume, 60/100 ml (difusor, outro tamanho e venda em aberto não contam)', () => {
@@ -50,27 +52,45 @@ test('fidelidade: só conta SITUAÇÃO "Pago", perfume, 60/100 ml (difusor, outr
   assert.equal(r.clientes[NUM].faltam, 5);
 });
 
-test('fidelidade: brinde desconta 10 (os mais antigos primeiro) e sobram os outros (12 → 2)', () => {
-  const r = calcular([venda('2026-01-10', 5), venda('2026-03-10', 7), brinde('2026-04-01')], '2026-04-02');
-  const c = r.clientes[NUM];
-  assert.equal(c.saldo, 2);
-  assert.equal(c.brindesDisponiveis, 0);
-  assert.equal(c.faltam, 8);
-  assert.deepEqual(c.proximoVencimento, { data: '2027-03-10', quantidade: 2 }, 'os 2 que sobraram são da compra de março');
-  assert.deepEqual(r.avisos, []);
+// Regra mudada de propósito pelo Luciano (10/12, 23h52): 12 meses a partir da 1ª compra para juntar 10.
+test('fidelidade: o que passa de 10 na mesma compra se perde (provisório, o Luciano vai decidir); brinde retirado sai do saldo', () => {
+  const r = calcular([venda('2026-01-10', 9), venda('2026-03-10', 3)], '2026-03-11');
+  assert.equal(r.clientes[NUM].brindesDisponiveis, 1);
+  assert.equal(r.clientes[NUM].progresso, 0, 'os 2 a mais não contam (SOBRA_ABRE_PROXIMA = false)');
+  const retirado = calcular([venda('2026-01-10', 9), venda('2026-03-10', 3), brinde('2026-04-01')], '2026-04-02');
+  assert.equal(retirado.clientes[NUM].brindesDisponiveis, 0);
+  assert.deepEqual(retirado.avisos, []);
+  assert.deepEqual(retirado.historico.map((h: { evento: string }) => h.evento), ['Ganhou brinde (12 perfumes)', 'Brinde retirado']);
 });
 
-test('fidelidade: cada compra vale 12 meses (vence no mesmo dia do ano seguinte)', () => {
-  const linhas = [venda('2026-01-15', 5), venda('2027-02-01', 5)];
-  assert.equal(calcular(linhas, '2027-01-14').clientes[NUM].saldo, 5, 'antes de 2027-02-01 só existe a 1ª compra');
-  assert.equal(calcular(linhas, '2027-02-01').clientes[NUM].saldo, 5, 'em 2027-02-01: a 1ª venceu (15/01) e entrou a 2ª');
-  assert.equal(calcular([venda('2026-01-15', 5), venda('2026-12-01', 5)], '2027-01-14').clientes[NUM].saldo, 10);
-  assert.equal(calcular([venda('2026-01-15', 5), venda('2026-12-01', 5)], '2027-01-15').clientes[NUM].saldo, 5);
+test('fidelidade: 12 meses a partir da 1ª compra (até o mesmo dia do ano seguinte); não completou → zera e fica registrado', () => {
+  const linhas = [venda('2026-12-10', 5), venda('2027-06-01', 4)];
+  assert.equal(calcular(linhas, '2027-12-10').clientes[NUM].progresso, 9, 'no último dia do prazo ainda conta');
+  const zerou = calcular(linhas, '2027-12-11');
+  assert.equal(zerou.clientes[NUM].progresso, 0, 'no dia seguinte zera tudo (inclusive a compra de junho)');
+  assert.equal(zerou.clientes[NUM].proximoVencimento, null);
+  assert.deepEqual(zerou.historico, [{ numero: NUM, data: '2027-12-11', evento: 'Zerou por prazo de 12 meses (tinha 9)' }]);
+  // A próxima compra abre uma contagem nova, com prazo novo.
+  const nova = calcular([...linhas, venda('2028-01-05', 2)], '2028-01-06');
+  assert.equal(nova.clientes[NUM].progresso, 2);
+  assert.deepEqual(nova.clientes[NUM].proximoVencimento, { data: '2029-01-05', quantidade: 2 });
 });
 
-test('fidelidade: brinde lançado sem 10 perfumes válidos gera aviso (para o Luciano conferir)', () => {
+test('fidelidade: depois de ganhar, a próxima compra abre uma contagem nova com prazo novo', () => {
+  const r = calcular([venda('2026-12-10', 10), venda('2027-11-20', 3)], '2027-12-15');
+  assert.equal(r.clientes[NUM].brindesDisponiveis, 1);
+  assert.equal(r.clientes[NUM].progresso, 3, 'a contagem nova não zera em 10/12/2027: começou em 20/11/2027');
+  assert.deepEqual(r.clientes[NUM].proximoVencimento, { data: '2028-11-20', quantidade: 3 });
+});
+
+test('fidelidade: brinde fica guardado sem prazo até ser retirado (mesmo depois de 12 meses)', () => {
+  const r = calcular([venda('2026-12-10', 10)], '2029-01-01');
+  assert.equal(r.clientes[NUM].brindesDisponiveis, 1);
+});
+
+test('fidelidade: brinde lançado sem brinde disponível gera aviso (para o Luciano conferir)', () => {
   const r = calcular([venda('2026-12-01', 4), brinde('2026-12-05')], '2026-12-10');
-  assert.equal(r.clientes[NUM].saldo, 0);
+  assert.equal(r.clientes[NUM].brindesDisponiveis, 0);
   assert.equal(r.avisos.length, 1);
   assert.match(r.avisos[0], /brinde lançado/);
 });

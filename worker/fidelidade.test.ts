@@ -175,3 +175,12 @@ test('fidelidade (liga/desliga): DESATIVADO → a consulta pelo site não respon
   assert.equal(r.body.code, 'FIDELIDADE_DESATIVADA');
   assert.deepEqual(r.chamadas, [], 'nem pergunta o saldo ao Google');
 });
+
+test('fidelidade (data de início): o status leva a data da aba Config (B1) só quando está ligada e a data é válida', async () => {
+  resetFidelidadeLimiter();
+  assert.deepEqual((await status(base, async () => Response.json({ ok: true, ativo: true, inicio: '2027-01-01' }))).body, { ativa: true, inicio: '2027-01-01' });
+  resetFidelidadeLimiter();
+  assert.deepEqual((await status(base, async () => Response.json({ ok: true, ativo: false, inicio: '2027-01-01' }))).body, { ativa: false });
+  resetFidelidadeLimiter();
+  assert.deepEqual((await status(base, async () => Response.json({ ok: true, ativo: true, inicio: 'amanhã<script>' }))).body, { ativa: true });
+});

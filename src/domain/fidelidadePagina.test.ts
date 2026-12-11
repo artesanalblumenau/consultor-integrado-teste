@@ -7,10 +7,11 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
 const script = html.split('<script id="ab-fidelidade-script">')[1]?.split('</script>')[0] ?? '';
 
-function pagina(respostaApi?: { status: number; body: unknown }, ativa = true) {
-  const elementos: Record<string, { value?: string; innerHTML: string; focus(): void }> = {
+function pagina(respostaApi?: { status: number; body: unknown }, ativa = true, inicio: string | null = null) {
+  const elementos: Record<string, { value?: string; innerHTML: string; textContent?: string; hidden?: boolean; focus(): void }> = {
     abFidelidadeNumero: { value: '', innerHTML: '', focus() {} },
     abFidelidadeResultado: { innerHTML: '', focus() {} },
+    abFidelidadeInicio: { innerHTML: '', textContent: '', hidden: true, focus() {} },
   };
   const botao = { disabled: false, textContent: 'Consultar' };
   const chamadas: string[] = [];
@@ -24,7 +25,7 @@ function pagina(respostaApi?: { status: number; body: unknown }, ativa = true) {
       body: { classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) } },
     },
     fetch: async (url: string) => {
-      if (url === '/api/fidelidade/status') return { ok: true, json: async () => ({ ativa }) };
+      if (url === '/api/fidelidade/status') return { ok: true, json: async () => (inicio ? { ativa, inicio } : { ativa }) };
       chamadas.push(url);
       return { ok: (respostaApi?.status ?? 200) < 400, json: async () => respostaApi?.body ?? {} };
     },
@@ -44,17 +45,19 @@ test('fidelidade: "Fidelidade" aparece no menu de cima (computador) e no menu In
 
 test('fidelidade: as regras combinadas aparecem na página', () => {
   const pag = semTags(html.split("fidelidade:{title:'Programa de fidelidade'")[1].split("duvidas:{title:")[0]);
-  for (const regra of ['10 perfumes', '60 ml ou 100 ml', 'um número por cliente', '12 meses', 'WhatsApp',
+  for (const regra of ['10 perfumes', '60 ml ou 100 ml', 'um número por cliente', 'WhatsApp',
     'taxa de entrega ou de envio e outras despesas ficam por conta do cliente',
     'O brinde é sempre um perfume de 60 ml e não vale como crédito ou desconto',
-    'depois disso, ela deixa de contar']) assert.ok(pag.includes(regra), regra);
+    // Regra mudada de propósito pelo Luciano (10/12, 23h52): 12 meses a partir da 1ª compra, depois zera.
+    'você tem 12 meses para completar 10 perfumes', 'a contagem zera e recomeça na próxima compra',
+    'Valem apenas compras pagas']) assert.ok(pag.includes(regra), regra);
 });
 
 test('fidelidade: textos do resultado (7 de 10, brinde liberado, não encontrado)', () => {
   const { janela } = pagina();
   const sete = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3, proximoVencimento: { data: '2027-12-01', quantidade: 4 } }));
   assert.match(sete, /Você tem 7 de 10 perfumes\. Faltam 3 para ganhar um perfume de 60 ml!/);
-  assert.match(sete, /4 perfumes vencem em 01\/12\/2027/);
+  assert.match(sete, /Você tem até 01\/12\/2027 para completar os 10\. Depois disso, a contagem zera\./);
   assert.equal((janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3 }).match(/class="cheia"/g) ?? []).length, 7);
   const brinde = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 12, brindesDisponiveis: 1, progresso: 2, faltam: 8, proximoVencimento: null }));
   assert.match(brinde, /Parabéns! Você tem 1 perfume de 60 ml por nossa conta/);
@@ -95,4 +98,15 @@ test('fidelidade (liga/desliga): o menu começa escondido e só aparece quando a
   const desligada = pagina(undefined, false);
   for (let i = 0; i < 5; i++) await espera();
   assert.ok(!desligada.classes.has('ab-fidelidade-on'));
+});
+
+test('fidelidade: a data de início (aba Config, B1) aparece sozinha nas regras; sem data, a linha fica escondida', async () => {
+  assert.match(html, /<li id="abFidelidadeInicio" hidden><\/li>/);
+  const comData = pagina(undefined, true, '2027-01-01');
+  for (let i = 0; i < 5; i++) await espera();
+  assert.equal(comData.elementos.abFidelidadeInicio.hidden, false);
+  assert.equal(comData.elementos.abFidelidadeInicio.textContent, 'Programa válido para compras a partir de 01/01/2027.');
+  const semData = pagina(undefined, true, null);
+  for (let i = 0; i < 5; i++) await espera();
+  assert.equal(semData.elementos.abFidelidadeInicio.hidden, true);
 });

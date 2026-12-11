@@ -38,34 +38,42 @@ export function resetFidelidadeLimiter(): void {
 const STATUS_VALIDO_MS = 60_000;
 const STATUS_FALHA_MS = 15_000;
 const TEMPO_MAXIMO_STATUS_MS = 4_000;
-let statusGuardado: { ativa: boolean; ate: number } | null = null;
+let statusGuardado: { ativa: boolean; inicio: string | null; ate: number } | null = null;
 
 export async function fidelidadeAtiva(enderecoGoogle: string | undefined, agora: number = Date.now()): Promise<boolean> {
+  return (await fidelidadeStatus(enderecoGoogle, agora)).ativa;
+}
+
+/** Liga/desliga + data de início (aba Config, B1), para a página mostrar "válido para compras a partir de ...". */
+export async function fidelidadeStatus(enderecoGoogle: string | undefined, agora: number = Date.now()): Promise<{ ativa: boolean; inicio: string | null }> {
   const endereco = enderecoGoogle?.trim();
-  if (!endereco) return false;
-  if (statusGuardado && agora < statusGuardado.ate) return statusGuardado.ativa;
+  if (!endereco) return { ativa: false, inicio: null };
+  if (statusGuardado && agora < statusGuardado.ate) return { ativa: statusGuardado.ativa, inicio: statusGuardado.inicio };
   let ativa = false;
+  let inicio: string | null = null;
   let valido = STATUS_FALHA_MS;
   try {
     const alvo = new URL(endereco);
     alvo.searchParams.set('status', '1');
     const google = await fetch(alvo.toString(), { signal: AbortSignal.timeout(TEMPO_MAXIMO_STATUS_MS), redirect: 'follow' });
     if (google.ok) {
-      const corpo = (await google.json()) as { ok?: unknown; ativo?: unknown };
+      const corpo = (await google.json()) as { ok?: unknown; ativo?: unknown; inicio?: unknown };
       if (corpo && corpo.ok === true) {
         ativa = corpo.ativo === true;
+        inicio = typeof corpo.inicio === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(corpo.inicio) ? corpo.inicio : null;
         valido = STATUS_VALIDO_MS;
       }
     }
   } catch (error) {
     console.warn('[fidelidade] liga/desliga não respondeu (fica desligado):', error instanceof Error ? error.message : String(error));
   }
-  statusGuardado = { ativa, ate: agora + valido };
-  return ativa;
+  statusGuardado = { ativa, inicio, ate: agora + valido };
+  return { ativa, inicio };
 }
 
 export async function handleFidelidadeStatus(enderecoGoogle: string | undefined): Promise<Response> {
-  return resposta({ ativa: await fidelidadeAtiva(enderecoGoogle) });
+  const { ativa, inicio } = await fidelidadeStatus(enderecoGoogle);
+  return resposta(ativa && inicio ? { ativa, inicio } : { ativa });
 }
 
 function podeConsultar(pessoa: string, agora: number): boolean {
