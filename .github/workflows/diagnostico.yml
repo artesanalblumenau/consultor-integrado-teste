@@ -13,7 +13,7 @@ jobs:
       - name: Consultar o script do Google (numero inventado)
         run: |
           URL="https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec"
-          for n in 47900000000 abc; do
-            echo "== numero=$n"
+          for n in 47900000000; do
+            echo "== numero=$n"; curl -sS -L --max-time 30 "$URL?status=1"; echo
             curl -sS -L --max-time 30 -w '\nHTTP %{http_code} em %{time_total}s\n' "$URL?numero=$n" | head -c 600; echo
           done
