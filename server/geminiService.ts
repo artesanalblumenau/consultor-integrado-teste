@@ -120,12 +120,24 @@ export function findCompositionCandidates(
   excludedIds: string[] = [],
   profile?: FallbackProfile
 ): CatalogProduct[] {
-  return findOlfactoryCatalogAlternatives(queryText, availableProducts, excludedIds, 40, {
+  const hints = {
     genderHint,
     preferredFamily: profile?.preferredFamily,
     preferredIntensity: profile?.preferredIntensity,
     occasionTag: profile?.occasionTag,
-  }).map((hit) => hit.product);
+  };
+  const ranked = findOlfactoryCatalogAlternatives(queryText, availableProducts, excludedIds, 40, hints).map((hit) => hit.product);
+  if (genderHint === 'compartilhavel' || ranked.some((product) => product.genderProfile === 'compartilhavel')) return ranked;
+  // Regra 2+1 (roteiro de 10/12): num pedido masculino/feminino os 40 mais parecidos podem não ter nenhum
+  // unissex, e a regra ficava sem o que colocar (saíam 3 do mesmo gênero). Junta os unissex mais parecidos no fim.
+  const shared = findOlfactoryCatalogAlternatives(
+    queryText,
+    availableProducts.filter((product) => product.genderProfile === 'compartilhavel'),
+    excludedIds,
+    10,
+    hints
+  ).map((hit) => hit.product);
+  return [...ranked, ...shared];
 }
 
 export function selectFallbackRecommendationProducts(
