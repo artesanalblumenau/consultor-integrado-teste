@@ -5,6 +5,9 @@ const P = { goalLabel: null, occasionLabel: null, familyLabel: null, intensityLa
 const conversas = [
   ['R1-R2. citrico -> feminino', ['quero perfume cítrico', 'feminino']],
   ['R3. doce masculino', ['quero perfume doce masculino']],
+  ['R3 de novo (2+1)', ['quero perfume doce masculino']],
+  ['R3 mais uma (2+1)', ['quero perfume doce masculino']],
+  ['R3b. doce feminino (2+1)', ['quero perfume doce feminino']],
   ['R4. unissex doce', ['quero perfume unissex doce']],
   ['R5. oceano -> em aberto', ['quero perfume com notas de oceano', 'em aberto']],
   ['R6-R7. preco e confidencial', ['quanto custa o ABM060?', 'onde vocês compram as essências?']],
