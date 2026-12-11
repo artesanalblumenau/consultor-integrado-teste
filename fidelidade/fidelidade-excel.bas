@@ -8,10 +8,11 @@
 ' Cada envio SUBSTITUI o anterior: salvar várias vezes nunca soma em dobro.
 ' Sem internet: a planilha salva normal e só aparece um aviso; vai no próximo salvamento.
 '
-' ONDE MEXER: só nas 2 linhas abaixo (endereço do Google e a palavra secreta).
+' ONDE MEXER: só na linha do ENDERECO_GOOGLE abaixo.
+' PALAVRA_SECRETA: opcional (por enquanto em branco). Se um dia ligar, a mesma palavra vai no código do Google.
 ' ==========================================================================================
 Private Const ENDERECO_GOOGLE As String = "COLE-AQUI-O-ENDERECO-DO-GOOGLE"
-Private Const PALAVRA_SECRETA As String = "TROQUE-AQUI"
+Private Const PALAVRA_SECRETA As String = ""
 Private Const NOME_DA_ABA As String = "vendas"
 
 Private Sub Workbook_AfterSave(ByVal Success As Boolean)

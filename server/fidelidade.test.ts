@@ -107,3 +107,18 @@ test('fidelidade: a resposta para o site não leva nome, valores nem o que a pes
   const doGet = fs.readFileSync(new URL('../fidelidade/fidelidade-google.gs', import.meta.url), 'utf8').split('function doGet(')[1].split('\n}\n')[0];
   assert.doesNotMatch(doGet, /tipo|comprador|valor|linhas:/i);
 });
+
+test('fidelidade: palavra secreta opcional — em branco aceita; ligada, só aceita a mesma palavra', () => {
+  const ctx2: Record<string, unknown> = {};
+  vm.createContext(ctx2);
+  vm.runInContext(codigo, ctx2);
+  const confere = () => vm.runInContext('[palavraConfere(""), palavraConfere("qualquer")]', ctx2) as boolean[];
+  assert.deepEqual([...confere()], [true, true], 'sem palavra (decisão de 10/12)');
+  vm.runInContext("PALAVRA_SECRETA = 'perfume123';", ctx2);
+  assert.deepEqual([...confere()], [false, false]);
+  assert.equal(vm.runInContext('palavraConfere("perfume123")', ctx2), true);
+  // O envio do Excel sem palavra (1ª linha vazia) continua sendo lido certo.
+  const envio = lerEnvio('\n3001\t2\tPerfume Unissex\t60\t47999991234\tPago\t2026-12-01');
+  assert.equal(envio.segredo, '');
+  assert.equal(envio.linhas.length, 1);
+});

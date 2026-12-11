@@ -17,9 +17,11 @@
  *    (os mais antigos primeiro) e não conta como compra. Se tinha 12, sobram 2.
  *  - Opcional: aba "Config", célula B1 = data de início do programa (vendas antes dela não contam).
  *
- * ONDE MEXER: só na linha da PALAVRA_SECRETA abaixo (a mesma que vai no Excel). Não mande a palavra a ninguém.
+ * PALAVRA SECRETA (opcional; decisão do Luciano em 10/12: por enquanto SEM). Em branco ('') = aceita qualquer envio.
+ * Para ligar depois: escreva a mesma palavra aqui e no Excel. Sem ela, quem descobrir o endereço do script
+ * consegue mandar uma lista falsa (a lista certa volta no próximo salvamento do Excel).
  */
-var PALAVRA_SECRETA = 'TROQUE-AQUI';
+var PALAVRA_SECRETA = '';
 
 var PERFUMES_POR_BRINDE = 10;
 var MESES_DE_VALIDADE = 12;
@@ -142,6 +144,11 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
   return { clientes: clientes, avisos: avisos };
 }
 
+/** Sem palavra secreta configurada, aceita; com ela, só o envio com a mesma palavra. */
+function palavraConfere(recebida) {
+  return !PALAVRA_SECRETA || recebida === PALAVRA_SECRETA;
+}
+
 /** Texto que o Excel manda: 1ª linha = palavra secreta; depois uma venda por linha, campos separados por TAB. */
 function lerEnvioDoExcel(texto) {
   var partes = String(texto || '').replace(/\r/g, '').split('\n');
@@ -190,7 +197,7 @@ function formatarNumero_(n) {
 /** O Excel chama isto ao salvar. */
 function doPost(e) {
   var envio = lerEnvioDoExcel(e && e.postData ? e.postData.contents : '');
-  if (envio.segredo !== PALAVRA_SECRETA || PALAVRA_SECRETA === 'TROQUE-AQUI') {
+  if (!palavraConfere(envio.segredo)) {
     return ContentService.createTextOutput('ERRO: palavra secreta diferente');
   }
   var lock = LockService.getScriptLock();
