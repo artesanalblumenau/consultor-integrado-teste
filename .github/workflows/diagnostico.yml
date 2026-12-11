@@ -7,12 +7,19 @@ permissions:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - name: Google e site depois da troca do codigo
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fidelidade no site (texto novo)
         run: |
-          G=https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec
           U=https://consultor-integrado-teste.artesanalblumenau.workers.dev
-          echo "GOOGLE STATUS: $(curl -sSL --max-time 30 "$G?status=1")"
-          echo "GOOGLE CONSULTA (numero ficticio): $(curl -sSL --max-time 30 "$G?numero=11900000000")"
-          echo "SITE STATUS: $(curl -sS --max-time 20 $U/api/fidelidade/status)"
+          echo "STATUS: $(curl -sS --max-time 20 $U/api/fidelidade/status)"
+          P=$(curl -sS --max-time 20 $U/)
+          echo "TEXTO ZERA: $(echo "$P" | grep -c 'Passou o prazo, a contagem zera e recomeça na próxima compra')"
+          echo "TEXTO BRINDE: $(echo "$P" | grep -c 'O brinde não vale como crédito ou desconto. A taxa de entrega ou de envio fica por conta do cliente.')"
+          echo "TEXTO ANTIGO (deve ser 0): $(echo "$P" | grep -c 'outras despesas ficam por conta do cliente')"
+      - name: Roteiro de conversas contra o site de teste
+        run: node scripts/roteiro.mjs
