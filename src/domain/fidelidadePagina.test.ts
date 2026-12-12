@@ -61,9 +61,11 @@ test('fidelidade: as regras combinadas aparecem na página', () => {
 test('fidelidade: textos do resultado (7 de 10, brinde liberado, não encontrado)', () => {
   const { janela } = pagina();
   const sete = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3, proximoVencimento: { data: '2027-12-01', quantidade: 4 } }));
-  assert.match(sete, /Você tem 7 de 10 perfumes\. Faltam 3 para ganhar um perfume de 60 ml!/);
-  // Texto mais gentil a pedido do Luciano (11/12, 22h23; antes "Você tem até ... para juntar 10 perfumes.").
-  assert.match(sete, /Prazo: até 01\/12\/2027 para juntar 10 perfumes e ter direito ao brinde\./);
+  assert.match(sete, /Você tem 7 de 10 perfumes\./);
+  // Mensagem única embaixo dos frascos (pedido do Luciano, 11/12 22h45; antes "Faltam 3 para ganhar..." em cima e o prazo embaixo).
+  assert.match(sete, /Faltam 3 perfumes até 01\/12\/2027 para ganhar o seu brinde: um perfume de 60 ml\./);
+  assert.doesNotMatch(sete, /Prazo:/, 'sem a segunda frase repetida');
+  assert.match(semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 9, brindesDisponiveis: 0, progresso: 9, faltam: 1, proximoVencimento: { data: '2027-12-01', quantidade: 9 } })), /Falta 1 perfume até 01\/12\/2027 para ganhar o seu brinde/);
   assert.equal((janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3 }).match(/class="cheia"/g) ?? []).length, 7);
   const brinde = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 12, brindesDisponiveis: 1, progresso: 2, faltam: 8, proximoVencimento: null }));
   assert.match(brinde, /Parabéns! Você tem 1 perfume de 60 ml por nossa conta/);
