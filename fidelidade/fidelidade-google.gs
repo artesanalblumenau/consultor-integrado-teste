@@ -221,6 +221,68 @@ function lerEnvioDoExcel(texto) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Mensagem de boas-vindas pelo WhatsApp (pedido do Luciano, 12/12/2026)
+// Ao salvar o Excel: cliente NOVO com compra que conta para a fidelidade (Pago, perfume de 60/100 ml) →
+// aparece uma janelinha no Excel; "Sim" abre o WhatsApp com o texto pronto (o Luciano só aperta enviar).
+// Uma vez só por número, nem depois de zerar o ano. Fica anotado na aba "Mensagens".
+// Liga/desliga: aba Config, B3 (ATIVO / DESATIVADO).
+// ---------------------------------------------------------------------------------------------
+
+/** Endereço da página da fidelidade. Quando o consultor for para o endereço oficial, trocar aqui. */
+var LINK_FIDELIDADE = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev/#informacoes-fidelidade';
+
+/** Texto da mensagem (o Luciano pode mudar à vontade; "NOME" vira o primeiro nome do cliente). */
+function mensagemBoasVindas(nome) {
+  var primeiro = String(nome == null ? '' : nome).trim().split(/\s+/)[0] || '';
+  if (primeiro) primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
+  return (primeiro ? 'Oi, ' + primeiro + '!' : 'Oi!') + ' Obrigado pela compra na Artesanal Blumenau 💛\n\n' +
+    'Você já está participando do nosso programa de fidelidade: a cada 10 perfumes de 60 ou 100 ml comprados em um ano, ' +
+    'você ganha um perfume de 60 ml de presente.\n\n' +
+    'Para ver quantos já tem, é só entrar aqui e digitar o seu WhatsApp:\n' + LINK_FIDELIDADE;
+}
+
+function linkWhatsapp(numero, texto) {
+  return 'https://wa.me/55' + numero + '?text=' + encodeURIComponent(texto);
+}
+
+/** Números com compra que conta para a fidelidade e que ainda não estão na aba Mensagens (na ordem da planilha). */
+function pendentesBoasVindas(linhas, registrados, inicioIso) {
+  registrados = registrados || {};
+  var inicio = inicioIso ? diaDe(inicioIso) : null;
+  var vistos = {};
+  var lista = [];
+  var nomes = nomesPorNumero(linhas);
+  (linhas || []).forEach(function (l) {
+    if (semAcento(l.situacao) !== 'pago' || !ehPerfume(l.tipo)) return;
+    var ml = parseInt(String(l.ml).replace(/\D/g, ''), 10);
+    if (ml !== 60 && ml !== 100) return;
+    var numero = normalizarWhatsapp(l.whatsapp);
+    var dia = diaDe(l.data);
+    if (!numero || dia === null || (inicio !== null && dia < inicio)) return;
+    if (vistos[numero] || registrados[numero]) return;
+    vistos[numero] = true;
+    lista.push({ numero: numero, nome: nomes[numero] || '' });
+  });
+  return lista;
+}
+
+/** Linhas que vão de volta para o Excel: BOASVINDAS, número, "Nome — (47) 99999-1234", link do WhatsApp. */
+function respostaBoasVindas(pendentes) {
+  return (pendentes || []).map(function (p) {
+    return ['BOASVINDAS', p.numero, (p.nome ? p.nome + ' — ' : '') + formatarNumero_(p.numero), linkWhatsapp(p.numero, mensagemBoasVindas(p.nome))].join('\t');
+  }).join('\n');
+}
+
+/** O Excel avisa o que o Luciano escolheu: "#BOASVINDAS <TAB> número <TAB> Enviada | Não mandar". Não é venda. */
+function lerMarcacaoBoasVindas(texto) {
+  var partes = String(texto || '').replace(/\r/g, '').split('\n');
+  var c = (partes[1] || '').split('\t');
+  if (c[0] !== '#BOASVINDAS') return null;
+  var numero = normalizarWhatsapp(c[1]);
+  return numero ? { numero: numero, status: String(c[2] || '').trim() || 'Enviada' } : null;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Parte do Google (planilha, e-mail, endereço da Web)
 // ---------------------------------------------------------------------------------------------
 
@@ -248,6 +310,8 @@ function config_(planilha, criar) {
     if (aba.getRange('A1').getValue() === '') aba.getRange('A1').setValue('Data de início (opcional)');
     if (aba.getRange('A2').getValue() === '') aba.getRange('A2').setValue('Fidelidade no site (ATIVO ou DESATIVADO)');
     if (String(aba.getRange('B2').getValue()).trim() === '') aba.getRange('B2').setValue('DESATIVADO');
+    if (aba.getRange('A3').getValue() === '') aba.getRange('A3').setValue('Mensagem de boas-vindas no Excel (ATIVO ou DESATIVADO)');
+    if (String(aba.getRange('B3').getValue()).trim() === '') aba.getRange('B3').setValue('ATIVO');
     caixaDeSelecao_(aba);
   }
   return siteAtivo(aba.getRange('B2').getDisplayValue());
@@ -257,6 +321,7 @@ function config_(planilha, criar) {
 function caixaDeSelecao_(aba) {
   var regra = SpreadsheetApp.newDataValidation().requireValueInList(['ATIVO', 'DESATIVADO'], true).setAllowInvalid(false).build();
   aba.getRange('B2').setDataValidation(regra);
+  aba.getRange('B3').setDataValidation(regra);
 }
 
 /** Para rodar 1 vez no editor (Executar → prepararConfig): cria a aba Config e a caixa de seleção sem precisar salvar o Excel. */
@@ -282,7 +347,8 @@ function formatarNumero_(n) {
 
 /** O Excel chama isto ao salvar. */
 function doPost(e) {
-  var envio = lerEnvioDoExcel(e && e.postData ? e.postData.contents : '');
+  var conteudo = e && e.postData ? e.postData.contents : '';
+  var envio = lerEnvioDoExcel(conteudo);
   if (!palavraConfere(envio.segredo)) {
     return ContentService.createTextOutput('ERRO: palavra secreta diferente');
   }
@@ -290,6 +356,12 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     var planilha = SpreadsheetApp.getActiveSpreadsheet();
+    // Boas-vindas: o Excel só está avisando o que o Luciano escolheu na janelinha (não mexe nas vendas).
+    var marcacao = lerMarcacaoBoasVindas(conteudo);
+    if (marcacao) {
+      anotarMensagem_(planilha, marcacao.numero, '', marcacao.status);
+      return ContentService.createTextOutput('OK anotado');
+    }
     config_(planilha, true);
     // 1. Substitui a lista inteira (nunca soma em dobro).
     var vendas = aba_(planilha, 'Vendas');
@@ -302,7 +374,8 @@ function doPost(e) {
     var conta = calcularFidelidade(envio.linhas, hojeIso_(), inicioIso_(planilha));
     escreverSaldos_(planilha, conta);
     avisarQuemChegouA10_(conta, nomesPorNumero(envio.linhas));
-    return ContentService.createTextOutput('OK ' + envio.linhas.length + ' vendas');
+    var extra = boasVindasLigada_(planilha) ? respostaBoasVindas(clientesNovos_(planilha, envio.linhas)) : '';
+    return ContentService.createTextOutput('OK ' + envio.linhas.length + ' vendas' + (extra ? '\n' + extra : ''));
   } finally {
     lock.releaseLock();
   }
@@ -356,6 +429,60 @@ function avisarQuemChegouA10_(conta, nomes) {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Fidelidade AB: cliente atingiu 10 perfumes',
       'Clientes com brinde liberado:\n\n' + novos.join('\n') + '\n\nQuando entregar, lance no Excel com SITUAÇÃO "Brinde".');
   }
+}
+
+/** Config B3: ATIVO (ou vazio, na 1ª vez) = a janelinha aparece no Excel; DESATIVADO = não aparece. */
+function boasVindasLigada_(planilha) {
+  var aba = planilha.getSheetByName('Config');
+  var v = aba ? String(aba.getRange('B3').getDisplayValue()).trim() : '';
+  return v === '' || siteAtivo(v);
+}
+
+var CABECALHO_MENSAGENS = ['WhatsApp', 'Comprador', 'Data', 'O que aconteceu'];
+
+/** Aba "Mensagens": um número por linha. Para mandar de novo para alguém, é só apagar a linha dele. */
+function registradosBoasVindas_(planilha) {
+  var aba = planilha.getSheetByName('Mensagens');
+  if (!aba) return null;
+  var r = {};
+  if (aba.getLastRow() >= 2) {
+    aba.getRange(2, 1, aba.getLastRow() - 1, 4).getDisplayValues().forEach(function (l) {
+      var n = normalizarWhatsapp(l[0]);
+      if (n) r[n] = l[3] || 'Enviada';
+    });
+  }
+  return r;
+}
+
+function anotarMensagem_(planilha, numero, nome, status) {
+  var aba = planilha.getSheetByName('Mensagens');
+  if (!aba) {
+    aba = planilha.insertSheet('Mensagens');
+    aba.getRange(1, 1, 1, 4).setValues([CABECALHO_MENSAGENS]).setFontWeight('bold');
+  }
+  if (!nome) nome = nomesPorNumero(lerVendasGuardadas_(planilha))[numero] || '';
+  var registrados = registradosBoasVindas_(planilha) || {};
+  if (registrados[numero]) return; // já anotado: não repete
+  aba.appendRow([formatarNumero_(numero), nome, Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), status]);
+}
+
+/**
+ * Clientes novos para a janelinha do Excel. Na 1ª vez (a aba Mensagens ainda não existe), quem já está na planilha
+ * é anotado como "Já era cliente" e não recebe (decisão padrão de 12/12; o Luciano pode apagar linhas para mandar).
+ */
+function clientesNovos_(planilha, linhas) {
+  var inicio = inicioIso_(planilha);
+  var registrados = registradosBoasVindas_(planilha);
+  if (registrados === null) {
+    var aba = planilha.insertSheet('Mensagens');
+    var antigos = pendentesBoasVindas(linhas, {}, inicio);
+    var agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+    var valores = [CABECALHO_MENSAGENS].concat(antigos.map(function (p) { return [formatarNumero_(p.numero), p.nome, agora, 'Já era cliente']; }));
+    aba.getRange(1, 1, valores.length, 4).setValues(valores);
+    aba.getRange(1, 1, 1, 4).setFontWeight('bold');
+    return [];
+  }
+  return pendentesBoasVindas(linhas, registrados, inicio);
 }
 
 /** O site chama isto: ?status=1 → se está ligada; ?numero=47999991234 → só a contagem daquele número. */

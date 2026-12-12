@@ -9,6 +9,7 @@
 ' Valores, custos e o resto NÃO saem do seu computador.
 ' Cada envio SUBSTITUI o anterior: salvar várias vezes nunca soma em dobro.
 ' Sem internet: a planilha salva normal e só aparece um aviso; vai no próximo salvamento.
+' Cliente NOVO com compra "Pago" que conta: aparece uma janelinha para mandar a mensagem de boas-vindas pelo WhatsApp.
 '
 ' ONDE MEXER: só na linha do ENDERECO_GOOGLE abaixo.
 ' PALAVRA_SECRETA: opcional (por enquanto em branco). Se um dia ligar, a mesma palavra vai no código do Google.
@@ -55,6 +56,7 @@ Private Sub EnviarFidelidade()
 
     If http.Status = 200 And Left(http.responseText, 2) = "OK" Then
         Application.StatusBar = "Fidelidade atualizada às " & Format(Now, "hh:mm") & " (" & total & " vendas com WhatsApp)."
+        PerguntarBoasVindas http.responseText
     ElseIf http.Status = 302 Then
         Application.StatusBar = "Fidelidade enviada às " & Format(Now, "hh:mm") & " (" & total & " vendas com WhatsApp)."
     Else
@@ -67,6 +69,47 @@ Falhou:
     MsgBox "A fidelidade não foi atualizada (sem internet ou o Google não respondeu)." & vbLf & _
            "A planilha foi salva normalmente; a fidelidade vai no próximo salvamento." & vbLf & vbLf & _
            "Detalhe: " & Err.Description, vbExclamation, "Fidelidade"
+End Sub
+
+' Mensagem de boas-vindas (pedido do Luciano, 12/12): para cada cliente NOVO com compra "Pago" que conta,
+' o Google devolve uma linha "BOASVINDAS <TAB> número <TAB> nome e telefone <TAB> link do WhatsApp".
+'   Sim      = abre o WhatsApp com o texto pronto (você só aperta enviar) e anota "Enviada".
+'   Não      = agora não; pergunta de novo no próximo salvamento.
+'   Cancelar = não mandar para esse cliente (anota "Não mandar" e não pergunta mais).
+Private Sub PerguntarBoasVindas(ByVal resposta As String)
+    On Error GoTo Fim
+    Dim linhas() As String, i As Long, c() As String, escolha As VbMsgBoxResult
+    linhas = Split(Replace(resposta, vbCr, ""), vbLf)
+    For i = 1 To UBound(linhas)
+        c = Split(linhas(i), vbTab)
+        If UBound(c) >= 3 Then
+            If c(0) = "BOASVINDAS" Then
+                escolha = MsgBox("Cliente novo no programa de fidelidade:" & vbLf & c(2) & vbLf & vbLf & _
+                    "Enviar a mensagem de boas-vindas pelo WhatsApp agora?" & vbLf & vbLf & _
+                    "Sim = abre o WhatsApp com o texto pronto" & vbLf & _
+                    "Não = agora não (pergunta de novo no próximo salvamento)" & vbLf & _
+                    "Cancelar = não mandar para este cliente", vbYesNoCancel + vbQuestion, "Fidelidade - boas-vindas")
+                If escolha = vbYes Then
+                    Me.FollowHyperlink c(3)
+                    AnotarBoasVindas c(1), "Enviada"
+                ElseIf escolha = vbCancel Then
+                    AnotarBoasVindas c(1), "Não mandar"
+                End If
+            End If
+        End If
+    Next i
+Fim:
+End Sub
+
+' Avisa o Google o que foi escolhido (fica na aba "Mensagens"). Sem internet: pergunta de novo no próximo salvamento.
+Private Sub AnotarBoasVindas(ByVal numero As String, ByVal status As String)
+    On Error Resume Next
+    Dim http As Object
+    Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
+    http.setTimeouts 5000, 5000, 20000, 20000
+    http.Open "POST", ENDERECO_GOOGLE, False
+    http.setRequestHeader "Content-Type", "text/plain; charset=utf-8"
+    http.send PALAVRA_SECRETA & vbLf & "#BOASVINDAS" & vbTab & numero & vbTab & status
 End Sub
 
 ' Texto da célula sem TAB nem quebra de linha. Número grande (WhatsApp) vai sem "E+10" e sem vírgula.
