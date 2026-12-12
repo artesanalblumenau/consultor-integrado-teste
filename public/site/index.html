@@ -3736,18 +3736,16 @@
   function el(id){return document.getElementById(id);}
   function dataBr(iso){var p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'';}
   function mostrar(html){var r=el('abFidelidadeResultado');if(r)r.innerHTML=html;}
-  // Frasco no formato do da loja (desenho do Luciano, 11/12): spray, gola larga, ombros redondos, líquido, caninho e "AB".
+  // Frasco no formato do da loja (desenho do Luciano, 11/12): spray, gola larga, ombros redondos e "AB". Cheio = todo dourado com "AB" preto; vazio = só contorno.
   function frasco(cheio){var ouro='#e5bd67';
-    var vidro=cheio?'rgba(229,189,103,.18)':'rgba(229,189,103,.05)';
+    var vidro=cheio?'#d4a23c':'rgba(229,189,103,.05)';
     return '<svg viewBox="0 0 24 32" aria-hidden="true">'
       +'<rect x="9.3" y="0.6" width="5.4" height="4.6" rx="0.9" fill="'+(cheio?'#e9c45a':'none')+'" stroke="'+ouro+'" stroke-width="0.8"/>'
       +'<circle cx="12" cy="2.3" r="0.6" fill="'+(cheio?'#7a5a1c':ouro)+'"/>'
       +'<rect x="7.4" y="5" width="9.2" height="4.6" rx="1" fill="'+(cheio?'#d9ad45':'none')+'" stroke="'+ouro+'" stroke-width="0.9"/>'
       +'<path d="M3 31V15Q3 10.2 8.2 10.2H15.8Q21 10.2 21 15V31Q21 31.6 20.4 31.6H3.6Q3 31.6 3 31Z" fill="'+vidro+'" stroke="'+ouro+'" stroke-width="1.2"/>'
-      +(cheio?'<path d="M3.6 14.6H20.4V28H3.6Z" fill="#c9973a"/><rect x="3.6" y="14.6" width="16.8" height="1.1" fill="#e5bd67"/>':'<line x1="3.6" y1="14.6" x2="20.4" y2="14.6" stroke="rgba(229,189,103,.35)" stroke-width="0.6"/>')
-      +(cheio?'<line x1="12" y1="9.6" x2="12" y2="28" stroke="rgba(255,240,200,.35)" stroke-width="0.4"/>':'')
-      +'<line x1="3.6" y1="28.3" x2="20.4" y2="28.3" stroke="'+(cheio?'rgba(255,240,200,.5)':'rgba(229,189,103,.3)')+'" stroke-width="0.5"/>'
-      +'<text x="12" y="24.6" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="7.6" fill="'+(cheio?'#fbe7a6':'rgba(229,189,103,.45)')+'">AB</text>'
+      +(cheio?'<rect x="5" y="12.6" width="2" height="15.5" rx="1" fill="rgba(255,240,200,.45)"/>':'<line x1="3.6" y1="14.6" x2="20.4" y2="14.6" stroke="rgba(229,189,103,.35)" stroke-width="0.6"/><line x1="3.6" y1="28.3" x2="20.4" y2="28.3" stroke="rgba(229,189,103,.3)" stroke-width="0.5"/>')
+      +'<text x="12" y="24.6" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="7.6" fill="'+(cheio?'#14110d':'rgba(229,189,103,.45)')+'">AB</text>'
       +'</svg>';}
   function bolinhas(cheias){var h='';for(var i=1;i<=10;i++){h+='<span class="'+(i<=cheias?'cheia':'')+'">'+frasco(i<=cheias)+'</span>';}return '<div class="ab-fid-bolinhas" aria-hidden="true">'+h+'</div>';}
   window.abTextoFidelidade=function(s){

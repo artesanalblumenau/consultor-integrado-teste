@@ -131,8 +131,9 @@ test('fidelidade: 10 frasquinhos com "AB" (cheios os que contam), em 2 fileiras 
   assert.equal((html.match(/<svg viewBox="0 0 24 32"/g) ?? []).length, 10, '10 frascos');
   assert.equal((html.match(/>AB<\/text>/g) ?? []).length, 10, '"AB" em cada frasco');
   assert.equal((html.match(/class="cheia"/g) ?? []).length, 7, '7 cheios');
-  // Desenho no formato do frasco da loja (11/12, 22h23): líquido dourado só nos que contam.
-  assert.equal((html.match(/fill="#c9973a"/g) ?? []).length, 7, 'líquido dourado só nos 7 que contam');
+  // Desenho no formato do frasco da loja (11/12, 22h29): cheio = frasco todo dourado com "AB" preto, só nos que contam.
+  assert.equal((html.match(/fill="#d4a23c"/g) ?? []).length, 7, 'frasco todo dourado só nos 7 que contam');
+  assert.equal((html.match(/fill="#14110d">AB<\/text>/g) ?? []).length, 7, '"AB" preto nos 7 cheios');
   assert.ok(!html.includes('✓'), 'sem o tique antigo');
   assert.match(fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8'), /\.ab-fid-bolinhas\{display:grid;grid-template-columns:repeat\(5,2rem\)/);
 });
