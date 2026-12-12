@@ -13,10 +13,22 @@ test('setas do banner: os mesmos botões, com nome para leitor de tela', () => {
 });
 
 test('setas do banner: maiores (64 px computador, 44 px celular; o Luciano pediu maior no computador, 12/12 09h13), douradas e com área de clique extra', () => {
-  assert.match(html, /\.ab-carousel-arrow\.ab-carousel-arrow\{width:64px;height:64px;[^}]*color:#e5bd67;[^}]*border:1\.5px solid rgba\(229,189,103,\.85\)/);
+  assert.match(html, /\.ab-carousel-arrow\.ab-carousel-arrow\{width:64px;height:64px;[^}]*border:1\.5px solid rgba\(229,189,103,\.85\)/);
+  assert.match(html, /\.ab-carousel-arrow\.ab-carousel-arrow::after\{[^}]*border-top:3\.5px solid #e5bd67;border-right:3\.5px solid #e5bd67;/, 'seta dourada');
   assert.match(html, /\.ab-carousel-arrow\.ab-carousel-arrow::before\{content:'';position:absolute;inset:-10px;border-radius:50%\}/, 'área de clique 10 px maior em volta');
   assert.match(html, /@media \(max-width:768px\)\{\.ab-carousel-arrow\.ab-carousel-arrow\{width:44px;height:44px;/);
-  assert.match(html, /@media \(hover:hover\)\{\.ab-carousel-arrow\.ab-carousel-arrow:hover\{background:#e5bd67;color:#14110d;/);
+  // Só com mouse de verdade (no celular Samsung o toque deixava a seta acesa em dourado, 12/12).
+  assert.match(html, /@media \(hover:hover\) and \(pointer:fine\)\{\.ab-carousel-arrow\.ab-carousel-arrow:hover\{background:#e5bd67;[^}]*\}\.ab-carousel-arrow\.ab-carousel-arrow:hover::after\{border-color:#14110d\}/);
   // O bloco novo vem depois das regras antigas (senão as antigas de 30/34 px ganhariam).
   assert.ok(html.indexOf('.ab-carousel-arrow.ab-carousel-arrow{width:64px') > html.lastIndexOf('.ab-carousel-arrow{width:34px'));
+});
+
+test('setas do banner no celular: o símbolo antigo ‹ › não aparece por baixo e a seta fica no centro (foto do Luciano no Samsung, 12/12)', () => {
+  // O Samsung Internet tem tamanho mínimo de letra: font-size:0 não some com o "‹". Texto transparente some sempre.
+  assert.match(html, /\.ab-carousel-arrow\.ab-carousel-arrow\{width:64px;[^}]*color:transparent;/);
+  // A seta desenhada fica presa no centro do círculo, sem ser empurrada pelo texto.
+  assert.match(html, /\.ab-carousel-arrow\.ab-carousel-arrow::after\{content:'';position:absolute;left:50%;top:50%;/);
+  assert.match(html, /\.ab-carousel-prev\.ab-carousel-prev::after\{transform:translate\(calc\(-50% \+ 3px\),-50%\) rotate\(-135deg\)\}/);
+  assert.match(html, /\.ab-carousel-next\.ab-carousel-next::after\{transform:translate\(calc\(-50% - 3px\),-50%\) rotate\(45deg\)\}/);
+  assert.doesNotMatch(html, /@media \(hover:hover\)\{\.ab-carousel-arrow/, 'hover sem pointer:fine acende no toque do celular');
 });

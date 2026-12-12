@@ -1033,15 +1033,15 @@
     img[data-image-candidates]{opacity:0;transition:opacity .15s ease}
     img[data-image-candidates][data-image-ok="1"]{opacity:1}
     /* Setas do banner maiores e douradas (pedido do Luciano, 12/12): fáceis de acertar, combinam com o site. */
-    .ab-carousel-arrow.ab-carousel-arrow{width:64px;height:64px;padding:0;font-size:0;color:#e5bd67;background:rgba(10,12,16,.55);border:1.5px solid rgba(229,189,103,.85);box-shadow:0 6px 18px rgba(0,0,0,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .2s,color .2s,transform .2s,box-shadow .2s}
+    .ab-carousel-arrow.ab-carousel-arrow{width:64px;height:64px;padding:0;font-size:0;color:transparent;text-shadow:none;background:rgba(10,12,16,.55);border:1.5px solid rgba(229,189,103,.85);box-shadow:0 6px 18px rgba(0,0,0,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .2s,color .2s,transform .2s,box-shadow .2s}
     .ab-carousel-arrow.ab-carousel-arrow::before{content:'';position:absolute;inset:-10px;border-radius:50%}
-    .ab-carousel-arrow.ab-carousel-arrow::after{content:'';width:17px;height:17px;border-top:3.5px solid currentColor;border-right:3.5px solid currentColor;border-radius:2px}
-    .ab-carousel-prev.ab-carousel-prev::after{transform:translateX(3px) rotate(-135deg)}
-    .ab-carousel-next.ab-carousel-next::after{transform:translateX(-3px) rotate(45deg)}
+    .ab-carousel-arrow.ab-carousel-arrow::after{content:'';position:absolute;left:50%;top:50%;width:20px;height:20px;border-top:3.5px solid #e5bd67;border-right:3.5px solid #e5bd67;border-radius:2px;box-sizing:border-box;transition:border-color .2s}
+    .ab-carousel-prev.ab-carousel-prev::after{transform:translate(calc(-50% + 3px),-50%) rotate(-135deg)}
+    .ab-carousel-next.ab-carousel-next::after{transform:translate(calc(-50% - 3px),-50%) rotate(45deg)}
     .ab-carousel-prev.ab-carousel-prev{left:22px} .ab-carousel-next.ab-carousel-next{right:22px}
-    @media (hover:hover){.ab-carousel-arrow.ab-carousel-arrow:hover{background:#e5bd67;color:#14110d;transform:translateY(-50%) scale(1.08);box-shadow:0 8px 22px rgba(229,189,103,.35)}}
+    @media (hover:hover) and (pointer:fine){.ab-carousel-arrow.ab-carousel-arrow:hover{background:#e5bd67;transform:translateY(-50%) scale(1.08);box-shadow:0 8px 22px rgba(229,189,103,.35)}.ab-carousel-arrow.ab-carousel-arrow:hover::after{border-color:#14110d}}
     .ab-carousel-arrow.ab-carousel-arrow:focus-visible{outline:2px solid #e5bd67;outline-offset:3px}
-    @media (max-width:768px){.ab-carousel-arrow.ab-carousel-arrow{width:44px;height:44px;background:rgba(10,12,16,.45)}.ab-carousel-arrow.ab-carousel-arrow::after{width:11px;height:11px;border-width:2.5px}.ab-carousel-prev.ab-carousel-prev{left:10px}.ab-carousel-next.ab-carousel-next{right:10px}}
+    @media (max-width:768px){.ab-carousel-arrow.ab-carousel-arrow{width:44px;height:44px;background:rgba(10,12,16,.45)}.ab-carousel-arrow.ab-carousel-arrow::after{width:13px;height:13px;border-width:2.5px}.ab-carousel-prev.ab-carousel-prev{left:10px}.ab-carousel-next.ab-carousel-next{right:10px}}
     </style>
   <script>
     (function(){
