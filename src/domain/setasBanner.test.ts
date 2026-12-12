@@ -32,3 +32,11 @@ test('setas do banner no celular: o símbolo antigo ‹ › não aparece por bai
   assert.match(html, /\.ab-carousel-next\.ab-carousel-next::after\{transform:translate\(calc\(-50% - 3px\),-50%\) rotate\(45deg\)\}/);
   assert.doesNotMatch(html, /@media \(hover:hover\)\{\.ab-carousel-arrow/, 'hover sem pointer:fine acende no toque do celular');
 });
+
+test('setas do banner no celular: só dois lados do quadradinho formam a seta, nunca um losango (foto do Luciano 12/12 09h50)', () => {
+  // O Tailwind (que o site carrega da internet) deixa todas as bordas "sólidas". Se o celular mudar a grossura
+  // das 4 bordas de uma vez (border-width), o quadradinho inteiro aparece e vira um losango.
+  assert.match(html, /\.ab-carousel-arrow\.ab-carousel-arrow::after\{[^}]*border-left:0;border-bottom:0;/);
+  assert.match(html, /\.ab-carousel-arrow\.ab-carousel-arrow::after\{width:13px;height:13px;border-top-width:2\.5px;border-right-width:2\.5px\}/);
+  assert.doesNotMatch(html, /\.ab-carousel-arrow\.ab-carousel-arrow::after\{[^}]*border-width:/);
+});
