@@ -222,6 +222,7 @@ function lerEnvioDoExcel(texto) {
 
 // ---------------------------------------------------------------------------------------------
 // Mensagem de boas-vindas pelo WhatsApp (pedido do Luciano, 12/12/2026)
+// Sem emoji no texto: o Excel estraga (o 💛 chegou como "?" no WhatsApp no teste de 12/12).
 // Ao salvar o Excel: cliente NOVO com compra que conta para a fidelidade (Pago, perfume de 60/100 ml) →
 // aparece uma janelinha no Excel; "Sim" abre o WhatsApp com o texto pronto (o Luciano só aperta enviar).
 // Uma vez só por número, nem depois de zerar o ano. Fica anotado na aba "Mensagens".
@@ -235,7 +236,7 @@ var LINK_FIDELIDADE = 'https://consultor-integrado-teste.artesanalblumenau.worke
 function mensagemBoasVindas(nome) {
   var primeiro = String(nome == null ? '' : nome).trim().split(/\s+/)[0] || '';
   if (primeiro) primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
-  return (primeiro ? 'Oi, ' + primeiro + '!' : 'Oi!') + ' Obrigado pela compra na Artesanal Blumenau 💛\n\n' +
+  return (primeiro ? 'Oi, ' + primeiro + '!' : 'Oi!') + ' Obrigado pela compra na Artesanal Blumenau!\n\n' +
     'Você já está participando do nosso programa de fidelidade: a cada 10 perfumes de 60 ou 100 ml comprados em um ano, ' +
     'você ganha um perfume de 60 ml de presente.\n\n' +
     'Para ver quantos já tem, é só entrar aqui e digitar o seu WhatsApp:\n' + LINK_FIDELIDADE;

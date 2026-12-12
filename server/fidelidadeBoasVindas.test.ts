@@ -98,3 +98,10 @@ test('boas-vindas no Excel: janelinha Sim/Não/Cancelar, abre o link e avisa o G
   assert.match(excel, /Private Sub Workbook_AfterSave\(ByVal Success As Boolean\)\s+If Success Then EnviarFidelidade/);
   assert.match(excel, /Left\(http\.responseText, 2\) = "OK"/);
 });
+
+test('boas-vindas: sem emoji (o Excel estraga: o 💛 chegou como "�" no WhatsApp, 12/12 10h44)', () => {
+  const t = mensagem('Jefferson');
+  assert.match(t, /^Oi, Jefferson! Obrigado pela compra na Artesanal Blumenau!\n/);
+  assert.ok(![...t].some(ch => ch.codePointAt(0)! > 0xffff), 'nenhum emoji');
+});
+
