@@ -62,7 +62,8 @@ test('fidelidade: textos do resultado (7 de 10, brinde liberado, não encontrado
   const { janela } = pagina();
   const sete = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3, proximoVencimento: { data: '2027-12-01', quantidade: 4 } }));
   assert.match(sete, /Você tem 7 de 10 perfumes\. Faltam 3 para ganhar um perfume de 60 ml!/);
-  assert.match(sete, /Você tem até 01\/12\/2027 para juntar 10 perfumes\./);
+  // Texto mais gentil a pedido do Luciano (11/12, 22h23; antes "Você tem até ... para juntar 10 perfumes.").
+  assert.match(sete, /Prazo: até 01\/12\/2027 para juntar 10 perfumes e ter direito ao brinde\./);
   assert.equal((janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3 }).match(/class="cheia"/g) ?? []).length, 7);
   const brinde = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 12, brindesDisponiveis: 1, progresso: 2, faltam: 8, proximoVencimento: null }));
   assert.match(brinde, /Parabéns! Você tem 1 perfume de 60 ml por nossa conta/);
@@ -130,7 +131,8 @@ test('fidelidade: 10 frasquinhos com "AB" (cheios os que contam), em 2 fileiras 
   assert.equal((html.match(/<svg viewBox="0 0 24 32"/g) ?? []).length, 10, '10 frascos');
   assert.equal((html.match(/>AB<\/text>/g) ?? []).length, 10, '"AB" em cada frasco');
   assert.equal((html.match(/class="cheia"/g) ?? []).length, 7, '7 cheios');
-  assert.equal((html.match(/fill="rgba\(229,189,103,\.92\)"/g) ?? []).length, 7, 'corpo dourado só nos 7 que contam');
+  // Desenho no formato do frasco da loja (11/12, 22h23): líquido dourado só nos que contam.
+  assert.equal((html.match(/fill="#c9973a"/g) ?? []).length, 7, 'líquido dourado só nos 7 que contam');
   assert.ok(!html.includes('✓'), 'sem o tique antigo');
   assert.match(fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8'), /\.ab-fid-bolinhas\{display:grid;grid-template-columns:repeat\(5,2rem\)/);
 });
