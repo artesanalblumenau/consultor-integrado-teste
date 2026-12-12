@@ -121,3 +121,16 @@ test('fidelidade: o "Como funciona" aparece em tópicos com bolinha (no celular 
   assert.match(html, /\.ab-fidelidade \.ab-fid-regras li::before\{content:'';[^}]*border-radius:999px;background:#e5bd67\}/);
   assert.match(html, /\.ab-fidelidade \.ab-fid-regras li\[hidden\]\{display:none\}/, 'a linha da data de início continua escondida sem a B1');
 });
+
+// Pedido do Luciano (11/12, 22h): no lugar das bolinhas com "✓", frasquinhos de perfume com "AB" (cheio dourado = conta;
+// só contorno = falta), em 2 fileiras de 5, como o cartão de fidelidade do ícone.
+test('fidelidade: 10 frasquinhos com "AB" (cheios os que contam), em 2 fileiras de 5, sem o "✓"', () => {
+  const { janela } = pagina();
+  const html = janela.abTextoFidelidade({ encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3 });
+  assert.equal((html.match(/<svg viewBox="0 0 24 32"/g) ?? []).length, 10, '10 frascos');
+  assert.equal((html.match(/>AB<\/text>/g) ?? []).length, 10, '"AB" em cada frasco');
+  assert.equal((html.match(/class="cheia"/g) ?? []).length, 7, '7 cheios');
+  assert.equal((html.match(/fill="rgba\(229,189,103,\.92\)"/g) ?? []).length, 7, 'corpo dourado só nos 7 que contam');
+  assert.ok(!html.includes('✓'), 'sem o tique antigo');
+  assert.match(fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8'), /\.ab-fid-bolinhas\{display:grid;grid-template-columns:repeat\(5,2rem\)/);
+});

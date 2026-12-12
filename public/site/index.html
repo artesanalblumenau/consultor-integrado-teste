@@ -3707,8 +3707,10 @@
   .ab-fid-cartao p{margin:.35rem 0}
   .ab-fid-cartao .ab-fid-grande{font-size:1.15rem;color:#fff;font-weight:600}
   .ab-fid-bolinhas{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
-  .ab-fid-bolinhas span{width:1.6rem;height:1.6rem;border-radius:999px;border:2px solid rgba(229,189,103,.7);display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;color:#1c1917}
-  .ab-fid-bolinhas span.cheia{background:#e5bd67}
+  /* Frasquinhos no lugar das bolinhas (pedido do Luciano, 11/12): cheio dourado = perfume que conta; só contorno = falta. */
+  .ab-fid-bolinhas{display:grid;grid-template-columns:repeat(5,2rem);gap:.45rem .6rem}
+  .ab-fid-bolinhas span{width:2rem;height:2.65rem;display:inline-block}
+  .ab-fid-bolinhas svg{width:100%;height:100%;display:block;overflow:visible}
   .ab-fid-aviso{color:#fca5a5}
   /* "Como funciona" em tópicos, com bolinha dourada e espaço entre os itens (pedido do Luciano, 11/12: no celular virava um bloco só). */
   /* Ícone da fidelidade (pedido do Luciano, 11/12): não cabe dentro do quadro como nas outras páginas.
@@ -3734,7 +3736,16 @@
   function el(id){return document.getElementById(id);}
   function dataBr(iso){var p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'';}
   function mostrar(html){var r=el('abFidelidadeResultado');if(r)r.innerHTML=html;}
-  function bolinhas(cheias){var h='';for(var i=1;i<=10;i++){h+='<span class="'+(i<=cheias?'cheia':'')+'">'+(i<=cheias?'✓':'')+'</span>';}return '<div class="ab-fid-bolinhas" aria-hidden="true">'+h+'</div>';}
+  function frasco(cheio){var ouro='#e5bd67',escuro='#8a6a2a';
+    return '<svg viewBox="0 0 24 32" aria-hidden="true">'
+      +'<rect x="9.5" y="0.8" width="5" height="2" rx="0.6" fill="'+(cheio?escuro:'none')+'" stroke="'+ouro+'" stroke-width="0.8"/>'
+      +'<rect x="8" y="2.8" width="8" height="4.6" rx="1" fill="'+(cheio?ouro:'none')+'" stroke="'+ouro+'" stroke-width="1"/>'
+      +'<rect x="9.5" y="7.4" width="5" height="1.8" fill="'+(cheio?escuro:'none')+'" stroke="'+ouro+'" stroke-width="0.8"/>'
+      +'<rect x="2.8" y="9.2" width="18.4" height="21.6" rx="6.5" fill="'+(cheio?'rgba(229,189,103,.92)':'rgba(229,189,103,.06)')+'" stroke="'+ouro+'" stroke-width="1.3"/>'
+      +(cheio?'<rect x="5" y="11.4" width="2.4" height="13" rx="1.2" fill="rgba(255,255,255,.45)"/>':'')
+      +'<text x="12" y="23.4" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="6.6" fill="'+(cheio?'#3b2a0e':'rgba(229,189,103,.55)')+'">AB</text>'
+      +'</svg>';}
+  function bolinhas(cheias){var h='';for(var i=1;i<=10;i++){h+='<span class="'+(i<=cheias?'cheia':'')+'">'+frasco(i<=cheias)+'</span>';}return '<div class="ab-fid-bolinhas" aria-hidden="true">'+h+'</div>';}
   window.abTextoFidelidade=function(s){
     if(!s||!s.encontrado){return '<div class="ab-fid-cartao"><p class="ab-fid-grande">Ainda não encontramos compras neste número.</p><p>As compras aparecem aqui depois de registradas pela loja. Confira se digitou o mesmo WhatsApp usado no pedido.</p></div>';}
     var h='<div class="ab-fid-cartao">';
