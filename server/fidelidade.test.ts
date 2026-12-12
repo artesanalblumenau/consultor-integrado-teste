@@ -203,3 +203,21 @@ test('fidelidade (liga/desliga): a célula B2 vira caixa de seleção só com AT
   assert.match(codigo, /aba\.getRange\('B2'\)\.setDataValidation\(regra\)/);
   assert.match(codigo, /function prepararConfig\(\)/);
 });
+
+// Pedido do Luciano (11/12, 23h03): o e-mail "cliente atingiu 10 perfumes" mostra também o NOME do comprador
+// (coluna AA do Excel), não só o WhatsApp. Vale o nome da compra mais recente daquele número.
+test('fidelidade: e-mail do brinde traz o nome do comprador (o da compra mais recente) junto com o WhatsApp', () => {
+  const nomesPorNumero = ctx.nomesPorNumero as (linhas: object[]) => Record<string, string>;
+  const linhaDoAviso = ctx.linhaDoAviso as (numero: string, nome: string | undefined, brindes: number) => string;
+  assert.equal(typeof nomesPorNumero, 'function');
+  const nomes = JSON.parse(JSON.stringify(nomesPorNumero([
+    venda('2026-12-01', 4, { comprador: 'Maria' }),
+    venda('2026-12-05', 6, { comprador: 'Maria Souza' }),
+    venda('2026-11-20', 1, { comprador: '' }),
+    venda('2026-12-02', 1, { whatsapp: '(47) 98888-0000', comprador: '  João Pereira ' }),
+  ])));
+  assert.deepEqual(nomes, { [NUM]: 'Maria Souza', '47988880000': 'João Pereira' });
+  assert.equal(linhaDoAviso(NUM, 'Maria Souza', 1), 'Maria Souza — (47) 99999-1234 — 1 brinde de 60 ml para retirar');
+  assert.equal(linhaDoAviso(NUM, 'Maria Souza', 2), 'Maria Souza — (47) 99999-1234 — 2 brindes de 60 ml para retirar');
+  assert.equal(linhaDoAviso(NUM, undefined, 1), '(47) 99999-1234 — 1 brinde de 60 ml para retirar', 'sem nome: só o número');
+});

@@ -172,6 +172,29 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
   return { clientes: clientes, avisos: avisos, historico: historico };
 }
 
+/**
+ * Nome do comprador (coluna AA do Excel) de cada número de WhatsApp, para o e-mail do brinde (pedido do Luciano, 11/12).
+ * Vale o nome da compra mais recente que tem nome.
+ */
+function nomesPorNumero(linhas) {
+  var nomes = {};
+  var dias = {};
+  (linhas || []).forEach(function (l) {
+    var numero = normalizarWhatsapp(l.whatsapp);
+    var nome = String(l.comprador == null ? '' : l.comprador).replace(/\s+/g, ' ').trim();
+    if (!numero || !nome) return;
+    var dia = diaDe(l.data);
+    if (dia === null) dia = -1;
+    if (!(numero in dias) || dia >= dias[numero]) { dias[numero] = dia; nomes[numero] = nome; }
+  });
+  return nomes;
+}
+
+/** Uma linha do e-mail: "Maria Souza — (47) 99999-1234 — 1 brinde de 60 ml para retirar" (sem nome: só o número). */
+function linhaDoAviso(numero, nome, brindes) {
+  return (nome ? nome + ' — ' : '') + formatarNumero_(numero) + ' — ' + brindes + (brindes > 1 ? ' brindes' : ' brinde') + ' de 60 ml para retirar';
+}
+
 /** Liga/desliga do site (aba Config, B2): "ATIVO" (ou "ATIVADO") liga; vazio, DESATIVADO ou qualquer outra coisa = desligado. */
 function siteAtivo(valor) {
   var v = semAcento(valor);
@@ -278,7 +301,7 @@ function doPost(e) {
     // 2. Saldos e avisos.
     var conta = calcularFidelidade(envio.linhas, hojeIso_(), inicioIso_(planilha));
     escreverSaldos_(planilha, conta);
-    avisarQuemChegouA10_(conta);
+    avisarQuemChegouA10_(conta, nomesPorNumero(envio.linhas));
     return ContentService.createTextOutput('OK ' + envio.linhas.length + ' vendas');
   } finally {
     lock.releaseLock();
@@ -315,7 +338,8 @@ function escreverSaldos_(planilha, conta) {
 }
 
 /** E-mail para o Luciano só na PRIMEIRA vez que um número passa a ter brinde para retirar. */
-function avisarQuemChegouA10_(conta) {
+function avisarQuemChegouA10_(conta, nomes) {
+  nomes = nomes || {};
   var props = PropertiesService.getScriptProperties();
   var jaAvisados = JSON.parse(props.getProperty('AVISADOS') || '{}');
   var novos = [];
@@ -324,7 +348,7 @@ function avisarQuemChegouA10_(conta) {
     var b = conta.clientes[n].brindesDisponiveis;
     if (b > 0) {
       agora[n] = b;
-      if (!(jaAvisados[n] >= b)) novos.push(formatarNumero_(n) + ' — ' + b + ' brinde(s) de 60 ml para retirar');
+      if (!(jaAvisados[n] >= b)) novos.push(linhaDoAviso(n, nomes[n], b));
     }
   });
   props.setProperty('AVISADOS', JSON.stringify(agora));
@@ -355,6 +379,22 @@ function doGet(e) {
       : { ok: true, encontrado: false };
   }
   return ContentService.createTextOutput(JSON.stringify(resposta)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Para ver o e-mail do brinde de novo (Executar → testarEmailBrinde): manda para você a lista de TODOS que têm
+ * brinde para retirar agora, com nome e WhatsApp, mesmo os que já foram avisados antes. Não mexe nas abas.
+ */
+function testarEmailBrinde() {
+  var planilha = SpreadsheetApp.getActiveSpreadsheet();
+  var linhas = lerVendasGuardadas_(planilha);
+  var conta = calcularFidelidade(linhas, hojeIso_(), inicioIso_(planilha));
+  var nomes = nomesPorNumero(linhas);
+  var lista = Object.keys(conta.clientes).filter(function (n) { return conta.clientes[n].brindesDisponiveis > 0; })
+    .map(function (n) { return linhaDoAviso(n, nomes[n], conta.clientes[n].brindesDisponiveis); });
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Fidelidade AB (teste): clientes com brinde para retirar',
+    (lista.length ? 'Clientes com brinde liberado:\n\n' + lista.join('\n') : 'Nenhum cliente com brinde para retirar agora.') +
+    '\n\nQuando entregar, lance no Excel com SITUAÇÃO "Brinde".');
 }
 
 /** Para testar no editor do Google: Executar → testarComExemplo. Não mexe nas abas. */
