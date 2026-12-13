@@ -901,6 +901,36 @@ export function removeCardOfferWhenCardShown(text: string): string {
   return trimmed.slice(0, trimmed.length - question.length).trimEnd();
 }
 
+/**
+ * Pedido do Luciano (13/12): todo perfume citado no texto aparece com código + nome (coluna Inspiração).
+ * A IA às vezes esquece o nome de um deles ("ABU029:" sem o "Ani"). Se o nome não aparece em lugar
+ * nenhum da resposta, acrescenta " (Nome)" na 1ª vez que o código aparece. Sem nome cadastrado: não mexe.
+ * Não usa a IA nem aumenta as instruções dela.
+ */
+export function addMissingCatalogNames(text: string, products: readonly CatalogProduct[] = []): string {
+  if (!text || !/\bAB[MFU]\d{2,4}\b/i.test(text)) return text;
+  const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const nomes = new Map<string, string>();
+  for (const product of products) {
+    const code = String(product.code ?? product.id ?? '').trim().toUpperCase();
+    const nome = String(product.inspirationName ?? '').trim();
+    if (code && nome && nome.toUpperCase() !== code && !nomes.has(code)) nomes.set(code, nome);
+  }
+  const textoNormal = semAcento(text);
+  const temPalavra = (nome: string) => {
+    const alvo = semAcento(nome).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+    return new RegExp(`(^|[^a-z0-9])${alvo}([^a-z0-9]|$)`).test(textoNormal);
+  };
+  const feitos = new Set<string>();
+  return text.replace(/\bAB[MFU]\d{2,4}\b/gi, (codigo) => {
+    const up = codigo.toUpperCase();
+    const nome = nomes.get(up);
+    if (!nome || feitos.has(up)) return codigo;
+    feitos.add(up);
+    return temPalavra(nome) ? codigo : `${codigo} (${nome})`;
+  });
+}
+
 export function sanitizeReplyTextInspirations(
   replyText: string,
   _recommendedProducts: CatalogProduct[] = [],
@@ -1005,10 +1035,9 @@ export function parseAndSanitizeGeminiResponse(
   }
 
   const sanitizedIds = recommendations.map((item) => item.id);
-  const replyText = sanitizeReplyTextInspirations(
-    rawReplyText,
-    recommendations,
-    visitorConversationText
+  const replyText = addMissingCatalogNames(
+    sanitizeReplyTextInspirations(rawReplyText, recommendations, visitorConversationText),
+    availableCatalogProducts
   );
 
   const recommendationReasons: Record<string, string> = {};
