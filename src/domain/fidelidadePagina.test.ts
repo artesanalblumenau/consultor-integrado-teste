@@ -73,6 +73,18 @@ test('fidelidade: textos do resultado (7 de 10, brinde liberado, não encontrado
   assert.match(semTags(janela.abTextoFidelidade({ encontrado: false })), /Ainda não encontramos compras neste número/);
 });
 
+// Pedido do Luciano (13/12): com o primeiro nome, "Maria, você tem 7 de 10 perfumes."; sem nome, como antes.
+test('fidelidade: primeiro nome no resultado ("Maria, você tem..."), protegido contra código', () => {
+  const { janela } = pagina();
+  const base = { encontrado: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3, proximoVencimento: { data: '2027-12-01', quantidade: 7 } };
+  assert.match(semTags(janela.abTextoFidelidade({ ...base, nome: 'Maria' })), /Maria, você tem 7 de 10 perfumes\./);
+  assert.match(semTags(janela.abTextoFidelidade(base)), /Você tem 7 de 10 perfumes\./, 'sem nome continua igual');
+  const brinde = semTags(janela.abTextoFidelidade({ encontrado: true, saldo: 12, brindesDisponiveis: 1, progresso: 2, faltam: 8, proximoVencimento: null, nome: 'Maria' }));
+  assert.match(brinde, /Parabéns, Maria! Você tem 1 perfume de 60 ml por nossa conta/);
+  const perigo = janela.abTextoFidelidade({ ...base, nome: '<img src=x onerror=alert(1)>' });
+  assert.doesNotMatch(perigo, /<img/);
+});
+
 test('fidelidade: número sem DDD → pede o DDD e não consulta', async () => {
   const p = pagina();
   p.elementos.abFidelidadeNumero.value = '99999-1234';

@@ -3762,9 +3762,11 @@
   function bolinhas(cheias){var h='';for(var i=1;i<=10;i++){h+='<span class="'+(i<=cheias?'cheia':'')+'">'+frasco(i<=cheias)+'</span>';}return '<div class="ab-fid-bolinhas" aria-hidden="true">'+h+'</div>';}
   window.abTextoFidelidade=function(s){
     if(!s||!s.encontrado){return '<div class="ab-fid-cartao"><p class="ab-fid-grande">Ainda não encontramos compras neste número.</p><p>As compras aparecem aqui depois de registradas pela loja. Confira se digitou o mesmo WhatsApp usado no pedido.</p></div>';}
+    // Primeiro nome (pedido do Luciano, 13/12): só se for um nome de verdade (só letras); senão, como antes.
+    var nome=(typeof s.nome==='string'&&/^[A-Za-zÀ-ÖØ-öø-ÿ]{2,20}$/.test(s.nome))?s.nome:'';
     var h='<div class="ab-fid-cartao">';
     if(s.brindesDisponiveis>0){
-      h+='<p class="ab-fid-grande">🎁 Parabéns! Você tem '+(s.brindesDisponiveis>1?s.brindesDisponiveis+' perfumes':'1 perfume')+' de 60 ml por nossa conta.</p><p>Chame a gente no WhatsApp para combinar a retirada.</p>';
+      h+='<p class="ab-fid-grande">🎁 Parabéns'+(nome?', '+nome:'')+'! Você tem '+(s.brindesDisponiveis>1?s.brindesDisponiveis+' perfumes':'1 perfume')+' de 60 ml por nossa conta.</p><p>Chame a gente no WhatsApp para combinar a retirada.</p>';
       if(s.progresso>0)h+='<p>E já tem '+s.progresso+' de 10 para o próximo.</p>';
       h+=bolinhas(s.progresso);
       if(s.proximoVencimento&&s.proximoVencimento.data){h+='<p style="font-size:.8rem;color:#a8a29e">Prazo para o próximo: até '+dataBr(s.proximoVencimento.data)+'.</p>';}
@@ -3773,7 +3775,7 @@
     // Uma mensagem só, embaixo dos frascos (pedido do Luciano, 11/12 22h45): quanto falta + até quando + o brinde.
     var falta=s.faltam===1?'Falta 1 perfume':'Faltam '+s.faltam+' perfumes';
     var ate=(s.proximoVencimento&&s.proximoVencimento.data)?' até '+dataBr(s.proximoVencimento.data):'';
-    h+='<p class="ab-fid-grande">Você tem '+s.progresso+' de 10 perfumes.</p>'+bolinhas(s.progresso)+'<p class="ab-fid-falta">'+falta+ate+' para ganhar o seu brinde: um perfume de 60 ml.</p>';
+    h+='<p class="ab-fid-grande">'+(nome?nome+', você tem ':'Você tem ')+s.progresso+' de 10 perfumes.</p>'+bolinhas(s.progresso)+'<p class="ab-fid-falta">'+falta+ate+' para ganhar o seu brinde: um perfume de 60 ml.</p>';
     return h+'</div>';
   };
   // Data de início (aba Config, B1): aparece sozinha nas regras quando estiver preenchida.

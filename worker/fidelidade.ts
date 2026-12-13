@@ -1,7 +1,8 @@
 /**
  * Programa de fidelidade (Luciano, 10/12/2026): GET /api/fidelidade?numero=47999991234
  * Pergunta ao script do Google (planilha "Fidelidade AB") o saldo de UM número e devolve só a contagem.
- * - Nunca devolve nome, valores ou o que a pessoa comprou (só os campos da lista abaixo).
+ * - Nunca devolve sobrenome, telefone, valores ou o que a pessoa comprou (só os campos da lista abaixo).
+ *   Desde 13/12 (pedido do Luciano) passa o PRIMEIRO nome, se for um nome de verdade (só letras, 2 a 20).
  * - Limite de consultas por pessoa (para ninguém ficar testando números em sequência).
  * - Google fora do ar ou demorando: responde "tente mais tarde"; o resto do site e o consultor seguem normais.
  */
@@ -21,6 +22,15 @@ export interface SaldoFidelidade {
   progresso?: number;
   faltam?: number;
   proximoVencimento?: { data: string; quantidade: number } | null;
+  nome?: string;
+}
+
+/** Mesma regra do Google (primeiroNome): só a 1ª palavra, só letras, 2 a 20; senão, sem nome. */
+export function primeiroNomeSeguro(valor: unknown): string | undefined {
+  if (typeof valor !== 'string') return undefined;
+  const p = valor.trim().split(/[\s\-–—,.]+/)[0] ?? '';
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ]{2,20}$/.test(p)) return undefined;
+  return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
 }
 
 const LIMITE_CONSULTAS = 8;
@@ -97,7 +107,9 @@ export function saldoSeguro(resposta: unknown): SaldoFidelidade | null {
   if (r.ok !== true) return null;
   if (r.encontrado !== true) return { encontrado: false };
   const venc = r.proximoVencimento as Record<string, unknown> | null | undefined;
+  const nome = primeiroNomeSeguro(r.nome);
   return {
+    ...(nome ? { nome } : {}),
     encontrado: true,
     saldo: numeroOuUndefined(r.saldo),
     brindesDisponiveis: numeroOuUndefined(r.brindesDisponiveis),

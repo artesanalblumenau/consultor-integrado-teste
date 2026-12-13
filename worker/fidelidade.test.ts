@@ -38,13 +38,30 @@ test('fidelidade (site): número com DDD → pergunta ao Google só aquele núme
   assert.equal(r.cache, 'no-store');
 });
 
-test('fidelidade (site): se o Google mandar nome ou outras coisas, nada disso chega ao cliente', async () => {
+// Regra mudada de propósito pelo Luciano (13/12): a página mostra o PRIMEIRO nome ("Bruno, você tem 3 de 10").
+// Continua verificado: sobrenome, telefone, o que comprou e qualquer outra coisa que o Google mande não chegam ao cliente.
+test('fidelidade (site): do Google só passa o PRIMEIRO nome; sobrenome, telefone e compras nunca chegam ao cliente', async () => {
   resetFidelidadeLimiter();
   const r = await consultar('47999991234', base, async () =>
-    Response.json({ ok: true, encontrado: true, saldo: 3, brindesDisponiveis: 0, progresso: 3, faltam: 7, proximoVencimento: null, nome: 'Bruno Garcia', compras: ['Vibrato'] }));
+    Response.json({ ok: true, encontrado: true, saldo: 3, brindesDisponiveis: 0, progresso: 3, faltam: 7, proximoVencimento: null, nome: 'Bruno Garcia - 47 9251 1733', compras: ['Vibrato'] }));
   assert.equal(r.status, 200);
-  assert.deepEqual(Object.keys(r.body).sort(), ['brindesDisponiveis', 'encontrado', 'faltam', 'progresso', 'proximoVencimento', 'saldo']);
-  assert.doesNotMatch(JSON.stringify(r.body), /Bruno|Vibrato/);
+  assert.deepEqual(Object.keys(r.body).sort(), ['brindesDisponiveis', 'encontrado', 'faltam', 'nome', 'progresso', 'proximoVencimento', 'saldo']);
+  assert.equal(r.body.nome, 'Bruno');
+  assert.doesNotMatch(JSON.stringify(r.body), /Garcia|9251|1733|Vibrato/);
+});
+
+test('fidelidade (site): nome estranho do Google (número, código, muito comprido) → sem nome, só a contagem', async () => {
+  for (const nome of ['47 99999-1234', '<script>alert(1)</script>', 'A', 'Abcdefghijklmnopqrstuvwxyz', '', 123]) {
+    resetFidelidadeLimiter();
+    const r = await consultar('47999991234', base, async () =>
+      Response.json({ ok: true, encontrado: true, saldo: 3, brindesDisponiveis: 0, progresso: 3, faltam: 7, proximoVencimento: null, nome }));
+    assert.equal(r.body.nome, undefined, String(nome));
+    assert.doesNotMatch(JSON.stringify(r.body), /script|99999/);
+  }
+  resetFidelidadeLimiter();
+  const acento = await consultar('47999991234', base, async () =>
+    Response.json({ ok: true, encontrado: true, saldo: 1, brindesDisponiveis: 0, progresso: 1, faltam: 9, proximoVencimento: null, nome: 'joão pedro' }));
+  assert.equal(acento.body.nome, 'João');
 });
 
 test('fidelidade (site): número não encontrado → "encontrado: false" (sem erro)', async () => {

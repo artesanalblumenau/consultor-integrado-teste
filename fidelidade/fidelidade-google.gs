@@ -5,7 +5,7 @@
  *  1. Recebe do Excel do Luciano (ao salvar) a lista das vendas com WhatsApp e SUBSTITUI a lista anterior
  *     (salvar 1 ou 6 vezes dá o mesmo resultado; nunca soma em dobro).
  *  2. Faz a conta por número de WhatsApp e escreve na aba "Saldos" (e avisa por e-mail quem chegou a 10).
- *  3. Responde ao site o saldo de UM número (só a contagem: nada de nome, valores ou o que comprou).
+ *  3. Responde ao site o saldo de UM número (a contagem e só o PRIMEIRO nome, desde 13/12: nada de sobrenome, telefone, valores ou o que comprou).
  *
  * Regras (combinadas com o Luciano em 10/12/2026):
  *  - Conta por número de WhatsApp (coluna AB do Excel). Um número = um cliente.
@@ -188,6 +188,16 @@ function nomesPorNumero(linhas) {
     if (!(numero in dias) || dia >= dias[numero]) { dias[numero] = dia; nomes[numero] = nome; }
   });
   return nomes;
+}
+
+/**
+ * Só o PRIMEIRO nome, para a página da fidelidade ("Maria, você tem 3 de 10"; pedido do Luciano, 13/12).
+ * Nunca sobrenome nem telefone. Se não parecer um nome (número, uma letra só, muito comprido), volta vazio.
+ */
+function primeiroNome(nome) {
+  var p = String(nome == null ? '' : nome).trim().split(/[\s\-–—,.]+/)[0] || '';
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ]{2,20}$/.test(p)) return '';
+  return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
 }
 
 /** Uma linha do e-mail: "Maria Souza — (47) 99999-1234 — 1 brinde de 60 ml para retirar" (sem nome: só o número). */
@@ -511,10 +521,12 @@ function doGet(e) {
   } else if (!numero) {
     resposta = { ok: false, erro: 'numero-invalido' };
   } else {
-    var conta = calcularFidelidade(lerVendasGuardadas_(planilha), hojeIso_(), inicioIso_(planilha));
+    var vendas = lerVendasGuardadas_(planilha);
+    var conta = calcularFidelidade(vendas, hojeIso_(), inicioIso_(planilha));
     var c = conta.clientes[numero];
     resposta = c
-      ? { ok: true, encontrado: true, saldo: c.saldo, brindesDisponiveis: c.brindesDisponiveis, progresso: c.progresso, faltam: c.faltam, proximoVencimento: c.proximoVencimento }
+      ? { ok: true, encontrado: true, saldo: c.saldo, brindesDisponiveis: c.brindesDisponiveis, progresso: c.progresso, faltam: c.faltam, proximoVencimento: c.proximoVencimento,
+          nome: primeiroNome(nomesPorNumero(vendas)[numero]) } // só o primeiro nome (13/12)
       : { ok: true, encontrado: false };
   }
   return ContentService.createTextOutput(JSON.stringify(resposta)).setMimeType(ContentService.MimeType.JSON);

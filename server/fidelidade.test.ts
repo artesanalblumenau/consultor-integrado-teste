@@ -139,6 +139,21 @@ test('fidelidade: a resposta para o site não leva nome, valores nem o que a pes
   assert.doesNotMatch(doGet, /tipo|comprador|valor|linhas:/i);
 });
 
+// Pedido do Luciano (13/12): a página mostra o primeiro nome. O Google manda só o PRIMEIRO nome (nunca sobrenome/telefone).
+test('fidelidade: a consulta do site leva só o primeiro nome do comprador (o da compra mais recente)', () => {
+  const primeiroNome = ctx.primeiroNome as (n: unknown) => string;
+  assert.equal(primeiroNome('Bruno Garcia'), 'Bruno');
+  assert.equal(primeiroNome('  maria SOUZA - 47 99999-1234'), 'Maria');
+  assert.equal(primeiroNome('Grazi -Hemos H.P'), 'Grazi');
+  assert.equal(primeiroNome('joão pedro'), 'João');
+  assert.equal(primeiroNome('47 99999 1234'), '');
+  assert.equal(primeiroNome(''), '');
+  assert.equal(primeiroNome(null), '');
+  assert.equal(primeiroNome('A'), '', 'uma letra só não é nome');
+  const doGet = codigo.split('function doGet(')[1].split('\n}\n')[0];
+  assert.match(doGet, /nome: primeiroNome\(/);
+});
+
 test('fidelidade: palavra secreta opcional — em branco aceita; ligada, só aceita a mesma palavra', () => {
   const ctx2: Record<string, unknown> = {};
   vm.createContext(ctx2);
