@@ -133,3 +133,33 @@ test('coluna Fidelidade no Excel: acha a coluna pelo título, escreve "Sim" em t
   // O número do Excel é lido do mesmo jeito que o Google lê (com ou sem 55, com ou sem o 9).
   assert.match(excel, /Private Function NumeroWhatsapp\(/);
 });
+
+// Pedido do Luciano (13/12): sem nome de verdade na coluna Comprador (vazio ou o número no lugar), a mensagem
+// sai "Oi! Obrigado..." — nunca "Oi, 47!".
+test('boas-vindas: Comprador com número, vazio ou símbolo → "Oi!" (sem pegar o número como nome)', () => {
+  for (const nome of ['47 99999-1234', '4799321202', '', '-', '?']) assert.match(mensagem(nome), /^Oi! Obrigado pela compra/, nome);
+  assert.match(mensagem('maria souza - 47 99999-1234'), /^Oi, Maria! Obrigado/);
+});
+
+// Pedido do Luciano (13/12): número sempre no mesmo padrão "(47) 99932-1202", digitado de qualquer jeito.
+const padrao = ctx.numeroPadrao as (v: unknown) => string;
+test('número padrão: qualquer jeito de digitar vira "(47) 99932-1202" (com o 9, espaço e traço)', () => {
+  for (const v of ['4799321202', '47 9932 1202', '47 99932 1202', '(47) 99932-1202', '+55 47 99932-1202', '5547999321202', '47999321202'])
+    assert.equal(padrao(v), '(47) 99932-1202', v);
+  assert.equal(padrao('47 3333 4444'), '(47) 3333-4444', 'telefone fixo fica com 8 números');
+  assert.equal(padrao('99932-1202'), '', 'sem DDD: não inventa');
+  assert.equal(padrao(''), '');
+});
+
+test('número padrão: a aba Vendas do Google guarda o número no padrão (o incompleto fica como veio)', () => {
+  const doPost = codigo.split('function doPost(')[1].split('\n}\n')[0];
+  assert.match(doPost, /"'" \+ \(numeroPadrao\(l\.whatsapp\) \|\| l\.whatsapp\)/);
+});
+
+test('número padrão no Excel: ao salvar, corrige a coluna AB para o padrão (só número válido; o resto fica)', () => {
+  assert.match(excel, /Private Sub Workbook_BeforeSave\(ByVal SaveAsUI As Boolean, Cancel As Boolean\)\s+PadronizarWhatsapp/);
+  assert.match(excel, /Private Function NumeroPadrao\(/);
+  assert.match(excel, /"\(" & Left\(n, 2\) & "\) " & Mid\(n, 3, Len\(n\) - 6\) & "-" & Right\(n, 4\)/);
+  // Só troca quando o número é válido e está diferente; grava como texto (apóstrofo) para o Excel não virar conta.
+  assert.match(excel, /If p <> "" And Limpo\(ws\.Cells\(r, "AB"\)\.Value\) <> p Then ws\.Cells\(r, "AB"\)\.Value = "'" & p/);
+});

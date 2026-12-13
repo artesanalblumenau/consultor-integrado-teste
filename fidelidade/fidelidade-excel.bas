@@ -11,6 +11,7 @@
 ' Sem internet: a planilha salva normal e só aparece um aviso; vai no próximo salvamento.
 ' Cliente NOVO com compra "Pago" que conta: aparece uma janelinha para mandar a mensagem de boas-vindas pelo WhatsApp.
 ' Coluna "Fidelidade" (título na linha 1): fica "Sim" em todas as linhas de quem recebeu a mensagem.
+' Ao salvar, o WhatsApp (coluna AB) fica no padrão "(47) 99932-1202", digitado de qualquer jeito.
 '
 ' ONDE MEXER: só na linha do ENDERECO_GOOGLE abaixo.
 ' PALAVRA_SECRETA: opcional (por enquanto em branco). Se um dia ligar, a mesma palavra vai no código do Google.
@@ -18,6 +19,12 @@
 Private Const ENDERECO_GOOGLE As String = "COLE-AQUI-O-ENDERECO-DO-GOOGLE"
 Private Const PALAVRA_SECRETA As String = ""
 Private Const NOME_DA_ABA As String = "vendas"
+
+' Antes de salvar: coloca o WhatsApp (coluna AB) no padrão "(47) 99932-1202" (pedido do Luciano, 13/12).
+' Pode digitar de qualquer jeito (com ou sem espaço, traço, 55 ou o 9). Número sem DDD ou incompleto fica como está.
+Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
+    PadronizarWhatsapp
+End Sub
 
 Private Sub Workbook_AfterSave(ByVal Success As Boolean)
     If Success Then EnviarFidelidade
@@ -135,6 +142,24 @@ Private Sub MarcarColunaFidelidade(ByVal enviados As Object)
     Next r
 Fim:
 End Sub
+
+Private Sub PadronizarWhatsapp()
+    On Error GoTo Fim
+    Dim ws As Worksheet, ultima As Long, r As Long, p As String
+    Set ws = Me.Worksheets(NOME_DA_ABA)
+    ultima = ws.Cells(ws.Rows.Count, "AB").End(xlUp).Row
+    For r = 2 To ultima
+        p = NumeroPadrao(NumeroWhatsapp(ws.Cells(r, "AB").Value))
+        If p <> "" And Limpo(ws.Cells(r, "AB").Value) <> p Then ws.Cells(r, "AB").Value = "'" & p
+    Next r
+Fim:
+End Sub
+
+' "47999321202" → "(47) 99932-1202"; fixo "4733334444" → "(47) 3333-4444". Vazio continua vazio.
+Private Function NumeroPadrao(ByVal n As String) As String
+    If n = "" Then NumeroPadrao = "": Exit Function
+    NumeroPadrao = "(" & Left(n, 2) & ") " & Mid(n, 3, Len(n) - 6) & "-" & Right(n, 4)
+End Function
 
 ' Mesmo jeito do Google: só os números, sem o 55; celular antigo sem o 9 ganha o 9. Inválido = "".
 Private Function NumeroWhatsapp(ByVal v As Variant) As String

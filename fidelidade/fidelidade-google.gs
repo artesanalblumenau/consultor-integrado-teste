@@ -200,6 +200,12 @@ function primeiroNome(nome) {
   return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
 }
 
+/** Número no padrão único "(47) 99932-1202" (pedido do Luciano, 13/12). Sem DDD ou incompleto → vazio. */
+function numeroPadrao(valor) {
+  var n = normalizarWhatsapp(valor);
+  return n ? formatarNumero_(n) : '';
+}
+
 /** Uma linha do e-mail: "Maria Souza — (47) 99999-1234 — 1 brinde de 60 ml para retirar" (sem nome: só o número). */
 function linhaDoAviso(numero, nome, brindes) {
   return (nome ? nome + ' — ' : '') + formatarNumero_(numero) + ' — ' + brindes + (brindes > 1 ? ' brindes' : ' brinde') + ' de 60 ml para retirar';
@@ -244,8 +250,7 @@ var LINK_FIDELIDADE = 'https://consultor-integrado-teste.artesanalblumenau.worke
 
 /** Texto da mensagem (o Luciano pode mudar à vontade; "NOME" vira o primeiro nome do cliente). */
 function mensagemBoasVindas(nome) {
-  var primeiro = String(nome == null ? '' : nome).trim().split(/\s+/)[0] || '';
-  if (primeiro) primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
+  var primeiro = primeiroNome(nome); // sem nome de verdade (vazio, número, símbolo) → "Oi!" (13/12)
   return (primeiro ? 'Oi, ' + primeiro + '!' : 'Oi!') + ' Obrigado pela compra na Artesanal Blumenau!\n\n' +
     'Você já está participando do nosso programa de fidelidade: a cada 10 perfumes de 60 ou 100 ml comprados em um ano, ' +
     'você ganha um perfume de 60 ml de presente.\n\n' +
@@ -387,7 +392,7 @@ function doPost(e) {
     var vendas = aba_(planilha, 'Vendas');
     vendas.clearContents();
     var valores = [CABECALHO_VENDAS].concat(envio.linhas.map(function (l) {
-      return [l.comprador, l.qtd, l.tipo, l.ml, "'" + l.whatsapp, l.situacao, "'" + l.data, l.linha];
+      return [l.comprador, l.qtd, l.tipo, l.ml, "'" + (numeroPadrao(l.whatsapp) || l.whatsapp), l.situacao, "'" + l.data, l.linha]; // número no padrão (13/12)
     }));
     vendas.getRange(1, 1, valores.length, 8).setValues(valores);
     // 2. Saldos e avisos.
