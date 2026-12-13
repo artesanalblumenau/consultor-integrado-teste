@@ -16,7 +16,9 @@
     // Aba "Notas" da planilha Avaliacoes (script "Rotinas de Notas"): notas aprovadas pelo dono no grupo Mar.
     "NOTAS_APROVADAS_URL": "https://script.google.com/macros/s/AKfycbxstZpkwl7Wd1cWHPoKNDeK0Lj3EwNeh8sbN0z6U5HR6xKIO882cqRICfM0DPowzWJ_PQ/exec",
     // Programa de fidelidade: script da planilha Google "Fidelidade AB" (o site pergunta só a contagem de um número).
-    "FIDELIDADE_URL": "https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec"
+    "FIDELIDADE_URL": "https://script.google.com/macros/s/AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec",
+    // Caderno de perguntas (Luciano 13/12): planilha "Caderno de Perguntas AB" — perguntas que o consultor não soube + respostas aprovadas.
+    "CADERNO_URL": "https://script.google.com/macros/s/AKfycbx0_C-qrkUdVDjby4BMXBsn1Ki6kkK79xA0i7t-GN1G2Q76X2QkqpeYA59PmQx3vZPhHA/exec"
   },
   "assets": {
     "directory": "./dist",
