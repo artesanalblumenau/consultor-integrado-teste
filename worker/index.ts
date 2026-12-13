@@ -8,7 +8,8 @@ import { normalizeSearchableText } from '../src/domain/realCatalog.ts';
 import { getRealCatalogSnapshot } from '../server/catalogService.ts';
 import { generateABConsultantReply, tryFastBackendReply } from '../server/geminiService.ts';
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
-import { handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
+import { fidelidadeStatus, handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
+import { buildLoyaltyReply, isLoyaltyQuestion } from '../server/fidelidadeChat.ts';
 import { createGeminiRestCall } from './gemini.ts';
 import { CircuitBreaker } from '../server/circuitBreaker.ts';
 import {
@@ -224,6 +225,13 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   try {
     const fastReply = tryFastBackendReply(validation.data);
     if (fastReply) return json(fastReply);
+
+    // Pergunta sobre o Programa de Fidelidade (Luciano, 13/12): resposta pronta, sem IA, só com o
+    // programa ATIVO (Config B2); a data de início (B1) entra só quando preenchida. Desligado → segue para a IA.
+    if (isLoyaltyQuestion(validation.data.message)) {
+      const fidelidade = await fidelidadeStatus(env.FIDELIDADE_URL);
+      if (fidelidade.ativa) return json(buildLoyaltyReply(validation.data, fidelidade.inicio));
+    }
 
     const catalog = await getRealCatalogSnapshot();
     const baseGoogleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
