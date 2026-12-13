@@ -105,3 +105,31 @@ test('boas-vindas: sem emoji (o Excel estraga: o 💛 chegou como "�" no Whats
   assert.ok(![...t].some(ch => ch.codePointAt(0)! > 0xffff), 'nenhum emoji');
 });
 
+
+// Coluna "Fidelidade" no Excel (pedido do Luciano, 13/12): quem recebeu a boas-vindas ("Enviada") fica com "Sim"
+// em TODAS as linhas do mesmo número, inclusive nas compras lançadas depois. Em branco = não foi.
+const enviadas = (r: Record<string, string>) => (ctx.respostaEnviadas as (r: Record<string, string>) => string)(r);
+
+test('coluna Fidelidade: o Google devolve ao Excel os números que receberam a mensagem (só "Enviada")', () => {
+  assert.equal(enviadas({ '47999990001': 'Enviada', '47999990002': 'Não mandar', '47999990003': 'Já era cliente', '47999990004': 'Enviada' }),
+    'ENVIADA\t47999990001\nENVIADA\t47999990004');
+  assert.equal(enviadas({}), '');
+  // doPost manda essa lista junto com a resposta normal (que continua começando com "OK").
+  const doPost = codigo.split('function doPost(')[1].split('\n}\n')[0];
+  assert.match(doPost, /respostaEnviadas\(/);
+  assert.match(doPost, /createTextOutput\('OK ' \+ envio\.linhas\.length \+ ' vendas'/);
+});
+
+test('coluna Fidelidade no Excel: acha a coluna pelo título, escreve "Sim" em todas as linhas do número, sem apagar nada', () => {
+  assert.match(excel, /"ENVIADA"/);
+  assert.match(excel, /"fidelidade"/i);
+  assert.match(excel, /= "Sim"/);
+  // Só escreve onde está em branco (nunca apaga nem troca o que o Luciano escreveu).
+  assert.match(excel, /If Limpo\(ws\.Cells\(r, colFid\)\.Value\) = "" Then/);
+  // Sem a coluna "Fidelidade" na linha 1, não escreve em lugar nenhum.
+  assert.match(excel, /If colFid = 0 Then Exit Sub/);
+  // Quem clicou Sim agora também entra (sem esperar o próximo salvamento).
+  assert.match(excel, /enviados\(c\(1\)\) = True/);
+  // O número do Excel é lido do mesmo jeito que o Google lê (com ou sem 55, com ou sem o 9).
+  assert.match(excel, /Private Function NumeroWhatsapp\(/);
+});

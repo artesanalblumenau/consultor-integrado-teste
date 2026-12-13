@@ -10,6 +10,7 @@
 ' Cada envio SUBSTITUI o anterior: salvar várias vezes nunca soma em dobro.
 ' Sem internet: a planilha salva normal e só aparece um aviso; vai no próximo salvamento.
 ' Cliente NOVO com compra "Pago" que conta: aparece uma janelinha para mandar a mensagem de boas-vindas pelo WhatsApp.
+' Coluna "Fidelidade" (título na linha 1): fica "Sim" em todas as linhas de quem recebeu a mensagem.
 '
 ' ONDE MEXER: só na linha do ENDERECO_GOOGLE abaixo.
 ' PALAVRA_SECRETA: opcional (por enquanto em branco). Se um dia ligar, a mesma palavra vai no código do Google.
@@ -79,9 +80,14 @@ End Sub
 Private Sub PerguntarBoasVindas(ByVal resposta As String)
     On Error GoTo Fim
     Dim linhas() As String, i As Long, c() As String, escolha As VbMsgBoxResult
+    Dim enviados As Object
+    Set enviados = CreateObject("Scripting.Dictionary")
     linhas = Split(Replace(resposta, vbCr, ""), vbLf)
     For i = 1 To UBound(linhas)
         c = Split(linhas(i), vbTab)
+        If UBound(c) >= 1 Then
+            If c(0) = "ENVIADA" Then enviados(c(1)) = True
+        End If
         If UBound(c) >= 3 Then
             If c(0) = "BOASVINDAS" Then
                 escolha = MsgBox("Cliente novo no programa de fidelidade:" & vbLf & c(2) & vbLf & vbLf & _
@@ -92,6 +98,7 @@ Private Sub PerguntarBoasVindas(ByVal resposta As String)
                 If escolha = vbYes Then
                     Me.FollowHyperlink c(3)
                     AnotarBoasVindas c(1), "Enviada"
+                    enviados(c(1)) = True
                 ElseIf escolha = vbCancel Then
                     AnotarBoasVindas c(1), "Não mandar"
                 End If
@@ -99,7 +106,50 @@ Private Sub PerguntarBoasVindas(ByVal resposta As String)
         End If
     Next i
 Fim:
+    On Error Resume Next
+    If Not enviados Is Nothing Then MarcarColunaFidelidade enviados
 End Sub
+
+' Coluna "Fidelidade" (pedido do Luciano, 13/12): "Sim" em TODAS as linhas dos clientes que receberam a boas-vindas,
+' inclusive nas compras lançadas depois. Em branco = a mensagem não foi. A coluna é achada pelo título "Fidelidade"
+' na linha 1 (se não achar, não escreve nada). Só preenche célula vazia: nunca apaga o que você escreveu.
+' Obs.: como escreve depois de salvar, o Excel pede para salvar de novo ao fechar (pode salvar, não duplica nada).
+Private Sub MarcarColunaFidelidade(ByVal enviados As Object)
+    On Error GoTo Fim
+    If enviados.Count = 0 Then Exit Sub
+    Dim ws As Worksheet, colFid As Long, j As Long, ultimaCol As Long, ultima As Long, r As Long, n As String
+    Set ws = Me.Worksheets(NOME_DA_ABA)
+    ultimaCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
+    For j = 1 To ultimaCol
+        If LCase(Trim(CStr(ws.Cells(1, j).Value))) = "fidelidade" Then colFid = j: Exit For
+    Next j
+    If colFid = 0 Then Exit Sub
+    ultima = ws.Cells(ws.Rows.Count, "AB").End(xlUp).Row
+    For r = 2 To ultima
+        n = NumeroWhatsapp(ws.Cells(r, "AB").Value)
+        If n <> "" Then
+            If enviados.Exists(n) Then
+                If Limpo(ws.Cells(r, colFid).Value) = "" Then ws.Cells(r, colFid).Value = "Sim"
+            End If
+        End If
+    Next r
+Fim:
+End Sub
+
+' Mesmo jeito do Google: só os números, sem o 55; celular antigo sem o 9 ganha o 9. Inválido = "".
+Private Function NumeroWhatsapp(ByVal v As Variant) As String
+    Dim s As String, d As String, i As Long, ch As String
+    s = Limpo(v)
+    For i = 1 To Len(s)
+        ch = Mid(s, i, 1)
+        If ch >= "0" And ch <= "9" Then d = d & ch
+    Next i
+    If (Len(d) = 12 Or Len(d) = 13) And Left(d, 2) = "55" Then d = Mid(d, 3)
+    If Len(d) = 10 Then
+        If InStr("6789", Mid(d, 3, 1)) > 0 Then d = Left(d, 2) & "9" & Mid(d, 3)
+    End If
+    If Len(d) = 10 Or Len(d) = 11 Then NumeroWhatsapp = d Else NumeroWhatsapp = ""
+End Function
 
 ' Avisa o Google o que foi escolhido (fica na aba "Mensagens"). Sem internet: pergunta de novo no próximo salvamento.
 Private Sub AnotarBoasVindas(ByVal numero As String, ByVal status As String)

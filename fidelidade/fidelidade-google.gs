@@ -274,6 +274,15 @@ function respostaBoasVindas(pendentes) {
   }).join('\n');
 }
 
+/**
+ * Coluna "Fidelidade" do Excel (pedido do Luciano, 13/12): números que receberam a boas-vindas ("Enviada").
+ * O Excel escreve "Sim" em todas as linhas desses números. "Não mandar" e "Já era cliente" ficam em branco.
+ */
+function respostaEnviadas(registrados) {
+  return Object.keys(registrados || {}).filter(function (n) { return registrados[n] === 'Enviada'; })
+    .map(function (n) { return 'ENVIADA\t' + n; }).join('\n');
+}
+
 /** O Excel avisa o que o Luciano escolheu: "#BOASVINDAS <TAB> número <TAB> Enviada | Não mandar". Não é venda. */
 function lerMarcacaoBoasVindas(texto) {
   var partes = String(texto || '').replace(/\r/g, '').split('\n');
@@ -376,7 +385,9 @@ function doPost(e) {
     escreverSaldos_(planilha, conta);
     avisarQuemChegouA10_(conta, nomesPorNumero(envio.linhas));
     var extra = boasVindasLigada_(planilha) ? respostaBoasVindas(clientesNovos_(planilha, envio.linhas)) : '';
-    return ContentService.createTextOutput('OK ' + envio.linhas.length + ' vendas' + (extra ? '\n' + extra : ''));
+    var marcadas = respostaEnviadas(registradosBoasVindas_(planilha) || {}); // coluna "Fidelidade" do Excel = "Sim"
+    var resto = [extra, marcadas].filter(function (s) { return s; }).join('\n');
+    return ContentService.createTextOutput('OK ' + envio.linhas.length + ' vendas' + (resto ? '\n' + resto : ''));
   } finally {
     lock.releaseLock();
   }
