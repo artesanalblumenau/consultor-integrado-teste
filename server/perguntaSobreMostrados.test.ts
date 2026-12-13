@@ -49,7 +49,8 @@ const WRONG_AI = JSON.stringify({
   awaitingPerfumeConfirmation: false,
 });
 const RIGHT_AI = JSON.stringify({
-  replyText: 'O ABM085 tem fixação estimada de 6 a 8 horas na pele. O ABM060 tem fixação estimada de 5 a 7 horas. O ABU011 tem fixação estimada de 4 a 6 horas. É estimativa, não regra.',
+  // Com o nome junto do código, como a IA é instruída a escrever (desde 13/12 o servidor completa o nome que faltar).
+  replyText: 'O ABM085 Imagination tem fixação estimada de 6 a 8 horas na pele. O ABM060 Light Blue Pour Homme tem fixação estimada de 5 a 7 horas. O ABU011 CK One tem fixação estimada de 4 a 6 horas. É estimativa, não regra.',
   recommendedSlotIds: SHOWN,
   awaitingPerfumeConfirmation: false,
 });
@@ -169,7 +170,7 @@ test('IA fora do ar na resposta "exato de cada um deles" → aviso educado, sem 
 
 test('resposta "dessas" com a explicação certa da IA: o cliente vê a explicação (não "Separei 3 opções...")', async () => {
   const r = await ask('dessas', AFTER_VAGUE, async () => RIGHT_AI);
-  assert.match(r.replyText, /ABM085 tem fixação estimada de 6 a 8 horas/);
+  assert.match(r.replyText, /ABM085 Imagination tem fixação estimada de 6 a 8 horas/);
   assert.doesNotMatch(r.replyText, /Separei/);
   assert.equal(r.recommendations.length, 0);
 });
