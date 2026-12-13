@@ -5,6 +5,7 @@
  * - O Luciano escreve a "Resposta aprovada" e as "Palavras que o cliente usa" e troca o Status para APROVADO.
  * - Em até 10 minutos o consultor passa a responder com esse texto, sem IA e sem publicar nada.
  * - SUGESTÃO = resposta sugerida pelo Claude, ainda desligada. IGNORAR = não fazer nada com a linha.
+ * - A mais nova fica sempre no topo (pedido do Luciano, 13/12): a lista é reorganizada pela Data a cada pergunta.
  */
 var ABA = 'Caderno';
 var TITULOS = ['Data', 'Pergunta do cliente', 'O que o consultor respondeu', 'Tipo', 'Vezes', 'Palavras que o cliente usa', 'Resposta aprovada', 'Status'];
@@ -27,7 +28,17 @@ var SUGESTOES = [
 ];
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Caderno AB').addItem('Preparar caderno (1ª vez)', 'prepararCaderno').addToUi();
+  SpreadsheetApp.getUi().createMenu('Caderno AB')
+    .addItem('Preparar caderno (1ª vez)', 'prepararCaderno')
+    .addItem('Mais novas no topo', 'organizarCaderno')
+    .addToUi();
+}
+
+// Mais nova primeiro: ordena as linhas pela Data, da mais recente para a mais antiga.
+function organizarCaderno() {
+  var aba = aba_();
+  if (!aba || aba.getLastRow() < 3) return;
+  aba.getRange(2, 1, aba.getLastRow() - 1, TITULOS.length).sort({ column: 1, ascending: false });
 }
 
 function prepararCaderno() {
@@ -41,6 +52,7 @@ function prepararCaderno() {
       aba.appendRow([new Date(), s[0], '', 'Sugestão do Claude', 0, s[1], s[2], 'SUGESTÃO']);
     });
   }
+  organizarCaderno();
   var regra = SpreadsheetApp.newDataValidation().requireValueInList(['NOVO', 'SUGESTÃO', 'APROVADO', 'IGNORAR'], true).build();
   aba.getRange(2, 8, 1000, 1).setDataValidation(regra);
   aba.setColumnWidth(2, 280);
@@ -106,6 +118,7 @@ function registrar_(p) {
           var linha = i + 2;
           aba.getRange(linha, 5).setValue((Number(aba.getRange(linha, 5).getValue()) || 0) + 1);
           aba.getRange(linha, 1).setValue(new Date());
+          organizarCaderno();
           return { ok: true, repetida: true };
         }
       }
@@ -116,6 +129,7 @@ function registrar_(p) {
     if (conta >= LIMITE_POR_DIA) return { ok: false, erro: 'limite do dia' };
     props.setProperties({ dia: hoje, conta: String(conta + 1) });
     aba.appendRow([new Date(), pergunta, texto_(p.resposta, 300), texto_(p.tipo, 40), 1, '', '', 'NOVO']);
+    organizarCaderno();
     return { ok: true };
   } finally {
     lock.releaseLock();
