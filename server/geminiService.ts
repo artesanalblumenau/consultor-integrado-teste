@@ -217,6 +217,8 @@ export function planCNamedProducts(
   message: string,
   catalog: RealCatalogSnapshot
 ): { products: CatalogProduct[]; approximate: boolean } {
+  // Auditoria 13/12: outro produto ("tem body splash?", "creme") não é perfume do catálogo.
+  if (PLAN_C_OTHER_PRODUCTS.test(normalizeSearchableText(message))) return { products: [], approximate: false };
   const hits = findRealCatalogMatches(message, catalog.availableProducts ?? catalog.products, 6);
   if (!hits.length) return { products: [], approximate: false };
   const words = new Set(normalizeSearchableText(message).split(' ').filter(Boolean));
@@ -228,8 +230,39 @@ export function planCNamedProducts(
     .filter((hit) => !hit.approximate && ownWords(hit.product).some((word) => words.has(word)))
     .map((hit) => hit.product);
   if (exact.length) return { products: exact.slice(0, 3), approximate: false };
-  const approx = hits.filter((hit) => hit.approximate && ownWords(hit.product).length > 0).map((hit) => hit.product);
+  // Escrita diferente só vale se uma palavra do cliente parece MESMO uma palavra do nome (auditoria 13/12:
+  // "posso" virava Polo Black, "site" → White, "clube" → Club, "vale" → Le Male).
+  const messageWords = [...words].filter((word) => word.length >= 4 && !PLAN_C_COMMON_WORDS.has(word));
+  const approx = hits
+    .filter((hit) => hit.approximate && ownWords(hit.product).some((own) => messageWords.some((word) => looksLikeNameWord(word, own))))
+    .map((hit) => hit.product);
   return { products: approx.slice(0, 2), approximate: approx.length > 0 };
+}
+
+const PLAN_C_OTHER_PRODUCTS = /\b(splash|body splash|creme|cremes|hidratante|hidratantes|locao|vela|velas|sabonete|sabonetes|oleo|desodorante|difusor|home spray|aromatizador|sache)\b/;
+
+/** Palavras comuns que nunca são nome de perfume escrito errado (auditoria 13/12). */
+const PLAN_C_COMMON_WORDS = new Set([
+  'posso', 'pode', 'podem', 'site', 'clube', 'vale', 'voces', 'tenho', 'temos', 'quero', 'queria', 'usar', 'gravida', 'alergia',
+  'criar', 'proprio', 'propria', 'retirar', 'presente', 'assinatura', 'quanto', 'custa', 'valor', 'preco', 'perfume', 'perfumes',
+  'tambem', 'algum', 'alguma', 'aqui', 'onde', 'como', 'qual', 'quais', 'quando', 'muito', 'mais', 'menos', 'bom', 'boa',
+  'obrigado', 'obrigada', 'favor', 'gostaria', 'saber', 'sobre', 'esse', 'essa', 'este', 'esta', 'isso', 'agora', 'hoje',
+]);
+
+/** Mesma letra inicial e no máximo 1 letra diferente (2 em palavras de 6 letras ou mais). */
+function looksLikeNameWord(word: string, own: string): boolean {
+  if (word[0] !== own[0]) return false;
+  const limit = Math.min(word.length, own.length) >= 6 ? 2 : 1;
+  if (Math.abs(word.length - own.length) > limit) return false;
+  let prev = Array.from({ length: own.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= word.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= own.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (word[i - 1] === own[j - 1] ? 0 : 1));
+    }
+    prev = row;
+  }
+  return prev[own.length] <= limit;
 }
 
 /**
@@ -546,7 +579,15 @@ export interface GenerateConsultantOptions {
 export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null {
   // Institutional questions are answered deterministically: they must not trigger an unnecessary WhatsApp handoff.
   const institutionalQuestion = normalizeSearchableText(req.message);
-  if (/\b(loja fisica|tem loja|possui loja|endereco|onde fica|localizacao|visitar|visita|atendimento presencial|atende presencialmente|posso ir|posso conhecer)\b/.test(institutionalQuestion)) {
+  // Auditoria 13/12 (Luciano): "endereço de ENTREGA" é entrega, e "onde fica a nota de topo?" não é a loja.
+  const isDeliveryAddress = /\b(entrega|entregam|entregar|envio|enviam|meu endereco|nesse endereco|neste endereco)\b/.test(institutionalQuestion);
+  const ondeFicaLoja =
+    /\bonde (?:voces )?ficam?\b/.test(institutionalQuestion) &&
+    (/\b(loja|voces|atelie|empresa|artesanal|ai|endereco)\b/.test(institutionalQuestion) || /^onde (?:voces )?ficam?$/.test(institutionalQuestion.trim()));
+  if (
+    !isDeliveryAddress &&
+    (ondeFicaLoja || /\b(loja fisica|tem loja|possui loja|endereco|localizacao|visitar|visita|atendimento presencial|atende presencialmente|posso ir|posso conhecer)\b/.test(institutionalQuestion))
+  ) {
     const asksAboutPhysicalStore = /\b(loja fisica|tem loja|possui loja|loja aberta|loja de voces)\b/.test(institutionalQuestion);
     const asksAddress = /\b(endereco|onde fica|localizacao|localizacao de voces|qual o endereco)\b/.test(institutionalQuestion);
     const asksInPerson = /\b(visitar|visita|atendimento presencial|atende presencialmente|posso ir|posso conhecer)\b/.test(institutionalQuestion);

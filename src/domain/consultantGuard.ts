@@ -151,6 +151,8 @@ const COMMERCIAL_PATTERNS: RegExp[] = [
   /\b(desconto|descontos|cupom|cupons|promocao|promocoes|atacado|revenda|negociar|negociacao|mais barato|abatimento)\b/,
   /\b(meu pedido|acompanhar pedido|rastreio|rastreamento|codigo de rastreio|status do pedido|numero do pedido|fiz um pedido|ja comprei)\b/,
   /\b(troca|trocar|devolucao|devolver|reembolso|reclamacao|reclamar|defeito|quebrado|vazou|vazamento|estorno|avaria)\b/,
+  // Auditoria 13/12 (Luciano): brinde de empresa/casamento é encomenda, vai para o WhatsApp (antes virava fidelidade).
+  /\b(lembrancinhas?|corporativ[oa]s?|brindes? (?:para|pra|de) (?:empresa|empresas|evento|eventos|casamento|festa|festas|funcionarios))\b/,
 ];
 
 const OLFACTORY_INTENT_PATTERNS: RegExp =

@@ -10,7 +10,15 @@ import type { ChatApiRequest, ChatApiResponse } from '../src/domain/geminiConsul
 export function isLoyaltyQuestion(message: string): boolean {
   const norm = normalizeSearchableText(message);
   if (!norm) return false;
-  return /\b(?:fidelidade|fidelizacao|programa de pontos|cartao de pontos|acumular pontos|acumula pontos|brinde|brindes|perfume (?:gratis|de graca))\b/.test(norm);
+  // Auditoria 13/12: brinde de empresa/casamento é pedido comercial (WhatsApp), não o programa.
+  if (/\b(?:lembrancinhas?|corporativ[oa]s?|brindes? (?:para|pra|de) (?:empresa|empresas|evento|eventos|casamento|festa|festas|funcionarios))\b/.test(norm)) return false;
+  return (
+    /\b(?:fidelidade|fidelizacao|programa de pontos|cartao de pontos|acumular pontos|acumula pontos|brinde|brindes|perfume (?:gratis|de graca)|cashback)\b/.test(norm) ||
+    // Auditoria 13/12: "quantos pontos eu tenho?", "compro sempre, tenho algum benefício?" iam para a IA.
+    /\b(?:meus pontos|quantos pontos|ver (?:os )?(?:meus )?pontos|minha pontuacao)\b/.test(norm) ||
+    /\b(?:beneficio|beneficios|vantagem|vantagens|ganho alguma coisa|ganha alguma coisa)\b.*\b(?:compr\w*|cliente)\b/.test(norm) ||
+    /\b(?:compr\w*|cliente)\b.*\b(?:beneficio|beneficios|vantagem|vantagens)\b/.test(norm)
+  );
 }
 
 const TEXTO_FIDELIDADE =
