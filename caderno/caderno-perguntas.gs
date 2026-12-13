@@ -41,14 +41,16 @@ function prepararCaderno() {
       aba.appendRow([new Date(), s[0], '', 'Sugestão do Claude', 0, s[1], s[2], 'SUGESTÃO']);
     });
   }
+  var LINHAS = 20000;
+  if (aba.getMaxRows() < LINHAS + 1) aba.insertRowsAfter(aba.getMaxRows(), LINHAS + 1 - aba.getMaxRows());
   var regra = SpreadsheetApp.newDataValidation().requireValueInList(['NOVO', 'SUGESTÃO', 'APROVADO', 'IGNORAR'], true).build();
-  aba.getRange(2, 8, 1000, 1).setDataValidation(regra);
+  aba.getRange(2, 8, LINHAS, 1).setDataValidation(regra);
   aba.setColumnWidth(2, 280);
   aba.setColumnWidth(3, 280);
   aba.setColumnWidth(6, 220);
   aba.setColumnWidth(7, 340);
-  aba.getRange(2, 1, 1000, 8).setWrap(true).setVerticalAlignment('top');
-  var faixa = aba.getRange('A2:H1000');
+  aba.getRange(2, 1, LINHAS, 8).setWrap(true).setVerticalAlignment('top');
+  var faixa = aba.getRange(2, 1, LINHAS, 8);
   aba.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2="APROVADO"').setBackground('#d9ead3').setRanges([faixa]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2="NOVO"').setBackground('#fff2cc').setRanges([faixa]).build(),
