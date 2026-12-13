@@ -1,0 +1,91 @@
+import { normalizeSearchableText } from '../src/domain/realCatalog.ts';
+import { detectConfidentialInfoAttempt } from '../src/domain/consultantGuard.ts';
+import type { ChatApiRequest, ChatApiResponse } from '../src/domain/geminiConsultant.ts';
+
+/**
+ * Caderno de perguntas (Luciano, 13/12/2026). Planilha Google "Caderno de Perguntas AB", aba "Caderno":
+ * - as perguntas que o consultor NÃO soube responder entram sozinhas (classificarParaCaderno);
+ * - o Luciano escreve a "Resposta aprovada", as "Palavras que o cliente usa" e marca APROVADO;
+ * - daí em diante o consultor responde com o texto dele, sem IA (buildCadernoReply), sem publicar nada.
+ * Leitura em worker/caderno.ts (CADERNO_URL no wrangler.jsonc).
+ */
+export interface CadernoResposta {
+  pergunta: string;
+  palavras: string;
+  resposta: string;
+}
+
+/** Palavras que sozinhas nunca disparam uma resposta (pegariam quase toda conversa). */
+const PALAVRAS_FRACAS = new Set([
+  'perfume', 'perfumes', 'quero', 'queria', 'tem', 'temos', 'voces', 'voce', 'qual', 'quais', 'como', 'onde', 'quando',
+  'quanto', 'custa', 'preco', 'valor', 'para', 'pra', 'com', 'sem', 'uma', 'um', 'oi', 'ola', 'bom', 'boa', 'dia',
+  'tarde', 'noite', 'sim', 'nao', 'masculino', 'feminino', 'unissex', 'doce', 'citrico', 'fresco', 'cheiro', 'notas',
+]);
+
+const norm = (texto: string) => normalizeSearchableText(texto).replace(/\s+/g, ' ').trim();
+
+function palavrasValidas(palavras: string): string[] {
+  return palavras
+    .split(/[,;\n]/)
+    .map(norm)
+    .filter((p) => p.length >= 3 && !PALAVRAS_FRACAS.has(p));
+}
+
+function contem(frase: string, palavra: string): boolean {
+  const alvo = ` ${frase} `;
+  return alvo.includes(` ${palavra} `) || alvo.includes(` ${palavra}s `) || alvo.includes(` ${palavra}es `);
+}
+
+/** Resposta aprovada pelo Luciano para esta pergunta, ou null (segue o consultor normal). */
+export function buildCadernoReply(req: ChatApiRequest, aprovadas: CadernoResposta[]): ChatApiResponse | null {
+  if (!aprovadas.length) return null;
+  const frase = norm(req.message);
+  if (!frase) return null;
+  // Informação confidencial continua sempre com a recusa padrão.
+  const historico = (req.history ?? []).filter((t) => t.sender === 'visitor').map((t) => t.text);
+  if (detectConfidentialInfoAttempt(req.message, historico).blocked) return null;
+  const achada = aprovadas.find((item) => {
+    if (!item.resposta?.trim()) return false;
+    const palavras = palavrasValidas(item.palavras ?? '');
+    if (palavras.length) return palavras.some((p) => contem(frase, p));
+    const mesma = norm(item.pergunta ?? '');
+    return mesma.length >= 3 && mesma === frase;
+  });
+  if (!achada) return null;
+  return {
+    replyText: achada.resposta.trim(),
+    flow: req.flow ?? 'idle',
+    step: req.step ?? 'welcome',
+    profile: req.profile,
+    recommendations: [],
+    recommendationReasons: {},
+    lastRecommendedIds: req.lastRecommendedIds ?? [],
+    pendingQueryText: null,
+    model: 'backend-caderno',
+    showWhatsAppCta: /whatsapp/i.test(achada.resposta),
+  };
+}
+
+const NAO_SABIA = /n[aã]o tenho (essa|esta|essas|estas) informa|n[aã]o consigo (informar|responder)|n[aã]o encontrei (essa|esta) informa|n[aã]o sei (informar|responder)/i;
+
+/** Em que tipo a resposta entra no caderno; null = não entra (o consultor soube responder). */
+export function classificarParaCaderno(body: { model?: unknown; replyText?: unknown; code?: unknown; message?: unknown }): string | null {
+  const model = typeof body.model === 'string' ? body.model : '';
+  const texto = typeof body.replyText === 'string' ? body.replyText : '';
+  if (!model && typeof body.code === 'string') return 'Sem resposta (erro)';
+  if (model === 'backend-caderno') return null;
+  if (model === 'backend-plano-c') return 'Plano C (IA lenta)';
+  if (model === 'backend-commercial-handoff') return texto.startsWith('Para tratar disso') ? 'Mandado ao WhatsApp' : null;
+  if (model.startsWith('backend-') || model.startsWith('catalog-')) return null;
+  return NAO_SABIA.test(texto) ? 'Consultor não sabia' : null;
+}
+
+/** Tira telefone e e-mail e corta em 300 letras antes de mandar para a planilha. */
+export function limparPergunta(texto: string): string {
+  return texto
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[e-mail]')
+    .replace(/\+?\(?\d[\d\s().-]{6,}\d/g, '[número]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 300);
+}

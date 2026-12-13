@@ -10,6 +10,8 @@ import { generateABConsultantReply, tryFastBackendReply } from '../server/gemini
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
 import { fidelidadeStatus, handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
 import { buildLoyaltyReply, isLoyaltyQuestion } from '../server/fidelidadeChat.ts';
+import { buildCadernoReply, classificarParaCaderno, limparPergunta } from '../server/caderno.ts';
+import { loadCadernoRespostas, registrarNoCaderno } from './caderno.ts';
 import { createGeminiRestCall } from './gemini.ts';
 import { CircuitBreaker } from '../server/circuitBreaker.ts';
 import {
@@ -38,6 +40,8 @@ export interface Env {
   NOTAS_APROVADAS_URL?: string;
   /** Script da planilha Google "Fidelidade AB" (programa de fidelidade). Sem ele, a consulta diz "em breve". */
   FIDELIDADE_URL?: string;
+  /** Planilha "Caderno de Perguntas AB": perguntas que o consultor não soube + respostas aprovadas pelo Luciano. */
+  CADERNO_URL?: string;
   AI?: AiBinding;
   ESPIAO_TOKEN?: string;
 }
@@ -223,6 +227,10 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   }
 
   try {
+    // Caderno de perguntas (Luciano, 13/12): resposta APROVADA por ele na planilha vem primeiro, sem IA.
+    const cadernoReply = buildCadernoReply(validation.data, await loadCadernoRespostas(env.CADERNO_URL));
+    if (cadernoReply) return json(cadernoReply);
+
     const fastReply = tryFastBackendReply(validation.data);
     if (fastReply) return json(fastReply);
 
@@ -332,8 +340,22 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   }
 }
 
+async function anotarNoCaderno(pedido: Request, resposta: Response, url: string | undefined): Promise<void> {
+  try {
+    const entrada = (await pedido.json()) as { message?: unknown };
+    const corpo = (await resposta.json()) as { model?: unknown; replyText?: unknown; code?: unknown; message?: unknown };
+    const tipo = classificarParaCaderno(corpo);
+    const pergunta = typeof entrada?.message === 'string' ? limparPergunta(entrada.message) : '';
+    if (!tipo || !pergunta) return;
+    const texto = typeof corpo.replyText === 'string' ? corpo.replyText : typeof corpo.message === 'string' ? corpo.message : '';
+    await registrarNoCaderno(url, { pergunta, resposta: texto, tipo });
+  } catch (error) {
+    console.warn('[caderno] não anotou:', error instanceof Error ? error.message : String(error));
+  }
+}
+
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
@@ -352,7 +374,16 @@ export default {
           return json({ error: 'Código de perfume inválido.' }, 400);
         }
       }
-      if (path === '/api/chat' && request.method === 'POST') return handleChat(request, env);
+      if (path === '/api/chat' && request.method === 'POST') {
+        const copia = env.CADERNO_URL ? request.clone() : null;
+        const resposta = await handleChat(request, env);
+        // Caderno de perguntas: o que o consultor não soube responder vai para a planilha, depois da resposta.
+        if (copia) {
+          const anotar = anotarNoCaderno(copia, resposta.clone(), env.CADERNO_URL);
+          if (ctx) ctx.waitUntil(anotar); else void anotar;
+        }
+        return resposta;
+      }
       if (path === '/api/fidelidade/status' && request.method === 'GET') return handleFidelidadeStatus(env.FIDELIDADE_URL);
       if (path === '/api/fidelidade' && request.method === 'GET') return handleFidelidade(url, clientIp(request), env.FIDELIDADE_URL);
       return json({ error: 'Rota não encontrada.' }, 404);
