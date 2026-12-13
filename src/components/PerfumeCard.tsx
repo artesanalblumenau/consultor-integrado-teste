@@ -8,6 +8,7 @@ import {
 } from '../domain/realCatalog';
 import { PerfumeImage } from './PerfumeImage';
 import { buildCardNoteGroups } from '../domain/cardNotes';
+import { cardInspirationLine } from '../domain/cardInspiration';
 
 interface PerfumeCardProps {
   perfume: CatalogProduct;
@@ -28,6 +29,8 @@ export function PerfumeCard({
   onImageLoad,
 }: PerfumeCardProps) {
   const displayCode = perfume.code || perfume.id;
+  // Nome da inspiração embaixo do código, igual ao catálogo (pedido do Luciano, 13/12).
+  const inspirationLine = cardInspirationLine(perfume);
   const primaryVolume = perfume.volumes?.[0] ?? null;
   const priceDisplay = primaryVolume ? formatVolumePriceLabel(primaryVolume) : 'Consultar valor';
   const volumesLine = formatVolumesSummary(perfume.volumes);
@@ -98,6 +101,14 @@ export function PerfumeCard({
                   <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-[#234736]" aria-hidden="true" />
                 </span>
               </h3>
+              {inspirationLine && (
+                <p
+                  data-testid="perfume-card-inspiration"
+                  className="text-[12px] font-semibold text-[#8A6A1F] leading-snug mt-0.5"
+                >
+                  {inspirationLine}
+                </p>
+              )}
             </div>
 
             <div className="text-right shrink-0">
@@ -142,7 +153,7 @@ export function PerfumeCard({
         </div>
       </div>
 
-      {/* Compact Olfactory Profile & Notes Footer (Zero Inspiration Name / Brand Exposure) */}
+      {/* Notas do perfume (o nome da inspiração fica embaixo do código desde 13/12) */}
       <div className="px-2.5 sm:px-3 pb-2.5 sm:pb-3 pt-2 border-t border-[#EFECE5] bg-[#F5F2EB]/60 space-y-1.5 flex-1 flex flex-col justify-between">
         <p className="text-[11.5px] text-[#37413B] leading-snug line-clamp-2">
           {safeReason}
