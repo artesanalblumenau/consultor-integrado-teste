@@ -14,7 +14,7 @@ export function isLoyaltyQuestion(message: string): boolean {
 }
 
 const TEXTO_FIDELIDADE =
-  'Temos sim! No nosso Programa de Fidelidade, a cada 10 perfumes de 60 ml ou 100 ml comprados em um ano, você ganha 1 perfume de 60 ml. ' +
+  'Nosso Programa de Fidelidade funciona assim: a cada 10 perfumes de 60 ml ou 100 ml comprados em um ano, você ganha 1 perfume de 60 ml. ' +
   'O ano começa a contar na sua primeira compra. Se você recebeu nossa mensagem de boas-vindas pelo WhatsApp, já está participando. ' +
   'Também dá para ver quantos você já tem pelo seu WhatsApp, na página Fidelidade do site.';
 

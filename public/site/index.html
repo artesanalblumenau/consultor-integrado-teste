@@ -3705,6 +3705,8 @@
 <style id="ab-fidelidade-style">
   /* Liga/desliga (aba Config, B2, da planilha "Fidelidade AB"): sem ATIVO, o menu da fidelidade fica escondido. */
   body:not(.ab-fidelidade-on) [data-fidelidade-menu]{display:none!important}
+  /* Luciano (13/12): no PC a Fidelidade já tem botão no topo; dentro de Informações só no celular. */
+  @media (min-width:640px){[role="menuitem"][data-fidelidade-menu]{display:none!important}}
   .ab-fidelidade .ab-fid-form label{display:block;font-size:.85rem;color:#d6d3d1;margin:.25rem 0 .4rem}
   .ab-fidelidade .ab-fid-linha{display:flex;gap:.5rem;flex-wrap:wrap}
   .ab-fidelidade .ab-fid-linha input{flex:1 1 12rem;min-width:0;background:rgba(28,25,23,.7);border:1px solid rgba(229,189,103,.7);border-radius:.75rem;padding:.7rem .9rem;color:#fff;font-size:16px}

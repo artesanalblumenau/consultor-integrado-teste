@@ -151,3 +151,15 @@ test('fidelidade: 10 frasquinhos com "AB" (cheios os que contam), em 2 fileiras 
   assert.ok(!html.includes('✓'), 'sem o tique antigo');
   assert.match(fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8'), /\.ab-fid-bolinhas\{display:grid;grid-template-columns:repeat\(5,2rem\)/);
 });
+
+// Luciano (13/12, 17h34): no PC a Fidelidade já tem botão próprio no topo; dentro de "Informações"
+// ela aparecia repetida. No PC (a partir de 640 px, quando o botão de fora aparece) o item de dentro some;
+// no celular o botão de fora fica escondido, então o item dentro de Informações continua.
+test('fidelidade: no PC não repete dentro de Informações; no celular continua lá', () => {
+  const html = fs.readFileSync('public/site/index.html', 'utf8');
+  assert.match(html, /@media \(min-width:640px\)\{\[role="menuitem"\]\[data-fidelidade-menu\]\{display:none!important\}\}/);
+  // O botão de fora aparece exatamente a partir de 640 px (sm do Tailwind): nunca fica sem nenhum dos dois.
+  assert.match(html, /data-fidelidade-menu onclick="openInfoTopic\('fidelidade'\)" class="hidden sm:inline-flex/);
+  // A regra só pega o item do menu, nunca o botão de fora.
+  assert.doesNotMatch(html, /@media \(min-width:640px\)\{\[data-fidelidade-menu\]\{display:none/);
+});

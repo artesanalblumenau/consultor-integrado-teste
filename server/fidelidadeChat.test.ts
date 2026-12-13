@@ -9,7 +9,7 @@ import { isLoyaltyQuestion, buildLoyaltyReplyText } from './fidelidadeChat.ts';
 // sem IA, com a data de início (Config B1) só quando estiver preenchida. Programa desligado (B2) → não usa.
 
 const TEXTO_BASE =
-  'Temos sim! No nosso Programa de Fidelidade, a cada 10 perfumes de 60 ml ou 100 ml comprados em um ano, você ganha 1 perfume de 60 ml. ' +
+  'Nosso Programa de Fidelidade funciona assim: a cada 10 perfumes de 60 ml ou 100 ml comprados em um ano, você ganha 1 perfume de 60 ml. ' +
   'O ano começa a contar na sua primeira compra. Se você recebeu nossa mensagem de boas-vindas pelo WhatsApp, já está participando. ' +
   'Também dá para ver quantos você já tem pelo seu WhatsApp, na página Fidelidade do site.';
 
@@ -46,6 +46,8 @@ test('fidelidade no chat: texto aprovado pelo Luciano; data só quando B1 está 
   assert.equal(buildLoyaltyReplyText(null), TEXTO_BASE);
   assert.equal(buildLoyaltyReplyText('2027-01-05'), `${TEXTO_BASE} Válido para compras a partir de 05/01/2027.`);
   assert.doesNotMatch(buildLoyaltyReplyText(null), /fixa|horas|\*\*/i);
+  // Luciano (13/12, 17h34): "Me fale sobre a fidelidade" → "Temos sim!" não combina com a pergunta.
+  assert.doesNotMatch(buildLoyaltyReplyText(null), /temos sim/i);
 });
 
 // ---- Caminho de verdade: /api/chat do Worker ----
