@@ -1,0 +1,15 @@
+name: Diagnostico chave do consultor (nao publica nada)
+on:
+  push:
+    branches: [diagnostico-chave-consultor-20261214]
+permissions:
+  contents: read
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    steps:
+      - name: O que a planilha MENSAGENS DO SITE responde
+        run: curl -sL -m 30 "https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec" | python3 -c "import sys,json; d=json.load(sys.stdin); print('statusConsultor =', repr(d.get('statusConsultor'))); print('campos:', list(d.keys()))"
+      - name: O que o site responde
+        run: |
+          curl -s -m 30 -X POST https://consultor-integrado-teste.artesanalblumenau.workers.dev/api/chat -H 'Content-Type: application/json' -H 'X-AB-Session-ID: diagnostico-chave' -d '{"message":"oi","history":[]}' | head -c 300; echo
