@@ -20,11 +20,15 @@
  * cliente usa" já está em outra linha APROVADA, aparece em que linha ela está e de que pergunta é (quando o cliente
  * usa essa palavra, responde a linha de cima). Linha NOVO ou SUGESTÃO avisa "Se aprovar..." antes de aprovar.
  * O aviso se refaz sozinho a cada mudança nas colunas B a H e a cada linha nova.
+ *
+ * EXCLUIR (Luciano, 14/12/2026): na caixinha de Status, EXCLUIR apaga a linha de vez e os avisos se refazem
+ * (o vermelho da outra linha some). Se a pergunta aparecer de novo no site, ela volta como NOVO.
  */
 var ABA = 'Caderno';
 var TITULOS = ['Data', 'Pergunta do cliente', 'O que o consultor respondeu', 'Tipo', 'Vezes', 'Palavras que o cliente usa', 'Resposta aprovada', 'Status'];
 var LIMITE_POR_DIA = 300;
 var COLUNA_ATENCAO = 9; // coluna I
+var STATUS_OPCOES = ['NOVO', 'SUGESTÃO', 'APROVADO', 'IGNORAR', 'EXCLUIR'];
 
 // Palavras que sozinhas nunca disparam resposta no site (igual a server/caderno.ts): não geram aviso.
 var PALAVRAS_FRACAS = [
@@ -61,6 +65,18 @@ function onOpen() {
     .addItem('Preparar aba Conversas (1ª vez)', 'prepararConversas')
     .addItem('Ordenar esta aba (mais novo em cima)', 'ordenarAbaAtual')
     .addToUi();
+  try { garantirOpcoesStatus_(); } catch (erro) { /* planilha sem aba Caderno: segue */ }
+}
+
+// Caixinha de Status com todas as opções (inclui EXCLUIR) em todas as linhas, também nas antigas.
+function regraStatus_() {
+  return SpreadsheetApp.newDataValidation().requireValueInList(STATUS_OPCOES, true).build();
+}
+
+function garantirOpcoesStatus_() {
+  var aba = aba_();
+  if (!aba) return;
+  aba.getRange(2, 8, aba.getMaxRows() - 1, 1).setDataValidation(regraStatus_());
 }
 
 function prepararCaderno() {
@@ -74,8 +90,7 @@ function prepararCaderno() {
       aba.appendRow([new Date(), s[0], '', 'Sugestão do Claude', 0, s[1], s[2], 'SUGESTÃO']);
     });
   }
-  var regra = SpreadsheetApp.newDataValidation().requireValueInList(['NOVO', 'SUGESTÃO', 'APROVADO', 'IGNORAR'], true).build();
-  aba.getRange(2, 8, 1000, 1).setDataValidation(regra);
+  aba.getRange(2, 8, 1000, 1).setDataValidation(regraStatus_());
   aba.setColumnWidth(2, 280);
   aba.setColumnWidth(3, 280);
   aba.setColumnWidth(6, 220);
@@ -173,7 +188,7 @@ function linhaNoTopoCaderno_(aba, valores) {
   var r = aba.getRange(2, 1, 1, 8);
   r.clearFormat().clearDataValidations();
   r.setValues([valores]).setWrap(true).setVerticalAlignment('top');
-  aba.getRange(2, 8).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['NOVO', 'SUGESTÃO', 'APROVADO', 'IGNORAR'], true).build());
+  aba.getRange(2, 8).setDataValidation(regraStatus_());
   coresCaderno_(aba);
   atualizarAvisos_(aba); // as linhas desceram: os números dos avisos mudam
 }
@@ -245,6 +260,15 @@ function avisosDePalavras_(linhas) {
     });
     return avisos.join('\n');
   });
+}
+
+// Status EXCLUIR: apaga a linha de vez (de baixo para cima, para não pular nenhuma). Nunca a linha dos títulos.
+function excluirLinhasMarcadas_(aba, faixa) {
+  var primeira = Math.max(2, faixa.getRow());
+  var ultima = faixa.getRow() + faixa.getNumRows() - 1;
+  for (var linha = ultima; linha >= primeira; linha--) {
+    if (String(aba.getRange(linha, 8).getValue()).trim().toUpperCase() === 'EXCLUIR') aba.deleteRow(linha);
+  }
 }
 
 // Escreve os avisos na coluna I da aba Caderno.
@@ -341,7 +365,10 @@ function onEdit(e) {
   if (aba.getName() === ABA) {
     var primeiraColuna = e.range.getColumn();
     var ultimaColuna = primeiraColuna + e.range.getNumColumns() - 1;
-    if (ultimaColuna >= 2 && primeiraColuna <= 8) atualizarAvisos_(aba);
+    if (ultimaColuna >= 2 && primeiraColuna <= 8) {
+      if (ultimaColuna >= 8) excluirLinhasMarcadas_(aba, e.range);
+      atualizarAvisos_(aba);
+    }
     return;
   }
   if (aba.getName() !== ABA_CONVERSAS || e.range.getColumn() !== 7 || e.range.getRow() < PRIMEIRA_LINHA) return;
