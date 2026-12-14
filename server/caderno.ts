@@ -80,6 +80,19 @@ export function classificarParaCaderno(body: { model?: unknown; replyText?: unkn
   return NAO_SABIA.test(texto) ? 'Consultor não sabia' : null;
 }
 
+/**
+ * Conversa de teste nunca vai para o caderno (Luciano, 14/12): teste de carga ("teste-carga-..."), roteiro,
+ * carga e Gemma do ramo de diagnóstico ("ab-<hora>-roteiro" / "-gemma" / "-...-carga"), vigias ("vigia...")
+ * e diagnósticos ("diagnostico...") e qualquer pedido com o cabeçalho do Espião.
+ * A sessão de um cliente de verdade é um código aleatório de letras a-f e números, que nunca começa assim.
+ */
+export function ehConversaDeTeste(headers: Headers): boolean {
+  if (headers.get('x-espiao-token')) return true;
+  const sessao = (headers.get('x-ab-session-id') ?? '').trim().toLowerCase();
+  if (/^(teste-carga-|vigia|diagnostico)/.test(sessao)) return true;
+  return /^ab-\d+-(roteiro|gemma|.+-carga)$/.test(sessao);
+}
+
 /** Tira telefone e e-mail e corta em 300 letras antes de mandar para a planilha. */
 export function limparPergunta(texto: string): string {
   return texto

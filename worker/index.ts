@@ -10,7 +10,7 @@ import { generateABConsultantReply, tryFastBackendReply } from '../server/gemini
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
 import { fidelidadeStatus, handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
 import { buildLoyaltyReply, isLoyaltyQuestion } from '../server/fidelidadeChat.ts';
-import { buildCadernoReply, classificarParaCaderno, limparPergunta } from '../server/caderno.ts';
+import { buildCadernoReply, classificarParaCaderno, ehConversaDeTeste, limparPergunta } from '../server/caderno.ts';
 import { loadCadernoRespostas, registrarNoCaderno } from './caderno.ts';
 import { createGeminiRestCall } from './gemini.ts';
 import { CircuitBreaker } from '../server/circuitBreaker.ts';
@@ -342,6 +342,8 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
 
 async function anotarNoCaderno(pedido: Request, resposta: Response, url: string | undefined): Promise<void> {
   try {
+    // Testes (carga, roteiro, vigias, diagnóstico, Espião) não sujam o caderno.
+    if (ehConversaDeTeste(pedido.headers)) return;
     const entrada = (await pedido.json()) as { message?: unknown };
     const corpo = (await resposta.json()) as { model?: unknown; replyText?: unknown; code?: unknown; message?: unknown };
     const tipo = classificarParaCaderno(corpo);
