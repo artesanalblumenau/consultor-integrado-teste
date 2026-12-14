@@ -102,3 +102,28 @@ export function limparPergunta(texto: string): string {
     .trim()
     .slice(0, 300);
 }
+
+/**
+ * Aba "Conversas" (Luciano, 14/12/2026): código curto da conversa (ex.: C-4K9QZ), sempre o mesmo para a mesma
+ * conversa. É um resumo do código da sessão: a sessão em si nunca vai para a planilha.
+ */
+export function codigoDaConversa(sessao: string): string {
+  const s = sessao.trim();
+  if (!s) return 'C-00000';
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return `C-${(h % 60466176).toString(36).toUpperCase().padStart(5, '0')}`;
+}
+
+/** Quem respondeu a pergunta, em palavras simples, para a aba "Conversas". */
+export function quemRespondeu(body: { model?: unknown; code?: unknown }): string {
+  const model = typeof body.model === 'string' ? body.model : '';
+  if (!model) return 'Erro (sem resposta)';
+  if (model === 'backend-plano-c') return 'Plano C (IA lenta)';
+  if (model === 'backend-caderno') return 'Caderno (resposta aprovada)';
+  if (model.startsWith('backend-') || model.startsWith('catalog-')) return 'Resposta pronta';
+  return 'IA';
+}

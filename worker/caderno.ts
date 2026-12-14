@@ -67,3 +67,27 @@ export async function registrarNoCaderno(
     console.warn('[caderno] não deu para registrar a pergunta:', error instanceof Error ? error.message : String(error));
   }
 }
+
+/**
+ * Aba "Conversas" (Luciano, 14/12/2026): TODA pergunta de cliente com o que o consultor respondeu, para o Luciano
+ * ver o que as pessoas perguntam e mandar para o Caderno com a caixinha. Nunca atrasa nem quebra o chat.
+ */
+export async function registrarConversa(
+  url: string | undefined,
+  item: { conversa: string; pergunta: string; resposta: string; perfumes: string; quem: string }
+): Promise<void> {
+  const alvo = url?.trim();
+  if (!alvo || !item.pergunta.trim()) return;
+  try {
+    const endereco = new URL(alvo);
+    endereco.searchParams.set('acao', 'conversa');
+    endereco.searchParams.set('conversa', item.conversa);
+    endereco.searchParams.set('pergunta', item.pergunta);
+    endereco.searchParams.set('resposta', item.resposta.slice(0, 500));
+    endereco.searchParams.set('perfumes', item.perfumes.slice(0, 120));
+    endereco.searchParams.set('quem', item.quem);
+    await comPrazo(fetch(endereco.toString(), { redirect: 'follow' }), 8_000);
+  } catch (error) {
+    console.warn('[conversas] não deu para registrar a conversa:', error instanceof Error ? error.message : String(error));
+  }
+}

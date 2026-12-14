@@ -10,8 +10,8 @@ import { generateABConsultantReply, tryFastBackendReply } from '../server/gemini
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
 import { fidelidadeStatus, handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
 import { buildLoyaltyReply, isLoyaltyQuestion } from '../server/fidelidadeChat.ts';
-import { buildCadernoReply, classificarParaCaderno, ehConversaDeTeste, limparPergunta } from '../server/caderno.ts';
-import { loadCadernoRespostas, registrarNoCaderno } from './caderno.ts';
+import { buildCadernoReply, classificarParaCaderno, codigoDaConversa, ehConversaDeTeste, limparPergunta, quemRespondeu } from '../server/caderno.ts';
+import { loadCadernoRespostas, registrarConversa, registrarNoCaderno } from './caderno.ts';
 import { createGeminiRestCall } from './gemini.ts';
 import { CircuitBreaker } from '../server/circuitBreaker.ts';
 import {
@@ -345,12 +345,20 @@ async function anotarNoCaderno(pedido: Request, resposta: Response, url: string 
     // Testes (carga, roteiro, vigias, diagnóstico, Espião) não sujam o caderno.
     if (ehConversaDeTeste(pedido.headers)) return;
     const entrada = (await pedido.json()) as { message?: unknown };
-    const corpo = (await resposta.json()) as { model?: unknown; replyText?: unknown; code?: unknown; message?: unknown };
+    const corpo = (await resposta.json()) as { model?: unknown; replyText?: unknown; code?: unknown; message?: unknown; recommendations?: unknown };
     const tipo = classificarParaCaderno(corpo);
     const pergunta = typeof entrada?.message === 'string' ? limparPergunta(entrada.message) : '';
-    if (!tipo || !pergunta) return;
+    if (!pergunta) return;
     const texto = typeof corpo.replyText === 'string' ? corpo.replyText : typeof corpo.message === 'string' ? corpo.message : '';
-    await registrarNoCaderno(url, { pergunta, resposta: texto, tipo });
+    // Aba "Conversas" (Luciano, 14/12): toda pergunta de cliente, com o que o consultor respondeu.
+    const perfumes = Array.isArray(corpo.recommendations)
+      ? corpo.recommendations.map((p) => String((p as { code?: unknown; id?: unknown })?.code ?? (p as { id?: unknown })?.id ?? '')).filter(Boolean).join(', ')
+      : '';
+    const conversa = codigoDaConversa(pedido.headers.get('x-ab-session-id') ?? '');
+    await Promise.all([
+      registrarConversa(url, { conversa, pergunta, resposta: texto.replace(/\s+/g, ' ').trim(), perfumes, quem: quemRespondeu(corpo) }),
+      tipo ? registrarNoCaderno(url, { pergunta, resposta: texto, tipo }) : Promise.resolve(),
+    ]);
   } catch (error) {
     console.warn('[caderno] não anotou:', error instanceof Error ? error.message : String(error));
   }

@@ -5,10 +5,22 @@
  * - O Luciano escreve a "Resposta aprovada" e as "Palavras que o cliente usa" e troca o Status para APROVADO.
  * - Em até 10 minutos o consultor passa a responder com esse texto, sem IA e sem publicar nada.
  * - SUGESTÃO = resposta sugerida pelo Claude, ainda desligada. IGNORAR = não fazer nada com a linha.
+ *
+ * ABA "Conversas" (14/12/2026): TODA pergunta de cliente, com o que o consultor respondeu.
+ * - Liga/desliga na célula B1 da aba Conversas (ATIVADO / DESATIVADO).
+ * - Marque a caixinha "Mandar para o Caderno" e a pergunta vai sozinha para a aba Caderno com Status NOVO.
+ * - Ficam só os últimos 90 dias (o mais antigo é apagado sozinho, uma vez por dia).
+ * - Sem nome, telefone ou e-mail. Os testes do Claude não entram.
  */
 var ABA = 'Caderno';
 var TITULOS = ['Data', 'Pergunta do cliente', 'O que o consultor respondeu', 'Tipo', 'Vezes', 'Palavras que o cliente usa', 'Resposta aprovada', 'Status'];
 var LIMITE_POR_DIA = 300;
+
+var ABA_CONVERSAS = 'Conversas';
+var TITULOS_CONVERSAS = ['Data e hora', 'Conversa', 'O cliente perguntou', 'O consultor respondeu', 'Perfumes mostrados', 'Quem respondeu', 'Mandar para o Caderno', 'Situação'];
+var LIMITE_CONVERSAS_POR_DIA = 2000;
+var DIAS_GUARDADOS = 90;
+var PRIMEIRA_LINHA = 3; // linha 1 = chave liga/desliga; linha 2 = títulos
 
 // [pergunta, palavras que o cliente usa, resposta sugerida] — ficam como SUGESTÃO até o Luciano aprovar.
 var SUGESTOES = [
@@ -27,7 +39,10 @@ var SUGESTOES = [
 ];
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Caderno AB').addItem('Preparar caderno (1ª vez)', 'prepararCaderno').addToUi();
+  SpreadsheetApp.getUi().createMenu('Caderno AB')
+    .addItem('Preparar caderno (1ª vez)', 'prepararCaderno')
+    .addItem('Preparar aba Conversas (1ª vez)', 'prepararConversas')
+    .addToUi();
 }
 
 function prepararCaderno() {
@@ -58,6 +73,7 @@ function prepararCaderno() {
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.acao === 'registrar') return json_(registrar_(p));
+  if (p.acao === 'conversa') return json_(registrarConversa_(p));
   return json_({ respostas: aprovadas_() });
 }
 
@@ -120,4 +136,102 @@ function registrar_(p) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ===================== ABA "CONVERSAS" (14/12/2026) =====================
+
+function prepararConversas() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var aba = ss.getSheetByName(ABA_CONVERSAS) || ss.insertSheet(ABA_CONVERSAS);
+  if (aba.getLastRow() === 0) {
+    aba.getRange(1, 1, 1, 3).setValues([['Registro das conversas:', 'ATIVADO', 'Marque a caixinha para mandar a pergunta ao Caderno. Ficam os últimos ' + DIAS_GUARDADOS + ' dias.']]);
+    aba.getRange(2, 1, 1, TITULOS_CONVERSAS.length).setValues([TITULOS_CONVERSAS]);
+  }
+  var chave = SpreadsheetApp.newDataValidation().requireValueInList(['ATIVADO', 'DESATIVADO'], true).build();
+  aba.getRange('B1').setDataValidation(chave).setFontWeight('bold');
+  aba.getRange('A1').setFontWeight('bold');
+  aba.getRange('C1').setFontColor('#666666');
+  aba.getRange(2, 1, 1, TITULOS_CONVERSAS.length).setFontWeight('bold').setBackground('#1f1f1f').setFontColor('#d4af37');
+  aba.setFrozenRows(2);
+  aba.setColumnWidth(1, 130);
+  aba.setColumnWidth(2, 80);
+  aba.setColumnWidth(3, 280);
+  aba.setColumnWidth(4, 380);
+  aba.setColumnWidth(5, 150);
+  aba.setColumnWidth(6, 150);
+  aba.setColumnWidth(7, 110);
+  aba.setColumnWidth(8, 170);
+  var faixa = aba.getRange('B1');
+  aba.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('ATIVADO').setBackground('#d9ead3').setRanges([faixa]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('DESATIVADO').setBackground('#f4cccc').setRanges([faixa]).build(),
+  ]);
+}
+
+function registrarConversa_(p) {
+  var pergunta = texto_(p.pergunta, 300);
+  if (!pergunta) return { ok: false };
+  var aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_CONVERSAS);
+  if (!aba) return { ok: false, erro: 'sem aba Conversas' };
+  if (String(aba.getRange('B1').getValue()).trim().toUpperCase() !== 'ATIVADO') return { ok: false, erro: 'desativado' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false };
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
+    var conta = props.getProperty('conversasDia') === hoje ? Number(props.getProperty('conversasConta') || 0) : 0;
+    if (conta >= LIMITE_CONVERSAS_POR_DIA) return { ok: false, erro: 'limite do dia' };
+    if (props.getProperty('conversasDia') !== hoje) limparConversasAntigas_(aba);
+    props.setProperties({ conversasDia: hoje, conversasConta: String(conta + 1) });
+    aba.appendRow([new Date(), texto_(p.conversa, 12), pergunta, texto_(p.resposta, 500), texto_(p.perfumes, 120), texto_(p.quem, 40), false, '']);
+    var linha = aba.getLastRow();
+    aba.getRange(linha, 7).insertCheckboxes();
+    aba.getRange(linha, 1, 1, TITULOS_CONVERSAS.length).setWrap(true).setVerticalAlignment('top');
+    if (String(p.quem).indexOf('Erro') === 0) aba.getRange(linha, 6).setBackground('#f4cccc');
+    else if (String(p.quem).indexOf('Plano C') === 0) aba.getRange(linha, 6).setBackground('#fff2cc');
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Apaga, de uma vez, as linhas com mais de 90 dias (as mais antigas ficam em cima).
+function limparConversasAntigas_(aba) {
+  var ultima = aba.getLastRow();
+  if (ultima < PRIMEIRA_LINHA) return;
+  var limite = new Date(Date.now() - DIAS_GUARDADOS * 24 * 60 * 60 * 1000);
+  var datas = aba.getRange(PRIMEIRA_LINHA, 1, ultima - PRIMEIRA_LINHA + 1, 1).getValues();
+  var velhas = 0;
+  while (velhas < datas.length && datas[velhas][0] instanceof Date && datas[velhas][0] < limite) velhas++;
+  if (velhas > 0) aba.deleteRows(PRIMEIRA_LINHA, velhas);
+}
+
+// Caixinha "Mandar para o Caderno": a pergunta vai para a aba Caderno com Status NOVO.
+function onEdit(e) {
+  if (!e || !e.range) return;
+  var aba = e.range.getSheet();
+  if (aba.getName() !== ABA_CONVERSAS || e.range.getColumn() !== 7 || e.range.getRow() < PRIMEIRA_LINHA) return;
+  var linhas = e.range.getNumRows();
+  for (var i = 0; i < linhas; i++) {
+    var linha = e.range.getRow() + i;
+    if (aba.getRange(linha, 7).getValue() !== true || String(aba.getRange(linha, 8).getValue()).trim()) continue;
+    var pergunta = String(aba.getRange(linha, 3).getValue());
+    var resposta = String(aba.getRange(linha, 4).getValue());
+    aba.getRange(linha, 8).setValue(mandarParaCaderno_(pergunta, resposta));
+  }
+}
+
+function mandarParaCaderno_(pergunta, resposta) {
+  var caderno = aba_();
+  if (!caderno) return 'Sem aba Caderno';
+  var chave = normal_(pergunta);
+  var ultima = caderno.getLastRow();
+  if (ultima >= 2) {
+    var perguntas = caderno.getRange(2, 2, ultima - 1, 1).getValues();
+    for (var i = 0; i < perguntas.length; i++) {
+      if (normal_(perguntas[i][0]) === chave) return 'Já estava no Caderno';
+    }
+  }
+  caderno.appendRow([new Date(), texto_(pergunta, 300), texto_(resposta, 300), 'Das conversas', 1, '', '', 'NOVO']);
+  return 'Enviada ao Caderno ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM');
 }
