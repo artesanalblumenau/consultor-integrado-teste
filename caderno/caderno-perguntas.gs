@@ -15,10 +15,23 @@
  * ORDEM (Luciano, 14/12/2026): nas duas abas o MAIS NOVO fica sempre em cima (logo abaixo dos títulos) e o mais
  * velho por último. Pergunta repetida no Caderno sobe para o topo. Menu "Caderno AB → Ordenar esta aba" arruma
  * a aba aberta do mais novo para o mais velho.
+ *
+ * AVISO DE PALAVRA REPETIDA (Luciano, 14/12/2026): coluna I "Atenção" da aba Caderno. Se uma das "Palavras que o
+ * cliente usa" já está em outra linha APROVADA, aparece em que linha ela está e de que pergunta é (quando o cliente
+ * usa essa palavra, responde a linha de cima). Linha NOVO ou SUGESTÃO avisa "Se aprovar..." antes de aprovar.
+ * O aviso se refaz sozinho a cada mudança nas colunas B a H e a cada linha nova.
  */
 var ABA = 'Caderno';
 var TITULOS = ['Data', 'Pergunta do cliente', 'O que o consultor respondeu', 'Tipo', 'Vezes', 'Palavras que o cliente usa', 'Resposta aprovada', 'Status'];
 var LIMITE_POR_DIA = 300;
+var COLUNA_ATENCAO = 9; // coluna I
+
+// Palavras que sozinhas nunca disparam resposta no site (igual a server/caderno.ts): não geram aviso.
+var PALAVRAS_FRACAS = [
+  'perfume', 'perfumes', 'quero', 'queria', 'tem', 'temos', 'voces', 'voce', 'qual', 'quais', 'como', 'onde', 'quando',
+  'quanto', 'custa', 'preco', 'valor', 'para', 'pra', 'com', 'sem', 'uma', 'um', 'oi', 'ola', 'bom', 'boa', 'dia',
+  'tarde', 'noite', 'sim', 'nao', 'masculino', 'feminino', 'unissex', 'doce', 'citrico', 'fresco', 'cheiro', 'notas',
+];
 
 var ABA_CONVERSAS = 'Conversas';
 var TITULOS_CONVERSAS = ['Data e hora', 'Conversa', 'O cliente perguntou', 'O consultor respondeu', 'Perfumes mostrados', 'Quem respondeu', 'Mandar para o Caderno', 'Situação'];
@@ -69,6 +82,7 @@ function prepararCaderno() {
   aba.setColumnWidth(7, 340);
   aba.getRange(2, 1, 1000, 8).setWrap(true).setVerticalAlignment('top');
   coresCaderno_(aba);
+  atualizarAvisos_(aba);
 }
 
 // Verde = APROVADO, amarelo = NOVO. Refeito a cada linha nova no topo (a linha inserida em cima ficava sem cor).
@@ -77,6 +91,8 @@ function coresCaderno_(aba) {
   aba.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2="APROVADO"').setBackground('#d9ead3').setRanges([faixa]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2="NOVO"').setBackground('#fff2cc').setRanges([faixa]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=LEN($I2)>0').setBackground('#f4cccc').setFontColor('#990000')
+      .setRanges([aba.getRange('I2:I' + Math.max(1000, aba.getMaxRows()))]).build(),
   ]);
 }
 
@@ -159,6 +175,7 @@ function linhaNoTopoCaderno_(aba, valores) {
   r.setValues([valores]).setWrap(true).setVerticalAlignment('top');
   aba.getRange(2, 8).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['NOVO', 'SUGESTÃO', 'APROVADO', 'IGNORAR'], true).build());
   coresCaderno_(aba);
+  atualizarAvisos_(aba); // as linhas desceram: os números dos avisos mudam
 }
 
 // Menu "Ordenar esta aba": do mais novo (em cima) para o mais velho (embaixo), pela coluna A (data).
@@ -169,6 +186,79 @@ function ordenarAbaAtual() {
   var ultima = aba.getLastRow();
   if (ultima <= primeira) return;
   aba.getRange(primeira, 1, ultima - primeira + 1, aba.getLastColumn()).sort({ column: 1, ascending: false });
+  if (aba.getName() === ABA) atualizarAvisos_(aba);
+}
+
+// ===================== AVISO DE PALAVRA REPETIDA (14/12/2026) =====================
+
+// Mesma limpeza do site: sem acento, minúsculas, sem sinais.
+function normalPalavra_(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^\w\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// As palavras de uma linha que o site realmente usa (separadas por vírgula, ponto e vírgula ou Enter).
+function palavrasDaLinha_(texto) {
+  return String(texto || '').split(/[,;\n]/).map(normalPalavra_)
+    .filter(function (p) { return p.length >= 3 && PALAVRAS_FRACAS.indexOf(p) < 0; });
+}
+
+// Igual ao site: a palavra aparece inteira (plural com s/es também vale).
+function contemPalavra_(frase, palavra) {
+  var alvo = ' ' + frase + ' ';
+  return alvo.indexOf(' ' + palavra + ' ') >= 0 || alvo.indexOf(' ' + palavra + 's ') >= 0 || alvo.indexOf(' ' + palavra + 'es ') >= 0;
+}
+
+// Primeira palavra que as duas listas têm em comum (ou uma dentro da outra), ou ''.
+function palavraEmComum_(a, b) {
+  for (var i = 0; i < a.length; i++) {
+    for (var j = 0; j < b.length; j++) {
+      if (contemPalavra_(a[i], b[j]) || contemPalavra_(b[j], a[i])) return a[i].length <= b[j].length ? a[i] : b[j];
+    }
+  }
+  return '';
+}
+
+// Recebe as linhas da aba (a partir da linha 2, colunas A a H) e devolve o texto da coluna "Atenção" de cada uma.
+function avisosDePalavras_(linhas) {
+  var info = linhas.map(function (l) {
+    var status = String(l[7]).trim().toUpperCase();
+    var aprovada = status === 'APROVADO' && String(l[6]).trim() !== '';
+    var candidata = status === 'NOVO' || status === 'SUGESTÃO' || status === 'SUGESTAO';
+    var pergunta = String(l[1]).trim();
+    if (pergunta.length > 60) pergunta = pergunta.slice(0, 57) + '...';
+    return { aprovada: aprovada, candidata: candidata, palavras: (aprovada || candidata) ? palavrasDaLinha_(l[5]) : [], pergunta: pergunta };
+  });
+  return info.map(function (eu, i) {
+    if (!eu.palavras.length) return '';
+    var avisos = [];
+    info.forEach(function (outra, j) {
+      if (j === i || !outra.palavras.length) return;
+      if (!eu.aprovada && !outra.aprovada) return; // só interessa quando uma das duas já está APROVADA
+      var palavra = palavraEmComum_(eu.palavras, outra.palavras);
+      if (!palavra) return;
+      var onde = "a linha " + (j + 2) + ' (' + outra.pergunta + ')';
+      if (!eu.aprovada) avisos.push("⚠ Se aprovar: '" + palavra + "' já está n" + onde + ', que está APROVADA.');
+      else if (!outra.aprovada) avisos.push("⚠ '" + palavra + "' também está n" + onde + ', que ainda não foi aprovada.');
+      else if (j < i) avisos.push("⚠ '" + palavra + "' já está n" + onde + '. Quando o cliente usar essa palavra, responde a de cima (linha ' + (j + 2) + ').');
+      else avisos.push("⚠ '" + palavra + "' também está n" + onde + '. Esta linha está em cima e é a que responde; a linha ' + (j + 2) + ' não aparece com essa palavra.');
+    });
+    return avisos.join('\n');
+  });
+}
+
+// Escreve os avisos na coluna I da aba Caderno.
+function atualizarAvisos_(aba) {
+  if (!aba) return;
+  if (!String(aba.getRange(1, COLUNA_ATENCAO).getValue()).trim()) {
+    aba.getRange(1, COLUNA_ATENCAO).setValue('Atenção').setFontWeight('bold').setBackground('#1f1f1f').setFontColor('#d4af37');
+    aba.setColumnWidth(COLUNA_ATENCAO, 320);
+  }
+  var ultima = aba.getLastRow();
+  if (ultima < 2) return;
+  var avisos = avisosDePalavras_(aba.getRange(2, 1, ultima - 1, 8).getValues());
+  aba.getRange(2, COLUNA_ATENCAO, avisos.length, 1).setValues(avisos.map(function (a) { return [a]; }))
+    .setWrap(true).setVerticalAlignment('top');
 }
 
 // ===================== ABA "CONVERSAS" (14/12/2026) =====================
@@ -247,6 +337,13 @@ function limparConversasAntigas_(aba) {
 function onEdit(e) {
   if (!e || !e.range) return;
   var aba = e.range.getSheet();
+  // Aba Caderno: mudou pergunta, palavras, resposta ou Status (colunas B a H) → refaz os avisos de palavra repetida.
+  if (aba.getName() === ABA) {
+    var primeiraColuna = e.range.getColumn();
+    var ultimaColuna = primeiraColuna + e.range.getNumColumns() - 1;
+    if (ultimaColuna >= 2 && primeiraColuna <= 8) atualizarAvisos_(aba);
+    return;
+  }
   if (aba.getName() !== ABA_CONVERSAS || e.range.getColumn() !== 7 || e.range.getRow() < PRIMEIRA_LINHA) return;
   var linhas = e.range.getNumRows();
   for (var i = 0; i < linhas; i++) {
