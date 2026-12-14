@@ -11,6 +11,10 @@
  * - Marque a caixinha "Mandar para o Caderno" e a pergunta vai sozinha para a aba Caderno com Status NOVO.
  * - Ficam só os últimos 90 dias (o mais antigo é apagado sozinho, uma vez por dia).
  * - Sem nome, telefone ou e-mail. Os testes do Claude não entram.
+ *
+ * ORDEM (Luciano, 14/12/2026): nas duas abas o MAIS NOVO fica sempre em cima (logo abaixo dos títulos) e o mais
+ * velho por último. Pergunta repetida no Caderno sobe para o topo. Menu "Caderno AB → Ordenar esta aba" arruma
+ * a aba aberta do mais novo para o mais velho.
  */
 var ABA = 'Caderno';
 var TITULOS = ['Data', 'Pergunta do cliente', 'O que o consultor respondeu', 'Tipo', 'Vezes', 'Palavras que o cliente usa', 'Resposta aprovada', 'Status'];
@@ -42,6 +46,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Caderno AB')
     .addItem('Preparar caderno (1ª vez)', 'prepararCaderno')
     .addItem('Preparar aba Conversas (1ª vez)', 'prepararConversas')
+    .addItem('Ordenar esta aba (mais novo em cima)', 'ordenarAbaAtual')
     .addToUi();
 }
 
@@ -63,7 +68,12 @@ function prepararCaderno() {
   aba.setColumnWidth(6, 220);
   aba.setColumnWidth(7, 340);
   aba.getRange(2, 1, 1000, 8).setWrap(true).setVerticalAlignment('top');
-  var faixa = aba.getRange('A2:H1000');
+  coresCaderno_(aba);
+}
+
+// Verde = APROVADO, amarelo = NOVO. Refeito a cada linha nova no topo (a linha inserida em cima ficava sem cor).
+function coresCaderno_(aba) {
+  var faixa = aba.getRange('A2:H' + Math.max(1000, aba.getMaxRows()));
   aba.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2="APROVADO"').setBackground('#d9ead3').setRanges([faixa]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$H2="NOVO"').setBackground('#fff2cc').setRanges([faixa]).build(),
@@ -120,8 +130,11 @@ function registrar_(p) {
       for (var i = 0; i < perguntas.length; i++) {
         if (normal_(perguntas[i][0]) === chave) {
           var linha = i + 2;
-          aba.getRange(linha, 5).setValue((Number(aba.getRange(linha, 5).getValue()) || 0) + 1);
-          aba.getRange(linha, 1).setValue(new Date());
+          var valores = aba.getRange(linha, 1, 1, 8).getValues()[0];
+          valores[0] = new Date();
+          valores[4] = (Number(valores[4]) || 0) + 1;
+          aba.deleteRow(linha);
+          linhaNoTopoCaderno_(aba, valores);
           return { ok: true, repetida: true };
         }
       }
@@ -131,11 +144,31 @@ function registrar_(p) {
     var conta = props.getProperty('dia') === hoje ? Number(props.getProperty('conta') || 0) : 0;
     if (conta >= LIMITE_POR_DIA) return { ok: false, erro: 'limite do dia' };
     props.setProperties({ dia: hoje, conta: String(conta + 1) });
-    aba.appendRow([new Date(), pergunta, texto_(p.resposta, 300), texto_(p.tipo, 40), 1, '', '', 'NOVO']);
+    linhaNoTopoCaderno_(aba, [new Date(), pergunta, texto_(p.resposta, 300), texto_(p.tipo, 40), 1, '', '', 'NOVO']);
     return { ok: true };
   } finally {
     lock.releaseLock();
   }
+}
+
+// Linha nova na aba Caderno: sempre na linha 2 (logo abaixo dos títulos), sem herdar o estilo dos títulos.
+function linhaNoTopoCaderno_(aba, valores) {
+  aba.insertRowBefore(2);
+  var r = aba.getRange(2, 1, 1, 8);
+  r.clearFormat().clearDataValidations();
+  r.setValues([valores]).setWrap(true).setVerticalAlignment('top');
+  aba.getRange(2, 8).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['NOVO', 'SUGESTÃO', 'APROVADO', 'IGNORAR'], true).build());
+  coresCaderno_(aba);
+}
+
+// Menu "Ordenar esta aba": do mais novo (em cima) para o mais velho (embaixo), pela coluna A (data).
+function ordenarAbaAtual() {
+  var aba = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var primeira = aba.getName() === ABA_CONVERSAS ? PRIMEIRA_LINHA : aba.getName() === ABA ? 2 : 0;
+  if (!primeira) { SpreadsheetApp.getUi().alert('Abra a aba Caderno ou Conversas e tente de novo.'); return; }
+  var ultima = aba.getLastRow();
+  if (ultima <= primeira) return;
+  aba.getRange(primeira, 1, ultima - primeira + 1, aba.getLastColumn()).sort({ column: 1, ascending: false });
 }
 
 // ===================== ABA "CONVERSAS" (14/12/2026) =====================
@@ -183,10 +216,14 @@ function registrarConversa_(p) {
     if (conta >= LIMITE_CONVERSAS_POR_DIA) return { ok: false, erro: 'limite do dia' };
     if (props.getProperty('conversasDia') !== hoje) limparConversasAntigas_(aba);
     props.setProperties({ conversasDia: hoje, conversasConta: String(conta + 1) });
-    aba.appendRow([new Date(), texto_(p.conversa, 12), pergunta, texto_(p.resposta, 500), texto_(p.perfumes, 120), texto_(p.quem, 40), false, '']);
-    var linha = aba.getLastRow();
+    // Mais novo sempre em cima (linha 3, logo abaixo dos títulos), sem herdar o estilo dos títulos.
+    aba.insertRowBefore(PRIMEIRA_LINHA);
+    var linha = PRIMEIRA_LINHA;
+    var r = aba.getRange(linha, 1, 1, TITULOS_CONVERSAS.length);
+    r.clearFormat().clearDataValidations();
+    r.setValues([[new Date(), texto_(p.conversa, 12), pergunta, texto_(p.resposta, 500), texto_(p.perfumes, 120), texto_(p.quem, 40), false, '']]);
     aba.getRange(linha, 7).insertCheckboxes();
-    aba.getRange(linha, 1, 1, TITULOS_CONVERSAS.length).setWrap(true).setVerticalAlignment('top');
+    r.setWrap(true).setVerticalAlignment('top');
     if (String(p.quem).indexOf('Erro') === 0) aba.getRange(linha, 6).setBackground('#f4cccc');
     else if (String(p.quem).indexOf('Plano C') === 0) aba.getRange(linha, 6).setBackground('#fff2cc');
     return { ok: true };
@@ -195,15 +232,15 @@ function registrarConversa_(p) {
   }
 }
 
-// Apaga, de uma vez, as linhas com mais de 90 dias (as mais antigas ficam em cima).
+// Apaga, de uma vez, as linhas com mais de 90 dias (as mais antigas ficam embaixo).
 function limparConversasAntigas_(aba) {
   var ultima = aba.getLastRow();
   if (ultima < PRIMEIRA_LINHA) return;
   var limite = new Date(Date.now() - DIAS_GUARDADOS * 24 * 60 * 60 * 1000);
   var datas = aba.getRange(PRIMEIRA_LINHA, 1, ultima - PRIMEIRA_LINHA + 1, 1).getValues();
-  var velhas = 0;
-  while (velhas < datas.length && datas[velhas][0] instanceof Date && datas[velhas][0] < limite) velhas++;
-  if (velhas > 0) aba.deleteRows(PRIMEIRA_LINHA, velhas);
+  var primeiraVelha = datas.length;
+  while (primeiraVelha > 0 && datas[primeiraVelha - 1][0] instanceof Date && datas[primeiraVelha - 1][0] < limite) primeiraVelha--;
+  if (primeiraVelha < datas.length) aba.deleteRows(PRIMEIRA_LINHA + primeiraVelha, datas.length - primeiraVelha);
 }
 
 // Caixinha "Mandar para o Caderno": a pergunta vai para a aba Caderno com Status NOVO.
@@ -232,6 +269,6 @@ function mandarParaCaderno_(pergunta, resposta) {
       if (normal_(perguntas[i][0]) === chave) return 'Já estava no Caderno';
     }
   }
-  caderno.appendRow([new Date(), texto_(pergunta, 300), texto_(resposta, 300), 'Das conversas', 1, '', '', 'NOVO']);
+  linhaNoTopoCaderno_(caderno, [new Date(), texto_(pergunta, 300), texto_(resposta, 300), 'Das conversas', 1, '', '', 'NOVO']);
   return 'Enviada ao Caderno ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM');
 }
