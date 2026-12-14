@@ -54,7 +54,9 @@ async function ask(message: string, replyText = 'Resposta da IA.') {
 
 const inList = (instruction: string, code: string) => new RegExp(`\\n${code} \\| `).test(instruction);
 
-for (const message of ['vocês tem o perfume angel?', 'tem angel?', 'e o Angel, vocês têm?', 'tem o angel da thierry mugler']) {
+// 14/12: "tem o X?" passou a ter resposta pronta com os cards (server/temPerfumePeloNome.test.ts). Aqui ficam frases
+// com o nome que continuam indo para a IA, para conferir a lista enviada a ela (a verificação é a mesma).
+for (const message of ['me fala do perfume angel', 'e o angel?', 'e o Angel, vocês têm?', 'como é o angel da thierry mugler']) {
   test(`conversa unissex: "${message}" leva o Angel feminino e masculino na lista enviada à IA`, async () => {
     const { calls } = await ask(message);
     assert.ok(calls.length > 0, 'a pergunta vai para a IA');
@@ -99,8 +101,8 @@ async function askMasculino(message: string) {
   return calls;
 }
 
-test('conversa masculina: "tem o good girl?" leva o Good Girl (feminino) na lista enviada à IA', async () => {
-  const calls = await askMasculino('tem o good girl?');
+test('conversa masculina: "me fala do good girl" leva o Good Girl (feminino) na lista enviada à IA', async () => {
+  const calls = await askMasculino('me fala do good girl');
   assert.ok(calls.length > 0);
   for (const instruction of calls) assert.ok(inList(instruction, 'ABF056'), 'ABF056 (Good Girl) precisa estar na lista da IA');
 });

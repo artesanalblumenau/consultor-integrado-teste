@@ -72,8 +72,8 @@ test('conversa feminina: pedido novo com "de" ("presente de natal") e a IA mostr
   assert.equal(result.model, 'backend-gender-reconfirmation', 'o "de" não pode contar como perfume citado pelo nome');
 });
 
-test('continua valendo: nome de verdade com "de" ("tem o bleu de chanel?") numa conversa unissex leva o ABM020 para a IA', async () => {
-  const { calls } = await ask(UNISSEX, ['ABU019', 'ABU003', 'ABU029'], 'tem o bleu de chanel?');
+test('continua valendo: nome de verdade com "de" ("me fala do bleu de chanel") numa conversa unissex leva o ABM020 para a IA', async () => {
+  const { calls } = await ask(UNISSEX, ['ABU019', 'ABU003', 'ABU029'], 'me fala do bleu de chanel');
   assert.ok(calls.length > 0);
   for (const instruction of calls) assert.ok(inList(instruction, 'ABM020'), 'ABM020 citado pelo nome precisa ir para a IA');
 });

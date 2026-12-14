@@ -686,6 +686,36 @@ export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null
 }
 
 /** Resposta direta da planilha para "quanto custa o ABx...?" (um código só). Null = não é esse caso. */
+/**
+ * "tem o X?" com nome de perfume (teste do Luciano 14/12, 16h43): resposta pronta, sem IA, com os cards de todas as
+ * versões que temos — a mesma regra que já valia para o Olympea. Antes, em "tem o sovage?" a IA perguntava "versão
+ * tradicional ou mais intenso?" sem mostrar nada. Só para a pergunta de ter o perfume: fixação, preço, volume,
+ * notas e "parecido com" continuam com a IA.
+ */
+const HAVE_QUESTION = /^(?:(?:oi|ola|bom dia|boa tarde|boa noite)\s+)?(?:(?:voces|vcs|vc|voce)\s+)?(?:tem|tem ai|teria|tens|possui|possuem|vende|vendem|trabalha com|trabalham com)\b/;
+const HAVE_OTHER_TOPIC = /\b(ml|fixa|fixacao|dura|duracao|projecao|rastro|nota|notas|cheiro|preco|valor|custa|quanto|parecido|parecida|semelhante|similar|igual|tipo|estilo|frasco|entrega|frete|pronta|estoque)\b/;
+
+export function buildHavePerfumeByNameReply(req: ChatApiRequest, catalog: RealCatalogSnapshot): ChatApiResponse | null {
+  const text = normalizeSearchableText(req.message).trim();
+  if (!HAVE_QUESTION.test(text) || HAVE_OTHER_TOPIC.test(text) || text.split(' ').length > 9) return null;
+  const named = planCNamedProducts(req.message, catalog);
+  if (!named.products.length) return null;
+  const lista = named.products.map(planCNameLabel).join(', ');
+  return {
+    replyText: named.approximate
+      ? `Você quis dizer o ${planCNameLabel(named.products[0])}? Confira nos cards.`
+      : `Temos sim! Do nosso catálogo: ${lista}. Confira nos cards.`,
+    flow: 'discover',
+    step: 'recommended',
+    profile: req.profile,
+    recommendations: named.products,
+    recommendationReasons: {},
+    lastRecommendedIds: Array.from(new Set([...(req.lastRecommendedIds ?? []), ...named.products.map((product) => product.id)])).slice(-24),
+    pendingQueryText: null,
+    model: 'backend-tem-perfume',
+  };
+}
+
 export function buildPriceByCodeReply(req: ChatApiRequest, catalog: RealCatalogSnapshot): ChatApiResponse | null {
   const codes = [...new Set((req.message.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase()))];
   if (codes.length !== 1 || !isPriceInquiry(req.message)) return null;
@@ -867,6 +897,12 @@ async function generateABConsultantReplyCore(
   const priceByCode = buildPriceByCodeReply(req, catalog);
   if (priceByCode) {
     return priceByCode;
+  }
+
+  // "tem o sovage?" / "tem o sauvage?": mostra todas as versões que temos, sem IA (regra do Olympea, 14/12).
+  const havePerfume = buildHavePerfumeByNameReply(req, catalog);
+  if (havePerfume) {
+    return havePerfume;
   }
 
   const recentVisitorHistory = (req.history ?? [])

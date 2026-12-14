@@ -65,9 +65,10 @@ test('plano C: pedido sem nome de perfume continua igual (2+1 do gênero, regra 
   assert.doesNotMatch(r!.replyText, /Temos sim|Você quis dizer/);
 });
 
-test('plano C de ponta a ponta: IA fora do ar e o cliente pergunta "vocês tem o angel?" → cards do Angel, sem erro 503', async () => {
+test('plano C de ponta a ponta: IA fora do ar e o cliente pede "quero o angel" → cards do Angel, sem erro 503', async () => {
+  // 14/12: "vocês tem o angel?" agora tem resposta pronta antes da IA (server/temPerfumePeloNome.test.ts).
   resetFallbackDailyQuotaCooldown();
-  const r = await generateABConsultantReply(pedido('vocês tem o angel?'), SNAPSHOT, {
+  const r = await generateABConsultantReply(pedido('quero o angel'), SNAPSHOT, {
     callModel: async () => { throw Object.assign(new Error('UNAVAILABLE'), { status: 503 }); },
   });
   assert.equal(r.model, 'backend-plano-c');
