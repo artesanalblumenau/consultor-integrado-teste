@@ -1514,15 +1514,13 @@
     }
     // Registra somente a abertura efetiva do visualizador do produto.
     document.addEventListener('click',function(event){
-      // Registra cliques somente no endereço oficial do catálogo.
-      // Endereços de teste, incluindo workers.dev alternativos, ficam fora da contagem.
-      if(window.location.hostname !== 'catalogo.artesanalblumenau.workers.dev') return;
+      // Consultor: manda origem=consultor; a planilha 5 MAIS VISTOS só conta com a aba CHAVE em ATIVADO (Luciano 14/12).
       var trigger=event.target&&event.target.closest?event.target.closest('[data-image-code]'):null;
       if(!trigger)return;
       var code=safeCode(trigger.getAttribute('data-image-code'));
       if(!/^[A-Z0-9_-]{2,20}$/.test(code))return;
       var name=String(trigger.getAttribute('data-image-title')||'').trim().slice(0,150);
-      var url=API+'?acao=clique&codigo='+encodeURIComponent(code)+'&nome='+encodeURIComponent(name)+'&t='+Date.now();
+      var url=API+'?acao=clique&codigo='+encodeURIComponent(code)+'&nome='+encodeURIComponent(name)+'&origem=consultor&t='+Date.now();
       try{fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){});}catch(e){}
     },true);
 
@@ -1699,11 +1697,9 @@
       return /Android|iPhone|iPad|iPod|Mobile|Tablet|Windows Phone/i.test(ua) ? 'Mobile' : 'PC';
     }
     window.abRegistrarEvento=function(tipo,categoria,quantidade){
-      // Registra métricas somente no endereço oficial do catálogo.
-      // Todos os endereços de teste ficam fora da contagem.
-      if(window.location.hostname !== 'catalogo.artesanalblumenau.workers.dev') return false;
+      // Consultor: manda origem=consultor; a planilha 5 MAIS VISTOS só conta com a aba CHAVE em ATIVADO (Luciano 14/12).
       var dispositivo=abTipoDispositivo();
-      var url=API+'?acao=evento&tipo='+encodeURIComponent(tipo)+'&categoria='+encodeURIComponent(categoria||'')+'&dispositivo='+encodeURIComponent(dispositivo);
+      var url=API+'?acao=evento&origem=consultor&tipo='+encodeURIComponent(tipo)+'&categoria='+encodeURIComponent(categoria||'')+'&dispositivo='+encodeURIComponent(dispositivo);
       if(quantidade!=null) url+='&quantidade='+encodeURIComponent(quantidade);
       url+='&t='+Date.now();
       try{fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){});}catch(e){}
@@ -1718,7 +1714,6 @@
       }catch(e){return null;}
     };
     window.abRegistrarCarrinho=function(itens){
-      if(window.location.hostname !== 'catalogo.artesanalblumenau.workers.dev') return false;
       try{
         var id=localStorage.getItem('abCartTrackingId');
         if(!id){id=window.abNovoIdCarrinho();}
@@ -1727,7 +1722,7 @@
           codigo:String(item.code||''),nome:String(item.name||''),tamanho:String(item.size||''),
           quantidade:Number(item.qty)||0,preco:Number(item.price)||0
         };})};
-        var url=API+'?acao=carrinho&dados='+encodeURIComponent(JSON.stringify(dados))+'&t='+Date.now();
+        var url=API+'?acao=carrinho&origem=consultor&dados='+encodeURIComponent(JSON.stringify(dados))+'&t='+Date.now();
         fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){});
         return true;
       }catch(e){return false;}

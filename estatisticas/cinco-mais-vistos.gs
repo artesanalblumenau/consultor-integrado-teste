@@ -9,8 +9,20 @@ const DIAS_RANKING = 7;
 const DIAS_GUARDAR = 30;
 const FORMATO_DATA = 'dd/MM/yyyy HH:mm:ss';
 
+// CHAVE DO CONSULTOR (14/12/2026)
+// Aba CHAVE, célula B1: ATIVADO = o consultor conta; DESATIVADO = não conta.
+// O catálogo oficial não manda "origem" e conta sempre, como antes.
+const ABA_CHAVE = 'CHAVE';
+
 function doGet(e) {
   const p = (e && e.parameter) || {};
+
+  // Visita, carrinho e clique vindos do consultor só contam com a chave ATIVADO.
+  if (p.origem === 'consultor' &&
+      (p.acao === 'clique' || p.acao === 'evento' || p.acao === 'carrinho') &&
+      !consultorAtivo_()) {
+    return json_({ ok: true, contado: false });
+  }
 
   if (p.acao === 'clique') return registrar_(p.codigo, p.nome);
   if (p.acao === 'top') return top_(parseInt(p.n, 10) || 5);
@@ -24,6 +36,43 @@ function doGet(e) {
   }
 
   return json_({ ok: true });
+}
+
+// Lê a chave. Vazia, aba faltando ou erro = desligado (não suja os números).
+function consultorAtivo_() {
+  try {
+    const a = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_CHAVE);
+    if (!a) return false;
+    const valor = a.getRange('B1').getValue();
+    if (valor === true) return true;
+    return String(valor || '').trim().toUpperCase() === 'ATIVADO';
+  } catch (erro) {
+    return false;
+  }
+}
+
+// RODAR UMA VEZ (menu Executar): cria a aba CHAVE e o menu ATIVADO / DESATIVADO na B1.
+// Pode rodar de novo sem medo: não muda o que já está escolhido.
+function configurarChave() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let a = ss.getSheetByName(ABA_CHAVE);
+
+  if (!a) {
+    a = ss.insertSheet(ABA_CHAVE);
+  }
+
+  a.getRange('A1').setValue('Contar o consultor').setFontWeight('bold');
+
+  const atual = String(a.getRange('B1').getValue() || '').trim().toUpperCase();
+  a.getRange('B1').setValue(atual === 'ATIVADO' ? 'ATIVADO' : 'DESATIVADO');
+
+  const regra = SpreadsheetApp.newDataValidation()
+    .requireValueInList(['ATIVADO', 'DESATIVADO'])
+    .setAllowInvalid(false)
+    .build();
+  a.getRange('B1').setDataValidation(regra);
+
+  a.autoResizeColumn(1);
 }
 
 function json_(obj) {
