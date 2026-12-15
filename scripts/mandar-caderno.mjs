@@ -10,3 +10,6 @@ for (const it of itens) {
   console.log('CADERNO', JSON.stringify(it.pergunta), r.status, t.slice(0, 200));
   await new Promise((ok) => setTimeout(ok, 1500));
 }
+// Depois: lê as respostas APROVADAS (para o Claude conferir as palavras do Luciano).
+const lidas = await (await fetch(URL_CADERNO, { redirect: 'follow' })).json();
+console.log('APROVADAS ' + JSON.stringify(lidas));
