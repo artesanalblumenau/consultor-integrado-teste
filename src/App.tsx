@@ -767,6 +767,7 @@ export default function App() {
                   isProductPanelOpen={isEmbed && Boolean(consultantProduct)}
                   diagnosticsEnabled={diagnosticsEnabled}
                   onDiagnosticsRender={handleDiagnosticsRender}
+                  catalogProducts={catalogProducts}
                 />
               </div>
 
