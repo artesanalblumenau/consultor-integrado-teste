@@ -47,6 +47,9 @@ import {
   buildVagueClarificationText,
   detectVagueAttributeQuestion,
   resolveClearShownQuestion,
+  resolveComparisonAboutShown,
+  buildShownComparisonFromCatalog,
+  mentionsShown,
   resolveUnclearVagueAnswer,
   resolveVagueClarificationAnswer,
   strayFromShown,
@@ -821,16 +824,49 @@ async function generateABConsultantReplyCore(
   // A IA recebe a pergunta JUNTO com os códigos da tela e a resposta não mostra cards.
   const shownFollowUp = options.vagueAnswerResolved
     ? null
-    : resolveVagueClarificationAnswer(req) ?? resolveUnclearVagueAnswer(req, catalog) ?? resolveClearShownQuestion(req, catalog);
+    : resolveVagueClarificationAnswer(req) ?? resolveUnclearVagueAnswer(req, catalog) ?? resolveClearShownQuestion(req, catalog) ??
+      resolveComparisonAboutShown(req, catalog);
   if (shownFollowUp) {
+    const shownIds = req.lastRecommendedIds ?? [];
+    // Comparação dos perfumes de cima (Luciano 15/12): se a IA falha, se perde ou não fala de nenhum
+    // deles, responde pela planilha (família, intensidade, notas) — nunca sem resposta, nunca outros perfumes.
+    const catalogComparison = shownFollowUp.scope === 'comparison' ? buildShownComparisonFromCatalog(shownIds, catalog) : null;
+    const comparisonFromCatalog = (model: string): ChatApiResponse => ({
+      replyText: catalogComparison!,
+      flow: req.flow ?? 'idle',
+      step: req.step ?? 'welcome',
+      profile: req.profile,
+      recommendations: [],
+      recommendationReasons: {},
+      lastRecommendedIds: shownIds,
+      pendingQueryText: null,
+      model,
+      suppressCodeCards: true,
+    } as ChatApiResponse);
     // Direto no núcleo: a rede do gênero não pode trocar a explicação por "quer continuar com masculinos?"
     // quando a IA está fora e o plano C escolheu cards (site, 08/12 11h). A rede ainda vale na resposta final.
-    const answered = await generateABConsultantReplyCore(
-      { ...req, message: shownFollowUp.message },
-      catalog,
-      { ...options, vagueAnswerResolved: true }
-    );
-    const shownIds = req.lastRecommendedIds ?? [];
+    let answered: ChatApiResponse;
+    try {
+      answered = await generateABConsultantReplyCore(
+        { ...req, message: shownFollowUp.message },
+        catalog,
+        { ...options, vagueAnswerResolved: true }
+      );
+    } catch (error) {
+      if (!catalogComparison || signal?.aborted) throw error;
+      console.warn(`[comparar-mostrados] IA falhou; comparando pela planilha (${(error as Error)?.message ?? error})`);
+      return comparisonFromCatalog('backend-comparacao-planilha');
+    }
+    if (
+      catalogComparison &&
+      (answered.model === 'backend-plano-c' ||
+        answered.model === 'backend-gender-reconfirmation' ||
+        strayFromShown(answered as Parameters<typeof strayFromShown>[0], shownIds) ||
+        !mentionsShown(answered.replyText, shownIds, catalog))
+    ) {
+      console.warn(`[comparar-mostrados] resposta não falava dos perfumes da tela; comparando pela planilha (modelo ${answered.model})`);
+      return comparisonFromCatalog('backend-comparacao-planilha');
+    }
     const base = {
       ...answered,
       // Plano C (IA fora do ar) escolhe cards; aqui não faz sentido: avisa com educação.

@@ -187,3 +187,85 @@ export function buildShownReconfirmationText(topic: string, shownIds: string[]):
   const codes = shownIds.map((id) => id.toUpperCase());
   return `Só para confirmar (${codeList(codes)}, acima): ${buildVagueClarificationText(topic, codes.length).replace(/^Só para eu entender: v/, 'v')}`;
 }
+
+// Pergunta que compara ou avalia os perfumes de cima (Luciano 15/12: "qual a diferença entre eles?",
+// "compara esses", "qual dessas é mais suave?", "esses são bons para o dia?").
+const ABOUT_SHOWN_COMPARISON =
+  /\b(eles|elas|deles|delas|esses|essas|estes|estas|desses|dessas|destes|destas|nesses|nessas|entre os|entre as|os tres|as tres|os 3|as 3|dos 3|das 3|cada um|cada uma|diferenca|diferencas|compara|comparar|comparando|comparacao)\b/;
+// Pedido novo ("quero outros", "tem outras opções?", "quero perfume masculino"): não é sobre os de cima.
+const COMPARISON_NEW_REQUEST = /\b(outro|outra|outros|outras|mais opcoes|novas?|novos?)\b/;
+const COMPARISON_WANTS = /\b(quero|procuro|busco|gostaria|preciso|queria)\b(?!\s+(de\s+)?(saber|entender|comparar|uma comparacao))/;
+
+/**
+ * Pergunta que compara/avalia os perfumes da tela. A IA recebe a pergunta JUNTO com os códigos
+ * (antes recebia só "eles" e comparava outros perfumes). Fixação/duração/projeção ficam com
+ * resolveClearShownQuestion e a pergunta "das opções ou em geral?". Null = não é o caso.
+ */
+export function resolveComparisonAboutShown(
+  req: ChatApiRequest,
+  catalog: RealCatalogSnapshot
+): { message: string; scope: 'comparison'; topic: string } | null {
+  const codes = shownCodes(req);
+  if (codes.length === 0) return null;
+  const norm = normalized(req.message);
+  if (!norm || norm.split(/\s+/).length > 14) return null;
+  if (!ABOUT_SHOWN_COMPARISON.test(norm)) return null;
+  if (topicOf(norm)) return null;
+  if (COMPARISON_NEW_REQUEST.test(norm) || COMPARISON_WANTS.test(norm) || isRecommendationRequest(req.message)) return null;
+  if (/\bab[mfu]\s?\d{2,4}\b/.test(norm)) return null;
+  const withoutTinyWords = req.message.split(/\s+/).filter((word) => word.replace(/[^\p{L}\d]/gu, '').length > 2).join(' ');
+  if (withoutTinyWords && findRealCatalogMatches(withoutTinyWords, catalog.products, 1).length > 0) return null;
+  const list = codeList(codes);
+  return {
+    scope: 'comparison',
+    topic: 'a diferença',
+    message: `${req.message.trim()} (pergunta sobre os perfumes ${list} que você me mostrou; responda só sobre esses, citando o código de cada um, e não cite nenhum outro perfume)`,
+  };
+}
+
+/** A resposta da IA fala de pelo menos um dos perfumes mostrados (código ou nome)? */
+export function mentionsShown(replyText: string, shownIds: string[], catalog: RealCatalogSnapshot): boolean {
+  const text = normalizeSearchableText(replyText);
+  return shownIds.some((id) => {
+    const code = id.toUpperCase();
+    if (new RegExp(`\\b${code}\\b`, 'i').test(replyText)) return true;
+    const product = catalog.products.find((p) => String(p.code ?? p.id).toUpperCase() === code);
+    const name = normalizeSearchableText(product?.inspirationName?.trim() || '');
+    return name.length >= 3 && text.includes(name);
+  });
+}
+
+function joinPt(items: string[]): string {
+  return items.length > 1 ? `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}` : items[0] ?? '';
+}
+
+/**
+ * Comparação pela planilha, sem IA: família, intensidade e as primeiras notas de cada nível de cada
+ * perfume da tela. Usada quando a IA se perde ou está fora do ar. Código desconhecido → null.
+ */
+export function buildShownComparisonFromCatalog(shownIds: string[], catalog: RealCatalogSnapshot): string | null {
+  const lines: string[] = [];
+  for (const id of shownIds) {
+    const code = id.toUpperCase();
+    const product = catalog.products.find((p) => String(p.code ?? p.id).toUpperCase() === code);
+    if (!product) continue;
+    const label = `${code} — ${product.inspirationName?.trim() || product.name}`;
+    const facts: string[] = [];
+    if (product.familyLabel) facts.push(`família ${product.familyLabel}`);
+    if (product.intensity) facts.push(`intensidade ${product.intensity}`);
+    const pyramid = product.pyramid ?? { top: [], heart: [], base: [] };
+    const pick = (notes: string[] | undefined) => joinPt((notes ?? []).slice(0, 3).map((n) => n.trim().toLocaleLowerCase('pt-BR')).filter(Boolean));
+    const parts: string[] = [];
+    if (pyramid.top?.length) parts.push(`saída com ${pick(pyramid.top)}`);
+    if (pyramid.heart?.length) parts.push(`coração com ${pick(pyramid.heart)}`);
+    if (pyramid.base?.length) parts.push(`fundo com ${pick(pyramid.base)}`);
+    const notes = parts.length ? `. ${parts.join('; ').replace(/^s/, 'S').replace(/^c/, 'C').replace(/^f/, 'F')}` : '';
+    lines.push(`${label}: ${facts.join(', ')}${notes}.`);
+  }
+  if (lines.length === 0) return null;
+  return [
+    'Veja como eles se diferenciam, pelo nosso catálogo:',
+    ...lines,
+    'Me conte o que mais importa para você (mais doce, mais fresco, para o dia ou para a noite) que eu ajudo a escolher entre eles.',
+  ].join('\n\n');
+}
