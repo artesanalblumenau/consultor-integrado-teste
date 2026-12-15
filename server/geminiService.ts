@@ -3,6 +3,7 @@ import { buildBottleDescriptionReply } from './bottleDescription.ts';
 import type { CatalogProduct } from '../src/domain/catalog.ts';
 import { buildCatalogVocabulary, looksLikePerfumeRequest } from '../src/domain/perfumeRequestSignals.ts';
 import { enforceRecommendationComposition } from './recommendationComposition.ts';
+import { escolherParaPedido, pedidoEspecifico, textoPedidoEspecifico } from './pedidoEspecifico.ts';
 import { PLAN_C_AFTER_MS } from './chainConfig.ts';
 import { buildScentReply } from './scentSearch.ts';
 import {
@@ -336,6 +337,25 @@ export function buildPlanCReply(
     );
     return [...ranked, ...rest].slice(0, count);
   };
+
+  // Pedido específico (tamanho / quantidade de um gênero, Luciano 15/12): mesma escolha do caminho com IA.
+  const especifico = pedidoEspecifico(req.message, genderHint);
+  if (especifico) {
+    const ranked = genderHint ? findCompositionCandidates(query, available, genderHint, [...excluded], req.profile) : [];
+    const escolha = escolherParaPedido(especifico, genderHint, [], ranked, available, [...excluded]);
+    if (!escolha.products.length) console.warn('[planoC] pedido específico sem perfume que caiba (tamanho/gênero)');
+    return {
+      replyText: textoPedidoEspecifico(escolha.products.length, genderHint, especifico, escolha.semUnissexNoTamanho),
+      flow: 'discover',
+      step: 'recommended',
+      profile: req.profile,
+      recommendations: escolha.products,
+      recommendationReasons: {},
+      lastRecommendedIds: escolha.products.map((product) => product.id),
+      pendingQueryText: null,
+      model: 'backend-plano-c',
+    };
+  }
 
   const chosen: CatalogProduct[] = [];
   if (genderHint === 'masculino' || genderHint === 'feminino') {
@@ -1358,7 +1378,56 @@ async function generateABConsultantReplyCore(
           }
         }
 
-        if (parsed.recommendations.length > 0) {
+        // Pedido específico (Luciano 15/12 20h03): tamanho ("100 ml") e/ou quantidade de um gênero
+        // ("3 opções de perfumes masculinos"). É pedido, não sugestão: todos no tamanho, e só o gênero pedido
+        // quando ele pede a quantidade. Pedido comum segue a regra 2+1 de cima.
+        const especifico = pedidoEspecifico(req.message, effectiveGenderHint);
+        const aplicaPedidoEspecifico =
+          Boolean(especifico) && !answeringAboutShown && (shouldRenderRecommendationSelection || explicitViewRequest);
+        if (especifico && aplicaPedidoEspecifico) {
+          const alreadyShownIds = req.lastRecommendedIds ?? [];
+          const query = [
+            ...recentGenderTexts.slice(-4),
+            req.message,
+            req.profile?.familyLabel ?? '',
+            req.profile?.intensityLabel ?? '',
+            req.profile?.occasionLabel ?? '',
+          ].filter(Boolean).join(' ');
+          const ranked = effectiveGenderHint
+            ? findCompositionCandidates(query, catalog.availableProducts, effectiveGenderHint, alreadyShownIds, req.profile)
+            : [];
+          const escolha = escolherParaPedido(
+            especifico,
+            effectiveGenderHint,
+            parsed.recommendations,
+            ranked,
+            catalog.availableProducts,
+            alreadyShownIds
+          );
+          const novos = new Set(escolha.products.map((product) => product.id));
+          parsed.recommendations = escolha.products;
+          parsed.recommendationReasons = Object.fromEntries(
+            escolha.products.map((product) => [
+              product.id,
+              parsed.recommendationReasons?.[product.id] ?? buildProtectedOlfactorySummary(product),
+            ])
+          );
+          parsed.lastRecommendedIds = Array.from(
+            new Set([
+              ...parsed.lastRecommendedIds.filter((id) => novos.has(id) || alreadyShownIds.includes(id)),
+              ...escolha.products.map((product) => product.id),
+            ])
+          ).slice(-24);
+          parsed.step = 'recommended';
+          parsed.replyText = textoPedidoEspecifico(
+            escolha.products.length,
+            effectiveGenderHint,
+            especifico,
+            escolha.semUnissexNoTamanho
+          );
+        }
+
+        if (parsed.recommendations.length > 0 && !aplicaPedidoEspecifico) {
           const count = parsed.recommendations.length;
           const singleFamily = count === 1 ? parsed.recommendations[0]?.familyLabel?.toLowerCase() : '';
           parsed.replyText = count === 1
