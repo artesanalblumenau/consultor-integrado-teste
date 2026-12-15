@@ -10,6 +10,14 @@ export interface TrechoTexto {
 
 const CODIGO = /\bAB[MFU]\d{2,4}\b/gi;
 
+// Aviso de que horas/fixação são estimativa (vai em negrito, num parágrafo próprio, no fim).
+const AVISO = /\b(estimativa|estimativas|referencias? tecnicas?|nao (e )?(uma )?regra|tempo real pode|pode variar|varia(ndo)? conforme)\b/;
+
+function ehAviso(frase: string): boolean {
+  const norm = frase.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return AVISO.test(norm) && !new RegExp(CODIGO.source, 'i').test(frase);
+}
+
 function escapar(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -35,16 +43,18 @@ function separarPorPerfume(texto: string): string {
       if (atual) blocos.push(atual);
       // Frases finais sem perfume ("É estimativa, não regra.") saem do parágrafo do último perfume, mas só
       // quando os outros perfumes foram descritos numa frase só cada um. Se cada perfume tem mais frases
-      // (teste do Luciano 15/12 19h47), a frase final é do último perfume e fica com ele.
+      // (teste do Luciano 15/12 19h47), a frase final é do último perfume e fica com ele — a não ser que
+      // seja o aviso de estimativa, que sempre vai para um parágrafo próprio (Luciano 15/12 20h18).
       const temCodigo = (frase: string) => new RegExp(CODIGO.source, 'i').test(frase);
       const sentencas = (bloco: string) => bloco.split(/(?<=[.!?;])\s+(?=\S)/);
       const outrosComPerfume = blocos.slice(0, -1).filter(temCodigo);
       const outrosSoUmaFrase = outrosComPerfume.length > 0 && outrosComPerfume.every((bloco) => sentencas(bloco).every(temCodigo));
       const ultimo = blocos[blocos.length - 1];
-      if (blocos.length > 1 && ultimo && outrosSoUmaFrase) {
-        const partes = ultimo.split(/(?<=[.!?;])\s+(?=\S)/);
+      if (blocos.length > 1 && ultimo) {
+        const partes = sentencas(ultimo);
         let corte = partes.length;
-        while (corte > 1 && !new RegExp(CODIGO.source, 'i').test(partes[corte - 1])) corte--;
+        const podeSair = (frase: string) => !temCodigo(frase) && (outrosSoUmaFrase || ehAviso(frase));
+        while (corte > 1 && podeSair(partes[corte - 1])) corte--;
         if (corte < partes.length) {
           blocos[blocos.length - 1] = partes.slice(0, corte).join(' ');
           blocos.push(partes.slice(corte).join(' '));
@@ -93,6 +103,16 @@ export function formatarTextoPorPerfume(
     achar.lastIndex = fim;
   }
   const resto = separado.slice(posicao);
-  if (resto) trechos.push({ texto: resto });
+  if (resto) {
+    // Último parágrafo só com aviso de estimativa → todo em negrito (Luciano 15/12 20h18).
+    const quebra = resto.lastIndexOf('\n\n');
+    const ultimoParagrafo = quebra >= 0 ? resto.slice(quebra + 2) : '';
+    if (ultimoParagrafo && ehAviso(ultimoParagrafo)) {
+      trechos.push({ texto: resto.slice(0, quebra + 2) });
+      trechos.push({ texto: ultimoParagrafo, negrito: true });
+    } else {
+      trechos.push({ texto: resto });
+    }
+  }
   return trechos;
 }

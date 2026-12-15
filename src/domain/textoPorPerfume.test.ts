@@ -28,7 +28,8 @@ test('fixação de 3 perfumes num bloco corrido → um parágrafo por perfume, c
     texto(r),
     'O ABM085 Imagination tem fixação estimada de 6 a 8 horas na pele.\n\nO ABM060 Light Blue Pour Homme tem fixação estimada de 5 a 7 horas.\n\nO ABU011 CK One tem fixação estimada de 4 a 6 horas.\n\nÉ estimativa, não regra.'
   );
-  assert.deepEqual(negritos(r), ['ABM085 Imagination', 'ABM060 Light Blue Pour Homme', 'ABU011 CK One']);
+  // Desde 15/12 20h18 (pedido do Luciano) o aviso de estimativa do final também fica em negrito.
+  assert.deepEqual(negritos(r), ['ABM085 Imagination', 'ABM060 Light Blue Pour Homme', 'ABU011 CK One', 'É estimativa, não regra.']);
 });
 
 test('teste do Luciano no site (15/12 19h47): cada perfume com 2 frases; a última frase do Accento fica com ele', () => {
@@ -40,6 +41,30 @@ test('teste do Luciano no site (15/12 19h47): cada perfume com 2 frases; a últi
     'A fixação é uma experiência individual.\n\nO ABF042 — Amarige tem fixação estimada de 8 a 12 horas ou mais. Nas primeiras 2 a 3 horas, a saída é intensa; depois, a projeção suaviza.\n\nO ABF048 — 212 NYC tem fixação estimada de 6 a 8 horas. Nas primeiras 1 a 2 horas, a saída é mais presente; depois, fica mais intimista.\n\nJá o ABU026 — Accento tem fixação estimada de 7 a 10 horas. Nas primeiras 2 horas, o frescor do abacaxi é bem marcante; em seguida, a projeção fica moderada.'
   );
   assert.deepEqual(negritos(r), ['ABF042 — Amarige', 'ABF048 — 212 NYC', 'ABU026 — Accento']);
+});
+
+test('aviso de estimativa no final (Luciano 15/12 20h18): vai para um parágrafo próprio, todo em negrito', () => {
+  const produtos = [...PRODUCTS, { code: 'ABM020', inspirationName: 'Bleu de Chanel' }, { code: 'ABM017', inspirationName: '212 vip black' }, { code: 'ABM083', inspirationName: 'Althair' }];
+  const aviso = 'Vale reforçar que essas faixas são referências técnicas baseadas na densidade das notas, mas o tempo real pode ser menor ou maior, variando conforme a pele, hidratação, temperatura corporal e condições do ambiente.';
+  const original =
+    'O ABM020 — Bleu de Chanel tem fixação estimada de 6 a 9 horas na pele. Depois, a projeção fica moderada. ' +
+    'O ABM017 — 212 vip black tem fixação estimada de 6 a 8 horas na pele. Após esse período, a projeção torna-se moderada. ' +
+    'Já o ABM083 — Althair tem fixação estimada de 8 a 12 horas ou mais na pele. Em seguida, a projeção segue perceptível. ' + aviso;
+  const r = formatarTextoPorPerfume(original, produtos);
+  assert.ok(texto(r).endsWith(`perceptível.\n\n${aviso}`), texto(r));
+  assert.deepEqual(negritos(r), ['ABM020 — Bleu de Chanel', 'ABM017 — 212 vip black', 'ABM083 — Althair', aviso]);
+});
+
+test('"É estimativa, não regra." no final também fica em negrito', () => {
+  const r = formatarTextoPorPerfume('O ABM085 Imagination fixa 6 a 8 horas. O ABU011 CK One fixa 4 a 6 horas. É estimativa, não regra.', PRODUCTS);
+  assert.equal(texto(r), 'O ABM085 Imagination fixa 6 a 8 horas.\n\nO ABU011 CK One fixa 4 a 6 horas.\n\nÉ estimativa, não regra.');
+  assert.deepEqual(negritos(r), ['ABM085 Imagination', 'ABU011 CK One', 'É estimativa, não regra.']);
+});
+
+test('frase final que não é aviso continua com o último perfume e sem negrito', () => {
+  const r = formatarTextoPorPerfume('O ABF042 — Amarige é intenso. Ótimo à noite. Já o ABU026 — Accento é vibrante. O abacaxi marca bem.', PRODUCTS);
+  assert.ok(texto(r).endsWith('Já o ABU026 — Accento é vibrante. O abacaxi marca bem.'));
+  assert.deepEqual(negritos(r), ['ABF042 — Amarige', 'ABU026 — Accento']);
 });
 
 test('nome com travessão ou entre parênteses também fica em negrito', () => {
