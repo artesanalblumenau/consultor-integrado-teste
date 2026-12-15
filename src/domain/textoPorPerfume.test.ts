@@ -31,6 +31,17 @@ test('fixação de 3 perfumes num bloco corrido → um parágrafo por perfume, c
   assert.deepEqual(negritos(r), ['ABM085 Imagination', 'ABM060 Light Blue Pour Homme', 'ABU011 CK One']);
 });
 
+test('teste do Luciano no site (15/12 19h47): cada perfume com 2 frases; a última frase do Accento fica com ele', () => {
+  const original =
+    'A fixação é uma experiência individual. O ABF042 — Amarige tem fixação estimada de 8 a 12 horas ou mais. Nas primeiras 2 a 3 horas, a saída é intensa; depois, a projeção suaviza. O ABF048 — 212 NYC tem fixação estimada de 6 a 8 horas. Nas primeiras 1 a 2 horas, a saída é mais presente; depois, fica mais intimista. Já o ABU026 — Accento tem fixação estimada de 7 a 10 horas. Nas primeiras 2 horas, o frescor do abacaxi é bem marcante; em seguida, a projeção fica moderada.';
+  const r = formatarTextoPorPerfume(original, PRODUCTS);
+  assert.equal(
+    texto(r),
+    'A fixação é uma experiência individual.\n\nO ABF042 — Amarige tem fixação estimada de 8 a 12 horas ou mais. Nas primeiras 2 a 3 horas, a saída é intensa; depois, a projeção suaviza.\n\nO ABF048 — 212 NYC tem fixação estimada de 6 a 8 horas. Nas primeiras 1 a 2 horas, a saída é mais presente; depois, fica mais intimista.\n\nJá o ABU026 — Accento tem fixação estimada de 7 a 10 horas. Nas primeiras 2 horas, o frescor do abacaxi é bem marcante; em seguida, a projeção fica moderada.'
+  );
+  assert.deepEqual(negritos(r), ['ABF042 — Amarige', 'ABF048 — 212 NYC', 'ABU026 — Accento']);
+});
+
 test('nome com travessão ou entre parênteses também fica em negrito', () => {
   const r = formatarTextoPorPerfume('Veja as opções. O ABF042 — Amarige é floral. Já o ABU026 (Accento) é chipre.', PRODUCTS);
   assert.deepEqual(negritos(r), ['ABF042 — Amarige', 'ABU026 (Accento)']);

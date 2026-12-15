@@ -33,9 +33,15 @@ function separarPorPerfume(texto: string): string {
         }
       }
       if (atual) blocos.push(atual);
-      // Frases finais sem perfume ("É estimativa, não regra.") saem do parágrafo do último perfume.
+      // Frases finais sem perfume ("É estimativa, não regra.") saem do parágrafo do último perfume, mas só
+      // quando os outros perfumes foram descritos numa frase só cada um. Se cada perfume tem mais frases
+      // (teste do Luciano 15/12 19h47), a frase final é do último perfume e fica com ele.
+      const temCodigo = (frase: string) => new RegExp(CODIGO.source, 'i').test(frase);
+      const sentencas = (bloco: string) => bloco.split(/(?<=[.!?;])\s+(?=\S)/);
+      const outrosComPerfume = blocos.slice(0, -1).filter(temCodigo);
+      const outrosSoUmaFrase = outrosComPerfume.length > 0 && outrosComPerfume.every((bloco) => sentencas(bloco).every(temCodigo));
       const ultimo = blocos[blocos.length - 1];
-      if (blocos.length > 1 && ultimo) {
+      if (blocos.length > 1 && ultimo && outrosSoUmaFrase) {
         const partes = ultimo.split(/(?<=[.!?;])\s+(?=\S)/);
         let corte = partes.length;
         while (corte > 1 && !new RegExp(CODIGO.source, 'i').test(partes[corte - 1])) corte--;
