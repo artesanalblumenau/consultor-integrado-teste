@@ -43,7 +43,7 @@ export function detectVagueAttributeQuestion(
   req: ChatApiRequest,
   catalog: RealCatalogSnapshot
 ): { topic: string; shown: string[] } | null {
-  const shown = req.lastRecommendedIds ?? [];
+  const shown = shownNowIds(req);
   if (shown.length === 0) return null;
   const norm = normalized(req.message);
   if (!norm || norm.split(/\s+/).length > 14) return null;
@@ -88,7 +88,7 @@ export function resolveVagueClarificationAnswer(
     return { scope: 'general', message: `Como funciona ${generalTopic} dos perfumes em geral?` };
   }
   if (ANSWER_SHOWN.test(norm) || (ANSWER_SHOWN_ANYWHERE.test(norm) && !NEW_REQUEST_HINT.test(norm))) {
-    const codes = (req.lastRecommendedIds ?? []).map((id) => id.toUpperCase());
+    const codes = shownCodes(req);
     const list = codes.length > 1 ? `${codes.slice(0, -1).join(', ')} e ${codes[codes.length - 1]}` : codes[0] ?? '';
     return { scope: 'shown', message: `Como é ${topic} dos perfumes ${list} que você me mostrou? Explique a fixação de cada um.` };
   }
@@ -99,8 +99,18 @@ function codeList(codes: string[]): string {
   return codes.length > 1 ? `${codes.slice(0, -1).join(', ')} e ${codes[codes.length - 1]}` : codes[0] ?? '';
 }
 
+/**
+ * Perfumes que estão na tela agora: os da ÚLTIMA resposta com cards (a tela manda em shownNowIds).
+ * "lastRecommendedIds" guarda todos os da conversa (para não repetir) e misturava femininos e
+ * masculinos (Luciano 15/12 19h59). Página antiga, sem shownNowIds → usa a lista grande, como antes.
+ */
+export function shownNowIds(req: ChatApiRequest): string[] {
+  const agora = (req.shownNowIds ?? []).filter(Boolean);
+  return agora.length > 0 ? agora : req.lastRecommendedIds ?? [];
+}
+
 function shownCodes(req: ChatApiRequest): string[] {
-  return (req.lastRecommendedIds ?? []).map((id) => id.toUpperCase());
+  return shownNowIds(req).map((id) => id.toUpperCase());
 }
 
 /**

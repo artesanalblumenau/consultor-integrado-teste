@@ -30,7 +30,7 @@ import {
   saveConsultationState,
 } from './domain/consultationStorage';
 import { buildChatHistoryFromMessages } from './domain/geminiConsultant';
-import { cardsFromReply } from './domain/replyCards';
+import { cardsFromReply, ultimosCardsNaTela } from './domain/replyCards';
 import {
   ABDiagnosticEntry, appendABDiagnosticEntry, clearABDiagnosticEntries,
   downloadABDiagnosticReport, loadABDiagnosticEntries, loadABDiagnosticsEnabled,
@@ -347,6 +347,7 @@ export default function App() {
           flow: currentSnapshot.flow,
           step: currentSnapshot.step,
           lastRecommendedIds: currentSnapshot.lastRecommendedIds,
+          shownNowIds: ultimosCardsNaTela(currentSnapshot.messages),
           pendingQueryText: currentSnapshot.pendingQueryText,
         },
         controller.signal

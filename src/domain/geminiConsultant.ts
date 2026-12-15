@@ -47,6 +47,8 @@ export interface ChatApiRequest {
   step?: ConsultationStep;
   flow?: ConsultationFlow;
   lastRecommendedIds?: string[];
+  /** Perfumes da ÚLTIMA resposta com cards (o que está na tela). "eles/esses/deles" = estes (Luciano 15/12). */
+  shownNowIds?: string[];
   pendingQueryText?: string | null;
 }
 
@@ -824,6 +826,12 @@ export function validateChatApiRequest(
             )
             .map((id) => id.trim())
             .slice(0, 24)
+        : [],
+      shownNowIds: Array.isArray(candidate.shownNowIds)
+        ? candidate.shownNowIds
+            .filter((id): id is string => typeof id === 'string' && SAFE_PRODUCT_ID_PATTERN.test(id.trim()))
+            .map((id) => id.trim())
+            .slice(0, 3)
         : [],
       pendingQueryText:
         typeof candidate.pendingQueryText === 'string'

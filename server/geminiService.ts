@@ -50,6 +50,7 @@ import {
   resolveComparisonAboutShown,
   buildShownComparisonFromCatalog,
   mentionsShown,
+  shownNowIds,
   resolveUnclearVagueAnswer,
   resolveVagueClarificationAnswer,
   strayFromShown,
@@ -827,7 +828,8 @@ async function generateABConsultantReplyCore(
     : resolveVagueClarificationAnswer(req) ?? resolveUnclearVagueAnswer(req, catalog) ?? resolveClearShownQuestion(req, catalog) ??
       resolveComparisonAboutShown(req, catalog);
   if (shownFollowUp) {
-    const shownIds = req.lastRecommendedIds ?? [];
+    // Perfumes da última resposta com cards (Luciano 15/12 19h59); a lista grande segue na resposta.
+    const shownIds = shownNowIds(req);
     // Comparação dos perfumes de cima (Luciano 15/12): se a IA falha, se perde ou não fala de nenhum
     // deles, responde pela planilha (família, intensidade, notas) — nunca sem resposta, nunca outros perfumes.
     const catalogComparison = shownFollowUp.scope === 'comparison' ? buildShownComparisonFromCatalog(shownIds, catalog) : null;
@@ -838,7 +840,7 @@ async function generateABConsultantReplyCore(
       profile: req.profile,
       recommendations: [],
       recommendationReasons: {},
-      lastRecommendedIds: shownIds,
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
       pendingQueryText: null,
       model,
       suppressCodeCards: true,
@@ -875,7 +877,7 @@ async function generateABConsultantReplyCore(
         : answered.replyText,
       recommendations: [],
       recommendationReasons: {},
-      lastRecommendedIds: shownIds,
+      lastRecommendedIds: req.lastRecommendedIds ?? [],
       suppressCodeCards: true,
     };
     // Trava (dono, 08/12): pergunta sobre os de cima nunca responde com OUTROS perfumes. Se a IA se
