@@ -11,6 +11,13 @@ const conversas = [
   ['os perfumes são EDP ou EDT?'], ['vocês vendem para revenda?'], ['como faço o pedido?'],
   ['quero perfume doce masculino', 'qual desses fixa mais?'],
   ['quero perfume feminino floral', 'qual a diferença entre eles?'],
+  // SEMPRE no teste (pedido do Luciano 15/12): provocar a pergunta sobre os perfumes mostrados.
+  // Errado = "Para eu acertar nas opções: quer continuar com perfumes ...?" (pergunta de gênero de novo).
+  ['quero perfume feminino floral', 'qual a diferença entre eles?'],
+  ['quero perfume doce masculino', 'qual a diferença entre eles?'],
+  ['quero perfume unissex cítrico', 'compara esses perfumes'],
+  ['quero perfume feminino doce', 'qual dessas é mais suave?'],
+  ['quero perfume masculino amadeirado', 'esses são bons para o dia?'],
 ];
 async function conversa(msgs, i) {
   const sid = `diagnostico-perguntas-${Date.now()}-${i}`;

@@ -7,11 +7,11 @@ permissions:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Mandar 6 perguntas para o Caderno (pedido do Luciano 15/12)
-        run: node scripts/mandar-caderno.mjs
+      - name: Perguntas que nao sao pedido de perfume + pergunta sobre os mostrados (todas ao mesmo tempo)
+        run: node scripts/perguntas.mjs
