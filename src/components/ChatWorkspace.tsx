@@ -3,6 +3,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { CatalogProduct } from '../domain/catalog';
 import { ChatMessage, MascotMood } from '../domain/consultantEngine';
 import { PerfumeCard } from './PerfumeCard';
+import { formatarTextoPorPerfume, type TrechoTexto } from '../domain/textoPorPerfume';
 
 function renderChatMessageText(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => {
@@ -11,6 +12,15 @@ function renderChatMessageText(text: string) {
     }
     return <span key={index}>{part}</span>;
   });
+}
+
+// Pedido do Luciano (15/12): com 2+ perfumes, um parágrafo por perfume e código + nome em negrito.
+function renderTrechos(trechos: TrechoTexto[]) {
+  return trechos.map((trecho, index) =>
+    trecho.negrito
+      ? <strong key={index} className="font-semibold">{trecho.texto}</strong>
+      : <span key={index}>{renderChatMessageText(trecho.texto)}</span>
+  );
 }
 
 interface ChatWorkspaceProps {
@@ -23,6 +33,7 @@ interface ChatWorkspaceProps {
   isProductPanelOpen?: boolean;
   diagnosticsEnabled?: boolean;
   onDiagnosticsRender?: (summary: { messageId: string; cardCount: number; productCodes: string[] }) => void;
+  catalogProducts?: CatalogProduct[];
 }
 
 export function ChatWorkspace({
@@ -35,6 +46,7 @@ export function ChatWorkspace({
   isProductPanelOpen = false,
   diagnosticsEnabled = false,
   onDiagnosticsRender,
+  catalogProducts = [],
 }: ChatWorkspaceProps) {
   const [draft, setDraft] = useState('');
   const messageListRef = useRef<HTMLDivElement>(null);
@@ -211,7 +223,7 @@ export function ChatWorkspace({
                     : 'bg-[#234736] text-white'
                 }`}
               >
-                {renderChatMessageText(message.text)}
+                {isAB ? renderTrechos(formatarTextoPorPerfume(message.text, catalogProducts)) : renderChatMessageText(message.text)}
                 {isAB && message.whatsappCta && (
                   <div className="mt-3 pt-2.5 border-t border-[#E5E1D8]">
                     <a

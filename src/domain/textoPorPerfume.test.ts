@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { formatarTextoPorPerfume, type TrechoTexto } from './textoPorPerfume.ts';
+
+// Pedido do Luciano (15/12, 19h03): respostas com vários perfumes ("qual a fixação deles?") saíam num
+// bloco corrido, com os nomes embaralhados. Agora, com 2 ou mais perfumes no texto, cada perfume começa
+// num parágrafo próprio e o código + nome aparece em negrito. Só na tela: o texto do servidor não muda
+// e continua sem "**" (regra "sem markdown solto").
+
+const PRODUCTS = [
+  { code: 'ABM085', inspirationName: 'Imagination' },
+  { code: 'ABM060', inspirationName: 'Light Blue Pour Homme' },
+  { code: 'ABU011', inspirationName: 'CK One' },
+  { code: 'ABF042', inspirationName: 'Amarige' },
+  { code: 'ABF048', inspirationName: '212 NYC' },
+  { code: 'ABU026', inspirationName: 'Accento' },
+];
+
+const texto = (trechos: TrechoTexto[]) => trechos.map((t) => t.texto).join('');
+const negritos = (trechos: TrechoTexto[]) => trechos.filter((t) => t.negrito).map((t) => t.texto);
+
+test('fixação de 3 perfumes num bloco corrido → um parágrafo por perfume, código + nome em negrito', () => {
+  const original =
+    'O ABM085 Imagination tem fixação estimada de 6 a 8 horas na pele. O ABM060 Light Blue Pour Homme tem fixação estimada de 5 a 7 horas. O ABU011 CK One tem fixação estimada de 4 a 6 horas. É estimativa, não regra.';
+  const r = formatarTextoPorPerfume(original, PRODUCTS);
+  assert.equal(
+    texto(r),
+    'O ABM085 Imagination tem fixação estimada de 6 a 8 horas na pele.\n\nO ABM060 Light Blue Pour Homme tem fixação estimada de 5 a 7 horas.\n\nO ABU011 CK One tem fixação estimada de 4 a 6 horas.\n\nÉ estimativa, não regra.'
+  );
+  assert.deepEqual(negritos(r), ['ABM085 Imagination', 'ABM060 Light Blue Pour Homme', 'ABU011 CK One']);
+});
+
+test('nome com travessão ou entre parênteses também fica em negrito', () => {
+  const r = formatarTextoPorPerfume('Veja as opções. O ABF042 — Amarige é floral. Já o ABU026 (Accento) é chipre.', PRODUCTS);
+  assert.deepEqual(negritos(r), ['ABF042 — Amarige', 'ABU026 (Accento)']);
+  assert.equal(texto(r), 'Veja as opções.\n\nO ABF042 — Amarige é floral.\n\nJá o ABU026 (Accento) é chipre.');
+});
+
+test('a comparação pela planilha (já em parágrafos) só ganha o negrito', () => {
+  const original =
+    'Veja como eles se diferenciam, pelo nosso catálogo:\n\nABF042 — Amarige: família Floral.\n\nABF048 — 212 NYC: família Floral Amadeirado Almiscarado.\n\nMe conte o que mais importa para você.';
+  const r = formatarTextoPorPerfume(original, PRODUCTS);
+  assert.equal(texto(r), original);
+  assert.deepEqual(negritos(r), ['ABF042 — Amarige', 'ABF048 — 212 NYC']);
+});
+
+test('só um perfume, ou nenhum: o texto fica exatamente como veio (preço, fidelidade, caderno...)', () => {
+  for (const original of [
+    'O ABM060 — Light Blue Pour Homme custa R$ 92,00 (60 ml).',
+    'Nosso Programa de Fidelidade funciona assim: a cada 10 perfumes em um ano, você ganha 1.',
+    'Separei 3 opções que combinam com o que você procura.',
+  ]) {
+    const r = formatarTextoPorPerfume(original, PRODUCTS);
+    assert.equal(texto(r), original);
+    assert.deepEqual(negritos(r), []);
+  }
+});
+
+test('frase com 2 perfumes juntos não é cortada no meio; código sem nome cadastrado fica em negrito sozinho', () => {
+  const original = 'O ABM085 é mais fresco que o ABM999. Os dois são ótimos.';
+  const r = formatarTextoPorPerfume(original, PRODUCTS);
+  assert.equal(texto(r), original);
+  assert.deepEqual(negritos(r), ['ABM085', 'ABM999']);
+});
+
+test('a tela usa a função nas mensagens do consultor (não nas do cliente)', () => {
+  const tela = fs.readFileSync(new URL('../components/ChatWorkspace.tsx', import.meta.url), 'utf8');
+  assert.match(tela, /formatarTextoPorPerfume/);
+  assert.match(tela, /isAB \? renderTrechos\(formatarTextoPorPerfume\(message\.text/);
+});
