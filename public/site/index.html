@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style id="ab-hide-legacy-whatsapp">a[title="Falar no WhatsApp"]{display:none!important;visibility:hidden!important;pointer-events:none!important}</style>
-  <title>Artesanal Blumenau | Alta Perfumaria Artesanal • 25% Essência</title>
+  <title>Artesanal Blumenau</title>
   <!-- Prévia fixa para compartilhamento (WhatsApp e redes sociais). -->
   <meta name="description" content="Conheça nossos perfumes inspirados, fragrâncias femininas, masculinas e unissex. Encontre sua próxima fragrância!">
   <meta property="og:type" content="website">
@@ -14,7 +14,7 @@
   <script>
     (function () {
       const MENSAGENS_SITE_URL = "https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec";
-      const TITULO_PADRAO = "Artesanal Blumenau | Alta Perfumaria Artesanal • 25% Essência";
+      const TITULO_PADRAO = "Artesanal Blumenau";
       fetch(MENSAGENS_SITE_URL, { cache: "no-store" })
         .then(function (resposta) {
           if (!resposta.ok) throw new Error("Não foi possível carregar as mensagens");
@@ -2375,7 +2375,7 @@
 
           const genero = getVal(row, colIndices.genero, 2) || "Unissex";
           const familia = getVal(row, colIndices.familia, 3) || "Fragrância Artesanal";
-          const notas = getVal(row, colIndices.notas, 4) || "Acordes olfativos selecionados a 25% de concentração.";
+          const notas = getVal(row, colIndices.notas, 4) || "Acordes olfativos selecionados.";
           
           const raw60 = getVal(row, colIndices.tem60ml, 5).toUpperCase();
           const raw100 = getVal(row, colIndices.tem100ml, 6).toUpperCase();
