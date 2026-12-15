@@ -13,6 +13,7 @@ import {
   buildGenderReconfirmationText,
   genderToReconfirm,
   genderForSafetyNet,
+  isQuestionAboutShown,
 } from './genderClarification.ts';
 import {
   CONFIDENTIAL_REFUSAL_MESSAGE,
@@ -775,6 +776,15 @@ export function applyGenderSafetyNet(
   const textCodes = (result.replyText.match(/\bAB[MFU]\d{2,4}\b/gi) ?? []).map((code) => code.toUpperCase());
   const newCodes = [...cardCodes, ...textCodes].filter((code) => !shown.has(code));
   if (newCodes.length === 0) return result;
+  // Pergunta sobre os perfumes mostrados ("qual a diferença entre eles?", Luciano 15/12): responde,
+  // mas perfume novo citado ali não vira card (nem pelo código no texto) e não pergunta o gênero.
+  if (isQuestionAboutShown(req.message)) {
+    return {
+      ...result,
+      recommendations: (result.recommendations ?? []).filter((item) => shown.has(String(item.code ?? item.id).toUpperCase())),
+      suppressCodeCards: true,
+    } as ChatApiResponse;
+  }
   return {
     replyText: buildGenderReconfirmationText(gender),
     flow: req.flow ?? result.flow ?? 'idle',

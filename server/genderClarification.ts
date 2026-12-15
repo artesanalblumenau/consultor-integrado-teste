@@ -126,6 +126,15 @@ export function buildGenderReconfirmationText(previous: ConversationGender): str
 }
 
 // Continuação da mesma busca: segue o gênero que já estava, sem perguntar.
+// Pergunta SOBRE os perfumes já mostrados (Luciano 15/12: "qual a diferença entre eles?").
+const ABOUT_SHOWN =
+  /\b(eles|elas|esses|essas|estes|estas|desses|dessas|destes|destas|nesses|nessas|entre os|entre as|os tres|as tres|os 3|as 3|diferenca|diferencas|compara|comparar|comparando|comparacao)\b/;
+
+/** Mensagem que pergunta sobre os perfumes já mostrados (não é pedido novo). */
+export function isQuestionAboutShown(message: string): boolean {
+  return ABOUT_SHOWN.test(correctKeywordTypos(normalizeSearchableText(message)));
+}
+
 const FOLLOW_UP =
   /\b(outras opcoes|outros perfumes|mais opcoes|alternativas|outro|outra|outros|outras|mais um|mais uma|desse|dessa|deste|desta)\b/;
 
@@ -153,6 +162,7 @@ export function genderToReconfirm(req: ChatApiRequest): ConversationGender | nul
   if (!isRecommendationRequest(req.message) && !isShortNewStyleRequest(normalized)) return null;
   if (FOLLOW_UP.test(normalized)) return null;
   if (/\b(esse|essa|este|esta|dele|dela|deles|delas|qual deles|qual delas|algum deles|alguma delas)\b/.test(normalized)) return null;
+  if (ABOUT_SHOWN.test(normalized)) return null;
   if (/\bab[mfu]\s?\d{2,4}\b/.test(normalized)) return null;
   if (/\b(parecido|parecida|similar|semelhante|tipo|inspirado|inspirada|igual|como o|como a|lembra|referencia)\b/.test(normalized)) return null;
   if (/\b(quero ver|mostre|me mostra|mostrar|exiba|exibir)\b/.test(normalized)) return null;
