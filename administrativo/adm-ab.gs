@@ -1,0 +1,294 @@
+/**
+ * ADM AB — planilha administrativa do Luciano (16/12/2026).
+ * Menu "Administrativo AB": backup de segurança, publicações, teste de carga, conferir o site.
+ *
+ * SEGURANÇA
+ * - A chave do GitHub fica só em Configurações do projeto → Propriedades do script → GITHUB_TOKEN.
+ *   Nunca numa célula, nunca em mensagem.
+ * - Este código NÃO muda o site: só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup.
+ *   Ele recusa qualquer outra branch e qualquer outro nome de backup.
+ */
+
+const REPO = 'artesanalblumenau/consultor-integrado-teste';
+const BRANCH_SITE = 'consultor-integrado-teste';
+const BRANCH_CARGA = 'teste-carga-20261204';
+const SITE = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev';
+const FUSO = 'America/Sao_Paulo';
+const BRANCHES_PERMITIDAS = [BRANCH_SITE, BRANCH_CARGA];
+
+// ---------------------------------------------------------------- menu
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Administrativo AB')
+    .addItem('1. Fazer backup de segurança', 'fazerBackupSeguranca')
+    .addItem('2. Ver publicações (com e sem backup)', 'verPublicacoes')
+    .addItem('3. Rodar teste de carga', 'rodarTesteCarga')
+    .addItem('4. Ver resultado do último teste de carga', 'verResultadoTesteCarga')
+    .addItem('5. Conferir se o site está no ar', 'conferirSite')
+    .addSeparator()
+    .addItem('Preparar a planilha (1ª vez)', 'prepararPlanilha')
+    .addItem('Conferir a chave do GitHub', 'conferirChave')
+    .addToUi();
+}
+
+// ---------------------------------------------------------------- preparar
+function prepararPlanilha() {
+  const ss = SpreadsheetApp.getActive();
+  const inicio = aba_('Início');
+  inicio.clear();
+  const linhas = [
+    ['ADM AB — Administrativo do site do consultor', ''],
+    ['', ''],
+    ['Como usar', 'Menu "Administrativo AB" lá em cima. Cada ação fica anotada na aba Histórico.'],
+    ['1. Backup de segurança', 'Só depois de testar o site e ver que está tudo certo. Marca a versão que está no ar.'],
+    ['2. Publicações', 'Lista as últimas publicações e mostra quais já têm backup de segurança.'],
+    ['3 e 4. Teste de carga', 'O 3 dispara (50 clientes ao mesmo tempo). Espere uns 3 minutos e use o 4 para ver o resultado.'],
+    ['5. Conferir o site', 'Abre o site e faz uma pergunta de preço (sem gastar a IA).'],
+    ['', ''],
+    ['Atalhos', ''],
+    ['Site do consultor', SITE],
+    ['Voltar versão (Cloudflare → Implantações → Ver histórico)', 'https://dash.cloudflare.com/b7099357914589c072e57e9bebb40b4c/workers/services/view/consultor-integrado-teste/production/deployments'],
+    ['GitHub (branch do site)', 'https://github.com/' + REPO + '/tree/' + BRANCH_SITE],
+    ['GitHub Actions (publicações e testes)', 'https://github.com/' + REPO + '/actions'],
+    ['Planilha MENSAGENS DO SITE', '(cole aqui o link)'],
+    ['Planilha Fidelidade AB', '(cole aqui o link)'],
+    ['Planilha Caderno de Perguntas AB', '(cole aqui o link)'],
+    ['Planilha 5 MAIS VISTOS', '(cole aqui o link)'],
+  ];
+  inicio.getRange(1, 1, linhas.length, 2).setValues(linhas);
+  inicio.getRange('A1').setFontSize(14).setFontWeight('bold');
+  inicio.getRange('A3:A17').setFontWeight('bold');
+  inicio.setColumnWidth(1, 380);
+  inicio.setColumnWidth(2, 700);
+
+  cabecalho_(aba_('Histórico'), ['Data', 'Ação', 'Resultado', 'Detalhe']);
+  cabecalho_(aba_('Publicações'), ['Data', 'O que foi publicado', 'Código', 'Tem backup de segurança?']);
+  cabecalho_(aba_('Testes de carga'), ['Data do teste', 'Atendidos', 'Espera típica', '95% até', 'Mais lento', 'Mais rápido', 'IA', 'Plano C', 'Busca por cheiro', 'Erros', 'Conversa completa', 'Nº do teste no GitHub']);
+
+  const padrao = ss.getSheetByName('Página1') || ss.getSheetByName('Sheet1');
+  if (padrao && ss.getSheets().length > 1 && padrao.getLastRow() === 0) ss.deleteSheet(padrao);
+  ss.setActiveSheet(inicio);
+  avisar_('Planilha preparada. Agora coloque a chave do GitHub (passo a passo do Claude) e use "Conferir a chave do GitHub".');
+}
+
+// ---------------------------------------------------------------- 1. backup
+function fazerBackupSeguranca() {
+  const ui = SpreadsheetApp.getUi();
+  const topo = gh_('GET', '/commits/' + BRANCH_SITE);
+  const msgTopo = String(topo.commit.message).split('\n')[0];
+  if (/^BACKUP DE SEGURANCA OK/.test(msgTopo)) {
+    avisar_('A versão que está no ar JÁ tem backup de segurança:\n' + msgTopo + '\n\nNada foi feito.');
+    historico_('Backup de segurança', 'Já tinha', msgTopo);
+    return;
+  }
+  const quando = dataBr_(topo.commit.committer.date);
+  const resp = ui.alert('Fazer backup de segurança',
+    'Versão que está no ar agora (publicada em ' + quando + '):\n"' + msgTopo + '"\n\n' +
+    'Só confirme se você já testou o site e está tudo certo.\n\nFazer o backup de segurança desta versão?',
+    ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) { historico_('Backup de segurança', 'Cancelado', ''); return; }
+
+  const agora = new Date();
+  const mensagem = 'BACKUP DE SEGURANCA OK - ' + Utilities.formatDate(agora, FUSO, "dd/MM/yyyy HH'h'mm") + ' - versao conferida pelo dono';
+  const nomeBackup = 'backup-seguranca-ok-' + Utilities.formatDate(agora, FUSO, 'yyyyMMdd-HHmm');
+  const sha = marcaSemMudanca_(BRANCH_SITE, mensagem);
+  try {
+    criarBackup_(nomeBackup, sha);
+  } catch (e) {
+    historico_('Backup de segurança', 'Marca feita, branch NÃO', e.message);
+    avisar_('A marca "' + mensagem + '" foi feita, mas a branch de backup não foi criada (' + e.message + ').\nChame o Claude para conferir.');
+    return;
+  }
+  historico_('Backup de segurança', 'Feito', nomeBackup + ' (' + sha.slice(0, 7) + ')');
+  avisar_('Backup de segurança feito!\n\nNome: ' + nomeBackup + '\nNa Cloudflare, procure a versão com a mensagem:\n' + mensagem +
+    '\n\n(O "Workers Builds" desta marca pode aparecer como falha no GitHub: é normal.)');
+}
+
+// ---------------------------------------------------------------- 2. publicações
+function verPublicacoes() {
+  const lista = gh_('GET', '/commits?sha=' + BRANCH_SITE + '&per_page=40');
+  let coberto = false; // a lista vem da mais nova para a mais antiga: depois de achar um backup, as mais antigas estão cobertas
+  const linhas = [];
+  let semBackup = 0;
+  lista.forEach(function (c) {
+    const msg = String(c.commit.message).split('\n')[0];
+    const ehBackup = /^BACKUP DE SEGURANCA OK/.test(msg);
+    if (ehBackup) coberto = true;
+    const situacao = ehBackup ? '🛟 BACKUP DE SEGURANÇA' : (coberto ? 'Sim' : 'NÃO');
+    if (!ehBackup && !coberto) semBackup++;
+    linhas.push([dataBr_(c.commit.committer.date), msg.slice(0, 140), c.sha.slice(0, 7), situacao]);
+  });
+  const aba = aba_('Publicações');
+  cabecalho_(aba, ['Data', 'O que foi publicado', 'Código', 'Tem backup de segurança?']);
+  if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, 4).clearContent().setBackground(null);
+  if (linhas.length) {
+    aba.getRange(2, 1, linhas.length, 4).setValues(linhas);
+    linhas.forEach(function (l, i) {
+      if (l[3] === 'NÃO') aba.getRange(i + 2, 1, 1, 4).setBackground('#fde2e1');
+      if (l[3].indexOf('BACKUP') >= 0) aba.getRange(i + 2, 1, 1, 4).setBackground('#d9ead3');
+    });
+  }
+  SpreadsheetApp.getActive().setActiveSheet(aba);
+  const texto = semBackup ? semBackup + ' publicação(ões) ainda SEM backup de segurança (em vermelho).' : 'Tudo o que está no ar já tem backup de segurança.';
+  historico_('Ver publicações', semBackup ? 'Falta backup' : 'Em dia', texto);
+  avisar_(texto);
+}
+
+// ---------------------------------------------------------------- 3 e 4. teste de carga
+function rodarTesteCarga() {
+  const ui = SpreadsheetApp.getUi();
+  const resp = ui.alert('Rodar teste de carga',
+    'Manda 50 perguntas ao mesmo tempo para o site de teste (não publica nada; gasta um pouco da cota do Google).\n\n' +
+    'Antes: o consultor está ATIVO na planilha MENSAGENS DO SITE?\n\nRodar agora?', ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) { historico_('Teste de carga', 'Cancelado', ''); return; }
+  const mensagem = 'Teste de carga pela planilha ADM AB - ' + Utilities.formatDate(new Date(), FUSO, "dd/MM/yyyy HH'h'mm");
+  const sha = marcaSemMudanca_(BRANCH_CARGA, mensagem);
+  historico_('Teste de carga', 'Disparado', sha.slice(0, 7));
+  avisar_('Teste de carga disparado!\n\nEspere uns 3 minutos e use "4. Ver resultado do último teste de carga".');
+}
+
+function verResultadoTesteCarga() {
+  const runs = gh_('GET', '/actions/runs?branch=' + BRANCH_CARGA + '&per_page=1').workflow_runs || [];
+  if (!runs.length) { avisar_('Nenhum teste de carga encontrado.'); return; }
+  const run = runs[0];
+  if (run.status !== 'completed') { avisar_('O teste ainda está rodando. Tente de novo em 1 ou 2 minutos.'); return; }
+  const aba = aba_('Testes de carga');
+  const jaTem = aba.getLastRow() > 1 && aba.getRange(2, 12, aba.getLastRow() - 1, 1).getValues().some(function (l) { return String(l[0]) === String(run.id); });
+  if (jaTem) { SpreadsheetApp.getActive().setActiveSheet(aba); avisar_('Este teste já está na aba "Testes de carga".'); return; }
+
+  const jobs = gh_('GET', '/actions/runs/' + run.id + '/jobs').jobs || [];
+  if (!jobs.length) { avisar_('Não achei o registro do teste no GitHub.'); return; }
+  const log = registroDoJob_(jobs[0].id);
+  const degrau = jsonDaLinha_(log, '"nome":"50 clientes"');
+  const conversa = jsonDaLinha_(log, '"perguntouGenero"');
+  if (!degrau) {
+    historico_('Ver resultado do teste', 'Sem resultado', 'teste ' + run.id + ' (' + run.conclusion + ')');
+    avisar_('O teste terminou, mas sem resultado (' + run.conclusion + '). Veja no GitHub Actions ou chame o Claude.');
+    return;
+  }
+  const pm = degrau.porModelo || {};
+  let ia = 0;
+  Object.keys(pm).forEach(function (k) { if (/gemini|gemma/i.test(k)) ia += pm[k]; });
+  const t = degrau.tempoMs || {};
+  const erros = (degrau.total || 0) - (degrau.ok || 0);
+  const conv = conversa ? ((conversa.perguntouGenero === conversa.total ? 'perguntou o gênero' : 'NÃO perguntou o gênero') + '; ' +
+    (conversa.regra2mais1Ok === conversa.total ? '2+1 certa' : '2+1 ERRADA')) : '-';
+  const linha = [dataBr_(run.created_at), degrau.ok + '/' + degrau.total, seg_(t.mediana), seg_(t.p95), seg_(t.max), seg_(t.min),
+    ia, pm['backend-plano-c'] || 0, pm['backend-busca-cheiro'] || 0, erros ? erros + ' ' + JSON.stringify(degrau.falhas) : 0, conv, String(run.id)];
+  aba.insertRowAfter(1);
+  aba.getRange(2, 1, 1, linha.length).setValues([linha]).setBackground(erros ? '#fde2e1' : null);
+  SpreadsheetApp.getActive().setActiveSheet(aba);
+  historico_('Ver resultado do teste', erros ? 'Com erros' : 'OK', linha[1] + ', espera típica ' + linha[2]);
+  avisar_('Resultado: ' + linha[1] + ' atendidos, espera típica ' + linha[2] + ', 95% até ' + linha[3] + '.\nEstá na aba "Testes de carga".');
+}
+
+// ---------------------------------------------------------------- 5. conferir o site
+function conferirSite() {
+  const problemas = [];
+  let pagina = 0;
+  try {
+    const r = UrlFetchApp.fetch(SITE + '/?conferir=' + Date.now(), { muteHttpExceptions: true, followRedirects: true });
+    pagina = r.getResponseCode();
+    if (pagina !== 200 || r.getContentText().indexOf('Artesanal Blumenau') < 0) problemas.push('página do site respondeu ' + pagina);
+  } catch (e) { problemas.push('página do site não abriu (' + e.message + ')'); }
+
+  let chat = '';
+  try {
+    const inicio = Date.now();
+    const r = UrlFetchApp.fetch(SITE + '/api/chat', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'X-AB-Session-ID': 'vigia-adm-' + Date.now() }, // "vigia" = não vai para o Caderno nem para a aba Conversas
+      payload: JSON.stringify({ message: 'quanto custa o ABM060?', history: [], flow: 'idle', step: 'welcome' }),
+    });
+    const seg = ((Date.now() - inicio) / 1000).toFixed(1) + ' s';
+    let corpo = {};
+    try { corpo = JSON.parse(r.getContentText()); } catch (e) { /* não era JSON */ }
+    const texto = String(corpo.replyText || '');
+    if (r.getResponseCode() === 503 && corpo.code === 'CONSULTANT_DISABLED') problemas.push('o consultor está DESLIGADO (MENSAGENS DO SITE ou Cloudflare)');
+    else if (r.getResponseCode() !== 200 || texto.indexOf('R$') < 0) problemas.push('chat respondeu ' + r.getResponseCode() + ' sem o preço');
+    chat = 'chat em ' + seg + (texto ? ': ' + texto.replace(/\s+/g, ' ').slice(0, 90) : '');
+  } catch (e) { problemas.push('chat não respondeu (' + e.message + ')'); }
+
+  const ok = problemas.length === 0;
+  historico_('Conferir o site', ok ? 'OK' : 'COM PROBLEMA', ok ? chat : problemas.join('; '));
+  avisar_(ok ? 'Site no ar e respondendo.\n\n' + chat : 'Atenção:\n- ' + problemas.join('\n- ') + '\n\nSe o site estiver fora, use o atalho "Voltar versão" da aba Início ou chame o Claude.');
+}
+
+function conferirChave() {
+  const repo = gh_('GET', '');
+  const pode = repo.permissions && repo.permissions.push;
+  historico_('Conferir a chave', pode ? 'OK' : 'Sem permissão de gravar', repo.full_name);
+  avisar_(pode ? 'Chave do GitHub OK: acesso ao ' + repo.full_name + '.' :
+    'A chave abre o ' + repo.full_name + ', mas sem permissão de gravar.\nNo GitHub, a chave precisa de "Contents: Read and write" e "Actions: Read-only".');
+}
+
+// ---------------------------------------------------------------- GitHub (com travas)
+function gh_(metodo, caminho, dados) {
+  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) throw new Error('Falta a chave do GitHub: Extensões → Apps Script → Configurações do projeto (engrenagem) → Propriedades do script → GITHUB_TOKEN.');
+  const opcoes = {
+    method: metodo.toLowerCase(), muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+  };
+  if (dados) { opcoes.contentType = 'application/json'; opcoes.payload = JSON.stringify(dados); }
+  const r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + caminho, opcoes);
+  const codigo = r.getResponseCode();
+  if (codigo >= 200 && codigo < 300) return JSON.parse(r.getContentText() || '{}');
+  const motivo = { 401: 'a chave do GitHub está errada ou venceu', 403: 'a chave não tem permissão para isso', 404: 'não achei (a chave tem acesso a este repositório?)', 409: 'o GitHub recusou por conflito; tente de novo em 1 minuto', 422: 'o GitHub recusou (talvez já exista um backup com este nome; espere 1 minuto)' }[codigo] || 'erro ' + codigo;
+  historico_('Erro do GitHub', motivo, metodo + ' ' + caminho);
+  throw new Error('GitHub: ' + motivo + '.');
+}
+
+/** Cria um commit SEM nenhuma mudança de arquivo (mesma árvore do anterior) no topo da branch. Nunca força. */
+function marcaSemMudanca_(branch, mensagem) {
+  if (BRANCHES_PERMITIDAS.indexOf(branch) < 0) throw new Error('Branch não permitida: ' + branch);
+  const ref = gh_('GET', '/git/ref/heads/' + branch);
+  const pai = gh_('GET', '/git/commits/' + ref.object.sha);
+  const novo = gh_('POST', '/git/commits', { message: mensagem, tree: pai.tree.sha, parents: [pai.sha] });
+  if (novo.tree.sha !== pai.tree.sha) throw new Error('Trava: o commit mudaria arquivos. Nada foi gravado.');
+  gh_('PATCH', '/git/refs/heads/' + branch, { sha: novo.sha, force: false });
+  return novo.sha;
+}
+
+function criarBackup_(nome, sha) {
+  if (!/^backup-seguranca-ok-\d{8}-\d{4}$/.test(nome)) throw new Error('Nome de backup não permitido: ' + nome);
+  gh_('POST', '/git/refs', { ref: 'refs/heads/' + nome, sha: sha });
+}
+
+/** Registro (texto) do teste no GitHub: o GitHub manda para outro endereço, que se abre sem a chave. */
+function registroDoJob_(jobId) {
+  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  const r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/actions/jobs/' + jobId + '/logs', {
+    muteHttpExceptions: true, followRedirects: false,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+  });
+  const h = r.getAllHeaders();
+  const destino = h.Location || h.location;
+  if (destino) return UrlFetchApp.fetch(destino, { muteHttpExceptions: true }).getContentText();
+  if (r.getResponseCode() === 200) return r.getContentText();
+  throw new Error('Não consegui ler o registro do teste (' + r.getResponseCode() + '). A chave precisa de "Actions: Read-only".');
+}
+
+function jsonDaLinha_(texto, marca) {
+  const linha = String(texto).split('\n').filter(function (l) { return l.indexOf(marca) >= 0 && l.indexOf('{') >= 0; })[0];
+  if (!linha) return null;
+  try { return JSON.parse(linha.slice(linha.indexOf('{'))); } catch (e) { return null; }
+}
+
+// ---------------------------------------------------------------- ajudantes
+function aba_(nome) {
+  const ss = SpreadsheetApp.getActive();
+  return ss.getSheetByName(nome) || ss.insertSheet(nome);
+}
+function cabecalho_(aba, titulos) {
+  aba.getRange(1, 1, 1, titulos.length).setValues([titulos]).setFontWeight('bold').setBackground('#1f2937').setFontColor('#d4af37');
+  aba.setFrozenRows(1);
+}
+function historico_(acao, resultado, detalhe) {
+  const aba = aba_('Histórico');
+  if (aba.getLastRow() === 0) cabecalho_(aba, ['Data', 'Ação', 'Resultado', 'Detalhe']);
+  aba.insertRowAfter(1);
+  aba.getRange(2, 1, 1, 4).setValues([[Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm'), acao, resultado, String(detalhe || '')]]);
+}
+function avisar_(texto) { SpreadsheetApp.getUi().alert(texto); }
+function dataBr_(iso) { return Utilities.formatDate(new Date(iso), FUSO, 'dd/MM/yyyy HH:mm'); }
+function seg_(ms) { return ms == null ? '-' : (ms / 1000).toFixed(1).replace('.', ',') + ' s'; }
