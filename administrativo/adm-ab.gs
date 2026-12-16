@@ -356,8 +356,6 @@ function arrumarAparencia() {
   cabecalho_(aba_('Histórico'), ['Data', 'Ação', 'Resultado', 'Detalhe']);
   cabecalho_(aba_('Publicações'), ['Data', 'O que foi publicado', 'Código', 'Tem backup de segurança?']);
   cabecalho_(aba_('Testes de carga'), ['Data do teste', 'Atendidos', 'Espera típica', '95% até', 'Mais lento', 'Mais rápido', 'IA', 'Plano C', 'Busca por cheiro', 'Erros', 'Conversa completa', 'Nº do teste no GitHub']);
-  const inicio = aba_('Início');
-  inicio.getRange(1, 1, Math.max(inicio.getLastRow(), 1), Math.max(inicio.getLastColumn(), 3)).setBackground(null).setFontColor('#000000');
   atualizarPublicacoes_();
   avisar_('Aparência arrumada: títulos sem fundo e colunas mais largas. Nada foi apagado.');
 }
