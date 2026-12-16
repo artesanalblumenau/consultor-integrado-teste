@@ -25,6 +25,7 @@ function onOpen() {
     .addItem('4. Ver resultado do último teste de carga', 'verResultadoTesteCarga')
     .addItem('5. Conferir se o site está no ar', 'conferirSite')
     .addSeparator()
+    .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Preparar a planilha (1ª vez)', 'prepararPlanilha')
     .addItem('Conferir a chave do GitHub', 'conferirChave')
     .addToUi();
@@ -34,6 +35,10 @@ function onOpen() {
 function prepararPlanilha() {
   const ss = SpreadsheetApp.getActive();
   const inicio = aba_('Início');
+  const linksAntigos = {}; // não perder os links que o Luciano já colou
+  if (inicio.getLastRow() > 0) inicio.getRange(1, 1, inicio.getLastRow(), 2).getValues().forEach(function (l) {
+    if (l[0] && l[1] && String(l[1]).indexOf('(cole aqui') < 0) linksAntigos[l[0]] = l[1];
+  });
   inicio.clear();
   const linhas = [
     ['ADM AB — Administrativo do site do consultor', ''],
@@ -54,11 +59,13 @@ function prepararPlanilha() {
     ['Planilha Caderno de Perguntas AB', '(cole aqui o link)'],
     ['Planilha 5 MAIS VISTOS', '(cole aqui o link)'],
   ];
+  linhas.forEach(function (l) { if (linksAntigos[l[0]]) l[1] = linksAntigos[l[0]]; });
   inicio.getRange(1, 1, linhas.length, 2).setValues(linhas);
   inicio.getRange('A1').setFontSize(14).setFontWeight('bold');
   inicio.getRange('A3:A17').setFontWeight('bold');
   inicio.setColumnWidth(1, 380);
   inicio.setColumnWidth(2, 700);
+  atualizarDescricoes_(inicio);
 
   cabecalho_(aba_('Histórico'), ['Data', 'Ação', 'Resultado', 'Detalhe']);
   cabecalho_(aba_('Publicações'), ['Data', 'O que foi publicado', 'Código', 'Tem backup de segurança?']);
@@ -68,6 +75,43 @@ function prepararPlanilha() {
   if (padrao && ss.getSheets().length > 1 && padrao.getLastRow() === 0) ss.deleteSheet(padrao);
   ss.setActiveSheet(inicio);
   avisar_('Planilha preparada. Agora coloque a chave do GitHub (passo a passo do Claude) e use "Conferir a chave do GitHub".');
+}
+
+// ---------------------------------------------------------------- descrições (aba Início, coluna C)
+const DESCRICOES = [
+  ['Site do consultor', 'Site de TESTE (rascunho): toda novidade aparece aqui primeiro. Os clientes ainda usam o catálogo oficial.'],
+  ['Voltar versão (Cloudflare → Implantações → Ver histórico)', 'Se o site der problema: procurar a versão "BACKUP DE SEGURANCA OK - data" → três pontinhos → Reverter. Volta em ~1 minuto.'],
+  ['GitHub (branch do site)', 'Onde fica o código do site. Gravar aqui PUBLICA. Você só sobe fotos de perfume e banners; o resto, com o Claude. Botão verde Code → Download ZIP = cópia para guardar no computador.'],
+  ['GitHub Actions (publicações e testes)', 'Mostra se cada publicação e cada teste deu certo (✓ verde) ou falhou (✗ vermelho).'],
+  ['Planilha MENSAGENS DO SITE', 'Letreiro do site + LIGA/DESLIGA DO CONSULTOR: linha "Consultor", coluna STATUS = ATIVO ou DESATIVADO (vale em até 1 minuto). Reserva: CONSULTOR_ATIVO na Cloudflare.'],
+  ['Planilha Fidelidade AB', 'Programa de fidelidade (10 perfumes em um ano = 1 de 60 ml). Aba Config: B1 = data de início; B2 = ATIVO/DESATIVADO (programa no site); B3 = mensagem de boas-vindas no Excel. Saldos: amarelo = tem brinde. Aba Mensagens: nunca apagar a aba inteira. Manual: fidelidade/MANUAL-FIDELIDADE.md no GitHub.'],
+  ['Planilha Caderno de Perguntas AB', 'Aba Caderno: perguntas que o consultor não soube. Status APROVADO + "Resposta aprovada" + "Palavras que o cliente usa" = o consultor responde sozinho (vale em até 10 min). IGNORAR/EXCLUIR para limpar. Aba Conversas: tudo o que os clientes perguntam (B1 = ATIVADO/DESATIVADO); caixinha "Mandar para o Caderno".'],
+  ['Planilha 5 MAIS VISTOS', 'Estatísticas (visitas, fotos, carrinhos) e "Os mais vistos". Aba CHAVE, B1: ATIVADO = o site do consultor conta; DESATIVADO = não conta (para os testes não bagunçarem). O catálogo oficial conta sempre. No dia de ir para o oficial: ATIVADO.'],
+  ['Planilha do catálogo (perfumes)', 'Lista dos perfumes que o site e o consultor mostram (preço, volumes, notas, disponibilidade). Perfume que ainda não chegou: Disponibilidade = "Em breve". Coluna "Imagem" é opcional.'],
+  ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
+  ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
+];
+
+function atualizarDescricoes() {
+  atualizarDescricoes_(aba_('Início'));
+  avisar_('Descrições atualizadas na coluna C da aba Início. Os links da coluna B não foram mexidos.');
+}
+
+function atualizarDescricoes_(inicio) {
+  const total = Math.max(inicio.getLastRow(), 1);
+  const rotulos = inicio.getRange(1, 1, total, 1).getValues().map(function (l) { return String(l[0]); });
+  inicio.getRange(9, 3).setValue('Para que serve').setFontWeight('bold');
+  DESCRICOES.forEach(function (d) {
+    let linha = rotulos.indexOf(d[0]) + 1;
+    if (!linha) { // linha nova no fim, sem mexer nas outras
+      linha = inicio.getLastRow() + 1;
+      inicio.getRange(linha, 1, 1, 2).setValues([[d[0], d[0].indexOf('Chave') === 0 ? '' : '(cole aqui o link)']]);
+      inicio.getRange(linha, 1).setFontWeight('bold');
+      rotulos[linha - 1] = d[0];
+    }
+    inicio.getRange(linha, 3).setValue(d[1]).setWrap(true);
+  });
+  inicio.setColumnWidth(3, 620);
 }
 
 // ---------------------------------------------------------------- 1. backup
