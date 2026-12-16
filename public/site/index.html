@@ -4634,18 +4634,13 @@
 </style>
 <style>
 /* Bolinha do consultor também no computador (pedido do Luciano, 15/12): igual ao celular, 100 px,
-   com balãozinho ao passar o mouse. O celular não muda. */
+   sem balão (Luciano 23h17). O celular não muda. */
 @media(min-width:641px){
   #ab-consultor-launcher{right:16px;bottom:16px;width:100px;height:100px}
   #ab-consultor-launcher>img{display:none}
   #ab-consultor-launcher .ab-mobile-avatar{position:absolute;inset:0;display:block;overflow:visible}
   #ab-consultor-launcher .ab-mobile-avatar img{position:absolute;display:block;width:100%;height:100%;max-height:none;left:0;top:0;object-fit:contain;object-position:center;pointer-events:none}
   #ab-atendimento-menu{bottom:128px}
-}
-@media(min-width:641px) and (hover:hover) and (pointer:fine){
-  #ab-consultor-launcher::before{content:'Atendimento AB – como podemos ajudar?';position:absolute;right:108px;top:50%;transform:translateY(-50%);white-space:nowrap;padding:9px 14px;border-radius:12px;background:rgba(12,18,28,.95);border:1px solid rgba(224,190,91,.9);color:#f2dfaa;font:600 13px/1.2 'Plus Jakarta Sans',Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s}
-  #ab-consultor-launcher:hover::before{opacity:1}
-  #ab-consultor-launcher[aria-expanded="true"]::before{opacity:0}
 }
 </style>
 <button id="ab-consultor-launcher" type="button" aria-label="Abrir opções de atendimento" aria-expanded="false" aria-controls="ab-atendimento-menu">

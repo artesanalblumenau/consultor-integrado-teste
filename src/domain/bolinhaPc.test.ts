@@ -21,11 +21,12 @@ test('computador: bolinha de 100 px no lugar do boneco com faixa', () => {
   assert.match(b, /#ab-consultor-launcher \.ab-mobile-avatar\{[^}]*display:block/);
 });
 
-test('computador: balãozinho "Atendimento AB – como podemos ajudar?" só ao passar o mouse', () => {
+test('computador: SEM balãozinho ao passar o mouse (Luciano 15/12 23h17: tampava a tela e não fazia falta)', () => {
   const b = bloco();
-  assert.match(b, /@media\(min-width:641px\) and \(hover:hover\) and \(pointer:fine\)/);
-  assert.match(b, /content:'Atendimento AB – como podemos ajudar\?'/);
-  assert.match(b, /#ab-consultor-launcher:hover::before\{opacity:1/);
+  assert.doesNotMatch(b, /::before/);
+  assert.doesNotMatch(b, /como podemos ajudar/);
+  // O nome para leitor de tela continua no botão.
+  assert.match(site, /<button id="ab-consultor-launcher" type="button" aria-label="Abrir opções de atendimento"/);
 });
 
 test('o menu "Como podemos ajudar?" abre logo acima da bolinha (não lá no alto)', () => {
