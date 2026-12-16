@@ -26,6 +26,7 @@ function onOpen() {
     .addItem('5. Conferir se o site está no ar', 'conferirSite')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
+    .addItem('Arrumar aparência das abas', 'arrumarAparencia')
     .addItem('Preparar a planilha (1ª vez)', 'prepararPlanilha')
     .addItem('Conferir a chave do GitHub', 'conferirChave')
     .addToUi();
@@ -143,12 +144,21 @@ function fazerBackupSeguranca() {
     return;
   }
   historico_('Backup de segurança', 'Feito', nomeBackup + ' (' + sha.slice(0, 7) + ')');
+  try { atualizarPublicacoes_(); } catch (e) { /* a lista se atualiza no item 2 */ }
   avisar_('Backup de segurança feito!\n\nNome: ' + nomeBackup + '\nNa Cloudflare, procure a versão com a mensagem:\n' + mensagem +
     '\n\n(O "Workers Builds" desta marca pode aparecer como falha no GitHub: é normal.)');
 }
 
 // ---------------------------------------------------------------- 2. publicações
 function verPublicacoes() {
+  const r = atualizarPublicacoes_();
+  SpreadsheetApp.getActive().setActiveSheet(aba_('Publicações'));
+  historico_('Ver publicações', r.semBackup ? 'Falta backup' : 'Em dia', r.texto);
+  avisar_(r.texto);
+}
+
+/** Refaz a aba Publicações (sem mensagem). Usado pelo item 2, pelo backup e pelo "Arrumar aparência". */
+function atualizarPublicacoes_() {
   const lista = gh_('GET', '/commits?sha=' + BRANCH_SITE + '&per_page=40');
   let coberto = false; // a lista vem da mais nova para a mais antiga: depois de achar um backup, as mais antigas estão cobertas
   const linhas = [];
@@ -157,13 +167,13 @@ function verPublicacoes() {
     const msg = String(c.commit.message).split('\n')[0];
     const ehBackup = /^BACKUP DE SEGURANCA OK/.test(msg);
     if (ehBackup) coberto = true;
-    const situacao = ehBackup ? '🛟 BACKUP DE SEGURANÇA' : (coberto ? 'Sim' : 'NÃO');
+    const situacao = ehBackup ? 'BACKUP DE SEGURANÇA' : (coberto ? 'Sim' : 'NÃO');
     if (!ehBackup && !coberto) semBackup++;
     linhas.push([dataBr_(c.commit.committer.date), msg.slice(0, 140), c.sha.slice(0, 7), situacao]);
   });
   const aba = aba_('Publicações');
   cabecalho_(aba, ['Data', 'O que foi publicado', 'Código', 'Tem backup de segurança?']);
-  if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, 4).clearContent().setBackground(null);
+  if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, aba.getMaxColumns()).clearContent().setBackground(null);
   if (linhas.length) {
     aba.getRange(2, 1, linhas.length, 4).setValues(linhas);
     linhas.forEach(function (l, i) {
@@ -171,10 +181,8 @@ function verPublicacoes() {
       if (l[3].indexOf('BACKUP') >= 0) aba.getRange(i + 2, 1, 1, 4).setBackground('#d9ead3');
     });
   }
-  SpreadsheetApp.getActive().setActiveSheet(aba);
   const texto = semBackup ? semBackup + ' publicação(ões) ainda SEM backup de segurança (em vermelho).' : 'Tudo o que está no ar já tem backup de segurança.';
-  historico_('Ver publicações', semBackup ? 'Falta backup' : 'Em dia', texto);
-  avisar_(texto);
+  return { semBackup: semBackup, texto: texto };
 }
 
 // ---------------------------------------------------------------- 3 e 4. teste de carga
@@ -324,8 +332,12 @@ function aba_(nome) {
   return ss.getSheetByName(nome) || ss.insertSheet(nome);
 }
 function cabecalho_(aba, titulos) {
-  aba.getRange(1, 1, 1, titulos.length).setValues([titulos]).setFontWeight('bold').setBackground('#1f2937').setFontColor('#d4af37');
+  // Título normal: letra preta em negrito, sem fundo (pedido do Luciano 16/12: o fundo preto com dourado cansava a vista).
+  aba.getRange(1, 1, 1, aba.getMaxColumns()).setBackground(null).setFontColor('#000000').setFontWeight('normal');
+  aba.getRange(1, 1, 1, titulos.length).setValues([titulos]).setFontWeight('bold');
   aba.setFrozenRows(1);
+  const larguras = LARGURAS[aba.getName()];
+  if (larguras) larguras.forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
 }
 function historico_(acao, resultado, detalhe) {
   const aba = aba_('Histórico');
@@ -333,6 +345,23 @@ function historico_(acao, resultado, detalhe) {
   aba.insertRowAfter(1);
   aba.getRange(2, 1, 1, 4).setValues([[Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm'), acao, resultado, String(detalhe || '')]]);
 }
+const LARGURAS = {
+  'Histórico': [130, 190, 190, 560],
+  'Publicações': [130, 560, 80, 200],
+  'Testes de carga': [130, 85, 100, 85, 90, 95, 50, 70, 120, 120, 230, 150],
+};
+
+/** Menu: deixa os títulos de todas as abas sem fundo e com as colunas na largura certa. Não apaga nada. */
+function arrumarAparencia() {
+  cabecalho_(aba_('Histórico'), ['Data', 'Ação', 'Resultado', 'Detalhe']);
+  cabecalho_(aba_('Publicações'), ['Data', 'O que foi publicado', 'Código', 'Tem backup de segurança?']);
+  cabecalho_(aba_('Testes de carga'), ['Data do teste', 'Atendidos', 'Espera típica', '95% até', 'Mais lento', 'Mais rápido', 'IA', 'Plano C', 'Busca por cheiro', 'Erros', 'Conversa completa', 'Nº do teste no GitHub']);
+  const inicio = aba_('Início');
+  inicio.getRange(1, 1, Math.max(inicio.getLastRow(), 1), Math.max(inicio.getLastColumn(), 3)).setBackground(null).setFontColor('#000000');
+  atualizarPublicacoes_();
+  avisar_('Aparência arrumada: títulos sem fundo e colunas mais largas. Nada foi apagado.');
+}
+
 function avisar_(texto) { SpreadsheetApp.getUi().alert(texto); }
 function dataBr_(iso) { return Utilities.formatDate(new Date(iso), FUSO, 'dd/MM/yyyy HH:mm'); }
 function seg_(ms) { return ms == null ? '-' : (ms / 1000).toFixed(1).replace('.', ',') + ' s'; }
