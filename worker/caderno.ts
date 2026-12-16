@@ -2,18 +2,23 @@ import type { CadernoResposta } from '../server/caderno.ts';
 
 /**
  * Planilha "Caderno de Perguntas AB" (Apps Script, CADERNO_URL no wrangler.jsonc). Luciano, 13/12/2026.
- * - loadCadernoRespostas: as respostas APROVADAS. Guarda por 10 minutos (falha: 2 minutos). Falha, demora (3 s)
- *   ou resposta estranha → lista vazia: o consultor segue normal.
+ * - loadCadernoRespostas: as respostas APROVADAS. Guarda por 10 minutos. Falha, demora (7 s na 1ª leitura, 3 s
+ *   depois) ou resposta estranha → segue com a última lista boa (ou sem Caderno) e tenta de novo em 30 s.
  * - registrarNoCaderno: manda a pergunta que o consultor não soube responder. Nunca atrasa nem quebra o chat.
  */
 const OK_TTL_MS = 10 * 60_000;
-const FAIL_TTL_MS = 2 * 60_000;
-const TIMEOUT_MS = 3_000;
+// Luciano 15/12 21h33: a planilha leva de 1,2 a 3,3 s; esperar só 3 s deixava o site sem Caderno.
+const FAIL_TTL_MS = 30_000;
+const TIMEOUT_MS = 3_000; // já tem lista na memória: não faz o cliente esperar muito
+const TIMEOUT_FRIO_MS = 7_000; // primeira leitura (sem lista): espera mais, a demora é aceitável
 
 let cache: { url: string; until: number; lista: CadernoResposta[] } | null = null;
+// Última lista lida com sucesso: uma leitura que falha não apaga o Caderno.
+let ultimaBoa: { url: string; lista: CadernoResposta[] } | null = null;
 
 export function resetCadernoCache(): void {
   cache = null;
+  ultimaBoa = null;
 }
 
 function comPrazo<T>(promessa: Promise<T>, ms: number): Promise<T> {
@@ -24,16 +29,18 @@ function comPrazo<T>(promessa: Promise<T>, ms: number): Promise<T> {
   return Promise.race([promessa, prazo]).finally(() => clearTimeout(timer));
 }
 
-export async function loadCadernoRespostas(url: string | undefined): Promise<CadernoResposta[]> {
+export async function loadCadernoRespostas(url: string | undefined, agora: number = Date.now()): Promise<CadernoResposta[]> {
   const alvo = url?.trim();
   if (!alvo) return [];
-  if (cache && cache.url === alvo && Date.now() < cache.until) return cache.lista;
+  if (cache && cache.url === alvo && agora < cache.until) return cache.lista;
+  const reserva = ultimaBoa && ultimaBoa.url === alvo ? ultimaBoa.lista : null;
+  const prazo = reserva ? TIMEOUT_MS : TIMEOUT_FRIO_MS;
   let lista: CadernoResposta[] = [];
   let ok = false;
   try {
-    const res = await comPrazo(fetch(alvo, { redirect: 'follow' }), TIMEOUT_MS);
+    const res = await comPrazo(fetch(alvo, { redirect: 'follow' }), prazo);
     if (!res.ok) throw new Error(`caderno respondeu ${res.status}`);
-    const data = (await comPrazo(res.json(), TIMEOUT_MS)) as { respostas?: unknown };
+    const data = (await comPrazo(res.json(), prazo)) as { respostas?: unknown };
     if (!Array.isArray(data?.respostas)) throw new Error('caderno sem lista de respostas');
     lista = data.respostas
       .map((item) => {
@@ -43,10 +50,15 @@ export async function loadCadernoRespostas(url: string | undefined): Promise<Cad
       .filter((item) => item.resposta.trim())
       .slice(0, 300);
     ok = true;
+    ultimaBoa = { url: alvo, lista };
   } catch (error) {
-    console.warn('[caderno] não deu para ler as respostas aprovadas (segue normal):', error instanceof Error ? error.message : String(error));
+    console.warn(
+      `[caderno] não deu para ler as respostas aprovadas (${reserva ? 'segue com a última lista boa' : 'segue sem Caderno'}):`,
+      error instanceof Error ? error.message : String(error)
+    );
+    if (reserva) lista = reserva;
   }
-  cache = { url: alvo, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), lista };
+  cache = { url: alvo, until: agora + (ok ? OK_TTL_MS : FAIL_TTL_MS), lista };
   return lista;
 }
 
