@@ -7,11 +7,18 @@ permissions:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Ler o catalogo oficial e conferir as setas do banner (15/12 22h)
-        run: node scripts/ver-catalogo.mjs
+      - name: Previa do botao do consultor no PC e no celular (so fotos, 15/12 22h48)
+        run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+          node scripts/previa-bolinha.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previa-bolinha
+          path: previa/
