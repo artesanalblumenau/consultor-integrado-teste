@@ -24,6 +24,8 @@ export function isInspirationInquiry(message: string): boolean {
 const DIRECT_CONFIDENTIAL_PATTERNS: RegExp[] = [
   // Suppliers, manufacturers, distributors, sourcing
   /\b(fornecedor|fornecedores|fabricante|fabricantes|distribuidor|distribuidores|importadora|quem fornece|de quem compram|onde compram|onde adquirem|qual a marca que voces compram|que voces compram|quem vende as essencias|compra de essencia|aquisicao de essencia|casa de essencia|laboratorio que fornece)\b/,
+  // Roteiro do Luciano 15/12: "onde vocês compram as essências?" (com "vocês" no meio) e "de onde vêm as essências?".
+  /\bonde\s+(?:voces|vcs|vc|a loja|o atelie|a artesanal)\s+(?:compram|compra|adquirem|adquire|conseguem|consegue|pegam|pega|buscam|busca)\b|\bde onde (?:vem|veem|vieram|sao) (?:as |a )?essencias?\b|\bonde (?:voces |vcs |vc )?(?:compram|compra|adquirem) (?:as |a )?essencias?\b/,
   // Origin & provenance of raw materials / essences
   /\b(origem da[s]? essencia|procedencia da[s]? essencia|procedencia do[s]? insumo|origem do[s]? insumo|pais de origem da essencia|de onde vem a essencia|de onde importam|materia[s]?[\s-]+prima[s]?|insumo[s]?)\b/,
   // Explicit requests for manufacturing formulas or recipes. A customer asking for a perfume
