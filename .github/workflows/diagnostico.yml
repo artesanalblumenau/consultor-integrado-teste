@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Ler as aprovadas do Caderno e testar troca, pix e EDP no site (15/12 21h35)
-        run: node scripts/ler-caderno.mjs
+      - name: Ler o catalogo oficial e conferir as setas do banner (15/12 22h)
+        run: node scripts/ver-catalogo.mjs
