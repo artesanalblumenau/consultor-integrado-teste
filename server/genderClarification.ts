@@ -64,6 +64,33 @@ export function detectConversationGender(
   return null;
 }
 
+/**
+ * Gênero que vale para escolher perfumes. "em aberto" (agora ou como a última escolha de gênero da conversa)
+ * tira o filtro e NÃO volta para o gênero guardado no perfil (Luciano 15/12 21h02: depois de "em aberto" a
+ * busca de cheiro de mar voltava para "feminino" do começo da conversa). Sem gênero e sem "em aberto" nas
+ * últimas mensagens → o gênero do perfil, como antes.
+ */
+export function effectiveConversationGender(req: ChatApiRequest): ConversationGender | null {
+  if (req.message.includes(OPEN_GENDER_NOTE)) return null;
+  const now = genderInText(req.message);
+  if (now === 'aberto') return null;
+  const history = req.history ?? [];
+  // Resposta "em aberto" à pergunta de gênero que acabou de ser feita.
+  const lastTurn = history[history.length - 1];
+  if (lastTurn?.sender === 'ab' && isGenderQuestionText(lastTurn.text) && OPEN_ANSWER.test(correctKeywordTypos(normalizeSearchableText(req.message)))) return null;
+  const found = detectConversationGender(req.message, history);
+  if (found) return found;
+  const recentVisitor = history
+    .map((turn, index) => ({ turn, index }))
+    .filter(({ turn }) => turn.sender === 'visitor')
+    .slice(-4);
+  const leftOpen = recentVisitor.some(
+    ({ turn, index }) => genderInText(turn.text) === 'aberto' || turn.text.includes(OPEN_GENDER_NOTE) || isOpenAnswerToGenderQuestion(history, index)
+  );
+  if (leftOpen) return null;
+  return req.profile?.genderHint ?? null;
+}
+
 function isOpenAnswerToGenderQuestion(history: ChatApiRequest['history'], index: number): boolean {
   const turn = history[index];
   const previous = history[index - 1];

@@ -1,7 +1,7 @@
 import type { CatalogProduct } from '../src/domain/catalog.ts';
 import type { ChatApiRequest, ChatApiResponse } from '../src/domain/geminiConsultant.ts';
 import { normalizeSearchableText, type RealCatalogSnapshot } from '../src/domain/realCatalog.ts';
-import { detectConversationGender } from './genderClarification.ts';
+import { detectConversationGender, effectiveConversationGender } from './genderClarification.ts';
 
 /**
  * Busca por cheiro ("notas de oceano", "cheiro de baunilha"): quem decide se existe é o sistema,
@@ -253,7 +253,7 @@ function reply(req: ChatApiRequest, text: string, products: CatalogProduct[], hi
 }
 
 function conversationGender(req: ChatApiRequest): Gender | null {
-  return detectConversationGender(req.message, req.history ?? []) ?? req.profile?.genderHint ?? null;
+  return effectiveConversationGender(req);
 }
 
 const AFFIRMATIVE = /^(sim|s|quero|pode|claro|ok|isso|manda|mostra|pode ser|pode sim|quero sim|sim quero|sim por favor|por favor|gostaria|bora|vamos|com certeza)[!. ]*$/;

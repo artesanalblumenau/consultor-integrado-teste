@@ -9,6 +9,7 @@ import { buildScentReply } from './scentSearch.ts';
 import {
   GENDER_CLARIFICATION_TEXT,
   detectConversationGender,
+  effectiveConversationGender,
   resolveGenderClarificationAnswer,
   shouldAskGenderClarification,
   buildGenderReconfirmationText,
@@ -1099,7 +1100,8 @@ async function generateABConsultantReplyCore(
     ...(req.history ?? []).slice(-4).reverse().filter((turn) => turn.sender === 'visitor').map((turn) => turn.text),
   ];
   const genderFromConversation = detectConversationGender(req.message, req.history ?? []);
-  const effectiveGenderHint = genderFromConversation ?? req.profile?.genderHint ?? null;
+  // "em aberto" não volta para o gênero guardado no perfil (Luciano 15/12 21h02).
+  const effectiveGenderHint = genderFromConversation ?? effectiveConversationGender(req);
   const genderScopedProducts = effectiveGenderHint === 'masculino' || effectiveGenderHint === 'feminino'
     ? catalog.products.filter((product) =>
         product.genderProfile === effectiveGenderHint || product.genderProfile === 'compartilhavel'
