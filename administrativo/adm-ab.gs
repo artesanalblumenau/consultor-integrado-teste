@@ -173,7 +173,10 @@ function atualizarPublicacoes_() {
   });
   const aba = aba_('Publicações');
   cabecalho_(aba, ['Data', 'O que foi publicado', 'Código', 'Tem backup de segurança?']);
-  if (aba.getLastRow() > 1) aba.getRange(2, 1, aba.getLastRow() - 1, aba.getMaxColumns()).clearContent().setBackground(null);
+  if (aba.getLastRow() > 1) {
+    aba.getRange(2, 1, aba.getLastRow() - 1, aba.getMaxColumns()).clearContent();
+    linhasNormais_(aba, 2, aba.getLastRow() - 1);
+  }
   if (linhas.length) {
     aba.getRange(2, 1, linhas.length, 4).setValues(linhas);
     linhas.forEach(function (l, i) {
@@ -227,7 +230,9 @@ function verResultadoTesteCarga() {
   const linha = [dataBr_(run.created_at), degrau.ok + '/' + degrau.total, seg_(t.mediana), seg_(t.p95), seg_(t.max), seg_(t.min),
     ia, pm['backend-plano-c'] || 0, pm['backend-busca-cheiro'] || 0, erros ? erros + ' ' + JSON.stringify(degrau.falhas) : 0, conv, String(run.id)];
   aba.insertRowAfter(1);
-  aba.getRange(2, 1, 1, linha.length).setValues([linha]).setBackground(erros ? '#fde2e1' : null);
+  linhasNormais_(aba, 2, 1);
+  aba.getRange(2, 1, 1, linha.length).setValues([linha]);
+  if (erros) aba.getRange(2, 1, 1, linha.length).setBackground('#fde2e1');
   SpreadsheetApp.getActive().setActiveSheet(aba);
   historico_('Ver resultado do teste', erros ? 'Com erros' : 'OK', linha[1] + ', espera típica ' + linha[2]);
   avisar_('Resultado: ' + linha[1] + ' atendidos, espera típica ' + linha[2] + ', 95% até ' + linha[3] + '.\nEstá na aba "Testes de carga".');
@@ -332,9 +337,9 @@ function aba_(nome) {
   return ss.getSheetByName(nome) || ss.insertSheet(nome);
 }
 function cabecalho_(aba, titulos) {
-  // Título normal: letra preta em negrito, sem fundo (pedido do Luciano 16/12: o fundo preto com dourado cansava a vista).
+  // Título: letra preta em negrito com fundo bege clarinho (pedido do Luciano 16/12: preto com dourado cansava a vista).
   aba.getRange(1, 1, 1, aba.getMaxColumns()).setBackground(null).setFontColor('#000000').setFontWeight('normal');
-  aba.getRange(1, 1, 1, titulos.length).setValues([titulos]).setFontWeight('bold');
+  aba.getRange(1, 1, 1, titulos.length).setValues([titulos]).setFontWeight('bold').setBackground(BEGE);
   aba.setFrozenRows(1);
   const larguras = LARGURAS[aba.getName()];
   if (larguras) larguras.forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
@@ -343,8 +348,17 @@ function historico_(acao, resultado, detalhe) {
   const aba = aba_('Histórico');
   if (aba.getLastRow() === 0) cabecalho_(aba, ['Data', 'Ação', 'Resultado', 'Detalhe']);
   aba.insertRowAfter(1);
+  linhasNormais_(aba, 2, 1);
   aba.getRange(2, 1, 1, 4).setValues([[Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm'), acao, resultado, String(detalhe || '')]]);
 }
+const BEGE = '#f5efe3';
+
+/** Linhas de dados sempre normais: fundo branco, letra preta, sem negrito (a linha nova não copia o título). */
+function linhasNormais_(aba, primeira, quantas) {
+  if (quantas < 1) return;
+  aba.getRange(primeira, 1, quantas, aba.getMaxColumns()).setBackground(null).setFontColor('#000000').setFontWeight('normal');
+}
+
 const LARGURAS = {
   'Histórico': [130, 190, 190, 560],
   'Publicações': [130, 560, 80, 200],
@@ -356,8 +370,12 @@ function arrumarAparencia() {
   cabecalho_(aba_('Histórico'), ['Data', 'Ação', 'Resultado', 'Detalhe']);
   cabecalho_(aba_('Publicações'), ['Data', 'O que foi publicado', 'Código', 'Tem backup de segurança?']);
   cabecalho_(aba_('Testes de carga'), ['Data do teste', 'Atendidos', 'Espera típica', '95% até', 'Mais lento', 'Mais rápido', 'IA', 'Plano C', 'Busca por cheiro', 'Erros', 'Conversa completa', 'Nº do teste no GitHub']);
+  ['Histórico', 'Testes de carga'].forEach(function (nome) { // limpa as linhas antigas que nasceram pretas com dourado
+    const aba = aba_(nome);
+    linhasNormais_(aba, 2, aba.getLastRow() - 1);
+  });
   atualizarPublicacoes_();
-  avisar_('Aparência arrumada: títulos sem fundo e colunas mais largas. Nada foi apagado.');
+  avisar_('Aparência arrumada: título bege clarinho, linhas normais (fundo branco, letra preta) e colunas mais largas. Nada foi apagado.');
 }
 
 function avisar_(texto) { SpreadsheetApp.getUi().alert(texto); }
