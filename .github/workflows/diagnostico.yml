@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Medir o tempo de cada planilha (so leitura, 16/12)
-        run: node scripts/medir-planilhas.mjs
+      - name: Conferir se o site no ar tem o botao Compartilhar (so leitura, 16/12)
+        run: node scripts/conferir-site.mjs
