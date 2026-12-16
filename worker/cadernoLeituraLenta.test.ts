@@ -6,7 +6,7 @@ import { loadCadernoRespostas, resetCadernoCache } from './caderno.ts';
 // EDP ou EDT?" não usaram as respostas APROVADAS do Caderno (vieram respostas genéricas). Às 21h37, pelo
 // GitHub, as mesmas 3 vieram do Caderno. Causa: a planilha do Google leva de 1,2 a 3,3 s para responder; o
 // site esperava só 3 s e, quando passava, ficava 2 minutos SEM Caderno (lista vazia).
-// Regras: sem lista na memória, espera até 7 s; leitura que falha não apaga a última lista boa; depois de
+// Regras: sem lista na memória, espera até 5 s (era 7 s; 16/12: lida junto com as outras planilhas); leitura que falha não apaga a última lista boa; depois de
 // uma falha tenta de novo em 30 s.
 
 const URL_CADERNO = 'https://script.google.com/macros/s/teste/exec';

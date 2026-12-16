@@ -2,7 +2,7 @@ import type { CadernoResposta } from '../server/caderno.ts';
 
 /**
  * Planilha "Caderno de Perguntas AB" (Apps Script, CADERNO_URL no wrangler.jsonc). Luciano, 13/12/2026.
- * - loadCadernoRespostas: as respostas APROVADAS. Guarda por 10 minutos. Falha, demora (7 s na 1ª leitura, 3 s
+ * - loadCadernoRespostas: as respostas APROVADAS. Guarda por 10 minutos. Falha, demora (5 s na 1ª leitura, 3 s
  *   depois) ou resposta estranha → segue com a última lista boa (ou sem Caderno) e tenta de novo em 30 s.
  * - registrarNoCaderno: manda a pergunta que o consultor não soube responder. Nunca atrasa nem quebra o chat.
  */
@@ -10,7 +10,7 @@ const OK_TTL_MS = 10 * 60_000;
 // Luciano 15/12 21h33: a planilha leva de 1,2 a 3,3 s; esperar só 3 s deixava o site sem Caderno.
 const FAIL_TTL_MS = 30_000;
 const TIMEOUT_MS = 3_000; // já tem lista na memória: não faz o cliente esperar muito
-const TIMEOUT_FRIO_MS = 7_000; // primeira leitura (sem lista): espera mais, a demora é aceitável
+const TIMEOUT_FRIO_MS = 5_000; // primeira leitura (sem lista): normal 1,2–3,3 s; quando o Google trava (36–79 s, 16/12), desiste em 5 s
 
 let cache: { url: string; until: number; lista: CadernoResposta[] } | null = null;
 // Última lista lida com sucesso: uma leitura que falha não apaga o Caderno.

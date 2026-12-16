@@ -176,7 +176,14 @@ async function consultantEnabled(env: Env): Promise<boolean> {
 }
 
 async function handleChat(request: Request, env: Env): Promise<Response> {
-  if (!(await consultantEnabled(env))) {
+  // Planilhas do Google lidas AO MESMO TEMPO (teste de carga de 16/12: uma atrás da outra somavam ~8 s antes
+  // de responder; o Caderno às vezes trava no Google). Cada leitura tem guarda própria e cache.
+  const enabledPromise = consultantEnabled(env);
+  const cadernoPromise = loadCadernoRespostas(env.CADERNO_URL);
+  const catalogPromise = getRealCatalogSnapshot();
+  catalogPromise.catch(() => {}); // o erro é tratado onde o catálogo é usado
+  const seaNotesPromise = loadApprovedSeaNotes(env.NOTAS_APROVADAS_URL);
+  if (!(await enabledPromise)) {
     return json({ code: 'CONSULTANT_DISABLED', error: 'O atendimento automático está temporariamente indisponível. Você pode continuar pelo WhatsApp da Artesanal Blumenau.' }, 503);
   }
   let rawBody: unknown;
@@ -228,7 +235,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
 
   try {
     // Caderno de perguntas (Luciano, 13/12): resposta APROVADA por ele na planilha vem primeiro, sem IA.
-    const cadernoReply = buildCadernoReply(validation.data, await loadCadernoRespostas(env.CADERNO_URL));
+    const cadernoReply = buildCadernoReply(validation.data, await cadernoPromise);
     if (cadernoReply) return json(cadernoReply);
 
     const fastReply = tryFastBackendReply(validation.data);
@@ -241,7 +248,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       if (fidelidade.ativa) return json(buildLoyaltyReply(validation.data, fidelidade.inicio));
     }
 
-    const catalog = await getRealCatalogSnapshot();
+    const catalog = await catalogPromise;
     const baseGoogleCall = createGeminiRestCall(env.GEMINI_API_KEY_NEW?.trim() ?? '');
     const googleCall = async (...args: Parameters<typeof baseGoogleCall>): Promise<string> => {
       const [model, systemInstruction, contents, timeoutMs, signal] = args;
@@ -300,7 +307,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       }
       return chainPromise;
     };
-    const approvedSeaNotes = await loadApprovedSeaNotes(env.NOTAS_APROVADAS_URL);
+    const approvedSeaNotes = await seaNotesPromise;
     const result = await generateABConsultantReply(validation.data, catalog, {
       signal: request.signal,
       callModel: invokeChain as never,
