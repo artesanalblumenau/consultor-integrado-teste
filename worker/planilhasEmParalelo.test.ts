@@ -25,6 +25,33 @@ const ia = JSON.stringify({
   }) }] } }],
 });
 
+// 16/12 13h33: a 1ª versão já disparava as planilhas ANTES de saber se o pedido valia. Consultor desligado no painel,
+// mensagem vazia ou corpo inválido também liam o catálogo — no GitHub (com internet) isso puxou o catálogo REAL
+// para dentro de outro teste e a verificação da publicação falhou. (Fica ANTES do outro teste: depois dele as
+// planilhas já estão na memória e o teste não enxergaria a leitura.) Regra: pedido que vai ser recusado não lê planilha.
+test('pedido recusado (consultor desligado no painel, mensagem vazia, corpo inválido) não lê planilha nenhuma', async () => {
+  const realFetch = globalThis.fetch;
+  const leituras: string[] = [];
+  // Só LEITURAS contam; anotações na aba Conversas (acao=...) são outro assunto e já existiam antes.
+  globalThis.fetch = (async (input: RequestInfo | URL) => { const u = String(input); if (!u.includes('acao=')) leituras.push(u); return new Response('x', { status: 404 }); }) as typeof fetch;
+  const base = { ASSETS: { fetch: async () => new Response('ok') }, GEMINI_API_KEY_NEW: 'chave-de-teste', CADERNO_URL: CADERNO, NOTAS_APROVADAS_URL: NOTAS } as Env;
+  const pedido = (body: string, ip: string) => new Request('https://exemplo.dev/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body,
+  });
+  try {
+    const desligado = await worker.fetch(pedido(JSON.stringify({ message: 'quero perfume', history: [] }), '203.0.113.20'), { ...base, CONSULTOR_ATIVO: 'false' } as Env, { waitUntil: () => {} });
+    assert.equal(desligado.status, 503);
+    const vazio = await worker.fetch(pedido(JSON.stringify({ message: '   ', history: [] }), '203.0.113.21'), base, { waitUntil: () => {} });
+    assert.equal(vazio.status, 400);
+    const invalido = await worker.fetch(pedido('isso nao e json', '203.0.113.22'), base, { waitUntil: () => {} });
+    assert.equal(invalido.status, 400);
+    await esperar(20);
+    assert.deepEqual(leituras, [], 'nenhuma planilha pode ser lida para um pedido recusado');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 test('as 4 planilhas são lidas ao mesmo tempo: com 0,8 s cada, a resposta sai bem antes de 4 × 0,8 s', async () => {
   const env: Env = {
     ASSETS: { fetch: async () => new Response('ok') }, GEMINI_API_KEY_NEW: 'chave-de-teste',

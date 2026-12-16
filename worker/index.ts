@@ -176,6 +176,27 @@ async function consultantEnabled(env: Env): Promise<boolean> {
 }
 
 async function handleChat(request: Request, env: Env): Promise<Response> {
+  // Primeiro confere o pedido (sem internet): pedido que vai ser recusado não lê planilha nenhuma (16/12).
+  const panelOff = (env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() === 'false';
+  let bodyError: Response | null = null;
+  let rawBody: unknown;
+  try {
+    const text = await request.text();
+    if (text.length > MAX_BODY_CHARS) bodyError = json({ error: 'Mensagem muito grande.' }, 413);
+    else rawBody = JSON.parse(text);
+  } catch {
+    bodyError = json({ error: 'Corpo da requisição inválido.' }, 400);
+  }
+  const validation = bodyError ? null : validateChatApiRequest(rawBody);
+  if (panelOff || !validation?.ok) {
+    if (!(await consultantEnabled(env))) {
+      return json({ code: 'CONSULTANT_DISABLED', error: 'O atendimento automático está temporariamente indisponível. Você pode continuar pelo WhatsApp da Artesanal Blumenau.' }, 503);
+    }
+    if (bodyError) return bodyError;
+    if (validation && !validation.ok) return json(validation.error, 400);
+  }
+  if (!validation?.ok) return json({ error: 'Corpo da requisição inválido.' }, 400);
+
   // Planilhas do Google lidas AO MESMO TEMPO (teste de carga de 16/12: uma atrás da outra somavam ~8 s antes
   // de responder; o Caderno às vezes trava no Google). Cada leitura tem guarda própria e cache.
   const enabledPromise = consultantEnabled(env);
@@ -186,17 +207,6 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   if (!(await enabledPromise)) {
     return json({ code: 'CONSULTANT_DISABLED', error: 'O atendimento automático está temporariamente indisponível. Você pode continuar pelo WhatsApp da Artesanal Blumenau.' }, 503);
   }
-  let rawBody: unknown;
-  try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_CHARS) return json({ error: 'Mensagem muito grande.' }, 413);
-    rawBody = JSON.parse(text);
-  } catch {
-    return json({ error: 'Corpo da requisição inválido.' }, 400);
-  }
-
-  const validation = validateChatApiRequest(rawBody);
-  if (!validation.ok) return json(validation.error, 400);
 
   const espiaoToken = env.ESPIAO_TOKEN?.trim();
   const espiaoAuthorized = Boolean(espiaoToken && request.headers.get('x-espiao-token') === espiaoToken);
