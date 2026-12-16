@@ -2738,6 +2738,41 @@
               </div>`;
     }
     /*ab-notas-card:fim*/
+    /*ab-compartilhar:inicio*/
+    // Botão "Compartilhar" do card (Luciano 16/12): WhatsApp sem número (a pessoa escolhe o contato), com código,
+    // nome, gênero, família e notas; o link abre o site já com o perfume em destaque (?perfume=CÓDIGO). Sem preço.
+    function abLinkDoPerfume(codigo, siteUrl) {
+      const u = new URL(siteUrl);
+      u.search = '';
+      u.hash = '';
+      u.searchParams.set('perfume', String(codigo || '').trim().toUpperCase());
+      return u.toString();
+    }
+    function abTextoCompartilhar(p, siteUrl) {
+      const codigo = String(p.codigo || '').trim().toUpperCase();
+      const nome = codigo === 'ABM017' ? '212 VIP BLACK' : String(p.inspiracao || '').trim();
+      const genero = String(p.genero || '').trim();
+      const linhas = ['Olha esse perfume da Artesanal Blumenau:', '', `*${codigo} - Inspirado no ${nome}*` + (genero ? ` (${genero})` : '')];
+      const familia = String(p.familia || '').trim();
+      if (familia) linhas.push(`Família: ${familia}`);
+      const partes = abSepararNotasCard(p.notas);
+      if (partes) {
+        [['topo', 'Topo'], ['coracao', 'Coração'], ['fundo', 'Fundo']].forEach(([k, rotulo]) => { if (partes[k]) linhas.push(`${rotulo}: ${partes[k]}`); });
+      } else {
+        const notas = String(p.notas || '').replace(/\s+/g, ' ').trim();
+        if (notas) linhas.push(`Notas: ${notas}`);
+      }
+      linhas.push('', `Veja no site: ${abLinkDoPerfume(codigo, siteUrl)}`);
+      return linhas.join('\n');
+    }
+    function abLinkWhatsAppCompartilhar(texto) {
+      return 'https://wa.me/?text=' + encodeURIComponent(texto);
+    }
+    function abCodigoDoLink(search) {
+      const codigo = String(new URLSearchParams(search || '').get('perfume') || '').trim().toUpperCase();
+      return /^AB[MFU]\d{2,4}$/.test(codigo) ? codigo : null;
+    }
+    /*ab-compartilhar:fim*/
 
     function highlightSearchText(value, searchTerm) {
       const original = String(value || '');
@@ -2946,7 +2981,10 @@
               </div>
 
               ${p.casaFragrancia ? `<div class="text-[10px] sm:text-xs text-stone-400 -mt-1 pl-1">${String(p.casaFragrancia).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')}</div>` : ''}
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
               <button type="button" class="catalog-review-link text-[11px] sm:text-xs text-brand-gold hover:text-brand-goldLight text-left" data-review-code="${String(p.codigo || '').replace(/"/g, '&quot;')}"><span class="review-stars" aria-hidden="true">☆</span> <span class="text-stone-400">Avaliar</span></button>
+              <button type="button" class="catalog-share-link text-[11px] sm:text-xs text-brand-gold hover:text-brand-goldLight text-left" data-share-code="${String(p.codigo || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" title="Mandar este perfume pelo WhatsApp"><i class="fa-solid fa-share-nodes mr-1" aria-hidden="true"></i><span class="text-stone-400">Compartilhar</span></button>
+              </div>
 
               <!-- LINHA 2: FAMÍLIA OLFATIVA -->
               <div class="text-xs sm:text-sm font-medium text-stone-300">
@@ -3303,11 +3341,56 @@
       openMatchingPerfume();
     });
 
+    // Compartilhar (Luciano 16/12): clique no botão do card abre o WhatsApp com o texto pronto.
+    document.addEventListener('click', function(event) {
+      const shareButton = event.target.closest('[data-share-code]');
+      if (!shareButton) return;
+      const code = String(shareButton.getAttribute('data-share-code') || '').trim().toUpperCase();
+      const p = allPerfumes.find(item => String(item.codigo || '').trim().toUpperCase() === code);
+      if (!p) return;
+      window.open(abLinkWhatsAppCompartilhar(abTextoCompartilhar(p, window.location.origin + window.location.pathname)), '_blank', 'noopener');
+    });
+
+    // Link recebido pelo WhatsApp (?perfume=ABM060): espera a planilha e mostra só aquele perfume, em destaque.
+    function abAbrirPerfumeDoLink() {
+      const code = abCodigoDoLink(window.location.search);
+      if (!code) return;
+      let attempts = 0;
+      (function tentar() {
+        attempts += 1;
+        const exists = allPerfumes.some(p => String(p.codigo || '').trim().toUpperCase() === code);
+        if (!exists) {
+          if (attempts < 100) window.setTimeout(tentar, 200);
+          return;
+        }
+        currentFilter = 'todos';
+        currentArabicGender = 'todos';
+        currentSearchTerm = code;
+        visiblePerfumeCount = PERFUMES_PER_BATCH;
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) searchInput.value = code;
+        const clearBtn = document.getElementById('clearSearchBtn');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+        document.body.classList.add('ab-search-active');
+        renderFilteredPerfumes();
+        window.setTimeout(function() {
+          const button = Array.from(document.querySelectorAll('#perfumesListContainer [data-share-code]'))
+            .find(el => String(el.getAttribute('data-share-code') || '').trim().toUpperCase() === code);
+          const productCard = button && button.closest('.mobile-card-image-balance');
+          if (!productCard) return;
+          productCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          productCard.classList.add('ab-top5-target-highlight');
+          window.setTimeout(function() { productCard.classList.remove('ab-top5-target-highlight'); }, 2200);
+        }, 120);
+      })();
+    }
+
     // ========================================================
     // INICIALIZAÇÃO AO CARREGAR A PÁGINA
     // ========================================================
     window.addEventListener('DOMContentLoaded', () => {
       fetchPerfumesFromSheet();
+      abAbrirPerfumeDoLink();
     });
   </script>
 
