@@ -13,12 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Previa do botao do consultor no PC e no celular (so fotos, 15/12 22h48)
-        run: |
-          npm i --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium
-          node scripts/previa-bolinha.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: previa-bolinha
-          path: previa/
+      - name: Medir o tempo de cada planilha (so leitura, 16/12)
+        run: node scripts/medir-planilhas.mjs
