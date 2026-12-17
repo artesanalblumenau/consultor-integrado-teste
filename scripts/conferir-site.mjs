@@ -1,6 +1,12 @@
-// So leitura (16/12): o site no ar ja tem o botao Compartilhar? Abre a pagina e procura o codigo novo.
-const URL_SITE = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev/?perfume=ABM056&x=' + Date.now();
-const r = await fetch(URL_SITE, { headers: { 'cache-control': 'no-cache' } });
-const html = await r.text();
-console.log('status', r.status, 'tamanho', html.length);
-for (const marca of ['data-share-code', 'ab-compartilhar:inicio', 'abAbrirPerfumeDoLink', 'bolinha']) console.log(marca, html.includes(marca) ? 'SIM' : 'NAO');
+// So leitura (16/12 noite): o site no ar ja tem a versao sem Diag/Log? Compara o arquivo do chat.
+const BASE = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev';
+for (const p of ['/consultor-embed.html?ab-embed=1&x=' + Date.now(), '/index.html?x=' + Date.now(), '/?x=' + Date.now()]) {
+  const r = await fetch(BASE + p, { headers: { 'cache-control': 'no-cache' } });
+  const html = await r.text();
+  const js = html.match(/assets\/index-[A-Za-z0-9_-]+\.js/g) || [];
+  console.log(p.split('?')[0], r.status, 'arquivos:', [...new Set(js)].join(', ') || '-');
+  for (const a of new Set(js)) {
+    const t = await (await fetch(BASE + '/' + a)).text();
+    console.log('  ', a, 'tem "Log (":', t.includes('Log ('), '| tem "Diagnóstico ":', t.includes('Diagnóstico '));
+  }
+}
