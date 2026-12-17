@@ -206,3 +206,11 @@ test('a resposta da busca por cheiro diz quais notas destacar em cada card', asy
     for (const n of b.highlightedNotes?.[p.id] ?? []) assert.ok(notas.includes(n), `${p.code}: ${n}`);
   }
 });
+
+test('Calone é nota de mar: no ABM028 ela aparece destacada na busca de mar (auditoria 17/12, pedido do Luciano)', async () => {
+  const r = await pedir('quero perfume masculino com notas de oceano');
+  assert.ok(codes(r).includes('ABM028'));
+  assert.ok((r.highlightedNotes?.ABM028 ?? []).includes('Calone'), `destaques do ABM028: ${JSON.stringify(r.highlightedNotes?.ABM028)}`);
+  // Os mesmos 3 perfumes de antes (o Calone só existe no ABM028, que já era da família Aquática).
+  assert.deepEqual(codes(r), ['ABM068', 'ABM028', 'ABM081']);
+});
