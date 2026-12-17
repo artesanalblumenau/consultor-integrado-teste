@@ -1755,7 +1755,7 @@ export interface CatalogSelectionProfile {
   occasionTag?: OccasionTag | null;
   preferredFamily?: OlfactoryFamily | null;
   preferredIntensity?: IntensityLevel | null;
-  genderHint?: 'feminino' | 'masculino' | null;
+  genderHint?: 'feminino' | 'masculino' | 'compartilhavel' | null;
 }
 
 export interface CatalogSelectionContext {

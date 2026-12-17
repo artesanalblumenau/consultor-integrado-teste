@@ -290,7 +290,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       ...(env.AI ? [{
         id: 'edge', model: WORKERS_AI_MODEL, label: WORKERS_AI_LABEL,
         timeoutMs: CHAIN_TIER_TIMEOUT_MS, extraInstruction: GEMMA_FORMAT_INSTRUCTION,
-        invoke: async (model, prompt, contents, timeout, signal) => {
+        invoke: async (model: string, prompt: string, contents: unknown, timeout: number, signal?: AbortSignal) => {
           if (simulation === 'tudo-fora') throw Object.assign(new Error('Simulated Workers AI 503'), { status: 503 });
           if (simulation === 'gemma-alucina') return JSON.stringify({ replyText: 'O ABM056 custa R$ 10,00 e o ABX999 é uma ótima escolha.', flow: 'idle', step: 'welcome', awaitingPerfumeConfirmation: false, recommendedSlotIds: ['ABX999'] });
           return createWorkersAiCall(env.AI!)(model, prompt, contents, timeout, signal);

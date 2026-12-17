@@ -650,7 +650,6 @@ test('Section 9: catalogService uses 2.5-min TTL, serves stale cache if Apps Scr
 
   const service = createCatalogService({
     now: () => fakeNow,
-    fetchImageMaps: async () => ({ byCode: {}, unisexByName: {} }),
     fetchRows: async () => {
       fetchCount += 1;
       if (shouldFail) {

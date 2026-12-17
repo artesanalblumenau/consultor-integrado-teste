@@ -183,7 +183,7 @@ export function resolveClearShownQuestion(
 
 /** A resposta da IA fala de perfume que NÃO estava na tela? (código no texto ou nos cards) */
 export function strayFromShown(
-  reply: { replyText: string; recommendations?: Array<{ id?: string; code?: string }> },
+  reply: { replyText: string; recommendations?: Array<{ id?: string; code?: string | null }> },
   shownIds: string[]
 ): boolean {
   const shown = new Set(shownIds.map((id) => id.toUpperCase()));

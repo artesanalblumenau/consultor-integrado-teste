@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import worker from './index.ts';
+import worker, { type Env } from './index.ts';
 import { quemRespondeu } from '../server/caderno.ts';
 
 // "Log" na aba Conversas (Luciano 16/12 21h24): o que o botão Log mostrava passa a ir para a planilha,
@@ -114,4 +114,12 @@ test('script do Caderno: aba Conversas ganha "Tempo (s)" e "Mensagem nº" NO FIM
   assert.match(gs, /texto_\(p\.tempo, ?10\)/);
   assert.match(gs, /texto_\(p\.mensagem, ?5\)/);
   assert.match(gs, /e\.range\.getColumn\(\) !== 7/, 'a caixinha "Mandar para o Caderno" continua na coluna G');
+});
+
+test('script do Caderno: títulos bege clarinho com letra preta (sem o preto com dourado) e menu para arrumar os antigos', () => {
+  const gs = fs.readFileSync(new URL('../caderno/caderno-perguntas.gs', import.meta.url), 'utf8');
+  assert.doesNotMatch(gs, /#1f1f1f|#d4af37/i, 'Luciano 16/12: o preto com dourado cansava a vista');
+  assert.match(gs, /var COR_TITULO = '#f5efe3'/);
+  assert.match(gs, /addItem\('Arrumar cores dos títulos', 'arrumarCoresTitulos'\)/);
+  assert.match(gs, /function arrumarCoresTitulos\(\)/);
 });

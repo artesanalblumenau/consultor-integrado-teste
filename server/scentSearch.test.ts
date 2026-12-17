@@ -50,7 +50,7 @@ test('a conversa do teste de carga: "notas de oceano" → pergunta o gênero →
   const r = await pedir('masculino', [{ sender: 'visitor', text: 'quero perfume com notas de oceano' }, { sender: 'ab', text: GENDER_CLARIFICATION_TEXT }]);
   assert.equal(r.model, 'backend-busca-cheiro');
   assert.ok(!codes(r).includes('ABM056'));
-  for (const c of codes(r)) assert.ok(AQUATICOS.has(c!), c);
+  for (const c of codes(r)) assert.ok(AQUATICOS.has(c!), c ?? undefined);
 });
 
 test('oceano + feminino: família Aquática (ABF087) e depois notas (ABF030, Jasmim Aquático e Sal); sem completar com outros', async () => {
@@ -79,7 +79,7 @@ test('depois da oferta, "sim" → opções unissex frescas (cítricas/aromática
 test('gênero em aberto + oceano: um de cada gênero que tem (feminino e masculino), sem inventar unissex', async () => {
   const r = await pedir('em aberto', [{ sender: 'visitor', text: 'quero perfume com notas de oceano' }, { sender: 'ab', text: GENDER_CLARIFICATION_TEXT }]);
   assert.equal(r.model, 'backend-busca-cheiro');
-  for (const c of codes(r)) assert.ok(AQUATICOS.has(c!), c);
+  for (const c of codes(r)) assert.ok(AQUATICOS.has(c!), c ?? undefined);
   assert.ok(generos(r).includes('feminino') && generos(r).includes('masculino'));
 });
 
@@ -88,7 +88,7 @@ test('nota que existe nos 3 gêneros (baunilha) → 2 femininos + 1 unissex, tod
   assert.deepEqual(generos(r), ['feminino', 'feminino', 'compartilhavel']);
   for (const p of r.recommendations) {
     const temBaunilha = /baunilha/i.test(p.familyLabel!) || [...p.pyramid!.top, ...p.pyramid!.heart, ...p.pyramid!.base].some((n) => /baunilha/i.test(n));
-    assert.ok(temBaunilha, p.code);
+    assert.ok(temBaunilha, p.code ?? undefined);
   }
   assert.match(r.replyText, /da família Oriental Baunilha/i);
 });
