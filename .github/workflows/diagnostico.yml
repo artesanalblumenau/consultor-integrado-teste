@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Conferir se o site no ar tem o botao Compartilhar (so leitura, 16/12)
-        run: node scripts/conferir-site.mjs
+      - name: Comparar script do catalogo antigo x novo (so leitura, 17/12)
+        run: node scripts/comparar-catalogo.mjs
