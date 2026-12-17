@@ -75,6 +75,7 @@ O consultor só pode informar o que está no catálogo (preços, volumes, notas,
 - **Botão "Compartilhar" no card** (`src/domain/compartilharPerfume.test.ts`; Luciano 16/12): ao lado do "☆ Avaliar"; abre o WhatsApp sem número com código, nome, gênero, família e notas (sem preço e sem foto, escolha do Luciano) + link `?perfume=CÓDIGO`, que abre o site com o perfume em destaque.
 - **Menu do computador sem cortar** (`src/domain/menuSemCortar.test.ts`, bloco "Menu do computador sem cortar" no `public/site/index.html`; auditoria 17/12): de 640 a 1279 px o menu do topo fica compacto e, se não couber, desce para uma 2ª linha (cada botão inteiro); 640–1023 px: logo em cima, menu e busca embaixo na largura toda; 1024–1279 px: Instagram só com o ícone e letra do menu 11 px. Celular (< 640 px) e telas de 1280 px ou mais não mudam. Medido no Chrome de 640 a 1920 px: nada fora da tela.
 - **Calone é nota de mar** (`server/scentSearch.test.ts`; auditoria 17/12): na busca de mar o "Calone" fica destacado no card (ABM028). Hoje só o ABM028 tem Calone, então os perfumes mostrados não mudam.
+- **"Fidelidade" do menu de cima sem ícone** (`src/domain/fidelidadeSemIcone.test.ts`; Luciano 17/12): no computador o botão do topo é só o texto "Fidelidade" (o presente dourado saiu); dentro do menu Informações (celular) o ícone continua, igual aos outros itens. Não recolocar.
 - **Bolinha do consultor no computador, sem balão** (`src/domain/bolinhaPc.test.ts`; Luciano 15/12): mesma bolinha do celular também no computador, sem o balão de texto.
 
 ## Como testar

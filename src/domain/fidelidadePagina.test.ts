@@ -37,7 +37,7 @@ const semTags = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').t
 const espera = () => new Promise((r) => setTimeout(r, 0));
 
 test('fidelidade: "Fidelidade" aparece no menu de cima (computador) e no menu Informações (celular)', () => {
-  assert.match(html, /onclick="openInfoTopic\('fidelidade'\)" class="hidden sm:inline-flex[^"]*"><i class="fa-solid fa-gift[^"]*"><\/i><span>Fidelidade<\/span>/);
+  assert.match(html, /onclick="openInfoTopic\('fidelidade'\)" class="hidden sm:inline-flex[^"]*"><span>Fidelidade<\/span>/); // sem ícone no topo desde 17/12 (Luciano)
   assert.match(html, /role="menuitem" data-fidelidade-menu onclick="openInfoTopic\('fidelidade'\)"><i class="fa-solid fa-gift"><\/i>Fidelidade<\/button>/);
   assert.match(html, /fidelidade:\{title:'Programa de fidelidade'/);
   assert.equal((html.match(/frascos\|fidelidade\)\$/g) ?? []).length, 2, 'o endereço #informacoes-fidelidade abre a página');
