@@ -147,6 +147,8 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
 
   async function getSnapshot(options?: {
     forceRefresh?: boolean;
+    /** Uso interno: já é a nova tentativa de quem pegou carona numa leitura que falhou (não repete de novo). */
+    retryAfterSharedFailure?: boolean;
   }): Promise<RealCatalogSnapshot> {
     const now = nowFn();
     if (!options?.forceRefresh && cachedSnapshot) {
@@ -158,6 +160,7 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
       }
     }
 
+    const startedHere = !inFlightFetch;
     if (!inFlightFetch) {
       inFlightFetch = loadFreshCatalogSnapshot().finally(() => {
         inFlightFetch = null;
@@ -167,6 +170,12 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
     try {
       return await inFlightFetch;
     } catch (error) {
+      // Teste de carga 17/12 14h16: este pedido pegou carona numa leitura de OUTRO pedido, que falhou logo
+      // depois; antes o cliente recebia o erro sem o site tentar. Agora tenta mais uma rodada sozinho
+      // (só uma, para não ficar preso), a não ser que já exista cópia guardada (aí usa a cópia abaixo).
+      if (!startedHere && !cachedSnapshot && !options?.retryAfterSharedFailure) {
+        return getSnapshot({ ...options, retryAfterSharedFailure: true });
+      }
       if (cachedSnapshot) {
         lastFailedRefreshAtMs = nowFn();
         console.warn(

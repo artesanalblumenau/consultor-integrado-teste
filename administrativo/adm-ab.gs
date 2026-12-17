@@ -225,14 +225,14 @@ function verResultadoTesteCarga() {
   Object.keys(pm).forEach(function (k) { if (/gemini|gemma/i.test(k)) ia += pm[k]; });
   const t = degrau.tempoMs || {};
   const erros = (degrau.total || 0) - (degrau.ok || 0);
-  const conv = conversa ? ((conversa.perguntouGenero === conversa.total ? 'perguntou o gênero' : 'NÃO perguntou o gênero') + '; ' +
-    (conversa.regra2mais1Ok === conversa.total ? '2+1 certa' : '2+1 ERRADA')) : '-';
+  const conv = explicarConversa_(conversa, jsonDaLinha_(log, 'REGRA 2+1 QUEBRADA'));
   const linha = [dataBr_(run.created_at), degrau.ok + '/' + degrau.total, seg_(t.mediana), seg_(t.p95), seg_(t.max), seg_(t.min),
     ia, pm['backend-plano-c'] || 0, pm['backend-busca-cheiro'] || 0, erros ? erros + ' ' + JSON.stringify(degrau.falhas) : 0, conv, String(run.id)];
   aba.insertRowAfter(1);
   linhasNormais_(aba, 2, 1);
   aba.getRange(2, 1, 1, linha.length).setValues([linha]);
   if (erros) aba.getRange(2, 1, 1, linha.length).setBackground('#fde2e1');
+  if (conv !== '-' && conv.indexOf('2+1 certa') < 0) aba.getRange(2, 11).setBackground('#fde2e1'); // conversa com problema: célula vermelha
   SpreadsheetApp.getActive().setActiveSheet(aba);
   historico_('Ver resultado do teste', erros ? 'Com erros' : 'OK', linha[1] + ', espera típica ' + linha[2]);
   avisar_('Resultado: ' + linha[1] + ' atendidos, espera típica ' + linha[2] + ', 95% até ' + linha[3] + '.\nEstá na aba "Testes de carga".');
@@ -323,6 +323,45 @@ function registroDoJob_(jobId) {
   if (destino) return UrlFetchApp.fetch(destino, { muteHttpExceptions: true }).getContentText();
   if (r.getResponseCode() === 200) return r.getContentText();
   throw new Error('Não consegui ler o registro do teste (' + r.getResponseCode() + '). A chave precisa de "Actions: Read-only".');
+}
+
+// Explica em português o resultado da "conversa completa" do teste de carga (Luciano 17/12: só
+// "2+1 ERRADA" não dizia o que tinha dado errado). Separa 3 casos: a 2ª mensagem deu erro, veio sem
+// cards, ou vieram cards na combinação errada.
+function explicarConversa_(c, quebrada) {
+  if (!c) return '-';
+  const total = c.total || 0;
+  const seg = c.resumoSegundaMensagem || {};
+  const partes = [c.perguntouGenero === total ? 'perguntou o gênero' : 'NÃO perguntou o gênero (a 1ª resposta foi outra)'];
+  if (c.regra2mais1Ok === total) {
+    partes.push('2+1 certa');
+  } else if ((seg.ok || 0) < total) {
+    partes.push('2+1 não conferida: a 2ª mensagem deu erro (' + motivoDasFalhas_(seg.falhas) + ')');
+  } else if ((c.responderamComCards || 0) < total) {
+    partes.push('2+1 não conferida: a 2ª mensagem veio sem cards');
+  } else {
+    const nomes = { feminino: 'feminino', masculino: 'masculino', compartilhavel: 'unissex' };
+    const veio = quebrada && quebrada.segunda && quebrada.segunda.cards
+      ? quebrada.segunda.cards.map(function (card) { const g = String(card).split(':')[1]; return nomes[g] || g || '?'; }).join(' + ')
+      : '?';
+    partes.push('2+1 ERRADA: pediu ' + ((quebrada && quebrada.genero) || '?') + ' e vieram ' + veio);
+  }
+  return partes.join('; ');
+}
+
+function motivoDasFalhas_(falhas) {
+  const lista = Object.keys(falhas || {});
+  if (!lista.length) return 'motivo não informado';
+  return lista.map(function (k) {
+    let motivo;
+    if (/CATALOG_UNAVAILABLE/.test(k)) motivo = 'o catálogo do Google não respondeu';
+    else if (/CONSULTANT_DISABLED/.test(k)) motivo = 'o consultor estava desligado';
+    else if (/INTERNAL_RATE_LIMITED|^429/.test(k)) motivo = 'limite de mensagens do site';
+    else if (/^sem resposta|timeout|abort/i.test(k)) motivo = 'o site demorou demais e não respondeu';
+    else if (/^5\d\d/.test(k)) motivo = 'erro do servidor: ' + k;
+    else motivo = k;
+    return falhas[k] > 1 ? motivo + ' (' + falhas[k] + ' vezes)' : motivo;
+  }).join(', ');
 }
 
 function jsonDaLinha_(texto, marca) {
