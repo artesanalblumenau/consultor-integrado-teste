@@ -598,8 +598,6 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 ml-auto">
-                  <button type="button" onClick={handleToggleDiagnostics} aria-pressed={diagnosticsEnabled} title="Ativar ou pausar o diagnóstico" className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl border text-[10px] sm:text-xs font-semibold whitespace-nowrap shrink-0 ${diagnosticsEnabled ? 'border-[#1E7E45] bg-[#EAF5EE] text-[#176437]' : 'border-[#D8D3C8] bg-white text-[#59645D]'}`}><span className={`w-2 h-2 rounded-full ${diagnosticsEnabled ? 'bg-[#1E7E45]' : 'bg-[#A0A8A2]'}`} />Diagnóstico {diagnosticsEnabled ? 'ON' : 'OFF'}</button>
-                  <button type="button" onClick={() => setDiagnosticsPanelOpen((open) => !open)} className="hidden sm:inline-flex items-center px-2.5 h-9 rounded-xl border border-[#D8D3C8] bg-white text-[10px] sm:text-xs font-medium whitespace-nowrap shrink-0">Log ({diagnosticEntries.length})</button>
                   {/* Prominent Commercial WhatsApp Link (direct wa.me chat with official Artesanal Blumenau number) */}
                   <a
                     href={buildConsultantWhatsAppHref()}
@@ -708,13 +706,9 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Compact Mobile Secondary Strip: Diag + Log + Nova conversa + X (o mascote fica na barra de cima) */}
+              {/* Compact Mobile Secondary Strip: Nova conversa + X (Diag e Log saíram em 16/12: o "log" agora vai para a aba Conversas) */}
               <div className="sm:hidden px-2.5 py-1.5 bg-white border-t border-[#EFECE5] flex items-center justify-end gap-1.5">
                 <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" onClick={handleToggleDiagnostics} aria-pressed={diagnosticsEnabled} className={`inline-flex items-center gap-1 px-2 h-8 rounded-lg border text-[9px] font-semibold whitespace-nowrap ${diagnosticsEnabled ? 'border-[#1E7E45] bg-[#EAF5EE] text-[#176437]' : 'border-[#D8D3C8] bg-[#FAF9F6] text-[#59645D]'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${diagnosticsEnabled ? 'bg-[#1E7E45]' : 'bg-[#A0A8A2]'}`} />Diag {diagnosticsEnabled ? 'ON' : 'OFF'}
-                  </button>
-                  <button type="button" onClick={() => setDiagnosticsPanelOpen((open) => !open)} className="inline-flex items-center px-2 h-8 rounded-lg border border-[#D8D3C8] bg-[#FAF9F6] text-[9px] font-medium whitespace-nowrap">Log ({diagnosticEntries.length})</button>
                   <button
                     type="button"
                     onClick={handleResetConversation}
