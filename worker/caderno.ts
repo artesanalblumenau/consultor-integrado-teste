@@ -86,7 +86,7 @@ export async function registrarNoCaderno(
  */
 export async function registrarConversa(
   url: string | undefined,
-  item: { conversa: string; pergunta: string; resposta: string; perfumes: string; quem: string }
+  item: { conversa: string; pergunta: string; resposta: string; perfumes: string; quem: string; tempo?: string; mensagem?: string }
 ): Promise<void> {
   const alvo = url?.trim();
   if (!alvo || !item.pergunta.trim()) return;
@@ -98,6 +98,8 @@ export async function registrarConversa(
     endereco.searchParams.set('resposta', item.resposta.slice(0, 500));
     endereco.searchParams.set('perfumes', item.perfumes.slice(0, 120));
     endereco.searchParams.set('quem', item.quem);
+    if (item.tempo) endereco.searchParams.set('tempo', item.tempo); // segundos que o cliente esperou (16/12)
+    if (item.mensagem) endereco.searchParams.set('mensagem', item.mensagem); // nº da pergunta na conversa (16/12)
     await comPrazo(fetch(endereco.toString(), { redirect: 'follow' }), 8_000);
   } catch (error) {
     console.warn('[conversas] não deu para registrar a conversa:', error instanceof Error ? error.message : String(error));

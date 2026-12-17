@@ -357,11 +357,11 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   }
 }
 
-async function anotarNoCaderno(pedido: Request, resposta: Response, url: string | undefined): Promise<void> {
+async function anotarNoCaderno(pedido: Request, resposta: Response, url: string | undefined, tempoMs = 0): Promise<void> {
   try {
     // Testes (carga, roteiro, vigias, diagnóstico, Espião) não sujam o caderno.
     if (ehConversaDeTeste(pedido.headers)) return;
-    const entrada = (await pedido.json()) as { message?: unknown };
+    const entrada = (await pedido.json()) as { message?: unknown; history?: unknown };
     const corpo = (await resposta.json()) as { model?: unknown; replyText?: unknown; code?: unknown; message?: unknown; recommendations?: unknown };
     const tipo = classificarParaCaderno(corpo);
     const pergunta = typeof entrada?.message === 'string' ? limparPergunta(entrada.message) : '';
@@ -373,12 +373,23 @@ async function anotarNoCaderno(pedido: Request, resposta: Response, url: string 
       : '';
     const conversa = codigoDaConversa(pedido.headers.get('x-ab-session-id') ?? '');
     await Promise.all([
-      registrarConversa(url, { conversa, pergunta, resposta: texto.replace(/\s+/g, ' ').trim(), perfumes, quem: quemRespondeu(corpo) }),
+      registrarConversa(url, {
+        conversa, pergunta, resposta: texto.replace(/\s+/g, ' ').trim(), perfumes, quem: quemRespondeu(corpo),
+        // O que antes só o botão Log mostrava (Luciano 16/12): quanto esperou e a posição da pergunta na conversa.
+        tempo: (Math.max(0, tempoMs) / 1000).toFixed(1).replace('.', ','),
+        mensagem: String(mensagemNaConversa(entrada?.history)),
+      }),
       tipo ? registrarNoCaderno(url, { pergunta, resposta: texto, tipo }) : Promise.resolve(),
     ]);
   } catch (error) {
     console.warn('[caderno] não anotou:', error instanceof Error ? error.message : String(error));
   }
+}
+
+/** Nº da pergunta na conversa: perguntas do cliente já feitas (no histórico) + esta. */
+function mensagemNaConversa(history: unknown): number {
+  if (!Array.isArray(history)) return 1;
+  return history.filter((m) => (m as { role?: unknown })?.role === 'user').length + 1;
 }
 
 export default {
@@ -403,10 +414,12 @@ export default {
       }
       if (path === '/api/chat' && request.method === 'POST') {
         const copia = env.CADERNO_URL ? request.clone() : null;
+        const inicio = Date.now();
         const resposta = await handleChat(request, env);
+        const tempoMs = Date.now() - inicio;
         // Caderno de perguntas: o que o consultor não soube responder vai para a planilha, depois da resposta.
         if (copia) {
-          const anotar = anotarNoCaderno(copia, resposta.clone(), env.CADERNO_URL);
+          const anotar = anotarNoCaderno(copia, resposta.clone(), env.CADERNO_URL, tempoMs);
           if (ctx) ctx.waitUntil(anotar); else void anotar;
         }
         return resposta;

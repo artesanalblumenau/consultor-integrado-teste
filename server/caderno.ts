@@ -118,12 +118,44 @@ export function codigoDaConversa(sessao: string): string {
   return `C-${(h % 60466176).toString(36).toUpperCase().padStart(5, '0')}`;
 }
 
-/** Quem respondeu a pergunta, em palavras simples, para a aba "Conversas". */
+/** Nome simples de cada resposta pronta (sem IA), para a aba "Conversas" (Luciano 16/12: o "Log" vai para a planilha). */
+const RESPOSTAS_PRONTAS: Record<string, string> = {
+  'backend-busca-cheiro': 'busca por cheiro',
+  'backend-commercial-handoff': 'WhatsApp comercial',
+  'backend-comparacao-planilha': 'comparação planilha',
+  'backend-fidelidade': 'fidelidade',
+  'backend-gender-clarification': 'pergunta o gênero',
+  'backend-gender-reconfirmation': 'confirma o gênero',
+  'backend-guard': 'proteção',
+  'backend-institutional-info': 'informação da loja',
+  'backend-sem-frasco': 'sem descrever frasco',
+  'backend-shown-reconfirmation': 'sobre os mostrados',
+  'backend-tem-perfume': 'tem o perfume',
+  'backend-vague-clarification': 'pergunta vaga',
+  'catalog-accepted-card-offer': 'aceitou a sugestão',
+  'catalog-explicit-product-view': 'ficha do perfume',
+  'catalog-inspiration-lookup': 'busca pelo nome',
+  'catalog-offer-verification-needed': 'confere a oferta',
+  'catalog-price-lookup': 'preço da planilha',
+};
+
+/**
+ * Quem respondeu a pergunta, em palavras simples, para a aba "Conversas" — com o detalhe que antes só o botão Log
+ * mostrava (qual IA, qual resposta pronta, qual erro). Sempre até 40 letras e começando como antes ("IA", "Resposta
+ * pronta", "Plano C", "Caderno", "Erro"): o script do Caderno corta em 40 e pinta pelas primeiras palavras.
+ */
 export function quemRespondeu(body: { model?: unknown; code?: unknown }): string {
   const model = typeof body.model === 'string' ? body.model : '';
-  if (!model) return 'Erro (sem resposta)';
+  const code = typeof body.code === 'string' ? body.code.trim() : '';
+  if (!model) return code ? `Erro (${code})`.slice(0, 39).replace(/\)?$/, ')') : 'Erro (sem resposta)';
   if (model === 'backend-plano-c') return 'Plano C (IA lenta)';
   if (model === 'backend-caderno') return 'Caderno (resposta aprovada)';
-  if (model.startsWith('backend-') || model.startsWith('catalog-')) return 'Resposta pronta';
-  return 'IA';
+  if (model.startsWith('backend-') || model.startsWith('catalog-')) {
+    const nome = RESPOSTAS_PRONTAS[model] ?? model.replace(/^(backend|catalog)-/, '');
+    return `Resposta pronta (${nome.slice(0, 21)})`;
+  }
+  if (/gemma/i.test(model)) return 'IA (Gemma)';
+  const gemini = model.match(/gemini-(\d+(?:\.\d+)?)/i);
+  if (gemini) return `IA (Gemini ${gemini[1]})`;
+  return `IA (${model.slice(0, 34)})`;
 }

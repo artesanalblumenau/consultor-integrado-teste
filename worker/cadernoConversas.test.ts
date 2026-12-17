@@ -63,7 +63,7 @@ test('pergunta que o consultor SOUBE responder também vai para a aba Conversas,
   const p = conversas[0].searchParams;
   assert.equal(p.get('pergunta'), 'esse perfume dura muito?');
   assert.equal(p.get('resposta'), 'Os perfumes duram bastante na pele.');
-  assert.equal(p.get('quem'), 'IA');
+  assert.equal(p.get('quem'), 'IA (Gemini 3.1)'); // 16/12: "Quem respondeu" passou a dizer qual IA (antes: 'IA')
   assert.match(p.get('conversa') ?? '', /^C-[0-9A-Z]{5}$/);
   assert.ok(!(p.get('conversa') ?? '').toLowerCase().includes(SESSAO.slice(0, 6)), 'o código da sessão não vai inteiro para a planilha');
 });
@@ -88,12 +88,14 @@ test('a mesma conversa tem sempre o mesmo código; conversas diferentes, código
 });
 
 test('quem respondeu: IA, resposta pronta, plano C, Caderno ou erro', () => {
-  assert.equal(quemRespondeu({ model: 'gemini-3.1-flash-lite' }), 'IA');
-  assert.equal(quemRespondeu({ model: 'backend-tem-perfume' }), 'Resposta pronta');
-  assert.equal(quemRespondeu({ model: 'catalog-price-lookup' }), 'Resposta pronta');
+  // 16/12 (Luciano: o Log vai para a planilha): agora com o detalhe; antes 'IA' e 'Resposta pronta' sozinhos.
+  assert.equal(quemRespondeu({ model: 'gemini-3.1-flash-lite' }), 'IA (Gemini 3.1)');
+  assert.equal(quemRespondeu({ model: 'backend-tem-perfume' }), 'Resposta pronta (tem o perfume)');
+  assert.equal(quemRespondeu({ model: 'catalog-price-lookup' }), 'Resposta pronta (preço da planilha)');
   assert.equal(quemRespondeu({ model: 'backend-plano-c' }), 'Plano C (IA lenta)');
   assert.equal(quemRespondeu({ model: 'backend-caderno' }), 'Caderno (resposta aprovada)');
-  assert.equal(quemRespondeu({ code: 'MODEL_UNAVAILABLE' }), 'Erro (sem resposta)');
+  assert.equal(quemRespondeu({ code: 'MODEL_UNAVAILABLE' }), 'Erro (MODEL_UNAVAILABLE)'); // 16/12: diz o motivo
+  assert.equal(quemRespondeu({}), 'Erro (sem resposta)');
 });
 
 test('testes (carga, roteiro, vigia, diagnóstico, Espião) NÃO vão para a aba Conversas', async () => {
