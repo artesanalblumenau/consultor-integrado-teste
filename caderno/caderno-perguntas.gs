@@ -42,6 +42,9 @@ var TITULOS_CONVERSAS = ['Data e hora', 'Conversa', 'O cliente perguntou', 'O co
 var LIMITE_CONVERSAS_POR_DIA = 2000;
 var DIAS_GUARDADOS = 90;
 var PRIMEIRA_LINHA = 3; // linha 1 = chave liga/desliga; linha 2 = títulos
+// Títulos: fundo bege clarinho e letra preta em negrito (Luciano 16/12: o preto com dourado cansava a vista).
+var COR_TITULO = '#f5efe3';
+var COR_LETRA_TITULO = '#000000';
 
 // [pergunta, palavras que o cliente usa, resposta sugerida] — ficam como SUGESTÃO até o Luciano aprovar.
 var SUGESTOES = [
@@ -64,6 +67,7 @@ function onOpen() {
     .addItem('Preparar caderno (1ª vez)', 'prepararCaderno')
     .addItem('Preparar aba Conversas (1ª vez)', 'prepararConversas')
     .addItem('Ordenar esta aba (mais novo em cima)', 'ordenarAbaAtual')
+    .addItem('Arrumar cores dos títulos', 'arrumarCoresTitulos')
     .addToUi();
   try { garantirOpcoesStatus_(); } catch (erro) { /* planilha sem aba Caderno: segue */ }
 }
@@ -84,7 +88,7 @@ function prepararCaderno() {
   var aba = ss.getSheetByName(ABA) || ss.insertSheet(ABA);
   if (aba.getLastRow() === 0) {
     aba.appendRow(TITULOS);
-    aba.getRange(1, 1, 1, TITULOS.length).setFontWeight('bold').setBackground('#1f1f1f').setFontColor('#d4af37');
+    aba.getRange(1, 1, 1, TITULOS.length).setFontWeight('bold').setBackground(COR_TITULO).setFontColor(COR_LETRA_TITULO);
     aba.setFrozenRows(1);
     SUGESTOES.forEach(function (s) {
       aba.appendRow([new Date(), s[0], '', 'Sugestão do Claude', 0, s[1], s[2], 'SUGESTÃO']);
@@ -204,6 +208,16 @@ function ordenarAbaAtual() {
   if (aba.getName() === ABA) atualizarAvisos_(aba);
 }
 
+// Menu "Arrumar cores dos títulos": pinta os títulos das duas abas de bege clarinho com letra preta. Não mexe nos dados.
+function arrumarCoresTitulos() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var caderno = ss.getSheetByName(ABA);
+  if (caderno) caderno.getRange(1, 1, 1, COLUNA_ATENCAO).setBackground(COR_TITULO).setFontColor(COR_LETRA_TITULO).setFontWeight('bold');
+  var conversas = ss.getSheetByName(ABA_CONVERSAS);
+  if (conversas) conversas.getRange(2, 1, 1, TITULOS_CONVERSAS.length).setBackground(COR_TITULO).setFontColor(COR_LETRA_TITULO).setFontWeight('bold');
+  SpreadsheetApp.getUi().alert('Títulos arrumados: fundo bege clarinho e letra preta, nas abas Caderno e Conversas.');
+}
+
 // ===================== AVISO DE PALAVRA REPETIDA (14/12/2026) =====================
 
 // Mesma limpeza do site: sem acento, minúsculas, sem sinais.
@@ -275,7 +289,7 @@ function excluirLinhasMarcadas_(aba, faixa) {
 function atualizarAvisos_(aba) {
   if (!aba) return;
   if (!String(aba.getRange(1, COLUNA_ATENCAO).getValue()).trim()) {
-    aba.getRange(1, COLUNA_ATENCAO).setValue('Atenção').setFontWeight('bold').setBackground('#1f1f1f').setFontColor('#d4af37');
+    aba.getRange(1, COLUNA_ATENCAO).setValue('Atenção').setFontWeight('bold').setBackground(COR_TITULO).setFontColor(COR_LETRA_TITULO);
     aba.setColumnWidth(COLUNA_ATENCAO, 320);
   }
   var ultima = aba.getLastRow();
@@ -298,7 +312,7 @@ function prepararConversas() {
   aba.getRange('B1').setDataValidation(chave).setFontWeight('bold');
   aba.getRange('A1').setFontWeight('bold');
   aba.getRange('C1').setFontColor('#666666');
-  aba.getRange(2, 1, 1, TITULOS_CONVERSAS.length).setFontWeight('bold').setBackground('#1f1f1f').setFontColor('#d4af37');
+  aba.getRange(2, 1, 1, TITULOS_CONVERSAS.length).setFontWeight('bold').setBackground(COR_TITULO).setFontColor(COR_LETRA_TITULO);
   aba.setFrozenRows(2);
   aba.setColumnWidth(1, 130);
   aba.setColumnWidth(2, 80);
