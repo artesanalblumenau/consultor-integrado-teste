@@ -51,7 +51,7 @@ function seaConcept(approvedSeaNotes: string[] = []): ScentConcept {
   matchingNotes: (product) =>
     productNotes(product).filter((note) => {
       const n = normalizeSearchableText(note);
-      return /(ocean|aquatic|marinh|maresia|brisa marinha|\balgas?\b)/.test(n) || n === 'sal' || n === 'sal marinho' || approved.has(n);
+      return /(ocean|aquatic|marinh|maresia|brisa marinha|\balgas?\b|\bcalone\b)/.test(n) || n === 'sal' || n === 'sal marinho' || approved.has(n);
     }),
   related: { phrase: 'O cheiro de mar costuma lembrar algo fresco.', families: FRESH_FAMILIES, offerLabel: 'como cítricos ou aromáticos' },
   };

@@ -240,6 +240,46 @@
       header > div:first-child nav { justify-content: flex-end; }
     }
 
+    /* Menu do computador sem cortar (auditoria 17/12, pedido do Luciano): em tela estreita de
+       computador (640 a 1279 px) os botões do topo ficavam para fora da tela ("Fidelidade",
+       "Informações"). Aqui o menu fica mais compacto e, se ainda não couber, desce para uma
+       2ª linha em vez de sumir. Celular (< 640 px) e telas largas não mudam. */
+    @media (min-width: 640px) and (max-width: 1279px) {
+      header nav[aria-label="Navegação do catálogo"] {
+        flex-wrap: wrap !important;
+        white-space: normal !important;
+        row-gap: 0.1rem;
+        column-gap: 0.15rem !important;
+      }
+      header nav[aria-label="Navegação do catálogo"] > a,
+      header nav[aria-label="Navegação do catálogo"] > button,
+      header nav[aria-label="Navegação do catálogo"] > div > button:first-child {
+        white-space: nowrap;
+        letter-spacing: 0.04em !important;
+        padding-left: 0.4rem !important;
+        padding-right: 0.4rem !important;
+      }
+      header > div:first-child > div { min-width: 0; }
+    }
+    /* Tablet e computador pequeno (640 a 1023 px): logo em cima, menu e busca embaixo, na largura toda. */
+    @media (min-width: 640px) and (max-width: 1023px) {
+      header > div:first-child { flex-wrap: wrap; justify-content: center; row-gap: 0.75rem; }
+      header > div:first-child > div { width: 100%; max-width: none; }
+      header nav[aria-label="Navegação do catálogo"] { justify-content: center !important; }
+    }
+    /* Computador de 1024 a 1279 px: Instagram só com o ícone e menu com letra um pouco menor. */
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      header > div:first-child {
+        grid-template-columns: minmax(200px, 260px) auto minmax(0, 1fr) !important;
+        column-gap: 1rem !important;
+      }
+      header > div:first-child > a[href*="instagram.com"] span { display: none; }
+      header > div:first-child > div { max-width: none !important; }
+      header nav[aria-label="Navegação do catálogo"] > a,
+      header nav[aria-label="Navegação do catálogo"] > button,
+      header nav[aria-label="Navegação do catálogo"] > div > button:first-child { font-size: 11px !important; }
+    }
+
     /* TESTE DE LAYOUT: CSS de apresentação apenas; manter HTML/JS e fontes de dados originais. */
     @media (min-width: 1024px) {
       #perfumesListContainer {
