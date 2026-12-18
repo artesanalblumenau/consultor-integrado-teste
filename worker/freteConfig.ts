@@ -1,7 +1,8 @@
 /**
  * Frete pela planilha "MENSAGENS DO SITE" (Luciano, 17/12/2026): o mesmo Apps Script do letreiro devolve
  *   statusFrete   ← linha "Frete", coluna STATUS (ATIVO = quadro aparece para todos; senão, escondido)
- *   freteCaixas   ← linhas "Frete N frasco(s)" (N de 1 a 10), coluna MENSAGEM, ex.: "Peso 0,30 | A 9 | L 14 | C 18"
+ *   freteCaixas   ← linhas "Frete N frasco(s)" (N de 1 a 10), coluna MENSAGEM, ex.: "Peso 0,30 | A 9 | L 14 | C 18 | Seguro 92"
+ *                   (o "Seguro" é opcional: valor declarado em R$; sem ele, cálculo sem seguro)
  *                   (o cliente só vê as quantidades que têm linha; 1 e 2 têm padrão mesmo sem linha)
  *   frete1Frasco / frete2Frascos ← jeito antigo (só 1 e 2), ainda aceito
  *   freteServicos ← linha "Frete serviços", coluna MENSAGEM, ex.: "PAC, SEDEX, Package Centralizado, J&T, Loggi"
@@ -10,7 +11,8 @@
  * Lida no máximo 1 vez por minuto (falha: 30 s). Cada pedido faz a sua leitura (nunca espera a de outro).
  */
 
-export interface Caixa { weight: number; height: number; width: number; length: number }
+/** seguro = valor declarado (R$) mandado ao Melhor Envio como seguro; sem ele, cálculo sem seguro. */
+export interface Caixa { weight: number; height: number; width: number; length: number; seguro?: number }
 
 export interface FreteConfig {
   ativo: boolean;
@@ -50,7 +52,9 @@ export function lerCaixa(texto: unknown): Caixa | null {
   const c = num(t.match(/(?:^|[\s|;,])(?:c|comprimento)\s*:?\s*(\d+(?:[.,]\d+)?)/)?.[1]);
   const ok = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max;
   if (!ok(peso, 0.01, 30) || !ok(a, 1, 100) || !ok(l, 1, 100) || !ok(c, 1, 100)) return null;
-  return { weight: peso, height: a, width: l, length: c };
+  // Opcional (Luciano 23h23): "... | Seguro 92" → calcula com seguro de R$ 92,00.
+  const seguro = num(t.match(/seguro\s*:?\s*(?:r\$\s*)?(\d+(?:[.,]\d+)?)/)?.[1]);
+  return { weight: peso, height: a, width: l, length: c, ...(ok(seguro, 0.01, 50000) ? { seguro } : {}) };
 }
 
 export function lerServicos(texto: unknown): string[] {

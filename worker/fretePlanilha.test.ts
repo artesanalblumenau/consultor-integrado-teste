@@ -113,3 +113,15 @@ test('planilha: linhas "Frete N frascos" de 1 a 10 viram opções; sem linha, a 
     assert.equal(r.corpos.length, 0);
   }
 });
+
+test('planilha: "Seguro 92" na linha da quantidade → calcula com seguro de R$ 92; sem "Seguro", sem seguro', async () => {
+  assert.deepEqual(lerCaixa('Peso 0,30 | A 9 | L 14 | C 18 | Seguro 92'), { weight: 0.3, height: 9, width: 14, length: 18, seguro: 92 });
+  assert.deepEqual(lerCaixa('Peso 0,30 | A 9 | L 14 | C 18 | Seguro R$ 184,50'), { weight: 0.3, height: 9, width: 14, length: 18, seguro: 184.5 });
+  resetFrete();
+  const com = await chamar('/api/frete?cep=88504020&frascos=1', { freteCaixas: { '1': 'Peso 0,30 | A 9 | L 14 | C 18 | Seguro 92' } });
+  assert.deepEqual(com.corpos[0].package, { weight: 0.3, height: 9, width: 14, length: 18 });
+  assert.deepEqual(com.corpos[0].options, { receipt: false, own_hand: false, insurance_value: 92 });
+  resetFrete();
+  const sem = await chamar('/api/frete?cep=88504020&frascos=1', { freteCaixas: { '1': 'Peso 0,30 | A 9 | L 14 | C 18' } });
+  assert.deepEqual(sem.corpos[0].options, { receipt: false, own_hand: false });
+});

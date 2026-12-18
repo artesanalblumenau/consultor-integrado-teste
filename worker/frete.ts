@@ -180,8 +180,8 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
       body: JSON.stringify({
         from: { postal_code: CEP_ORIGEM },
         to: { postal_code: cep },
-        package: caixa,
-        options: { receipt: false, own_hand: false },
+        package: { weight: caixa.weight, height: caixa.height, width: caixa.width, length: caixa.length },
+        options: { receipt: false, own_hand: false, ...(caixa.seguro ? { insurance_value: caixa.seguro } : {}) },
       }),
     });
     if (!me.ok) throw new Error(`Melhor Envio respondeu ${me.status}`);
