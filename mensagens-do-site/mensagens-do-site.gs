@@ -276,7 +276,8 @@ function conferirFrete() {
     if (numeroDeFrascos_(campo)) {
       aviso = caixaValida_(linha[1])
         ? "OK"
-        : "Escreva assim: Peso 0,30 | A 9 | L 14 | C 18 (kg e cm). Enquanto estiver errado, o site usa 9 x 14 x 18.";
+        : "Escreva assim: Peso 0,30 | A 9 | L 14 | C 18 (kg e cm). Enquanto estiver errado, " +
+          (numeroDeFrascos_(campo) <= 2 ? "o site usa 9 x 14 x 18." : "essa quantidade não aparece para o cliente.");
     } else if (campo === "frete") {
       const s = String(linha[3] || "").trim().toLowerCase();
       aviso = s === "ativo" ? "Ligado: o quadro aparece para todos" : "Desligado: o quadro só aparece no link de teste (?frete=teste)";
