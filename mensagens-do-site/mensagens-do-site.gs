@@ -13,7 +13,7 @@
 //   "Frete peso 100 ml"  B = 0,22   (kg de 1 frasco de 100 ml cheio)
 //   "Frete peso caixa"   B = 0,08   (kg da caixa vazia com a proteção)
 //   Com os 3 pesos certos, o "Peso" das linhas "Frete N frascos" não é usado (ficam só as medidas e o seguro).
-// Menu "Frete AB" → "Preparar linhas do frete" cria as 4 linhas (se faltarem). A coluna F avisa se algo está escrito errado.
+// Menu "Frete AB" → "Preparar linhas do frete" cria as linhas do frete que faltarem (inclusive as 3 de peso). A coluna F avisa se algo está escrito errado.
 
 function doGet() {
   const planilha = SpreadsheetApp.getActiveSpreadsheet();
