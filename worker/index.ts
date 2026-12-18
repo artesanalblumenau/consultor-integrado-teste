@@ -22,6 +22,7 @@ import {
 import { runModelChain, type ChainTier } from '../server/modelChain.ts';
 import { type AiBinding, createWorkersAiCall, GEMMA_FORMAT_INSTRUCTION } from './workersai.ts';
 import { enforceCatalogFacts, auditCatalogFacts, hasInstructionLeak, SAFE_CATALOG_FALLBACK_TEXT } from '../server/catalogGuard.ts';
+import { handleFrete } from './frete.ts';
 
 /**
  * Cloudflare Worker do Consultor AB.
@@ -42,6 +43,9 @@ export interface Env {
   FIDELIDADE_URL?: string;
   /** Planilha "Caderno de Perguntas AB": perguntas que o consultor não soube + respostas aprovadas pelo Luciano. */
   CADERNO_URL?: string;
+  /** Melhor Envio (frete): segredos colocados pelo Luciano na Cloudflare. O real vale antes do sandbox. */
+  MELHOR_ENVIO_TOKEN?: string;
+  MELHOR_ENVIO_TOKEN_SANDBOX?: string;
   AI?: AiBinding;
   ESPIAO_TOKEN?: string;
 }
@@ -426,6 +430,7 @@ export default {
       }
       if (path === '/api/fidelidade/status' && request.method === 'GET') return handleFidelidadeStatus(env.FIDELIDADE_URL);
       if (path === '/api/fidelidade' && request.method === 'GET') return handleFidelidade(url, clientIp(request), env.FIDELIDADE_URL);
+      if (path === '/api/frete' && request.method === 'GET') return handleFrete(url, clientIp(request), env);
       return json({ error: 'Rota não encontrada.' }, 404);
     }
 

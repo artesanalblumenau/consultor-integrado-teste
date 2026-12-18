@@ -1,0 +1,169 @@
+/**
+ * Cálculo de frete pelo Melhor Envio (Luciano, 17/12/2026): GET /api/frete?cep=89010000&frascos=1
+ * - Só COTAÇÃO: nada de etiqueta, pagamento ou carrinho.
+ * - A chave fica SÓ na Cloudflare (segredo), colocada pelo Luciano. O Claude nunca vê.
+ *     MELHOR_ENVIO_TOKEN          → Melhor Envio de verdade (quando existir, vale ela)
+ *     MELHOR_ENVIO_TOKEN_SANDBOX  → ambiente de teste do Melhor Envio (sandbox)
+ * - Só as transportadoras escolhidas pelo Luciano (Correios, J&T Express, Loggi).
+ * - O CEP do cliente não é guardado em lugar nenhum (só na memória curta, para não perguntar de novo o mesmo CEP).
+ * - Limite de consultas por pessoa. Falhou → o site mostra "Consulte o frete pelo WhatsApp".
+ */
+
+/** CEP de onde o Luciano despacha (17/12). */
+export const CEP_ORIGEM = '89042020';
+
+/**
+ * Caixa embalada. PROVISÓRIO (Luciano 17/12: "uns 0,30 para dois frascos"); medidas ainda a confirmar.
+ * Peso em kg, medidas em cm.
+ */
+export const CAIXAS: Record<1 | 2, { weight: number; height: number; width: number; length: number }> = {
+  1: { weight: 0.2, height: 10, width: 12, length: 16 },
+  2: { weight: 0.3, height: 10, width: 16, length: 18 },
+};
+
+/** Transportadoras que aparecem (nome da empresa no Melhor Envio, sem acento e em minúsculas). */
+export const TRANSPORTADORAS = ['correios', 'j&t', 'jet express', 'loggi'];
+
+const ENDERECO = {
+  real: 'https://melhorenvio.com.br/api/v2/me/shipment/calculate',
+  sandbox: 'https://sandbox.melhorenvio.com.br/api/v2/me/shipment/calculate',
+};
+
+const LIMITE_CONSULTAS = 10;
+const JANELA_MS = 10 * 60 * 1000;
+const GUARDAR_MS = 30 * 60 * 1000;
+const TEMPO_MAXIMO_MS = 8_000;
+
+export interface OpcaoFrete {
+  transportadora: string;
+  servico: string;
+  preco: number;
+  prazo: number | null;
+}
+
+export interface FreteEnv {
+  MELHOR_ENVIO_TOKEN?: string;
+  MELHOR_ENVIO_TOKEN_SANDBOX?: string;
+}
+
+const consultasPorPessoa = new Map<string, number[]>();
+const guardados = new Map<string, { opcoes: OpcaoFrete[]; ate: number }>();
+
+export function resetFrete(): void {
+  consultasPorPessoa.clear();
+  guardados.clear();
+}
+
+export function cepValido(valor: unknown): string | null {
+  const d = String(valor ?? '').replace(/\D/g, '');
+  return /^\d{8}$/.test(d) && !/^0{8}$/.test(d) ? d : null;
+}
+
+function semAcento(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+export function transportadoraPermitida(nome: unknown): boolean {
+  if (typeof nome !== 'string') return false;
+  const n = semAcento(nome);
+  return TRANSPORTADORAS.some((t) => n.startsWith(t));
+}
+
+const numero = (v: unknown): number | null => {
+  const n = typeof v === 'string' ? Number(v) : v;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+};
+
+/** Só os campos permitidos, só transportadoras escolhidas, só opções sem erro; do mais barato para o mais caro. */
+export function opcoesSeguras(resposta: unknown): OpcaoFrete[] {
+  if (!Array.isArray(resposta)) return [];
+  const opcoes: OpcaoFrete[] = [];
+  for (const item of resposta) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    if (r.error) continue;
+    const empresa = (r.company as Record<string, unknown> | undefined)?.name;
+    if (!transportadoraPermitida(empresa)) continue;
+    const preco = numero(r.custom_price) ?? numero(r.price);
+    if (preco === null || preco <= 0) continue;
+    const prazo = numero(r.custom_delivery_time) ?? numero(r.delivery_time);
+    opcoes.push({
+      transportadora: String(empresa).slice(0, 40),
+      servico: typeof r.name === 'string' ? r.name.slice(0, 40) : '',
+      preco: Math.round(preco * 100) / 100,
+      prazo: prazo !== null && prazo >= 0 ? Math.round(prazo) : null,
+    });
+  }
+  return opcoes.sort((a, b) => a.preco - b.preco);
+}
+
+function podeConsultar(pessoa: string, agora: number): boolean {
+  if (consultasPorPessoa.size > 5000) consultasPorPessoa.clear();
+  const recentes = (consultasPorPessoa.get(pessoa) ?? []).filter((t) => agora - t < JANELA_MS);
+  if (recentes.length >= LIMITE_CONSULTAS) {
+    consultasPorPessoa.set(pessoa, recentes);
+    return false;
+  }
+  recentes.push(agora);
+  consultasPorPessoa.set(pessoa, recentes);
+  return true;
+}
+
+function resposta(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
+const INDISPONIVEL = { code: 'FRETE_INDISPONIVEL', error: 'Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.' };
+
+export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora: number = Date.now()): Promise<Response> {
+  const cep = cepValido(url.searchParams.get('cep'));
+  if (!cep) return resposta({ code: 'CEP_INVALIDO', error: 'Digite um CEP com 8 números, por exemplo 89010-000.' }, 400);
+  const frascos = url.searchParams.get('frascos') === '2' ? 2 : 1;
+
+  const real = env.MELHOR_ENVIO_TOKEN?.trim();
+  const token = real || env.MELHOR_ENVIO_TOKEN_SANDBOX?.trim();
+  if (!token) return resposta(INDISPONIVEL, 503);
+  const ambiente = real ? 'real' : 'sandbox';
+
+  const chave = `${ambiente}:${cep}:${frascos}`;
+  const guardado = guardados.get(chave);
+  if (guardado && agora < guardado.ate) return resposta({ opcoes: guardado.opcoes, estimado: true });
+
+  if (!podeConsultar(pessoa, agora)) {
+    return resposta({ code: 'MUITAS_CONSULTAS', error: 'Muitas consultas seguidas. Tente de novo em alguns minutos.' }, 429);
+  }
+
+  try {
+    const me = await fetch(ENDERECO[ambiente], {
+      method: 'POST',
+      signal: AbortSignal.timeout(TEMPO_MAXIMO_MS),
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'Artesanal Blumenau (artesanalblumenau@gmail.com)',
+      },
+      body: JSON.stringify({
+        from: { postal_code: CEP_ORIGEM },
+        to: { postal_code: cep },
+        package: CAIXAS[frascos],
+        options: { receipt: false, own_hand: false },
+      }),
+    });
+    if (!me.ok) throw new Error(`Melhor Envio respondeu ${me.status}`);
+    const opcoes = opcoesSeguras(await me.json());
+    if (opcoes.length === 0) {
+      return resposta({ code: 'FRETE_SEM_OPCAO', error: 'Não encontramos opção de envio para esse CEP. Consulte o frete pelo WhatsApp.' }, 404);
+    }
+    if (guardados.size > 2000) guardados.clear();
+    guardados.set(chave, { opcoes, ate: agora + GUARDAR_MS });
+    return resposta({ opcoes, estimado: true });
+  } catch (error) {
+    // Nunca escreve a chave nem o CEP no registro.
+    console.warn('[frete] cotação falhou:', error instanceof Error ? error.message : String(error));
+    return resposta(INDISPONIVEL, 503);
+  }
+}
