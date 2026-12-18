@@ -4,7 +4,7 @@
  *   freteCaixas   ← linhas "Frete N frasco(s)" (N de 1 a 10), coluna MENSAGEM, ex.: "Peso 0,30 | A 9 | L 14 | C 18"
  *                   (o cliente só vê as quantidades que têm linha; 1 e 2 têm padrão mesmo sem linha)
  *   frete1Frasco / frete2Frascos ← jeito antigo (só 1 e 2), ainda aceito
- *   freteServicos ← linha "Frete serviços", coluna MENSAGEM, ex.: "PAC, SEDEX, J&T, Loggi"
+ *   freteServicos ← linha "Frete serviços", coluna MENSAGEM, ex.: "PAC, SEDEX, Package Centralizado, J&T, Loggi"
  * Peso em kg; A = altura, L = largura, C = comprimento, em cm.
  * Escrito errado ou vazio → vale o padrão abaixo. Planilha fora do ar → quadro escondido, padrão no cálculo.
  * Lida no máximo 1 vez por minuto (falha: 30 s). Cada pedido faz a sua leitura (nunca espera a de outro).
@@ -16,7 +16,7 @@ export interface FreteConfig {
   ativo: boolean;
   /** Quantidade de frascos (1 a 10) → caixa. */
   caixas: Record<number, Caixa>;
-  /** Vazio = Correios, J&T Express e Loggi (todas as modalidades delas). */
+  /** Vazio = Correios, Jadlog, J&T Express e Loggi (todas as modalidades delas). */
   servicos: string[];
 }
 

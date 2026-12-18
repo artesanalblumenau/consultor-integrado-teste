@@ -77,8 +77,11 @@ test('planilha: "Frete serviços" escolhe as modalidades (PAC não puxa o .Packa
   const r = await chamar('/api/frete?cep=88504020', { freteServicos: 'PAC, J&T' });
   assert.deepEqual((r.body.opcoes as { servico: string }[]).map((o) => o.servico), ['Standard', 'PAC']);
   resetFrete();
+  const ponto = await chamar('/api/frete?cep=88504020', { freteServicos: 'PAC, SEDEX, Package Centralizado' });
+  assert.deepEqual((ponto.body.opcoes as { servico: string }[]).map((o) => o.servico), ['PAC', 'SEDEX'], '.Package simples não é o Centralizado');
+  resetFrete();
   const vazio = await chamar('/api/frete?cep=88504020', { freteServicos: '' });
-  assert.deepEqual((vazio.body.opcoes as { transportadora: string }[]).map((o) => o.transportadora), ['J&T Express', 'Correios', 'Loggi', 'Correios']);
+  assert.deepEqual((vazio.body.opcoes as { transportadora: string }[]).map((o) => o.transportadora), ['J&T Express', 'Jadlog', 'Correios', 'Loggi', 'Correios']);
 });
 
 test('planilha: mudou a caixa na planilha → não usa a conta guardada da caixa antiga', async () => {

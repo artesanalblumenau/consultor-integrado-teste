@@ -17,7 +17,7 @@ export const CEP_ORIGEM = '89042020';
 // Caixa (peso e medidas) e serviços vêm da planilha MENSAGENS DO SITE (worker/freteConfig.ts).
 
 /** Sem a linha "Frete serviços" na planilha: estas transportadoras (todas as modalidades). */
-export const TRANSPORTADORAS = ['correios', 'j&t', 'jet express', 'loggi'];
+export const TRANSPORTADORAS = ['correios', 'jadlog', 'j&t', 'jet express', 'loggi'];
 
 const ENDERECO = {
   real: 'https://melhorenvio.com.br/api/v2/me/shipment/calculate',

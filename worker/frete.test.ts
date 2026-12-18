@@ -1,5 +1,5 @@
 // Frete pelo Melhor Envio (Luciano, 17/12/2026): GET /api/frete?cep=...&frascos=1|2
-// Só cotação; chave só na Cloudflare; só Correios, J&T e Loggi; CEP do Luciano 89042-020; falhou → WhatsApp.
+// Só cotação; chave só na Cloudflare; só Correios, Jadlog (Luciano 23h08), J&T e Loggi; CEP do Luciano 89042-020; falhou → WhatsApp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { type Env } from './index.ts';
@@ -62,13 +62,14 @@ test('frete: 2 frascos → caixa de 2 frascos com 0,30 kg (peso do Luciano)', as
   assert.deepEqual(corpo.package, CAIXAS[2]);
 });
 
-test('frete: só Correios, J&T Express e Loggi; sem as que deram erro; do mais barato para o mais caro', async () => {
+test('frete: só Correios, Jadlog, J&T Express e Loggi (Azul fora); sem as que deram erro; do mais barato para o mais caro', async () => {
   resetFrete();
   const r = await pedir('cep=01310100', sandbox, async () => Response.json(RESPOSTA_ME));
   assert.deepEqual(r.body, {
     estimado: true,
     opcoes: [
       { transportadora: 'J&T Express', servico: 'Standard', preco: 18.75, prazo: 7 },
+      { transportadora: 'Jadlog', servico: '.Package', preco: 19, prazo: 5 },
       { transportadora: 'Loggi', servico: 'Loggi Ponto', preco: 20.1, prazo: 4 },
       { transportadora: 'Correios', servico: 'PAC', preco: 23.4, prazo: 6 },
       { transportadora: 'Correios', servico: 'SEDEX', preco: 41.1, prazo: 2 },
@@ -113,7 +114,7 @@ test('frete: Melhor Envio fora, com erro ou resposta estranha → "consulte pelo
 
 test('frete: nenhuma das transportadoras escolhidas atende → sem opção, encaminha ao WhatsApp', async () => {
   resetFrete();
-  const r = await pedir('cep=01310100', sandbox, async () => Response.json([RESPOSTA_ME[2], RESPOSTA_ME[6]]));
+  const r = await pedir('cep=01310100', sandbox, async () => Response.json([RESPOSTA_ME[6]]));
   assert.equal(r.status, 404);
   assert.equal(r.body.code, 'FRETE_SEM_OPCAO');
 });

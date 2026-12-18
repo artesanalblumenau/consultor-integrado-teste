@@ -7,7 +7,7 @@
 //   "Frete 1 frasco"   B = Peso 0,20 | A 9 | L 14 | C 18   (peso em kg; A altura, L largura, C comprimento, em cm)
 //   "Frete 2 frascos"  B = Peso 0,30 | A 9 | L 14 | C 18
 //   "Frete 3 frascos" ... até "Frete 10 frascos": é só inserir a linha; o cliente só vê as quantidades que têm linha
-//   "Frete serviços"   B = PAC, SEDEX, J&T, Loggi           (vazio = Correios, J&T e Loggi, todas as modalidades)
+//   "Frete serviços"   B = PAC, SEDEX, Package Centralizado, J&T, Loggi   (vazio = Correios, Jadlog, J&T e Loggi, todas as modalidades)
 // Menu "Frete AB" → "Preparar linhas do frete" cria as 4 linhas (se faltarem). A coluna F avisa se algo está escrito errado.
 
 function doGet() {
@@ -252,7 +252,7 @@ function prepararLinhasFrete() {
     ["Frete", "Quadro \"Calcule seu frete\" na página Entrega e retirada", "", "DESATIVADO"],
     ["Frete 1 frasco", "Peso 0,20 | A 9 | L 14 | C 18", "", ""],
     ["Frete 2 frascos", "Peso 0,30 | A 9 | L 14 | C 18", "", ""],
-    ["Frete serviços", "PAC, SEDEX, J&T, Loggi", "", ""]
+    ["Frete serviços", "PAC, SEDEX, Package Centralizado, J&T, Loggi", "", ""]
   ];
   novas.forEach(function (n) {
     if (existentes.indexOf(campoSemAcento_(n[0])) === -1) {
@@ -282,7 +282,7 @@ function conferirFrete() {
       const s = String(linha[3] || "").trim().toLowerCase();
       aviso = s === "ativo" ? "Ligado: o quadro aparece para todos" : "Desligado: o quadro só aparece no link de teste (?frete=teste)";
     } else if (campo === "frete servicos") {
-      aviso = String(linha[1] || "").trim() ? "OK (separe por vírgula)" : "Vazio: aparecem Correios, J&T e Loggi (todas as modalidades)";
+      aviso = String(linha[1] || "").trim() ? "OK (separe por vírgula)" : "Vazio: aparecem Correios, Jadlog, J&T e Loggi (todas as modalidades)";
     }
     if (aviso !== null) aba.getRange(i + 1, 6).setValue(aviso);
   });
