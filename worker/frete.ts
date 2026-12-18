@@ -169,6 +169,9 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   const f60 = inteiro(url.searchParams.get('f60') ?? '0');
   const f100 = inteiro(url.searchParams.get('f100') ?? '0');
   const frascos = Number(url.searchParams.get('frascos') ?? '1');
+  // Seguro automático (Luciano 18/12): valor dos perfumes do carrinho, em R$.
+  const valor = Number(String(url.searchParams.get('valor') ?? '').replace(',', '.'));
+  const valorSeguro = Number.isFinite(valor) && valor >= 1 && valor <= 50000 ? Math.round(valor * 100) / 100 : undefined;
 
   const real = env.MELHOR_ENVIO_TOKEN?.trim();
   const token = real || env.MELHOR_ENVIO_TOKEN_SANDBOX?.trim();
@@ -184,7 +187,8 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
     caixa = Number.isInteger(frascos) ? config.caixas[frascos] : undefined;
     if (!caixa) return resposta({ code: 'FRASCOS_INVALIDO', error: 'Escolha a quantidade de frascos da lista.' }, 400);
   }
-  const chave = `${ambiente}:${cep}:${doCarrinho ? `${f60}+${f100}` : frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
+  const seguro = valorSeguro ?? caixa.seguro;
+  const chave = `${ambiente}:${cep}:${seguro ?? 0}:${doCarrinho ? `${f60}+${f100}` : frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
   const guardado = guardados.get(chave);
   if (guardado && agora < guardado.ate) return resposta({ opcoes: guardado.opcoes, estimado: true });
 
@@ -206,7 +210,7 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
         from: { postal_code: CEP_ORIGEM },
         to: { postal_code: cep },
         package: { weight: caixa.weight, height: caixa.height, width: caixa.width, length: caixa.length },
-        options: { receipt: false, own_hand: false, ...(caixa.seguro ? { insurance_value: caixa.seguro } : {}) },
+        options: { receipt: false, own_hand: false, ...(seguro ? { insurance_value: seguro } : {}) },
       }),
     });
     if (!me.ok) throw new Error(`Melhor Envio respondeu ${me.status}`);

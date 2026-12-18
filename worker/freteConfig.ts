@@ -6,6 +6,10 @@
  *                   (o cliente só vê as quantidades que têm linha; 1 e 2 têm padrão mesmo sem linha)
  *   frete1Frasco / frete2Frascos ← jeito antigo (só 1 e 2), ainda aceito
  *   freteServicos ← linha "Frete serviços", coluna MENSAGEM, ex.: "PAC, SEDEX, Package Centralizado, J&T, Loggi"
+ *   freteCaixasAte ← linhas "Frete caixa até N frascos", coluna MENSAGEM, SÓ medidas: "A 9 | L 14 | C 18" (Luciano 18/12 10h06).
+ *                   N frascos usa a menor faixa que cabe (até 3 = caixa pequena; até 10 = grande). Com elas, as linhas
+ *                   antigas "Frete N frascos" não valem mais. Acima da maior faixa → frete combinado pelo WhatsApp.
+ *   Seguro: AUTOMÁTICO desde 18/12 = valor dos perfumes do carrinho (frete.ts, parâmetro valor).
  *   fretePesos    ← linhas "Frete peso 60 ml", "Frete peso 100 ml" e "Frete peso caixa", coluna MENSAGEM (kg, ex.: "0,15")
  *                   (Luciano 18/12: frete no carrinho; o peso é somado pelos frascos do carrinho; sem os 3 válidos → peso da linha "Frete N frascos")
  * Peso em kg; A = altura, L = largura, C = comprimento, em cm.
@@ -76,6 +80,16 @@ function lerPesos(data: unknown): FreteConfig['pesos'] {
   return f60 !== null && f100 !== null && caixa !== null ? { f60, f100, caixa } : undefined;
 }
 
+/** "A 9 | L 14 | C 18" (sem peso) → medidas em cm; faltando uma → null. */
+export function lerMedidas(texto: unknown): { height: number; width: number; length: number } | null {
+  const t = String(texto ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const a = num(t.match(/(?:^|[\s|;,])(?:a|altura)\s*:?\s*(\d+(?:[.,]\d+)?)/)?.[1]);
+  const l = num(t.match(/(?:^|[\s|;,])(?:l|largura)\s*:?\s*(\d+(?:[.,]\d+)?)/)?.[1]);
+  const c = num(t.match(/(?:^|[\s|;,])(?:c|comprimento)\s*:?\s*(\d+(?:[.,]\d+)?)/)?.[1]);
+  const ok = (v: number) => Number.isFinite(v) && v >= 1 && v <= 100;
+  return ok(a) && ok(l) && ok(c) ? { height: a, width: l, length: c } : null;
+}
+
 export function lerServicos(texto: unknown): string[] {
   return String(texto ?? '')
     .split(/[,;\n]/)
@@ -105,6 +119,21 @@ export function configDaPlanilha(data: unknown): FreteConfig {
       if (caixas[q]) continue;
       const base = caixas[q - 1];
       caixas[q] = { ...base, weight: Math.round((q * pesos.f100 + pesos.caixa) * 1000) / 1000 };
+    }
+  }
+  // Caixas por faixa (Luciano 18/12): se existir alguma linha "Frete caixa até N frascos", só elas valem.
+  const ate = d.freteCaixasAte && typeof d.freteCaixasAte === 'object' ? (d.freteCaixasAte as Record<string, unknown>) : {};
+  const faixas = Object.entries(ate)
+    .map(([n, texto]) => ({ ate: Number(n), medidas: lerMedidas(texto) }))
+    .filter((f) => Number.isInteger(f.ate) && f.ate >= 1 && f.ate <= MAX_FRASCOS && f.medidas)
+    .sort((x, y) => x.ate - y.ate);
+  if (faixas.length) {
+    for (const k of Object.keys(caixas)) delete caixas[Number(k)];
+    for (let q = 1; q <= MAX_FRASCOS; q++) {
+      const faixa = faixas.find((f) => f.ate >= q);
+      if (!faixa || !faixa.medidas) continue;
+      const peso = pesos ? q * pesos.f100 + pesos.caixa : q * 0.3;
+      caixas[q] = { weight: Math.round(peso * 1000) / 1000, ...faixa.medidas };
     }
   }
   return {

@@ -111,3 +111,8 @@ test('carrinho: no link de teste, o erro mostra também o "Motivo (só no teste)
   assert.match(html, /window\.abFreteTeste===true&&r\.b&&r\.b\.motivo/);
   assert.match(html, /Motivo \(só no teste\): /);
 });
+
+test('carrinho: manda o valor dos perfumes para o seguro automático (Luciano 18/12)', () => {
+  assert.match(html, /'&f100='\+q\.f100\+'&valor='\+valorSeguro\.toFixed\(2\)/);
+  assert.match(html, /const valorSeguro=cart\.reduce\(\(s,i\)=>s\+i\.price\*i\.qty,0\);/);
+});

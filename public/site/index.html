@@ -2115,7 +2115,9 @@
         const cep=freteCep.replace(/\D/g,''), q=contarFrascos();
         if(cep.length!==8){ freteErro='Digite um CEP com 8 números, por exemplo 89010-000.'; freteOpcoes=null; atualizarFrete(); const c=document.getElementById('abCartCep'); if(c)c.focus(); return; }
         freteCalculando=true; limparFrete(); atualizarFrete();
-        fetch('/api/frete?cep='+cep+'&f60='+q.f60+'&f100='+q.f100,{cache:'no-store'})
+        // Seguro automático (Luciano 18/12): o valor dos perfumes do carrinho vai como seguro.
+        const valorSeguro=cart.reduce((s,i)=>s+i.price*i.qty,0);
+        fetch('/api/frete?cep='+cep+'&f60='+q.f60+'&f100='+q.f100+'&valor='+valorSeguro.toFixed(2),{cache:'no-store'})
           .then(r=>r.json().catch(()=>({})).then(b=>({ok:r.ok,b})))
           .then(r=>{ if(r.ok&&r.b&&Array.isArray(r.b.opcoes)&&r.b.opcoes.length){ freteOpcoes=r.b.opcoes; } else { freteErro=((r.b&&r.b.error)||'Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.')+(window.abFreteTeste===true&&r.b&&r.b.motivo?' Motivo (só no teste): '+r.b.motivo:''); } })
           .catch(()=>{ freteErro='Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.'; })

@@ -13,6 +13,13 @@
 //   "Frete peso 100 ml"  B = 0,22   (kg de 1 frasco de 100 ml cheio)
 //   "Frete peso caixa"   B = 0,08   (kg da caixa vazia com a proteção)
 //   Com os 3 pesos certos, o "Peso" das linhas "Frete N frascos" não é usado (ficam só as medidas e o seguro).
+//   Caixas por faixa (Luciano, 18/12/2026), SÓ medidas (o peso vem das 3 linhas acima):
+//   "Frete caixa até 3 frascos"   B = A 9 | L 14 | C 18   (1 a 3 frascos)
+//   "Frete caixa até 10 frascos"  B = medidas da caixa grande (4 a 10 frascos). Enquanto estiver "A __ | L __ | C __",
+//                                 com 4 ou mais frascos o site diz que o frete é combinado pelo WhatsApp.
+//   Mudou a caixa? Troque as medidas. Outra caixa? Crie outra linha "Frete caixa até N frascos".
+//   Com essas linhas, as antigas "Frete 1 frasco" / "Frete 2 frascos" não valem mais (pode apagar).
+//   "Frete seguro" = só lembrete: o SEGURO É AUTOMÁTICO (o site declara o valor dos perfumes do carrinho).
 // Menu "Frete AB" → "Preparar linhas do frete" cria as linhas do frete que faltarem (inclusive as 3 de peso). A coluna F avisa se algo está escrito errado.
 
 function doGet() {
@@ -52,6 +59,7 @@ function doGet() {
   let freteServicos = "";
   const freteCaixas = {};
   const fretePesos = {};
+  const freteCaixasAte = {};
 
   dados.forEach(linha => {
     const campo = String(linha[0] || "")
@@ -169,6 +177,8 @@ function doGet() {
     if (campoSemAcento === "frete 1 frasco") frete1Frasco = mensagem;
     if (campoSemAcento === "frete 2 frascos") frete2Frascos = mensagem;
     if (campoSemAcento === "frete servicos") freteServicos = mensagem;
+    const ate = caixaAte_(campoSemAcento);
+    if (ate) freteCaixasAte[String(ate)] = mensagem;
     const pesoDe = qualPeso_(campoSemAcento);
     if (pesoDe) fretePesos[pesoDe] = mensagem;
     const qtd = numeroDeFrascos_(campoSemAcento);
@@ -208,7 +218,8 @@ function doGet() {
       frete2Frascos: frete2Frascos,
       freteServicos: freteServicos,
       freteCaixas: freteCaixas,
-      fretePesos: fretePesos
+      fretePesos: fretePesos,
+      freteCaixasAte: freteCaixasAte
     }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -253,6 +264,27 @@ function caixaValida_(texto) {
   return ok(peso, 0.01, 30) && ok(a, 1, 100) && ok(l, 1, 100) && ok(c, 1, 100);
 }
 
+// "frete caixa ate 3 frascos" → 3 (de 1 a 10); outra coisa → 0.
+function caixaAte_(campo) {
+  const m = String(campo || "").replace(/\s+/g, " ").match(/^frete caixa ate (\d{1,2}) frascos?$/);
+  const n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= 10 ? n : 0;
+}
+
+// Mesma regra do site (worker/freteConfig.ts, lerMedidas): "A 9 | L 14 | C 18".
+function medidasValidas_(texto) {
+  const t = campoSemAcento_(texto);
+  function n(re) {
+    const m = t.match(re);
+    return m ? Number(m[1].replace(",", ".")) : NaN;
+  }
+  const a = n(/(?:^|[\s|;,])(?:a|altura)\s*:?\s*(\d+(?:[.,]\d+)?)/);
+  const l = n(/(?:^|[\s|;,])(?:l|largura)\s*:?\s*(\d+(?:[.,]\d+)?)/);
+  const c = n(/(?:^|[\s|;,])(?:c|comprimento)\s*:?\s*(\d+(?:[.,]\d+)?)/);
+  function ok(v) { return isFinite(v) && v >= 1 && v <= 100; }
+  return ok(a) && ok(l) && ok(c);
+}
+
 // "frete peso 60 ml" / "frete peso 60ml" → "60"; "frete peso 100 ml" → "100"; "frete peso caixa" → "caixa"; outra coisa → "".
 function qualPeso_(campo) {
   const m = String(campo || "").replace(/\s+/g, " ").match(/^frete peso (60|100) ?ml$|^frete peso (caixa)$/);
@@ -272,13 +304,14 @@ function prepararLinhasFrete() {
   const dados = aba.getDataRange().getDisplayValues();
   const existentes = dados.map(function (linha) { return campoSemAcento_(linha[0]); });
   const novas = [
-    ["Frete", "Quadro \"Calcule seu frete\" na página Entrega e retirada", "", "DESATIVADO"],
-    ["Frete 1 frasco", "Peso 0,30 | A 9 | L 14 | C 18", "", ""],
-    ["Frete 2 frascos", "Peso 0,60 | A 9 | L 14 | C 18", "", ""],
+    ["Frete", "Cálculo do frete no carrinho (Correios/transportadora)", "", "DESATIVADO"],
     ["Frete serviços", "PAC, SEDEX, Package Centralizado, J&T, Loggi", "", ""],
     ["Frete peso 60 ml", "0,15", "", ""],
     ["Frete peso 100 ml", "0,22", "", ""],
-    ["Frete peso caixa", "0,08", "", ""]
+    ["Frete peso caixa", "0,08", "", ""],
+    ["Frete caixa até 3 frascos", "A 9 | L 14 | C 18", "", ""],
+    ["Frete caixa até 10 frascos", "A __ | L __ | C __", "", ""],
+    ["Frete seguro", "AUTOMÁTICO: o site declara o valor dos perfumes do carrinho (não precisa preencher)", "", ""]
   ];
   novas.forEach(function (n) {
     if (existentes.indexOf(campoSemAcento_(n[0])) === -1) {
@@ -296,17 +329,26 @@ function prepararLinhasFrete() {
 function conferirFrete() {
   const aba = abaDoSite_();
   const dados = aba.getDataRange().getDisplayValues();
+  const temFaixas = dados.some(function (linha) { return caixaAte_(campoSemAcento_(linha[0])) > 0; });
   dados.forEach(function (linha, i) {
     const campo = campoSemAcento_(linha[0]);
     let aviso = null;
-    if (numeroDeFrascos_(campo)) {
+    if (caixaAte_(campo)) {
+      aviso = medidasValidas_(linha[1])
+        ? "OK (medidas em cm; o peso vem das linhas de peso)"
+        : "Falta preencher as medidas assim: A 9 | L 14 | C 18 (cm). Enquanto isso, essa caixa não vale (frete pelo WhatsApp).";
+    } else if (campo === "frete seguro") {
+      aviso = "Seguro AUTOMÁTICO: o site já declara o valor dos perfumes do carrinho. Não precisa preencher nada.";
+    } else if (numeroDeFrascos_(campo) && temFaixas) {
+      aviso = "Linha antiga: não vale mais (agora valem as linhas Frete caixa até N frascos). Pode apagar.";
+    } else if (numeroDeFrascos_(campo)) {
       aviso = caixaValida_(linha[1])
         ? "OK"
         : "Escreva assim: Peso 0,30 | A 9 | L 14 | C 18 (kg e cm). Enquanto estiver errado, " +
           (numeroDeFrascos_(campo) <= 2 ? "o site usa 9 x 14 x 18." : "essa quantidade não aparece para o cliente.");
     } else if (campo === "frete") {
       const s = String(linha[3] || "").trim().toLowerCase();
-      aviso = s === "ativo" ? "Ligado: o quadro aparece para todos" : "Desligado: o quadro só aparece no link de teste (?frete=teste)";
+      aviso = s === "ativo" ? "Ligado: o cálculo do frete aparece no carrinho para todos" : "Desligado: o cálculo do frete só aparece no carrinho com o link de teste (?frete=teste)";
     } else if (qualPeso_(campo)) {
       aviso = pesoValido_(linha[1])
         ? "OK (kg)"
