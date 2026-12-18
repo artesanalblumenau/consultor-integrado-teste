@@ -6,6 +6,7 @@
 //   "Frete"            D = ATIVO (quadro "Calcule seu frete" aparece para todos) ou DESATIVADO
 //   "Frete 1 frasco"   B = Peso 0,20 | A 9 | L 14 | C 18   (peso em kg; A altura, L largura, C comprimento, em cm)
 //   "Frete 2 frascos"  B = Peso 0,30 | A 9 | L 14 | C 18
+//   "Frete 3 frascos" ... até "Frete 10 frascos": é só inserir a linha; o cliente só vê as quantidades que têm linha
 //   "Frete serviços"   B = PAC, SEDEX, J&T, Loggi           (vazio = Correios, J&T e Loggi, todas as modalidades)
 // Menu "Frete AB" → "Preparar linhas do frete" cria as 4 linhas (se faltarem). A coluna F avisa se algo está escrito errado.
 
@@ -44,6 +45,7 @@ function doGet() {
   let frete1Frasco = "";
   let frete2Frascos = "";
   let freteServicos = "";
+  const freteCaixas = {};
 
   dados.forEach(linha => {
     const campo = String(linha[0] || "")
@@ -161,6 +163,8 @@ function doGet() {
     if (campoSemAcento === "frete 1 frasco") frete1Frasco = mensagem;
     if (campoSemAcento === "frete 2 frascos") frete2Frascos = mensagem;
     if (campoSemAcento === "frete servicos") freteServicos = mensagem;
+    const qtd = numeroDeFrascos_(campoSemAcento);
+    if (qtd) freteCaixas[String(qtd)] = mensagem;
   });
 
   return ContentService
@@ -194,7 +198,8 @@ function doGet() {
       statusFrete: statusFrete,
       frete1Frasco: frete1Frasco,
       frete2Frascos: frete2Frascos,
-      freteServicos: freteServicos
+      freteServicos: freteServicos,
+      freteCaixas: freteCaixas
     }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -211,6 +216,13 @@ function onOpen() {
 
 function abaDoSite_() {
   return SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+}
+
+// "frete 3 frascos" → 3 (de 1 a 10); outra coisa → 0.
+function numeroDeFrascos_(campo) {
+  const m = String(campo || "").match(/^frete (\d{1,2}) frascos?$/);
+  const n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= 10 ? n : 0;
 }
 
 function campoSemAcento_(v) {
@@ -261,7 +273,7 @@ function conferirFrete() {
   dados.forEach(function (linha, i) {
     const campo = campoSemAcento_(linha[0]);
     let aviso = null;
-    if (campo === "frete 1 frasco" || campo === "frete 2 frascos") {
+    if (numeroDeFrascos_(campo)) {
       aviso = caixaValida_(linha[1])
         ? "OK"
         : "Escreva assim: Peso 0,30 | A 9 | L 14 | C 18 (kg e cm). Enquanto estiver errado, o site usa 9 x 14 x 18.";

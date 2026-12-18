@@ -1,8 +1,9 @@
 /**
  * Frete pela planilha "MENSAGENS DO SITE" (Luciano, 17/12/2026): o mesmo Apps Script do letreiro devolve
  *   statusFrete   ← linha "Frete", coluna STATUS (ATIVO = quadro aparece para todos; senão, escondido)
- *   frete1Frasco  ← linha "Frete 1 frasco", coluna MENSAGEM, ex.: "Peso 0,20 | A 9 | L 14 | C 18"
- *   frete2Frascos ← linha "Frete 2 frascos", coluna MENSAGEM, ex.: "Peso 0,30 | A 9 | L 14 | C 18"
+ *   freteCaixas   ← linhas "Frete N frasco(s)" (N de 1 a 10), coluna MENSAGEM, ex.: "Peso 0,30 | A 9 | L 14 | C 18"
+ *                   (o cliente só vê as quantidades que têm linha; 1 e 2 têm padrão mesmo sem linha)
+ *   frete1Frasco / frete2Frascos ← jeito antigo (só 1 e 2), ainda aceito
  *   freteServicos ← linha "Frete serviços", coluna MENSAGEM, ex.: "PAC, SEDEX, J&T, Loggi"
  * Peso em kg; A = altura, L = largura, C = comprimento, em cm.
  * Escrito errado ou vazio → vale o padrão abaixo. Planilha fora do ar → quadro escondido, padrão no cálculo.
@@ -13,13 +14,16 @@ export interface Caixa { weight: number; height: number; width: number; length: 
 
 export interface FreteConfig {
   ativo: boolean;
-  caixas: Record<1 | 2, Caixa>;
+  /** Quantidade de frascos (1 a 10) → caixa. */
+  caixas: Record<number, Caixa>;
   /** Vazio = Correios, J&T Express e Loggi (todas as modalidades delas). */
   servicos: string[];
 }
 
 /** Padrão (Luciano 17/12): caixa de 9 × 14 × 18 cm; 2 frascos 0,30 kg; 1 frasco 0,20 kg (provisório). */
-export const CAIXAS_PADRAO: Record<1 | 2, Caixa> = {
+export const MAX_FRASCOS = 10;
+
+export const CAIXAS_PADRAO: Record<number, Caixa> = {
   1: { weight: 0.2, height: 9, width: 14, length: 18 },
   2: { weight: 0.3, height: 9, width: 14, length: 18 },
 };
@@ -59,12 +63,20 @@ export function lerServicos(texto: unknown): string[] {
 
 export function configDaPlanilha(data: unknown): FreteConfig {
   const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  const caixas: Record<number, Caixa> = {
+    1: lerCaixa(d.frete1Frasco) ?? CAIXAS_PADRAO[1],
+    2: lerCaixa(d.frete2Frascos) ?? CAIXAS_PADRAO[2],
+  };
+  const mapa = d.freteCaixas && typeof d.freteCaixas === 'object' ? (d.freteCaixas as Record<string, unknown>) : {};
+  for (const [n, texto] of Object.entries(mapa)) {
+    const q = Number(n);
+    if (!Number.isInteger(q) || q < 1 || q > MAX_FRASCOS) continue;
+    const caixa = lerCaixa(texto);
+    if (caixa) caixas[q] = caixa;
+  }
   return {
     ativo: String(d.statusFrete ?? '').trim().toLowerCase() === 'ativo',
-    caixas: {
-      1: lerCaixa(d.frete1Frasco) ?? CAIXAS_PADRAO[1],
-      2: lerCaixa(d.frete2Frascos) ?? CAIXAS_PADRAO[2],
-    },
+    caixas,
     servicos: lerServicos(d.freteServicos),
   };
 }
@@ -86,4 +98,9 @@ export async function freteConfig(url: string | undefined): Promise<FreteConfig>
   }
   cache = { url: endereco, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), config };
   return config;
+}
+
+/** Quantidades que o cliente pode escolher (em ordem). */
+export function frascosDisponiveis(config: FreteConfig): number[] {
+  return Object.keys(config.caixas).map(Number).filter((n) => n >= 1 && n <= MAX_FRASCOS).sort((a, b) => a - b);
 }

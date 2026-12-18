@@ -104,3 +104,13 @@ test('frete: o selo "teste" e o motivo do erro só aparecem no link de teste', (
   assert.match(rodar('?frete=teste').vaga.innerHTML, /<span class="ab-frete-teste">teste<\/span>/);
   assert.match(script, /motivo&&teste\?'<p class="ab-frete-nota">Motivo \(só no teste\)/);
 });
+
+test('frete: a lista de frascos vem da planilha (1 a 10); sem resposta, 1 e 2', async () => {
+  const opcoes: { innerHTML: string } = { innerHTML: '' };
+  const r = rodar('?frete=teste', {}, '#informacoes-entrega', { ativo: false, frascos: [1, 2, 3, 10] });
+  assert.match(r.vaga.innerHTML, /<option value="1">1 frasco<\/option><option value="2">2 frascos<\/option><\/select>/);
+  assert.ok(opcoes);
+  assert.match(script, /frascos=lista/);
+  assert.match(script, /n>=1&&n<=10/);
+  assert.match(script, /\^\(\[1-9\]\|10\)\$/);
+});

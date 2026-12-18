@@ -1,5 +1,5 @@
 /**
- * Cálculo de frete pelo Melhor Envio (Luciano, 17/12/2026): GET /api/frete?cep=89010000&frascos=1
+ * Cálculo de frete pelo Melhor Envio (Luciano, 17/12/2026): GET /api/frete?cep=89010000&frascos=1 (1 a 10, conforme a planilha)
  * - Só COTAÇÃO: nada de etiqueta, pagamento ou carrinho.
  * - A chave fica SÓ na Cloudflare (segredo), colocada pelo Luciano. O Claude nunca vê.
  *     MELHOR_ENVIO_TOKEN          → Melhor Envio de verdade (quando existir, vale ela)
@@ -9,7 +9,7 @@
  * - Limite de consultas por pessoa. Falhou → o site mostra "Consulte o frete pelo WhatsApp".
  */
 
-import { freteConfig } from './freteConfig.ts';
+import { freteConfig, frascosDisponiveis } from './freteConfig.ts';
 
 /** CEP de onde o Luciano despacha (17/12). */
 export const CEP_ORIGEM = '89042020';
@@ -43,10 +43,10 @@ export interface FreteEnv {
   MENSAGENS_SITE_URL?: string;
 }
 
-/** GET /api/frete/status → { ativo } (linha "Frete" da planilha). */
+/** GET /api/frete/status → { ativo, frascos } (linha "Frete" e linhas "Frete N frascos" da planilha). */
 export async function handleFreteStatus(env: FreteEnv): Promise<Response> {
-  const { ativo } = await freteConfig(env.MENSAGENS_SITE_URL);
-  return resposta({ ativo });
+  const config = await freteConfig(env.MENSAGENS_SITE_URL);
+  return resposta({ ativo: config.ativo, frascos: frascosDisponiveis(config) });
 }
 
 const consultasPorPessoa = new Map<string, number[]>();
@@ -149,7 +149,7 @@ export function motivoDaFalha(error: unknown): string {
 export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora: number = Date.now()): Promise<Response> {
   const cep = cepValido(url.searchParams.get('cep'));
   if (!cep) return resposta({ code: 'CEP_INVALIDO', error: 'Digite um CEP com 8 números, por exemplo 89010-000.' }, 400);
-  const frascos = url.searchParams.get('frascos') === '2' ? 2 : 1;
+  const frascos = Number(url.searchParams.get('frascos') ?? '1');
 
   const real = env.MELHOR_ENVIO_TOKEN?.trim();
   const token = real || env.MELHOR_ENVIO_TOKEN_SANDBOX?.trim();
@@ -157,7 +157,8 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   const ambiente = real ? 'real' : 'sandbox';
 
   const config = await freteConfig(env.MENSAGENS_SITE_URL);
-  const caixa = config.caixas[frascos];
+  const caixa = Number.isInteger(frascos) ? config.caixas[frascos] : undefined;
+  if (!caixa) return resposta({ code: 'FRASCOS_INVALIDO', error: 'Escolha a quantidade de frascos da lista.' }, 400);
   const chave = `${ambiente}:${cep}:${frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
   const guardado = guardados.get(chave);
   if (guardado && agora < guardado.ate) return resposta({ opcoes: guardado.opcoes, estimado: true });

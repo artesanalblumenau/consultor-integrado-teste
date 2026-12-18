@@ -56,10 +56,10 @@ test('planilha: padrão (sem linha ou escrito errado) = caixa 9 × 14 × 18; 2 f
 });
 
 test('planilha: /api/frete/status diz ATIVO só com a linha "Frete" em ATIVO; planilha fora → desligado', async () => {
-  assert.deepEqual((await chamar('/api/frete/status', { statusFrete: 'ativo' })).body, { ativo: true });
-  assert.deepEqual((await chamar('/api/frete/status', { statusFrete: 'desativado' })).body, { ativo: false });
-  assert.deepEqual((await chamar('/api/frete/status', {})).body, { ativo: false });
-  assert.deepEqual((await chamar('/api/frete/status', new Error('fora do ar'))).body, { ativo: false });
+  assert.deepEqual((await chamar('/api/frete/status', { statusFrete: 'ativo' })).body, { ativo: true, frascos: [1, 2] });
+  assert.deepEqual((await chamar('/api/frete/status', { statusFrete: 'desativado' })).body, { ativo: false, frascos: [1, 2] });
+  assert.deepEqual((await chamar('/api/frete/status', {})).body, { ativo: false, frascos: [1, 2] });
+  assert.deepEqual((await chamar('/api/frete/status', new Error('fora do ar'))).body, { ativo: false, frascos: [1, 2] });
 });
 
 test('planilha: o cálculo usa o peso e a caixa da planilha (A = altura, L = largura, C = comprimento)', async () => {
@@ -88,4 +88,24 @@ test('planilha: mudou a caixa na planilha → não usa a conta guardada da caixa
   assert.equal(a.corpos.length, 1);
   assert.equal(b.corpos.length, 1);
   assert.equal(b.corpos[0].package && (b.corpos[0].package as { weight: number }).weight, 0.5);
+});
+
+test('planilha: linhas "Frete N frascos" de 1 a 10 viram opções; sem linha, a quantidade não existe', async () => {
+  const planilha = {
+    statusFrete: 'ativo',
+    freteCaixas: { '1': 'Peso 0,20 | A 9 | L 14 | C 18', '3': 'Peso 0,45 | A 9 | L 14 | C 18', '10': 'Peso 1,5 | A 20 | L 20 | C 30', '11': 'Peso 2 | A 20 | L 20 | C 30', '5': 'escrito errado' },
+  };
+  assert.deepEqual((await chamar('/api/frete/status', planilha)).body, { ativo: true, frascos: [1, 2, 3, 10] });
+  resetFrete();
+  const tres = await chamar('/api/frete?cep=88504020&frascos=3', planilha);
+  assert.equal(tres.status, 200);
+  assert.deepEqual(tres.corpos[0].package, { weight: 0.45, height: 9, width: 14, length: 18 });
+  const dez = await chamar('/api/frete?cep=88504020&frascos=10', planilha);
+  assert.deepEqual(dez.corpos[0].package, { weight: 1.5, height: 20, width: 20, length: 30 });
+  for (const q of ['5', '11', '0', 'abc', '2.5']) {
+    const r = await chamar(`/api/frete?cep=88504020&frascos=${q}`, planilha);
+    assert.equal(r.status, 400, q);
+    assert.equal(r.body.code, 'FRASCOS_INVALIDO');
+    assert.equal(r.corpos.length, 0);
+  }
 });
