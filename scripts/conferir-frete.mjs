@@ -1,15 +1,15 @@
-// Diagnóstico (só leitura): consulta o frete no site de teste depois do token de verdade (18/12).
+// Diagnóstico (só leitura, 18/12): resposta crua do Melhor Envio (J&T sumida; prazos). Senha do Espião só no cabeçalho.
 const SITE = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev';
+const H = { 'x-espiao-token': process.env.ESPIAO_TOKEN ?? '' };
 const casos = [
-  { nome: '1 de 100 ml, R$ 120', q: 'cep=88504020&f60=0&f100=1&valor=120' },
-  { nome: '2 de 60 + 1 de 100, R$ 242', q: 'cep=88504020&f60=2&f100=1&valor=242' },
-  { nome: '3 frascos, SP capital', q: 'cep=01310100&f60=0&f100=3&valor=300' },
+  'cep=88054020&f60=0&f100=1&valor=120&diag=1',
+  'cep=88054020&f60=2&f100=1&valor=242&diag=1',
 ];
-const st = await fetch(`${SITE}/api/frete/status`).then(r => r.text()).catch(e => 'erro ' + e);
-console.log('STATUS:', st);
-for (const c of casos) {
-  const r = await fetch(`${SITE}/api/frete?${c.q}`, { headers: { 'x-forwarded-for': 'diagnostico' } });
-  const t = await r.text();
-  console.log(`\n== ${c.nome} -> HTTP ${r.status}\n${t}`);
+for (const q of casos) {
+  const r = await fetch(`${SITE}/api/frete?${q}`, { headers: H });
+  const b = await r.json().catch(() => ({}));
+  console.log(`\n== ${q.replace(/&diag=1/, '')} -> HTTP ${r.status}`);
+  if (!b.diagnostico) { console.log('SEM DIAGNOSTICO (versao nova ainda nao no ar?)', JSON.stringify(b)); continue; }
+  for (const d of b.diagnostico) console.log(JSON.stringify(d));
   await new Promise(s => setTimeout(s, 1500));
 }
