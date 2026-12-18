@@ -19,6 +19,7 @@ test('fidelidade sem ícone: o botão do menu de cima mostra só "Fidelidade"', 
   assert.equal(dentro.replace(/<[^>]+>/g, '').trim(), 'Fidelidade');
 });
 
-test('fidelidade sem ícone: no menu Informações (celular) o ícone continua, igual aos outros itens', () => {
-  assert.match(html, /role="menuitem" data-fidelidade-menu onclick="openInfoTopic\('fidelidade'\)"><i class="fa-solid fa-gift"><\/i>Fidelidade<\/button>/);
+// Mudado de propósito (Luciano 17/12): no celular a listinha virou a Central de Informações; lá a Fidelidade é um card com o ícone do cartão.
+test('fidelidade sem ícone: no celular a Fidelidade continua com ícone, agora no card da Central', () => {
+  assert.match(html, /\['fidelidade','icone-fidelidade\.webp','Fidelidade',/);
 });

@@ -38,7 +38,8 @@ const espera = () => new Promise((r) => setTimeout(r, 0));
 
 test('fidelidade: "Fidelidade" aparece no menu de cima (computador) e no menu Informações (celular)', () => {
   assert.match(html, /onclick="openInfoTopic\('fidelidade'\)" class="hidden sm:inline-flex[^"]*"><span>Fidelidade<\/span>/); // sem ícone no topo desde 17/12 (Luciano)
-  assert.match(html, /role="menuitem" data-fidelidade-menu onclick="openInfoTopic\('fidelidade'\)"><i class="fa-solid fa-gift"><\/i>Fidelidade<\/button>/);
+  // Mudado de propósito (Luciano 17/12): no celular a listinha das Informações virou a Central de Informações; a Fidelidade é um card dela, só no celular.
+  assert.match(html, /\['fidelidade','icone-fidelidade\.webp','Fidelidade','[^']+',' ab-hub-so-celular" data-fidelidade-menu="'\]/);
   assert.match(html, /fidelidade:\{title:'Programa de fidelidade'/);
   assert.equal((html.match(/frascos\|fidelidade\)\$/g) ?? []).length, 2, 'o endereço #informacoes-fidelidade abre a página');
 });
@@ -111,7 +112,9 @@ test('fidelidade: consulta manda só os números e mostra o saldo; erro do servi
 
 test('fidelidade (liga/desliga): o menu começa escondido e só aparece quando a planilha diz ATIVO', async () => {
   assert.match(html, /body:not\(\.ab-fidelidade-on\) \[data-fidelidade-menu\]\{display:none!important\}/);
-  assert.equal((html.match(/data-fidelidade-menu onclick="openInfoTopic\('fidelidade'\)"/g) ?? []).length, 2, 'os dois botões (computador e celular)');
+  // Computador: botão do topo. Celular: card da Central (17/12), com a mesma marca data-fidelidade-menu, então também some com o programa desligado.
+  assert.equal((html.match(/data-fidelidade-menu onclick="openInfoTopic\('fidelidade'\)"/g) ?? []).length, 1, 'o botão do topo (computador)');
+  assert.match(html, /' ab-hub-so-celular" data-fidelidade-menu="'\]/, 'o card do celular');
   const ligada = pagina(undefined, true);
   for (let i = 0; i < 5; i++) await espera();
   assert.ok(ligada.classes.has('ab-fidelidade-on'));
