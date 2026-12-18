@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Diagnostico do frete - resposta crua do Melhor Envio (so leitura, 18/12)"
-        run: node scripts/conferir-frete.mjs
+      - name: "Comparar planilhas oficial x consultor (so leitura, 18/12)"
+        run: node scripts/comparar-planilhas.mjs
         env:
           ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
