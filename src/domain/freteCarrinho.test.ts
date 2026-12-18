@@ -116,3 +116,15 @@ test('carrinho: manda o valor dos perfumes para o seguro automático (Luciano 18
   assert.match(html, /'&f100='\+q\.f100\+'&valor='\+valorSeguro\.toFixed\(2\)/);
   assert.match(html, /const valorSeguro=cart\.reduce\(\(s,i\)=>s\+i\.price\*i\.qty,0\);/);
 });
+
+test('carrinho prazo (Luciano 18/12, opção A): com faixa mostra "4 a 7 dias úteis"; sem faixa continua "até N"', () => {
+  const opcoes = [
+    { transportadora: 'Correios', servico: 'PAC', preco: 25.61, prazo: 7, prazoMin: 4 },
+    { transportadora: 'Correios', servico: 'SEDEX', preco: 28.52, prazo: 3, prazoMin: 1 },
+    { transportadora: 'Loggi', servico: 'Express', preco: 19.65, prazo: 6 },
+  ];
+  const t = texto({ envio: 'Correios/transportadora (calcular frete)', aberto: true, opcoes, escolhido: null });
+  assert.match(t, /Prazo estimado: 4 a 7 dias úteis/);
+  assert.match(t, /Prazo estimado: 1 a 3 dias úteis/);
+  assert.match(t, /Prazo estimado: até 6 dias úteis/);
+});

@@ -19,7 +19,7 @@ export const CEP_ORIGEM = '89042020';
 // Caixa (peso e medidas) e serviços vêm da planilha MENSAGENS DO SITE (worker/freteConfig.ts).
 
 /** Sem a linha "Frete serviços" na planilha: estas transportadoras (todas as modalidades). */
-export const TRANSPORTADORAS = ['correios', 'jadlog', 'j&t', 'jet express', 'loggi'];
+export const TRANSPORTADORAS = ['correios', 'jadlog', 'j&t', 'jet', 'loggi']; // o Melhor Envio chama a J&T de "JeT" (18/12)
 
 const ENDERECO = {
   real: 'https://melhorenvio.com.br/api/v2/me/shipment/calculate',
@@ -35,7 +35,10 @@ export interface OpcaoFrete {
   transportadora: string;
   servico: string;
   preco: number;
+  /** Prazo máximo da faixa (ou o único prazo que veio). */
   prazo: number | null;
+  /** Começo da faixa de prazo (igual ao painel do Melhor Envio); só quando é menor que o máximo (Luciano 18/12, opção A). */
+  prazoMin?: number;
 }
 
 export interface FreteEnv {
@@ -74,7 +77,8 @@ export function transportadoraPermitida(nome: unknown): boolean {
   return TRANSPORTADORAS.some((t) => n.startsWith(t));
 }
 
-const palavras = (s: string) => semAcento(s).split(/[^a-z0-9&]+/).filter(Boolean);
+// "J&T" (planilha) e "JeT" (Melhor Envio, 18/12) são a mesma transportadora.
+const palavras = (s: string) => semAcento(s).replace(/\bj\s*&\s*t\b/g, 'jet').split(/[^a-z0-9&]+/).filter(Boolean);
 
 /** Planilha "Frete serviços" (ex.: "PAC, SEDEX, J&T"): vale se TODAS as palavras de um item aparecem na transportadora + serviço. */
 export function servicoEscolhido(empresa: string, servico: string, escolhidos: string[]): boolean {
@@ -103,13 +107,20 @@ export function opcoesSeguras(resposta: unknown, escolhidos: string[] = []): Opc
     if (typeof empresa !== 'string' || !servicoEscolhido(empresa, typeof r.name === 'string' ? r.name : '', escolhidos)) continue;
     const preco = numero(r.custom_price) ?? numero(r.price);
     if (preco === null || preco <= 0) continue;
-    const prazo = numero(r.custom_delivery_time) ?? numero(r.delivery_time);
-    opcoes.push({
+    // Faixa de prazo (Luciano 18/12, opção A): "4 a 7 dias úteis"; o painel mostra o começo da faixa.
+    const faixa = (r.custom_delivery_range ?? r.delivery_range) as Record<string, unknown> | undefined;
+    const fMin = numero(faixa?.min);
+    const fMax = numero(faixa?.max);
+    const prazo = fMax ?? numero(r.custom_delivery_time) ?? numero(r.delivery_time);
+    const opcao: OpcaoFrete = {
       transportadora: String(empresa).slice(0, 40),
-      servico: typeof r.name === 'string' ? r.name.slice(0, 40) : '',
+      // Sem o ponto da frente (".Package Centralizado" → "Package Centralizado"; Luciano 18/12, só visual).
+      servico: typeof r.name === 'string' ? r.name.replace(/^[.\s]+/, '').slice(0, 40) : '',
       preco: Math.round(preco * 100) / 100,
       prazo: prazo !== null && prazo >= 0 ? Math.round(prazo) : null,
-    });
+    };
+    if (fMin !== null && fMin >= 0 && opcao.prazo !== null && Math.round(fMin) < opcao.prazo) opcao.prazoMin = Math.round(fMin);
+    opcoes.push(opcao);
   }
   return opcoes.sort((a, b) => a.preco - b.preco);
 }

@@ -69,7 +69,7 @@ test('frete: só Correios, Jadlog, J&T Express e Loggi (Azul fora); sem as que d
     estimado: true,
     opcoes: [
       { transportadora: 'J&T Express', servico: 'Standard', preco: 18.75, prazo: 7 },
-      { transportadora: 'Jadlog', servico: '.Package', preco: 19, prazo: 5 },
+      { transportadora: 'Jadlog', servico: 'Package', preco: 19, prazo: 5 },
       { transportadora: 'Loggi', servico: 'Loggi Ponto', preco: 20.1, prazo: 4 },
       { transportadora: 'Correios', servico: 'PAC', preco: 23.4, prazo: 6 },
       { transportadora: 'Correios', servico: 'SEDEX', preco: 41.1, prazo: 2 },
