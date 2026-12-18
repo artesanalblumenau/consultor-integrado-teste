@@ -46,71 +46,46 @@ function rodar(search: string, guardado: Record<string, string> = {}, hash = '#i
   return { vaga, armazenamento, janela, inseridos };
 }
 
-test('frete: sem o link especial, o quadro NÃO aparece (cliente comum não vê)', () => {
-  const r = rodar('');
-  assert.equal(r.vaga.innerHTML, '');
+// 18/12 (Luciano, de propósito): "tira lá de Informações, fica só no carrinho". O quadro da página
+// "Entrega e retirada" SAIU. O script continua decidindo se o frete está ligado (link de teste ou planilha ATIVO),
+// e o carrinho (src/domain/freteCarrinho.test.ts) usa isso.
+
+test('frete: sem o link especial e com a planilha desligada, o frete fica DESLIGADO (cliente comum não vê)', async () => {
+  const r = rodar('', {}, '#informacoes-entrega', { ativo: false });
+  await new Promise((ok) => setTimeout(ok, 10));
   assert.equal(r.janela.abFreteLigado, false);
+  assert.equal(r.inseridos.length, 0);
 });
 
-test('frete: com ?frete=teste o quadro aparece e fica ligado na aba; ?frete=off desliga', () => {
+test('frete: ?frete=teste liga e fica ligado na aba; ?frete=off desliga', () => {
   const r = rodar('?frete=teste');
-  assert.match(r.vaga.innerHTML, /Calcule seu frete/);
-  assert.match(r.vaga.innerHTML, /id="abFreteCep"/);
-  assert.match(r.vaga.innerHTML, /<option value="1">1 frasco<\/option><option value="2">2 frascos<\/option>/);
-  assert.match(r.vaga.innerHTML, /Valor estimado/);
+  assert.equal(r.janela.abFreteLigado, true);
+  assert.equal(r.janela.abFreteTeste, true);
   assert.equal(r.armazenamento.abFreteTeste, '1');
-  const depois = rodar('', r.armazenamento);
-  assert.match(depois.vaga.innerHTML, /Calcule seu frete/);
+  assert.equal(rodar('', r.armazenamento).janela.abFreteLigado, true);
   const off = rodar('?frete=off', r.armazenamento);
-  assert.equal(off.vaga.innerHTML, '');
+  assert.equal(off.janela.abFreteLigado, false);
 });
 
-test('frete: mesmo ligado, o quadro só entra na página "Entrega e retirada" (e uma vez só)', () => {
-  assert.equal(rodar('?frete=teste', {}, '#informacoes-duvidas').inseridos.length, 0);
-  assert.equal(rodar('?frete=teste', {}, '#informacoes-entrega').inseridos.length, 1);
-});
-
-test('frete: lista as opções com preço em reais e prazo, sem deixar texto estranho entrar', () => {
-  const r = rodar('?frete=teste');
-  const texto = (r.janela.abTextoFrete as (o: unknown[]) => string)([
-    { transportadora: 'Correios', servico: 'PAC', preco: 23.4, prazo: 6 },
-    { transportadora: '<b>J&T</b>', servico: 'Standard', preco: 18, prazo: 1 },
-  ]);
-  assert.match(texto, /Correios · PAC/);
-  assert.match(texto, /R\$ 23,40/);
-  assert.match(texto, /até 6 dias úteis/);
-  assert.match(texto, /até 1 dia útil/);
-  assert.match(texto, /&lt;b&gt;J&amp;T&lt;\/b&gt;/);
-});
-
-test('frete: deu errado → mostra o botão "Consultar pelo WhatsApp"', () => {
-  assert.match(script, /function falhou\(msg,motivo\)\{[^}]*Consultar pelo WhatsApp/);
-  assert.match(script, /Motivo \(só no teste\): '\+esc\(motivo\)/);
-  assert.match(script, /fetch\('\/api\/frete\?cep='/);
-});
-
-test('frete (planilha): linha "Frete" ATIVO → o quadro aparece para todos, sem o selo "teste"', async () => {
+test('frete (planilha): linha "Frete" ATIVO → ligado para todos', async () => {
   const r = rodar('', {}, '#informacoes-entrega', { ativo: true });
   await new Promise((ok) => setTimeout(ok, 10));
-  const html = r.inseridos.map((n) => n.innerHTML).join('');
-  assert.match(html, /Calcule seu frete<\/h3>/);
-  assert.doesNotMatch(html, /ab-frete-teste/);
-  const desligado = rodar('', {}, '#informacoes-entrega', { ativo: false });
+  assert.equal(r.janela.abFreteLigado, true);
+  assert.equal(r.janela.abFreteTeste, false);
+});
+
+test('frete: o quadro "Calcule seu frete" NÃO entra mais na página Entrega e retirada (nem no teste, nem ATIVO)', async () => {
+  for (const [search, status] of [['?frete=teste', { ativo: false }], ['', { ativo: true }]] as const) {
+    const r = rodar(search, {}, '#informacoes-entrega', status);
+    await new Promise((ok) => setTimeout(ok, 10));
+    assert.equal(r.inseridos.length, 0, search);
+  }
+  assert.doesNotMatch(script, /Calcule seu frete/);
+  assert.doesNotMatch(script, /insertBefore/);
+});
+
+test('frete: a lista de frascos vem da planilha (1 a 10) e vai para o carrinho', async () => {
+  const r = rodar('?frete=teste', {}, '#informacoes-entrega', { ativo: false, frascos: [1, 2, 3, 10, 11, 2.5] });
   await new Promise((ok) => setTimeout(ok, 10));
-  assert.equal(desligado.inseridos.length, 0);
-});
-
-test('frete: o selo "teste" e o motivo do erro só aparecem no link de teste', () => {
-  assert.match(rodar('?frete=teste').vaga.innerHTML, /<span class="ab-frete-teste">teste<\/span>/);
-  assert.match(script, /motivo&&teste\?'<p class="ab-frete-nota">Motivo \(só no teste\)/);
-});
-
-test('frete: a lista de frascos vem da planilha (1 a 10); sem resposta, 1 e 2', async () => {
-  const opcoes: { innerHTML: string } = { innerHTML: '' };
-  const r = rodar('?frete=teste', {}, '#informacoes-entrega', { ativo: false, frascos: [1, 2, 3, 10] });
-  assert.match(r.vaga.innerHTML, /<option value="1">1 frasco<\/option><option value="2">2 frascos<\/option><\/select>/);
-  assert.ok(opcoes);
-  assert.match(script, /frascos=lista/);
-  assert.match(script, /n>=1&&n<=10/);
-  assert.match(script, /\^\(\[1-9\]\|10\)\$/);
+  assert.deepEqual([...(r.janela.abFreteFrascos as number[])], [1, 2, 3, 10]);
 });

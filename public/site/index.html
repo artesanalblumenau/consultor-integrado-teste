@@ -2117,7 +2117,7 @@
         freteCalculando=true; limparFrete(); atualizarFrete();
         fetch('/api/frete?cep='+cep+'&f60='+q.f60+'&f100='+q.f100,{cache:'no-store'})
           .then(r=>r.json().catch(()=>({})).then(b=>({ok:r.ok,b})))
-          .then(r=>{ if(r.ok&&r.b&&Array.isArray(r.b.opcoes)&&r.b.opcoes.length){ freteOpcoes=r.b.opcoes; } else { freteErro=(r.b&&r.b.error)||'Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.'; } })
+          .then(r=>{ if(r.ok&&r.b&&Array.isArray(r.b.opcoes)&&r.b.opcoes.length){ freteOpcoes=r.b.opcoes; } else { freteErro=((r.b&&r.b.error)||'Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.')+(window.abFreteTeste===true&&r.b&&r.b.motivo?' Motivo (só no teste): '+r.b.motivo:''); } })
           .catch(()=>{ freteErro='Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.'; })
           .then(()=>{ freteCalculando=false; atualizarFrete(); });
       }
@@ -4076,6 +4076,9 @@
   .ab-frete .ab-frete-nota{font-size:.78rem;color:#a8a29e;margin:.6rem 0 0}
 </style>
 <script id="ab-frete-script">
+// Frete (Luciano 17–18/12/2026): decide se o frete está LIGADO e quantos frascos a planilha aceita.
+// Desde 18/12 o frete fica SÓ NO CARRINHO (o quadro da página "Entrega e retirada" saiu, pedido do Luciano).
+// Ligado = link ?frete=teste (fica na aba; ?frete=off desliga) OU planilha MENSAGENS DO SITE "Frete" = ATIVO.
 (function(){
   var teste=false;
   try{
@@ -4084,65 +4087,17 @@
     if(p==='off')sessionStorage.removeItem('abFreteTeste');
     teste=sessionStorage.getItem('abFreteTeste')==='1';
   }catch(e){teste=/[?&]frete=teste\b/.test(location.search);}
-  var ligado=teste;
-  window.abFreteLigado=ligado;
-  var WHATS='https://wa.me/5547999321202?text='+encodeURIComponent('Olá! Gostaria de consultar o frete para o meu CEP.');
-  function quadro(){
-    return '<div class="ab-frete"><h3>Calcule seu frete'+(teste?'<span class="ab-frete-teste">teste</span>':'')+'</h3>'+
-      '<form id="abFreteForm" onsubmit="return window.abCalcularFrete(event)" novalidate>'+
-      '<label for="abFreteCep">Seu CEP</label><div class="ab-frete-linha">'+
-      '<input id="abFreteCep" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="89010-000" maxlength="9" oninput="window.abMascaraCep(this)">'+
-      '<select id="abFreteFrascos" aria-label="Quantidade de frascos">'+opcoesFrascos()+'</select>'+
-      '<button type="submit">Calcular</button></div></form>'+
-      '<div id="abFreteResultado" class="ab-frete-resultado" aria-live="polite"></div>'+
-      '<p class="ab-frete-nota">Valor estimado. O frete final é confirmado no pedido.</p></div>';
-  }
-  var area=document.getElementById('abInfoTopicContent');
-  // Só na página "Entrega e retirada": o quadro entra antes do 1º quadro da página (o texto da página não muda).
-  // Quantidades de frascos: as linhas "Frete N frascos" da planilha (1 a 10); antes de ler, 1 e 2.
+  window.abFreteTeste=teste;
+  window.abFreteLigado=teste;
   var frascos=[1,2];
-  function opcoesFrascos(){return frascos.map(function(n){return '<option value="'+n+'">'+n+(n===1?' frasco':' frascos')+'</option>';}).join('');}
-  function preencher(){
-    if(!ligado||!area||location.hash!=='#informacoes-entrega'||document.getElementById('abFreteVaga'))return;
-    var painel=area.querySelector('.ab-info-panel');if(!painel)return;
-    var v=document.createElement('div');v.id='abFreteVaga';v.innerHTML=quadro();painel.parentNode.insertBefore(v,painel);
-  }
-  if(area&&window.MutationObserver)new MutationObserver(preencher).observe(area,{childList:true});
-  preencher();
-  // Planilha MENSAGENS DO SITE, linha "Frete": ATIVO → o quadro aparece para todos.
+  window.abFreteFrascos=frascos.slice();
   if(typeof fetch==='function'){
     fetch('/api/frete/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(b){
       if(b&&Array.isArray(b.frascos)){var lista=b.frascos.filter(function(n){return n===Math.floor(n)&&n>=1&&n<=10;});if(lista.length)frascos=lista;}
       window.abFreteFrascos=frascos.slice();
-      var sel=document.getElementById('abFreteFrascos');if(sel)sel.innerHTML=opcoesFrascos();
-      if(b&&b.ativo===true){ligado=true;window.abFreteLigado=true;preencher();}
+      if(b&&b.ativo===true)window.abFreteLigado=true;
     }).catch(function(){});
   }
-  window.abMascaraCep=function(c){var d=String(c.value||'').replace(/\D/g,'').slice(0,8);c.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;};
-  function mostrar(html){var r=document.getElementById('abFreteResultado');if(r)r.innerHTML=html;}
-  function falhou(msg,motivo){mostrar('<p class="ab-fid-aviso">'+(msg||'Não conseguimos calcular o frete agora.')+'</p>'+(motivo&&teste?'<p class="ab-frete-nota">Motivo (só no teste): '+esc(motivo)+'</p>':'')+'<a class="ab-info-action" href="'+WHATS+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Consultar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a>');}
-  function esc(t){return String(t).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
-  function real(v){return 'R$ '+Number(v).toFixed(2).replace('.',',');}
-  window.abTextoFrete=function(opcoes){
-    return '<ul class="ab-frete-opcoes">'+opcoes.map(function(o){
-      var prazo=typeof o.prazo==='number'?'<span class="ab-frete-prazo">Prazo estimado: até '+o.prazo+(o.prazo===1?' dia útil':' dias úteis')+'</span>':'';
-      return '<li><span>'+esc(o.transportadora)+(o.servico?' · '+esc(o.servico):'')+prazo+'</span><span class="ab-frete-preco">'+real(o.preco)+'</span></li>';
-    }).join('')+'</ul>';
-  };
-  window.abCalcularFrete=function(ev){
-    if(ev&&ev.preventDefault)ev.preventDefault();
-    var campo=document.getElementById('abFreteCep');var qtd=document.getElementById('abFreteFrascos');var botao=document.querySelector('#abFreteForm button');
-    var cep=String(campo&&campo.value||'').replace(/\D/g,'');
-    if(cep.length!==8){mostrar('<p class="ab-fid-aviso">Digite um CEP com 8 números, por exemplo 89010-000.</p>');if(campo)campo.focus();return false;}
-    if(botao){botao.disabled=true;botao.textContent='Calculando...';}
-    mostrar('<p>Calculando...</p>');
-    fetch('/api/frete?cep='+cep+'&frascos='+(qtd&&/^([1-9]|10)$/.test(qtd.value)?qtd.value:'1'),{cache:'no-store'})
-      .then(function(res){return res.json().catch(function(){return {};}).then(function(b){return {ok:res.ok,b:b};});})
-      .then(function(r){if(r.ok&&r.b&&Array.isArray(r.b.opcoes)&&r.b.opcoes.length)mostrar(window.abTextoFrete(r.b.opcoes));else falhou(r.b&&r.b.error,r.b&&r.b.motivo);})
-      .catch(function(){falhou();})
-      .then(function(){if(botao){botao.disabled=false;botao.textContent='Calcular';}});
-    return false;
-  };
 })();
 </script>
 

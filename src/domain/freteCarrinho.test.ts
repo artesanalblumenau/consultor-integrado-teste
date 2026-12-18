@@ -106,3 +106,8 @@ test('carrinho: com o frete ligado e Correios escolhido, o topo diz "Total dos p
   assert.match(html, /<span id="abCartTotalLabel" class="text-stone-300">Total dos produtos<\/span>/);
   assert.match(html, /'Total dos perfumes \(sem frete\)'/);
 });
+
+test('carrinho: no link de teste, o erro mostra também o "Motivo (só no teste)" (antes ficava no quadro da página Entrega)', () => {
+  assert.match(html, /window\.abFreteTeste===true&&r\.b&&r\.b\.motivo/);
+  assert.match(html, /Motivo \(só no teste\): /);
+});
