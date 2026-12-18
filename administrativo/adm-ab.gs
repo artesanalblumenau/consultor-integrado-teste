@@ -12,7 +12,7 @@
 const REPO = 'artesanalblumenau/consultor-integrado-teste';
 const BRANCH_SITE = 'consultor-integrado-teste';
 const BRANCH_CARGA = 'teste-carga-20261204';
-const SITE = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev';
+const SITE = 'https://catalogo.artesanalblumenau.workers.dev';
 const FUSO = 'America/Sao_Paulo';
 const BRANCHES_PERMITIDAS = [BRANCH_SITE, BRANCH_CARGA];
 
@@ -52,7 +52,7 @@ function prepararPlanilha() {
     ['', ''],
     ['Atalhos', ''],
     ['Site do consultor', SITE],
-    ['Voltar versão (Cloudflare → Implantações → Ver histórico)', 'https://dash.cloudflare.com/b7099357914589c072e57e9bebb40b4c/workers/services/view/consultor-integrado-teste/production/deployments'],
+    ['Voltar versão (Cloudflare → Implantações → Ver histórico)', 'https://dash.cloudflare.com/b7099357914589c072e57e9bebb40b4c/workers/services/view/catalogo/production/deployments'],
     ['GitHub (branch do site)', 'https://github.com/' + REPO + '/tree/' + BRANCH_SITE],
     ['GitHub Actions (publicações e testes)', 'https://github.com/' + REPO + '/actions'],
     ['Planilha MENSAGENS DO SITE', '(cole aqui o link)'],

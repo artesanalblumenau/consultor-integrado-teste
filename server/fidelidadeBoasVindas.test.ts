@@ -54,7 +54,7 @@ test('boas-vindas: texto com o primeiro nome e o link da página da fidelidade',
   const t = mensagem('maria souza');
   assert.match(t, /^Oi, Maria! Obrigado pela compra na Artesanal Blumenau/);
   assert.match(t, /a cada 10 perfumes de 60 ou 100 ml comprados em um ano, você ganha um perfume de 60 ml de presente/);
-  assert.match(t, /https:\/\/consultor-integrado-teste\.artesanalblumenau\.workers\.dev\/#informacoes-fidelidade/);
+  assert.match(t, /https:\/\/catalogo\.artesanalblumenau\.workers\.dev\/#informacoes-fidelidade/);
   assert.match(mensagem(''), /^Oi! Obrigado pela compra/);
 });
 

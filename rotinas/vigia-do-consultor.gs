@@ -17,7 +17,7 @@
  * Não muda nada no site. Gasta 1 pergunta por dia da cota do Gemini.
  */
 
-const SITE = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev';
+const SITE = 'https://catalogo.artesanalblumenau.workers.dev';
 // E-mail que recebe os avisos. Vazio = o e-mail da conta Google que roda o script.
 const EMAIL_AVISO = '';
 
@@ -136,7 +136,7 @@ function enviarEmail_(resultado) {
     linhas.push('O que fazer:');
     linhas.push('- Abra o site e faça uma pergunta para ver se o problema continua.');
     linhas.push('- Se o consultor estiver errando com clientes: desligue pela planilha MENSAGENS DO SITE (linha Consultor, STATUS = DESATIVADO)');
-    linhas.push('  ou volte uma versão na Cloudflare (Workers & Pages → consultor-integrado-teste → Implantações → Ver histórico → três pontinhos → Reverter).');
+    linhas.push('  ou volte uma versão na Cloudflare (Workers & Pages → catalogo → Implantações → Ver histórico → três pontinhos → Reverter).');
     linhas.push('- Chame o Claude numa conversa para investigar.');
     linhas.push('');
   }

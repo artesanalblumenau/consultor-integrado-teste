@@ -246,7 +246,7 @@ function lerEnvioDoExcel(texto) {
 // ---------------------------------------------------------------------------------------------
 
 /** Endereço da página da fidelidade. Quando o consultor for para o endereço oficial, trocar aqui. */
-var LINK_FIDELIDADE = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev/#informacoes-fidelidade';
+var LINK_FIDELIDADE = 'https://catalogo.artesanalblumenau.workers.dev/#informacoes-fidelidade';
 
 /** Texto da mensagem (o Luciano pode mudar à vontade; "NOME" vira o primeiro nome do cliente). */
 function mensagemBoasVindas(nome) {
