@@ -1,0 +1,89 @@
+/**
+ * Frete pela planilha "MENSAGENS DO SITE" (Luciano, 17/12/2026): o mesmo Apps Script do letreiro devolve
+ *   statusFrete   ← linha "Frete", coluna STATUS (ATIVO = quadro aparece para todos; senão, escondido)
+ *   frete1Frasco  ← linha "Frete 1 frasco", coluna MENSAGEM, ex.: "Peso 0,20 | A 9 | L 14 | C 18"
+ *   frete2Frascos ← linha "Frete 2 frascos", coluna MENSAGEM, ex.: "Peso 0,30 | A 9 | L 14 | C 18"
+ *   freteServicos ← linha "Frete serviços", coluna MENSAGEM, ex.: "PAC, SEDEX, J&T, Loggi"
+ * Peso em kg; A = altura, L = largura, C = comprimento, em cm.
+ * Escrito errado ou vazio → vale o padrão abaixo. Planilha fora do ar → quadro escondido, padrão no cálculo.
+ * Lida no máximo 1 vez por minuto (falha: 30 s). Cada pedido faz a sua leitura (nunca espera a de outro).
+ */
+
+export interface Caixa { weight: number; height: number; width: number; length: number }
+
+export interface FreteConfig {
+  ativo: boolean;
+  caixas: Record<1 | 2, Caixa>;
+  /** Vazio = Correios, J&T Express e Loggi (todas as modalidades delas). */
+  servicos: string[];
+}
+
+/** Padrão (Luciano 17/12): caixa de 9 × 14 × 18 cm; 2 frascos 0,30 kg; 1 frasco 0,20 kg (provisório). */
+export const CAIXAS_PADRAO: Record<1 | 2, Caixa> = {
+  1: { weight: 0.2, height: 9, width: 14, length: 18 },
+  2: { weight: 0.3, height: 9, width: 14, length: 18 },
+};
+
+export const CONFIG_PADRAO: FreteConfig = { ativo: false, caixas: CAIXAS_PADRAO, servicos: [] };
+
+const OK_TTL_MS = 60_000;
+const FAIL_TTL_MS = 30_000;
+const TIMEOUT_MS = 3_000;
+let cache: { url: string; until: number; config: FreteConfig } | null = null;
+
+export function resetFreteConfig(): void {
+  cache = null;
+}
+
+const num = (s: string | undefined): number => Number(String(s ?? '').replace(',', '.'));
+
+/** "Peso 0,30 | A 9 | L 14 | C 18" → caixa; qualquer coisa fora do esperado → null. */
+export function lerCaixa(texto: unknown): Caixa | null {
+  const t = String(texto ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const peso = num(t.match(/peso\s*:?\s*(\d+(?:[.,]\d+)?)/)?.[1]);
+  const a = num(t.match(/(?:^|[\s|;,])(?:a|altura)\s*:?\s*(\d+(?:[.,]\d+)?)/)?.[1]);
+  const l = num(t.match(/(?:^|[\s|;,])(?:l|largura)\s*:?\s*(\d+(?:[.,]\d+)?)/)?.[1]);
+  const c = num(t.match(/(?:^|[\s|;,])(?:c|comprimento)\s*:?\s*(\d+(?:[.,]\d+)?)/)?.[1]);
+  const ok = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max;
+  if (!ok(peso, 0.01, 30) || !ok(a, 1, 100) || !ok(l, 1, 100) || !ok(c, 1, 100)) return null;
+  return { weight: peso, height: a, width: l, length: c };
+}
+
+export function lerServicos(texto: unknown): string[] {
+  return String(texto ?? '')
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 2 && s.length <= 40)
+    .slice(0, 12);
+}
+
+export function configDaPlanilha(data: unknown): FreteConfig {
+  const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  return {
+    ativo: String(d.statusFrete ?? '').trim().toLowerCase() === 'ativo',
+    caixas: {
+      1: lerCaixa(d.frete1Frasco) ?? CAIXAS_PADRAO[1],
+      2: lerCaixa(d.frete2Frascos) ?? CAIXAS_PADRAO[2],
+    },
+    servicos: lerServicos(d.freteServicos),
+  };
+}
+
+export async function freteConfig(url: string | undefined): Promise<FreteConfig> {
+  const endereco = url?.trim();
+  if (!endereco) return CONFIG_PADRAO;
+  const agora = Date.now();
+  if (cache && cache.url === endereco && agora < cache.until) return cache.config;
+  let config = CONFIG_PADRAO;
+  let ok = false;
+  try {
+    const res = await fetch(endereco, { redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) throw new Error(`planilha respondeu ${res.status}`);
+    config = configDaPlanilha(await res.json());
+    ok = true;
+  } catch (error) {
+    console.warn('[frete] não deu para ler a planilha (quadro escondido, caixa padrão):', error instanceof Error ? error.message : String(error));
+  }
+  cache = { url: endereco, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), config };
+  return config;
+}

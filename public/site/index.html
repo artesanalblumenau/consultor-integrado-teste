@@ -3950,7 +3950,8 @@
 </script>
 
 <!-- Frete pelo Melhor Envio (Luciano, 17/12/2026): quadro "Calcule seu frete" na página Entrega e retirada.
-     EM TESTE: só aparece com o link especial ?frete=teste (vale na aba até fechar; ?frete=off tira). Cliente comum não vê. -->
+     Liga/desliga na planilha MENSAGENS DO SITE (linha "Frete", STATUS ATIVO → aparece para todos; lido em /api/frete/status).
+     Desligado: só aparece com o link especial ?frete=teste (vale na aba até fechar; ?frete=off tira), com o selo "teste" e o motivo do erro. -->
 <style id="ab-frete-style">
   .ab-frete{border:1px solid rgba(229,189,103,.55);border-radius:1rem;padding:1rem 1.1rem;margin:0 0 1.25rem;background:rgba(28,25,23,.55)}
   .ab-frete h3{margin:0 0 .35rem;color:#e5bd67}
@@ -3973,17 +3974,18 @@
 </style>
 <script id="ab-frete-script">
 (function(){
-  var ligado=false;
+  var teste=false;
   try{
     var p=new URLSearchParams(location.search).get('frete');
     if(p==='teste')sessionStorage.setItem('abFreteTeste','1');
     if(p==='off')sessionStorage.removeItem('abFreteTeste');
-    ligado=sessionStorage.getItem('abFreteTeste')==='1';
-  }catch(e){ligado=/[?&]frete=teste\b/.test(location.search);}
+    teste=sessionStorage.getItem('abFreteTeste')==='1';
+  }catch(e){teste=/[?&]frete=teste\b/.test(location.search);}
+  var ligado=teste;
   window.abFreteLigado=ligado;
   var WHATS='https://wa.me/5547999321202?text='+encodeURIComponent('Olá! Gostaria de consultar o frete para o meu CEP.');
   function quadro(){
-    return '<div class="ab-frete"><h3>Calcule seu frete<span class="ab-frete-teste">teste</span></h3>'+
+    return '<div class="ab-frete"><h3>Calcule seu frete'+(teste?'<span class="ab-frete-teste">teste</span>':'')+'</h3>'+
       '<form id="abFreteForm" onsubmit="return window.abCalcularFrete(event)" novalidate>'+
       '<label for="abFreteCep">Seu CEP</label><div class="ab-frete-linha">'+
       '<input id="abFreteCep" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="89010-000" maxlength="9" oninput="window.abMascaraCep(this)">'+
@@ -4001,9 +4003,15 @@
   }
   if(area&&window.MutationObserver)new MutationObserver(preencher).observe(area,{childList:true});
   preencher();
+  // Planilha MENSAGENS DO SITE, linha "Frete": ATIVO → o quadro aparece para todos.
+  if(!teste&&typeof fetch==='function'){
+    fetch('/api/frete/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(b){
+      if(b&&b.ativo===true){ligado=true;window.abFreteLigado=true;preencher();}
+    }).catch(function(){});
+  }
   window.abMascaraCep=function(c){var d=String(c.value||'').replace(/\D/g,'').slice(0,8);c.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;};
   function mostrar(html){var r=document.getElementById('abFreteResultado');if(r)r.innerHTML=html;}
-  function falhou(msg,motivo){mostrar('<p class="ab-fid-aviso">'+(msg||'Não conseguimos calcular o frete agora.')+'</p>'+(motivo?'<p class="ab-frete-nota">Motivo (só no teste): '+esc(motivo)+'</p>':'')+'<a class="ab-info-action" href="'+WHATS+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Consultar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a>');}
+  function falhou(msg,motivo){mostrar('<p class="ab-fid-aviso">'+(msg||'Não conseguimos calcular o frete agora.')+'</p>'+(motivo&&teste?'<p class="ab-frete-nota">Motivo (só no teste): '+esc(motivo)+'</p>':'')+'<a class="ab-info-action" href="'+WHATS+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Consultar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a>');}
   function esc(t){return String(t).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
   function real(v){return 'R$ '+Number(v).toFixed(2).replace('.',',');}
   window.abTextoFrete=function(opcoes){

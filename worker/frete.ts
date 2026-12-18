@@ -9,19 +9,14 @@
  * - Limite de consultas por pessoa. Falhou → o site mostra "Consulte o frete pelo WhatsApp".
  */
 
+import { freteConfig } from './freteConfig.ts';
+
 /** CEP de onde o Luciano despacha (17/12). */
 export const CEP_ORIGEM = '89042020';
 
-/**
- * Caixa embalada. PROVISÓRIO (Luciano 17/12: "uns 0,30 para dois frascos"); medidas ainda a confirmar.
- * Peso em kg, medidas em cm.
- */
-export const CAIXAS: Record<1 | 2, { weight: number; height: number; width: number; length: number }> = {
-  1: { weight: 0.2, height: 10, width: 12, length: 16 },
-  2: { weight: 0.3, height: 10, width: 16, length: 18 },
-};
+// Caixa (peso e medidas) e serviços vêm da planilha MENSAGENS DO SITE (worker/freteConfig.ts).
 
-/** Transportadoras que aparecem (nome da empresa no Melhor Envio, sem acento e em minúsculas). */
+/** Sem a linha "Frete serviços" na planilha: estas transportadoras (todas as modalidades). */
 export const TRANSPORTADORAS = ['correios', 'j&t', 'jet express', 'loggi'];
 
 const ENDERECO = {
@@ -44,6 +39,14 @@ export interface OpcaoFrete {
 export interface FreteEnv {
   MELHOR_ENVIO_TOKEN?: string;
   MELHOR_ENVIO_TOKEN_SANDBOX?: string;
+  /** Planilha MENSAGENS DO SITE: liga/desliga, caixa e serviços do frete. */
+  MENSAGENS_SITE_URL?: string;
+}
+
+/** GET /api/frete/status → { ativo } (linha "Frete" da planilha). */
+export async function handleFreteStatus(env: FreteEnv): Promise<Response> {
+  const { ativo } = await freteConfig(env.MENSAGENS_SITE_URL);
+  return resposta({ ativo });
 }
 
 const consultasPorPessoa = new Map<string, number[]>();
@@ -69,13 +72,25 @@ export function transportadoraPermitida(nome: unknown): boolean {
   return TRANSPORTADORAS.some((t) => n.startsWith(t));
 }
 
+const palavras = (s: string) => semAcento(s).split(/[^a-z0-9&]+/).filter(Boolean);
+
+/** Planilha "Frete serviços" (ex.: "PAC, SEDEX, J&T"): vale se TODAS as palavras de um item aparecem na transportadora + serviço. */
+export function servicoEscolhido(empresa: string, servico: string, escolhidos: string[]): boolean {
+  if (escolhidos.length === 0) return transportadoraPermitida(empresa);
+  const tem = new Set(palavras(`${empresa} ${servico}`));
+  return escolhidos.some((e) => {
+    const p = palavras(e);
+    return p.length > 0 && p.every((w) => tem.has(w));
+  });
+}
+
 const numero = (v: unknown): number | null => {
   const n = typeof v === 'string' ? Number(v) : v;
   return typeof n === 'number' && Number.isFinite(n) ? n : null;
 };
 
 /** Só os campos permitidos, só transportadoras escolhidas, só opções sem erro; do mais barato para o mais caro. */
-export function opcoesSeguras(resposta: unknown): OpcaoFrete[] {
+export function opcoesSeguras(resposta: unknown, escolhidos: string[] = []): OpcaoFrete[] {
   if (!Array.isArray(resposta)) return [];
   const opcoes: OpcaoFrete[] = [];
   for (const item of resposta) {
@@ -83,7 +98,7 @@ export function opcoesSeguras(resposta: unknown): OpcaoFrete[] {
     const r = item as Record<string, unknown>;
     if (r.error) continue;
     const empresa = (r.company as Record<string, unknown> | undefined)?.name;
-    if (!transportadoraPermitida(empresa)) continue;
+    if (typeof empresa !== 'string' || !servicoEscolhido(empresa, typeof r.name === 'string' ? r.name : '', escolhidos)) continue;
     const preco = numero(r.custom_price) ?? numero(r.price);
     if (preco === null || preco <= 0) continue;
     const prazo = numero(r.custom_delivery_time) ?? numero(r.delivery_time);
@@ -141,7 +156,9 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   if (!token) return resposta({ ...INDISPONIVEL, motivo: 'chave não encontrada na Cloudflare (nome MELHOR_ENVIO_TOKEN_SANDBOX)' }, 503);
   const ambiente = real ? 'real' : 'sandbox';
 
-  const chave = `${ambiente}:${cep}:${frascos}`;
+  const config = await freteConfig(env.MENSAGENS_SITE_URL);
+  const caixa = config.caixas[frascos];
+  const chave = `${ambiente}:${cep}:${frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
   const guardado = guardados.get(chave);
   if (guardado && agora < guardado.ate) return resposta({ opcoes: guardado.opcoes, estimado: true });
 
@@ -162,14 +179,14 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
       body: JSON.stringify({
         from: { postal_code: CEP_ORIGEM },
         to: { postal_code: cep },
-        package: CAIXAS[frascos],
+        package: caixa,
         options: { receipt: false, own_hand: false },
       }),
     });
     if (!me.ok) throw new Error(`Melhor Envio respondeu ${me.status}`);
     const lista = await me.json();
     if (!Array.isArray(lista)) throw new Error('resposta não é json de lista');
-    const opcoes = opcoesSeguras(lista);
+    const opcoes = opcoesSeguras(lista, config.servicos);
     if (opcoes.length === 0) {
       return resposta({ code: 'FRETE_SEM_OPCAO', error: 'Não encontramos opção de envio para esse CEP. Consulte o frete pelo WhatsApp.' }, 404);
     }

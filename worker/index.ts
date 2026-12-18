@@ -22,7 +22,7 @@ import {
 import { runModelChain, type ChainTier } from '../server/modelChain.ts';
 import { type AiBinding, createWorkersAiCall, GEMMA_FORMAT_INSTRUCTION } from './workersai.ts';
 import { enforceCatalogFacts, auditCatalogFacts, hasInstructionLeak, SAFE_CATALOG_FALLBACK_TEXT } from '../server/catalogGuard.ts';
-import { handleFrete } from './frete.ts';
+import { handleFrete, handleFreteStatus } from './frete.ts';
 
 /**
  * Cloudflare Worker do Consultor AB.
@@ -430,6 +430,7 @@ export default {
       }
       if (path === '/api/fidelidade/status' && request.method === 'GET') return handleFidelidadeStatus(env.FIDELIDADE_URL);
       if (path === '/api/fidelidade' && request.method === 'GET') return handleFidelidade(url, clientIp(request), env.FIDELIDADE_URL);
+      if (path === '/api/frete/status' && request.method === 'GET') return handleFreteStatus(env);
       if (path === '/api/frete' && request.method === 'GET') return handleFrete(url, clientIp(request), env);
       return json({ error: 'Rota não encontrada.' }, 404);
     }

@@ -18,7 +18,7 @@ test('entrega: o texto da página não muda (o quadro entra pelo script, antes d
 });
 
 // Roda o script do quadro num "navegador de mentira" para ver se ele aparece ou não.
-function rodar(search: string, guardado: Record<string, string> = {}, hash = '#informacoes-entrega') {
+function rodar(search: string, guardado: Record<string, string> = {}, hash = '#informacoes-entrega', status?: unknown) {
   const inseridos: { id: string; innerHTML: string }[] = [];
   const painel = { parentNode: { insertBefore: (n: { id: string; innerHTML: string }) => { inseridos.push(n); } } };
   const area = { querySelector: (sel: string) => (sel === '.ab-info-panel' ? painel : null) };
@@ -39,6 +39,7 @@ function rodar(search: string, guardado: Record<string, string> = {}, hash = '#i
       querySelector: () => null,
     },
     encodeURIComponent,
+    ...(status === undefined ? {} : { fetch: async () => ({ ok: true, json: async () => status }) }),
   };
   vm.runInNewContext(script, ctx);
   const vaga = { innerHTML: inseridos.map((n) => n.innerHTML).join('') };
@@ -86,4 +87,20 @@ test('frete: deu errado → mostra o botão "Consultar pelo WhatsApp"', () => {
   assert.match(script, /function falhou\(msg,motivo\)\{[^}]*Consultar pelo WhatsApp/);
   assert.match(script, /Motivo \(só no teste\): '\+esc\(motivo\)/);
   assert.match(script, /fetch\('\/api\/frete\?cep='/);
+});
+
+test('frete (planilha): linha "Frete" ATIVO → o quadro aparece para todos, sem o selo "teste"', async () => {
+  const r = rodar('', {}, '#informacoes-entrega', { ativo: true });
+  await new Promise((ok) => setTimeout(ok, 10));
+  const html = r.inseridos.map((n) => n.innerHTML).join('');
+  assert.match(html, /Calcule seu frete<\/h3>/);
+  assert.doesNotMatch(html, /ab-frete-teste/);
+  const desligado = rodar('', {}, '#informacoes-entrega', { ativo: false });
+  await new Promise((ok) => setTimeout(ok, 10));
+  assert.equal(desligado.inseridos.length, 0);
+});
+
+test('frete: o selo "teste" e o motivo do erro só aparecem no link de teste', () => {
+  assert.match(rodar('?frete=teste').vaga.innerHTML, /<span class="ab-frete-teste">teste<\/span>/);
+  assert.match(script, /motivo&&teste\?'<p class="ab-frete-nota">Motivo \(só no teste\)/);
 });

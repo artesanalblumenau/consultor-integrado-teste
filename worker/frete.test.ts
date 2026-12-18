@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { type Env } from './index.ts';
-import { resetFrete, CEP_ORIGEM, CAIXAS, opcoesSeguras } from './frete.ts';
+import { resetFrete, CEP_ORIGEM, opcoesSeguras } from './frete.ts';
+import { resetFreteConfig, CAIXAS_PADRAO as CAIXAS } from './freteConfig.ts';
 
 const assets = { fetch: async () => new Response('ok') };
 const sandbox: Env = { ASSETS: assets, MELHOR_ENVIO_TOKEN_SANDBOX: 'chave-de-teste' };
@@ -19,6 +20,7 @@ const RESPOSTA_ME = [
 ];
 
 async function pedir(query: string, env: Env, me: (url: string, init?: RequestInit) => Promise<Response>, ip = '1.2.3.4') {
+  resetFreteConfig();
   const realFetch = globalThis.fetch;
   const chamadas: { url: string; init?: RequestInit }[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
