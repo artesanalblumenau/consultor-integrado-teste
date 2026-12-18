@@ -64,9 +64,24 @@ test('carrinho: sem os pesos na planilha → vale o peso da linha "Frete N frasc
   assert.equal(r.corpos[0].package.weight, 0.9);
 });
 
-test('carrinho: quantidade sem linha na planilha (ou mais de 10) → não calcula, pede para consultar pelo WhatsApp', async () => {
-  for (const q of ['f60=3&f100=0', 'f60=8&f100=5', 'f60=0&f100=0', 'f60=-1&f100=2', 'f60=abc&f100=1']) {
-    const r = await chamar(`/api/frete?cep=01310100&${q}`, { fretePesos: PESOS });
+test('carrinho: COM os 3 pesos, quantidade sem linha usa a caixa da maior linha que existe (Luciano 18/12: "a caixa é a mesma"), peso somado', async () => {
+  const r = await chamar('/api/frete?cep=01310100&f60=4&f100=3', { fretePesos: PESOS });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.corpos[0].package, { weight: 1.34, height: 9, width: 14, length: 18 });
+  const status = await chamar('/api/frete/status', { statusFrete: 'ativo', fretePesos: PESOS });
+  assert.deepEqual(status.body.frascos, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  // com linha própria, vale a linha (caixa maior)
+  const r5 = await chamar('/api/frete?cep=01310100&f60=5&f100=0', { fretePesos: PESOS, freteCaixas: { '5': 'Peso 2 | A 12 | L 20 | C 25' } });
+  assert.deepEqual(r5.corpos[0].package, { weight: 0.83, height: 12, width: 20, length: 25 });
+  // 6 a 10 usam a de 5 (a maior abaixo)
+  const r7 = await chamar('/api/frete?cep=01310100&f60=7&f100=0', { fretePesos: PESOS, freteCaixas: { '5': 'Peso 2 | A 12 | L 20 | C 25' } });
+  assert.deepEqual(r7.corpos[0].package, { weight: 1.13, height: 12, width: 20, length: 25 });
+});
+
+test('carrinho: SEM os pesos, quantidade sem linha não calcula; mais de 10, zero ou escrito errado → consultar pelo WhatsApp', async () => {
+  const casos: [string, unknown][] = [['f60=3&f100=0', {}], ['f60=8&f100=5', { fretePesos: PESOS }], ['f60=0&f100=0', { fretePesos: PESOS }], ['f60=-1&f100=2', { fretePesos: PESOS }], ['f60=abc&f100=1', { fretePesos: PESOS }]];
+  for (const [q, planilha] of casos) {
+    const r = await chamar(`/api/frete?cep=01310100&${q}`, planilha);
     assert.equal(r.status, 400, q);
     assert.equal(r.body.code, 'FRASCOS_INVALIDO', q);
     assert.match(String(r.body.error), /WhatsApp/, q);

@@ -98,6 +98,15 @@ export function configDaPlanilha(data: unknown): FreteConfig {
     if (caixa) caixas[q] = caixa;
   }
   const pesos = lerPesos(d.fretePesos);
+  // Com os 3 pesos (Luciano 18/12: "a caixa é a mesma"): quantidade sem linha usa as medidas e o seguro da
+  // maior linha abaixo dela; peso = todos de 100 ml + caixa (o carrinho troca pelo peso exato, em frete.ts).
+  if (pesos) {
+    for (let q = 2; q <= MAX_FRASCOS; q++) {
+      if (caixas[q]) continue;
+      const base = caixas[q - 1];
+      caixas[q] = { ...base, weight: Math.round((q * pesos.f100 + pesos.caixa) * 1000) / 1000 };
+    }
+  }
   return {
     ativo: String(d.statusFrete ?? '').trim().toLowerCase() === 'ativo',
     caixas,
