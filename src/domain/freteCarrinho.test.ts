@@ -74,3 +74,35 @@ test('carrinho: cálculo manda os frascos de 60 e de 100 ao servidor; o frete es
   assert.match(html, /`Envio\/retirada: \$\{deliveryNode\.value\}`,\n\s*\.\.\.linhasFreteMensagem\(\),/);
   assert.match(html, /window\.abFreteFrascos=frascos\.slice\(\);/);
 });
+
+// Resumo claro (Luciano 18/12 08h54: "R$ 242 parece que já conta o frete, está confuso"):
+// Perfumes · Frete estimado (prévia) em negrito e grifado · Total estimado; o topo diz "sem frete".
+const fonteResumo = html.match(/window\.abResumoFreteCarrinho=function\(r\)\{[\s\S]*?\n      \};/)?.[0] ?? '';
+function resumo(r: Record<string, unknown>): string {
+  const janela: Record<string, any> = {};
+  vm.runInNewContext(fonteResumo, { window: janela, money: (n: number) => 'R$ ' + n.toFixed(2).replace('.', ',') });
+  return janela.abResumoFreteCarrinho(r);
+}
+
+test('carrinho: resumo mostra Perfumes, Frete estimado (prévia) em negrito e grifado e Total estimado = perfumes + frete', () => {
+  assert.ok(fonteResumo, 'função abResumoFreteCarrinho não encontrada');
+  const t = resumo({ produtos: 242, frete: 17.9 });
+  assert.match(t, /Perfumes<\/span><span>R\$ 242,00/);
+  assert.match(t, /<strong class="ab-cf-grifo">Frete estimado \(prévia\)<\/strong>/);
+  assert.match(t, /<strong class="ab-cf-grifo">R\$ 17,90<\/strong>/);
+  assert.match(t, /Total estimado<\/strong><strong[^>]*>R\$ 259,90/);
+  assert.match(t, /pode mudar um pouco/);
+});
+
+test('carrinho: antes de escolher o frete, o resumo pede para escolher e não mostra total com frete', () => {
+  const t = resumo({ produtos: 242, frete: null });
+  assert.match(t, /Perfumes<\/span><span>R\$ 242,00/);
+  assert.match(t, /escolha uma opção de frete acima/);
+  assert.doesNotMatch(t, /R\$ 259/);
+  assert.match(t, /Total estimado/);
+});
+
+test('carrinho: com o frete ligado e Correios escolhido, o topo diz "Total dos perfumes (sem frete)"; desligado continua "Total dos produtos"', () => {
+  assert.match(html, /<span id="abCartTotalLabel" class="text-stone-300">Total dos produtos<\/span>/);
+  assert.match(html, /'Total dos perfumes \(sem frete\)'/);
+});

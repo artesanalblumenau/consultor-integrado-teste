@@ -1992,7 +1992,10 @@
     .ab-cf-preco{color:#f5d58c;font-weight:700;white-space:nowrap}
     .ab-cf-aviso{font-size:12px;color:#f5d58c;margin-top:8px}
     .ab-cf-erro{font-size:13px;color:#f87171;margin-top:6px}
-    .ab-cf-total{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px}
+    .ab-cf-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px}
+    .ab-cf-resumo{border:1px solid rgba(201,162,74,.55);border-radius:10px;padding:12px;margin:0 0 12px;background:#161b24}
+    .ab-cf-grifo{color:#f5d58c;font-weight:800;text-decoration:underline;text-decoration-color:#c9a24a;text-underline-offset:3px}
+    .ab-cf-final{border-top:1px solid #30343b;padding-top:8px;margin-top:8px}
     /*ab-botoes-celular:inicio*/
     /* Carrinho (07/12): botão redondo com ícone + número no canto esquerdo, para não tampar o PEDIR,
        o ADICIONAR e o texto dos cards (celular e computador). A seta de voltar ao topo continua no meio (escolha do dono). */
@@ -2014,7 +2017,7 @@
       <div id="abCartItems"></div>
       <div id="abCartEmpty" class="py-8 text-center text-stone-400"><i class="fa-solid fa-basket-shopping text-3xl mb-3 text-brand-gold"></i><p>Seu carrinho está vazio.</p><p class="text-xs mt-1">Escolha o tamanho de um perfume e toque em “Adicionar”.</p></div>
       <div id="abCartSummary" hidden class="pt-4">
-        <div class="flex items-center justify-between gap-3"><span class="text-stone-300">Total dos produtos</span><strong id="abCartTotal" class="text-xl text-brand-gold">R$ 0,00</strong></div>
+        <div class="flex items-center justify-between gap-3"><span id="abCartTotalLabel" class="text-stone-300">Total dos produtos</span><strong id="abCartTotal" class="text-xl text-brand-gold">R$ 0,00</strong></div>
         <p class="text-xs text-stone-400 mt-2 mb-4">Escolha suas preferências para agilizar o atendimento. Valores e disponibilidade serão confirmados pelo WhatsApp.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
           <label class="block text-sm text-stone-200">Forma de pagamento
@@ -2083,18 +2086,30 @@
           '<input id="abCartCep" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="89010-000" maxlength="9" value="'+escapeHtml(estado.cep)+'">'+
           '<button type="button" class="ab-cf-btn" data-cf-calcular'+(estado.calculando?' disabled':'')+'>'+(estado.calculando?'Calculando...':'Calcular')+'</button></div>'+res+aviso+'</div>';
       };
-      function totalEstimadoHtml(){
-        if(freteEscolhido===null||!freteOpcoes) return '';
-        const f=freteOpcoes[freteEscolhido].preco, produtos=cart.reduce((s,i)=>s+i.price*i.qty,0);
-        return '<div class="ab-cf-total"><span class="text-stone-300">Frete (prévia)</span><span>'+money(f)+'</span></div><div class="ab-cf-total"><span class="text-stone-300">Total estimado</span><strong class="text-xl text-brand-gold">'+money(produtos+f)+'</strong></div>';
+      // Resumo claro (Luciano 18/12): Perfumes · Frete estimado (prévia, em negrito e grifado) · Total estimado.
+      window.abResumoFreteCarrinho=function(r){
+        const temFrete=typeof r.frete==='number';
+        return '<div class="ab-cf-resumo">'+
+          '<div class="ab-cf-total"><span class="text-stone-300">Perfumes</span><span>'+money(r.produtos)+'</span></div>'+
+          '<div class="ab-cf-total"><strong class="ab-cf-grifo">Frete estimado (prévia)</strong>'+(temFrete?'<strong class="ab-cf-grifo">'+money(r.frete)+'</strong>':'<span class="text-xs text-stone-400">escolha uma opção de frete acima</span>')+'</div>'+
+          '<div class="ab-cf-total ab-cf-final"><strong>Total estimado</strong><strong class="text-xl text-brand-gold">'+(temFrete?money(r.produtos+r.frete):'—')+'</strong></div>'+
+          '<p class="ab-cf-aviso">O frete é uma estimativa e pode mudar um pouco. O valor final é confirmado pelo WhatsApp.</p></div>';
+      };
+      function resumoHtml(q){
+        if(!ehTransportadora(envioNode.value)||q.total>maxFrascos()) return '';
+        const produtos=cart.reduce((s,i)=>s+i.price*i.qty,0);
+        const frete=(freteEscolhido!==null&&freteOpcoes)?freteOpcoes[freteEscolhido].preco:null;
+        return window.abResumoFreteCarrinho({produtos,frete});
       }
+      function rotuloTotal(semFrete){ const l=document.getElementById('abCartTotalLabel'); if(l) l.textContent=semFrete?'Total dos perfumes (sem frete)':'Total dos produtos'; }
       function atualizarFrete(){
         if(!freteNode||!envioNode) return;
-        if(!freteLigado()||!envioNode.value||!cart.length){ freteNode.hidden=true; freteNode.innerHTML=''; return; }
+        if(!freteLigado()||!envioNode.value||!cart.length){ freteNode.hidden=true; freteNode.innerHTML=''; rotuloTotal(false); return; }
         const q=contarFrascos(), chave=q.f60+'+'+q.f100;
         if(chave!==freteChaveCarrinho){ freteChaveCarrinho=chave; limparFrete(); }
         freteNode.hidden=false;
-        freteNode.innerHTML=window.abTextoFreteCarrinho({q,envio:envioNode.value,max:maxFrascos(),aberto:freteAberto,cep:freteCep,erro:freteErro,opcoes:freteOpcoes,escolhido:freteEscolhido,calculando:freteCalculando})+totalEstimadoHtml();
+        freteNode.innerHTML=window.abTextoFreteCarrinho({q,envio:envioNode.value,max:maxFrascos(),aberto:freteAberto,cep:freteCep,erro:freteErro,opcoes:freteOpcoes,escolhido:freteEscolhido,calculando:freteCalculando})+resumoHtml(q);
+        rotuloTotal(ehTransportadora(envioNode.value));
       }
       function calcularFrete(){
         const cep=freteCep.replace(/\D/g,''), q=contarFrascos();
