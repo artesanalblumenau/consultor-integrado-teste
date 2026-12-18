@@ -8,6 +8,11 @@
 //   "Frete 2 frascos"  B = Peso 0,60 | A 9 | L 14 | C 18
 //   "Frete 3 frascos" ... até "Frete 10 frascos": é só inserir a linha; o cliente só vê as quantidades que têm linha
 //   "Frete serviços"   B = PAC, SEDEX, Package Centralizado, J&T, Loggi   (vazio = Correios, Jadlog, J&T e Loggi, todas as modalidades)
+//   Frete no carrinho (Luciano, 18/12/2026): o site soma o peso pelos frascos do carrinho:
+//   "Frete peso 60 ml"   B = 0,15   (kg de 1 frasco de 60 ml cheio)
+//   "Frete peso 100 ml"  B = 0,22   (kg de 1 frasco de 100 ml cheio)
+//   "Frete peso caixa"   B = 0,08   (kg da caixa vazia com a proteção)
+//   Com os 3 pesos certos, o "Peso" das linhas "Frete N frascos" não é usado (ficam só as medidas e o seguro).
 // Menu "Frete AB" → "Preparar linhas do frete" cria as 4 linhas (se faltarem). A coluna F avisa se algo está escrito errado.
 
 function doGet() {
@@ -46,6 +51,7 @@ function doGet() {
   let frete2Frascos = "";
   let freteServicos = "";
   const freteCaixas = {};
+  const fretePesos = {};
 
   dados.forEach(linha => {
     const campo = String(linha[0] || "")
@@ -163,6 +169,8 @@ function doGet() {
     if (campoSemAcento === "frete 1 frasco") frete1Frasco = mensagem;
     if (campoSemAcento === "frete 2 frascos") frete2Frascos = mensagem;
     if (campoSemAcento === "frete servicos") freteServicos = mensagem;
+    const pesoDe = qualPeso_(campoSemAcento);
+    if (pesoDe) fretePesos[pesoDe] = mensagem;
     const qtd = numeroDeFrascos_(campoSemAcento);
     if (qtd) freteCaixas[String(qtd)] = mensagem;
   });
@@ -199,7 +207,8 @@ function doGet() {
       frete1Frasco: frete1Frasco,
       frete2Frascos: frete2Frascos,
       freteServicos: freteServicos,
-      freteCaixas: freteCaixas
+      freteCaixas: freteCaixas,
+      fretePesos: fretePesos
     }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -244,6 +253,20 @@ function caixaValida_(texto) {
   return ok(peso, 0.01, 30) && ok(a, 1, 100) && ok(l, 1, 100) && ok(c, 1, 100);
 }
 
+// "frete peso 60 ml" / "frete peso 60ml" → "60"; "frete peso 100 ml" → "100"; "frete peso caixa" → "caixa"; outra coisa → "".
+function qualPeso_(campo) {
+  const m = String(campo || "").replace(/\s+/g, " ").match(/^frete peso (60|100) ?ml$|^frete peso (caixa)$/);
+  return m ? (m[1] || m[2]) : "";
+}
+
+// Mesma regra do site (worker/freteConfig.ts, lerPeso): um número de 0,01 a 30 (kg).
+function pesoValido_(texto) {
+  const t = String(texto || "");
+  const m = t.match(/(\d+(?:[.,]\d+)?)/);
+  const v = m ? Number(m[1].replace(",", ".")) : NaN;
+  return !!m && !/-\s*\d/.test(t) && isFinite(v) && v >= 0.01 && v <= 30;
+}
+
 function prepararLinhasFrete() {
   const aba = abaDoSite_();
   const dados = aba.getDataRange().getDisplayValues();
@@ -252,7 +275,10 @@ function prepararLinhasFrete() {
     ["Frete", "Quadro \"Calcule seu frete\" na página Entrega e retirada", "", "DESATIVADO"],
     ["Frete 1 frasco", "Peso 0,30 | A 9 | L 14 | C 18", "", ""],
     ["Frete 2 frascos", "Peso 0,60 | A 9 | L 14 | C 18", "", ""],
-    ["Frete serviços", "PAC, SEDEX, Package Centralizado, J&T, Loggi", "", ""]
+    ["Frete serviços", "PAC, SEDEX, Package Centralizado, J&T, Loggi", "", ""],
+    ["Frete peso 60 ml", "0,15", "", ""],
+    ["Frete peso 100 ml", "0,22", "", ""],
+    ["Frete peso caixa", "0,08", "", ""]
   ];
   novas.forEach(function (n) {
     if (existentes.indexOf(campoSemAcento_(n[0])) === -1) {
@@ -281,6 +307,10 @@ function conferirFrete() {
     } else if (campo === "frete") {
       const s = String(linha[3] || "").trim().toLowerCase();
       aviso = s === "ativo" ? "Ligado: o quadro aparece para todos" : "Desligado: o quadro só aparece no link de teste (?frete=teste)";
+    } else if (qualPeso_(campo)) {
+      aviso = pesoValido_(linha[1])
+        ? "OK (kg)"
+        : "Escreva só o peso em kg, ex.: 0,15. Enquanto faltar um dos 3 pesos, o site usa o Peso das linhas Frete N frascos.";
     } else if (campo === "frete servicos") {
       aviso = String(linha[1] || "").trim() ? "OK (separe por vírgula)" : "Vazio: aparecem Correios, Jadlog, J&T e Loggi (todas as modalidades)";
     }

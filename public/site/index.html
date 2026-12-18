@@ -1979,6 +1979,20 @@
     .ab-cart-send{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:14px;border-radius:12px;background:#12a86b;color:#fff;font-weight:800;margin-top:14px}
     @media(min-width:640px){.ab-cart-overlay{align-items:center;padding:24px}.ab-cart-panel{border-radius:20px;max-height:88vh}.ab-cart-fab{left:24px;bottom:24px}}
     @media(max-width:380px){.ab-cart-fab{left:10px;bottom:18px;padding:11px 12px;font-size:12px}.ab-cart-panel{padding:16px}}
+    /* Frete no carrinho (Luciano 18/12): só com o Frete ligado (planilha ATIVO ou link ?frete=teste). */
+    .ab-cf-box{border:1px solid #414652;border-radius:10px;padding:12px;margin:0 0 12px;background:#161b24;font-size:14px;color:#e7e5e4}
+    .ab-cf-box i{color:#f5d58c;margin-right:6px}
+    .ab-cf-btn{border:1px solid #c9a24a;border-radius:8px;padding:9px 14px;color:#f5d58c;background:#202631;font-weight:600}
+    .ab-cf-btn:disabled{opacity:.6}
+    .ab-cf-linha{display:flex;gap:8px;margin-top:6px}
+    .ab-cf-linha input{flex:1;min-width:0;border-radius:8px;border:1px solid #414652;background:#202631;color:#fff;padding:9px}
+    .ab-cf-opcao{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:1px solid #414652;border-radius:8px;padding:9px 10px;margin-top:6px;background:#11151d;color:#f5f1e9}
+    .ab-cf-opcao.ab-cf-on{border-color:#c9a24a;background:#1a1f29}
+    .ab-cf-prazo{display:block;font-size:12px;color:#a8a29e}
+    .ab-cf-preco{color:#f5d58c;font-weight:700;white-space:nowrap}
+    .ab-cf-aviso{font-size:12px;color:#f5d58c;margin-top:8px}
+    .ab-cf-erro{font-size:13px;color:#f87171;margin-top:6px}
+    .ab-cf-total{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px}
     /*ab-botoes-celular:inicio*/
     /* Carrinho (07/12): botão redondo com ícone + número no canto esquerdo, para não tampar o PEDIR,
        o ADICIONAR e o texto dos cards (celular e computador). A seta de voltar ao topo continua no meio (escolha do dono). */
@@ -2020,6 +2034,7 @@
             </select>
           </label>
         </div>
+        <div id="abCartFrete" hidden></div>
         <p id="abCartPreferenceError" class="hidden text-sm text-red-400 mb-3" role="alert" aria-live="polite"></p>
         <button type="button" class="ab-cart-send" id="abCartSend"><i class="fa-brands fa-whatsapp text-xl"></i>Enviar pedido pelo WhatsApp</button>
         <button type="button" id="abCartClear" class="w-full text-xs text-stone-400 hover:text-white py-3">Limpar carrinho</button>
@@ -2041,6 +2056,73 @@
       const parsePrice = value => { const cleaned=String(value||'').replace(/[^0-9,.-]/g,'').replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.'); const n=Number(cleaned); return Number.isFinite(n)?n:0; };
       const escapeHtml = value => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
       function save(){ try { localStorage.setItem(STORAGE_KEY,JSON.stringify(cart)); } catch (_) {} }
+      // FRETE NO CARRINHO (Luciano 18/12/2026): conta os frascos do carrinho (60 e 100 ml) e calcula pelo
+      // /api/frete?cep=...&f60=..&f100=.. (peso somado pela planilha). Só aparece com o Frete ligado
+      // (planilha MENSAGENS DO SITE "Frete" = ATIVO, ou o link ?frete=teste). Desligado: carrinho igual a antes.
+      const freteNode=document.getElementById('abCartFrete');
+      const envioNode=document.getElementById('abCartDelivery');
+      let freteAberto=false, freteOpcoes=null, freteEscolhido=null, freteCep='', freteErro='', freteCalculando=false, freteChaveCarrinho='';
+      const freteLigado=()=>window.abFreteLigado===true;
+      const ehTransportadora=v=>String(v||'').indexOf('Correios')===0;
+      function contarFrascos(){ let f60=0,f100=0; cart.forEach(i=>{ if(String(i.size)==='100') f100+=i.qty; else f60+=i.qty; }); return {f60,f100,total:f60+f100}; }
+      function maxFrascos(){ const l=Array.isArray(window.abFreteFrascos)?window.abFreteFrascos:[1,2]; return l.length?Math.max.apply(null,l):2; }
+      function textoFrascos(q){ const partes=[]; if(q.f60) partes.push(q.f60+' de 60 ml'); if(q.f100) partes.push(q.f100+' de 100 ml'); return q.total+(q.total===1?' frasco':' frascos')+' ('+partes.join(' + ')+')'; }
+      function limparFrete(){ freteOpcoes=null; freteEscolhido=null; freteErro=''; }
+      window.abTextoFreteCarrinho=function(estado){
+        const q=estado.q, v=estado.envio, aviso='<p class="ab-cf-aviso"><i class="fa-solid fa-circle-info"></i>O valor do frete é uma prévia e pode mudar um pouco. Ele é confirmado pelo WhatsApp.</p>';
+        if(String(v||'').indexOf('Motoboy')===0) return '<div class="ab-cf-box"><i class="fa-solid fa-motorcycle"></i>A taxa do motoboy depende do bairro e é combinada pelo WhatsApp ao enviar o pedido.</div>';
+        if(String(v||'').indexOf('Retirada')===0) return '<div class="ab-cf-box"><i class="fa-solid fa-store"></i>Retirada sem frete. O horário é agendado pelo WhatsApp.</div>';
+        if(!ehTransportadora(v)) return '';
+        if(q.total>estado.max) return '<div class="ab-cf-box"><i class="fa-brands fa-whatsapp"></i>Para mais de '+estado.max+' frascos, o frete é combinado pelo WhatsApp ao enviar o pedido.</div>';
+        if(!estado.aberto) return '<div class="ab-cf-box"><button type="button" class="ab-cf-btn" data-cf-abrir><i class="fa-solid fa-truck"></i>Calcular frete</button>'+aviso+'</div>';
+        let res='';
+        if(estado.erro) res='<p class="ab-cf-erro">'+escapeHtml(estado.erro)+'</p>';
+        else if(estado.opcoes) res='<p class="text-xs text-stone-400 mt-3">Escolha uma opção:</p>'+estado.opcoes.map((o,i)=>'<button type="button" class="ab-cf-opcao'+(estado.escolhido===i?' ab-cf-on':'')+'" data-cf-opcao="'+i+'"><span>'+escapeHtml(o.transportadora)+(o.servico?' · '+escapeHtml(o.servico):'')+(typeof o.prazo==='number'?'<span class="ab-cf-prazo">Prazo estimado: até '+o.prazo+(o.prazo===1?' dia útil':' dias úteis')+'</span>':'')+'</span><span class="ab-cf-preco">'+money(o.preco)+'</span></button>').join('');
+        return '<div class="ab-cf-box"><div>Seu carrinho: '+textoFrascos(q)+'</div>'+
+          '<label for="abCartCep" class="block text-sm text-stone-200 mt-2">Seu CEP</label><div class="ab-cf-linha">'+
+          '<input id="abCartCep" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="89010-000" maxlength="9" value="'+escapeHtml(estado.cep)+'">'+
+          '<button type="button" class="ab-cf-btn" data-cf-calcular'+(estado.calculando?' disabled':'')+'>'+(estado.calculando?'Calculando...':'Calcular')+'</button></div>'+res+aviso+'</div>';
+      };
+      function totalEstimadoHtml(){
+        if(freteEscolhido===null||!freteOpcoes) return '';
+        const f=freteOpcoes[freteEscolhido].preco, produtos=cart.reduce((s,i)=>s+i.price*i.qty,0);
+        return '<div class="ab-cf-total"><span class="text-stone-300">Frete (prévia)</span><span>'+money(f)+'</span></div><div class="ab-cf-total"><span class="text-stone-300">Total estimado</span><strong class="text-xl text-brand-gold">'+money(produtos+f)+'</strong></div>';
+      }
+      function atualizarFrete(){
+        if(!freteNode||!envioNode) return;
+        if(!freteLigado()||!envioNode.value||!cart.length){ freteNode.hidden=true; freteNode.innerHTML=''; return; }
+        const q=contarFrascos(), chave=q.f60+'+'+q.f100;
+        if(chave!==freteChaveCarrinho){ freteChaveCarrinho=chave; limparFrete(); }
+        freteNode.hidden=false;
+        freteNode.innerHTML=window.abTextoFreteCarrinho({q,envio:envioNode.value,max:maxFrascos(),aberto:freteAberto,cep:freteCep,erro:freteErro,opcoes:freteOpcoes,escolhido:freteEscolhido,calculando:freteCalculando})+totalEstimadoHtml();
+      }
+      function calcularFrete(){
+        const cep=freteCep.replace(/\D/g,''), q=contarFrascos();
+        if(cep.length!==8){ freteErro='Digite um CEP com 8 números, por exemplo 89010-000.'; freteOpcoes=null; atualizarFrete(); const c=document.getElementById('abCartCep'); if(c)c.focus(); return; }
+        freteCalculando=true; limparFrete(); atualizarFrete();
+        fetch('/api/frete?cep='+cep+'&f60='+q.f60+'&f100='+q.f100,{cache:'no-store'})
+          .then(r=>r.json().catch(()=>({})).then(b=>({ok:r.ok,b})))
+          .then(r=>{ if(r.ok&&r.b&&Array.isArray(r.b.opcoes)&&r.b.opcoes.length){ freteOpcoes=r.b.opcoes; } else { freteErro=(r.b&&r.b.error)||'Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.'; } })
+          .catch(()=>{ freteErro='Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.'; })
+          .then(()=>{ freteCalculando=false; atualizarFrete(); });
+      }
+      if(freteNode){
+        freteNode.addEventListener('click',e=>{
+          if(e.target.closest('[data-cf-abrir]')){ freteAberto=true; atualizarFrete(); const c=document.getElementById('abCartCep'); if(c)c.focus(); return; }
+          if(e.target.closest('[data-cf-calcular]')){ calcularFrete(); return; }
+          const op=e.target.closest('[data-cf-opcao]');
+          if(op&&freteOpcoes){ freteEscolhido=Number(op.dataset.cfOpcao); atualizarFrete(); }
+        });
+        freteNode.addEventListener('input',e=>{ if(e.target.id!=='abCartCep')return; const d=String(e.target.value||'').replace(/\D/g,'').slice(0,8); e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d; freteCep=e.target.value; });
+        freteNode.addEventListener('keydown',e=>{ if(e.target.id==='abCartCep'&&e.key==='Enter'){ e.preventDefault(); calcularFrete(); } });
+      }
+      if(envioNode) envioNode.addEventListener('change',()=>{ freteAberto=false; limparFrete(); atualizarFrete(); });
+      // Linhas do frete na mensagem do WhatsApp (só com o frete escolhido no carrinho).
+      function linhasFreteMensagem(){
+        if(!freteLigado()||freteEscolhido===null||!freteOpcoes||!ehTransportadora(envioNode&&envioNode.value)) return [];
+        const o=freteOpcoes[freteEscolhido], produtos=cart.reduce((s,i)=>s+i.price*i.qty,0);
+        return ['Frete escolhido: '+o.transportadora+(o.servico?' · '+o.servico:'')+' · '+money(o.preco)+' (valor estimado, prévia)','CEP: '+freteCep,`*TOTAL ESTIMADO: ${money(produtos+o.preco)}*`];
+      }
       // Registra a fotografia atual sem identificar a pessoa. Só envia no domínio oficial.
       function registrarFotografiaCarrinho(){
         if(typeof window.abRegistrarCarrinho==='function' && cart.length>0) window.abRegistrarCarrinho(cart);
@@ -2050,9 +2132,14 @@
         emptyNode.hidden=cart.length>0; summaryNode.hidden=cart.length===0;
         itemsNode.innerHTML=cart.map((item,index)=>`<div class="ab-cart-item"><div class="min-w-0"><div class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-brand-gold mb-1">INSPIRADO NO</div><div class="text-[11px] sm:text-xs font-semibold text-white">${escapeHtml(item.name)}</div><div class="text-xs text-stone-400 mt-1">${escapeHtml(item.code)} · ${item.size} ml · ${money(item.price)} cada</div><div class="ab-cart-qty mt-3"><button type="button" data-cart-change="-1" data-cart-index="${index}" aria-label="Diminuir quantidade">−</button><span class="min-w-[18px] text-center">${item.qty}</span><button type="button" data-cart-change="1" data-cart-index="${index}" aria-label="Aumentar quantidade">+</button></div></div><div class="flex flex-col items-end justify-between gap-3"><strong>${money(item.price*item.qty)}</strong><button type="button" class="ab-cart-remove" data-cart-remove="${index}" aria-label="Remover ${escapeHtml(item.name)}"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
         totalNode.textContent=money(cart.reduce((sum,item)=>sum+item.price*item.qty,0));
+        atualizarFrete();
         save();
       }
-      function open(){ overlay.hidden=false; document.body.style.overflow='hidden'; render(); registrarFotografiaCarrinho(); }
+      function open(){
+        const opTransp=envioNode&&envioNode.querySelector('option[value^="Correios"]');
+        if(opTransp){ const v=freteLigado()?'Correios/transportadora (calcular frete)':'Correios/transportadora (consultar taxa)'; if(opTransp.value!==v){ const sel=envioNode.value===opTransp.value; opTransp.value=v; opTransp.textContent=v; if(sel) envioNode.value=v; } }
+        overlay.hidden=false; document.body.style.overflow='hidden'; render(); registrarFotografiaCarrinho();
+      }
       function close(){ overlay.hidden=true; document.body.style.overflow=''; }
       document.getElementById('abCartOpen').addEventListener('click',open);
       document.getElementById('abCartClose').addEventListener('click',close);
@@ -2126,6 +2213,7 @@
           '',
           `Pagamento: ${paymentNode.value}`,
           `Envio/retirada: ${deliveryNode.value}`,
+          ...linhasFreteMensagem(),
           '',
           'Por favor, confirme a disponibilidade, o frete (se houver) e as condições de pagamento. Obrigado!'
         ].join('\n');
@@ -4010,6 +4098,7 @@
   if(typeof fetch==='function'){
     fetch('/api/frete/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(b){
       if(b&&Array.isArray(b.frascos)){var lista=b.frascos.filter(function(n){return n===Math.floor(n)&&n>=1&&n<=10;});if(lista.length)frascos=lista;}
+      window.abFreteFrascos=frascos.slice();
       var sel=document.getElementById('abFreteFrascos');if(sel)sel.innerHTML=opcoesFrascos();
       if(b&&b.ativo===true){ligado=true;window.abFreteLigado=true;preencher();}
     }).catch(function(){});

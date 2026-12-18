@@ -6,6 +6,8 @@
  *                   (o cliente só vê as quantidades que têm linha; 1 e 2 têm padrão mesmo sem linha)
  *   frete1Frasco / frete2Frascos ← jeito antigo (só 1 e 2), ainda aceito
  *   freteServicos ← linha "Frete serviços", coluna MENSAGEM, ex.: "PAC, SEDEX, Package Centralizado, J&T, Loggi"
+ *   fretePesos    ← linhas "Frete peso 60 ml", "Frete peso 100 ml" e "Frete peso caixa", coluna MENSAGEM (kg, ex.: "0,15")
+ *                   (Luciano 18/12: frete no carrinho; o peso é somado pelos frascos do carrinho; sem os 3 válidos → peso da linha "Frete N frascos")
  * Peso em kg; A = altura, L = largura, C = comprimento, em cm.
  * Escrito errado ou vazio → vale o padrão abaixo. Planilha fora do ar → quadro escondido, padrão no cálculo.
  * Lida no máximo 1 vez por minuto (falha: 30 s). Cada pedido faz a sua leitura (nunca espera a de outro).
@@ -20,6 +22,8 @@ export interface FreteConfig {
   caixas: Record<number, Caixa>;
   /** Vazio = Correios, Jadlog, J&T Express e Loggi (todas as modalidades delas). */
   servicos: string[];
+  /** Peso de 1 frasco de 60 ml, de 1 de 100 ml e da caixa vazia (kg). Só existe com os 3 válidos. */
+  pesos?: { f60: number; f100: number; caixa: number };
 }
 
 /** Padrão (Luciano 17/12, 23h18): caixa de 9 × 14 × 18 cm; 1 frasco 0,30 kg; 2 frascos ~0,60 kg (ainda vai pesar). Só vale sem linha na planilha ou com ela escrita errado. */
@@ -57,6 +61,21 @@ export function lerCaixa(texto: unknown): Caixa | null {
   return { weight: peso, height: a, width: l, length: c, ...(ok(seguro, 0.01, 50000) ? { seguro } : {}) };
 }
 
+/** "0,15" / "0.22 kg" / "Peso 0,08" → kg (0,01 a 30); outra coisa → null. */
+export function lerPeso(texto: unknown): number | null {
+  const m = String(texto ?? '').match(/(\d+(?:[.,]\d+)?)/);
+  const v = num(m?.[1]);
+  return m && !/-\s*\d/.test(String(texto)) && Number.isFinite(v) && v >= 0.01 && v <= 30 ? v : null;
+}
+
+function lerPesos(data: unknown): FreteConfig['pesos'] {
+  const p = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+  const f60 = lerPeso(p['60']);
+  const f100 = lerPeso(p['100']);
+  const caixa = lerPeso(p.caixa);
+  return f60 !== null && f100 !== null && caixa !== null ? { f60, f100, caixa } : undefined;
+}
+
 export function lerServicos(texto: unknown): string[] {
   return String(texto ?? '')
     .split(/[,;\n]/)
@@ -78,10 +97,12 @@ export function configDaPlanilha(data: unknown): FreteConfig {
     const caixa = lerCaixa(texto);
     if (caixa) caixas[q] = caixa;
   }
+  const pesos = lerPesos(d.fretePesos);
   return {
     ativo: String(d.statusFrete ?? '').trim().toLowerCase() === 'ativo',
     caixas,
     servicos: lerServicos(d.freteServicos),
+    ...(pesos ? { pesos } : {}),
   };
 }
 

@@ -1,5 +1,7 @@
 /**
  * Cálculo de frete pelo Melhor Envio (Luciano, 17/12/2026): GET /api/frete?cep=89010000&frascos=1 (1 a 10, conforme a planilha)
+ * Carrinho (Luciano, 18/12/2026): GET /api/frete?cep=89010000&f60=2&f100=1 → peso somado pelos pesos da planilha
+ *   (frascos de 60 e de 100 + caixa); medidas e seguro da linha "Frete N frascos" (N = total do carrinho).
  * - Só COTAÇÃO: nada de etiqueta, pagamento ou carrinho.
  * - A chave fica SÓ na Cloudflare (segredo), colocada pelo Luciano. O Claude nunca vê.
  *     MELHOR_ENVIO_TOKEN          → Melhor Envio de verdade (quando existir, vale ela)
@@ -9,7 +11,7 @@
  * - Limite de consultas por pessoa. Falhou → o site mostra "Consulte o frete pelo WhatsApp".
  */
 
-import { freteConfig, frascosDisponiveis } from './freteConfig.ts';
+import { freteConfig, frascosDisponiveis, type Caixa, type FreteConfig } from './freteConfig.ts';
 
 /** CEP de onde o Luciano despacha (17/12). */
 export const CEP_ORIGEM = '89042020';
@@ -146,9 +148,26 @@ export function motivoDaFalha(error: unknown): string {
   return 'falha de conexão com o Melhor Envio';
 }
 
+const QTD_INVALIDA = { code: 'FRASCOS_INVALIDO', error: 'Para essa quantidade de frascos, consulte o frete pelo WhatsApp.' };
+
+const inteiro = (v: string | null): number | null => (v !== null && /^\d{1,2}$/.test(v.trim()) ? Number(v) : null);
+
+/** Carrinho: f60 + f100 frascos → caixa da linha do total, com o peso somado (se a planilha tiver os 3 pesos). */
+export function caixaDoCarrinho(f60: number, f100: number, config: FreteConfig): Caixa | null {
+  const total = f60 + f100;
+  const base = config.caixas[total];
+  if (!base || total < 1) return null;
+  if (!config.pesos) return base;
+  const peso = f60 * config.pesos.f60 + f100 * config.pesos.f100 + config.pesos.caixa;
+  return { ...base, weight: Math.round(peso * 1000) / 1000 };
+}
+
 export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora: number = Date.now()): Promise<Response> {
   const cep = cepValido(url.searchParams.get('cep'));
   if (!cep) return resposta({ code: 'CEP_INVALIDO', error: 'Digite um CEP com 8 números, por exemplo 89010-000.' }, 400);
+  const doCarrinho = url.searchParams.has('f60') || url.searchParams.has('f100');
+  const f60 = inteiro(url.searchParams.get('f60') ?? '0');
+  const f100 = inteiro(url.searchParams.get('f100') ?? '0');
   const frascos = Number(url.searchParams.get('frascos') ?? '1');
 
   const real = env.MELHOR_ENVIO_TOKEN?.trim();
@@ -157,9 +176,15 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   const ambiente = real ? 'real' : 'sandbox';
 
   const config = await freteConfig(env.MENSAGENS_SITE_URL);
-  const caixa = Number.isInteger(frascos) ? config.caixas[frascos] : undefined;
-  if (!caixa) return resposta({ code: 'FRASCOS_INVALIDO', error: 'Escolha a quantidade de frascos da lista.' }, 400);
-  const chave = `${ambiente}:${cep}:${frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
+  let caixa: Caixa | null | undefined;
+  if (doCarrinho) {
+    caixa = f60 !== null && f100 !== null ? caixaDoCarrinho(f60, f100, config) : null;
+    if (!caixa) return resposta(QTD_INVALIDA, 400);
+  } else {
+    caixa = Number.isInteger(frascos) ? config.caixas[frascos] : undefined;
+    if (!caixa) return resposta({ code: 'FRASCOS_INVALIDO', error: 'Escolha a quantidade de frascos da lista.' }, 400);
+  }
+  const chave = `${ambiente}:${cep}:${doCarrinho ? `${f60}+${f100}` : frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
   const guardado = guardados.get(chave);
   if (guardado && agora < guardado.ate) return resposta({ opcoes: guardado.opcoes, estimado: true });
 
