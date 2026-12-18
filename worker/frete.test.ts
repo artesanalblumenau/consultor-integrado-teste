@@ -54,11 +54,11 @@ test('frete: CEP válido → pergunta ao SANDBOX do Melhor Envio, do CEP do Luci
   assert.deepEqual(corpo.package, CAIXAS[1]);
 });
 
-test('frete: 2 frascos → caixa de 2 frascos com 0,30 kg (peso do Luciano)', async () => {
+test('frete: 2 frascos → caixa de 2 frascos com 0,60 kg (padrão; Luciano 23h18)', async () => {
   resetFrete();
   const r = await pedir('cep=01310100&frascos=2', sandbox, async () => Response.json(RESPOSTA_ME));
   const corpo = JSON.parse(String(r.chamadas[0].init?.body));
-  assert.equal(corpo.package.weight, 0.3);
+  assert.equal(corpo.package.weight, 0.6);
   assert.deepEqual(corpo.package, CAIXAS[2]);
 });
 

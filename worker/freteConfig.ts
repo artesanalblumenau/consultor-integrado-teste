@@ -20,12 +20,12 @@ export interface FreteConfig {
   servicos: string[];
 }
 
-/** Padrão (Luciano 17/12): caixa de 9 × 14 × 18 cm; 2 frascos 0,30 kg; 1 frasco 0,20 kg (provisório). */
+/** Padrão (Luciano 17/12, 23h18): caixa de 9 × 14 × 18 cm; 1 frasco 0,30 kg; 2 frascos ~0,60 kg (ainda vai pesar). Só vale sem linha na planilha ou com ela escrita errado. */
 export const MAX_FRASCOS = 10;
 
 export const CAIXAS_PADRAO: Record<number, Caixa> = {
-  1: { weight: 0.2, height: 9, width: 14, length: 18 },
-  2: { weight: 0.3, height: 9, width: 14, length: 18 },
+  1: { weight: 0.3, height: 9, width: 14, length: 18 },
+  2: { weight: 0.6, height: 9, width: 14, length: 18 },
 };
 
 export const CONFIG_PADRAO: FreteConfig = { ativo: false, caixas: CAIXAS_PADRAO, servicos: [] };

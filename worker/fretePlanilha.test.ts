@@ -46,8 +46,9 @@ test('planilha: caixa escrita do jeito combinado (Peso | A | L | C), com vírgul
   }
 });
 
-test('planilha: padrão (sem linha ou escrito errado) = caixa 9 × 14 × 18; 2 frascos 0,30 kg; frete DESLIGADO', () => {
-  assert.deepEqual(CAIXAS_PADRAO[2], { weight: 0.3, height: 9, width: 14, length: 18 });
+test('planilha: padrão (sem linha ou escrito errado) = caixa 9 × 14 × 18; 1 frasco 0,30 kg e 2 frascos 0,60 kg (Luciano 23h18); frete DESLIGADO', () => {
+  assert.deepEqual(CAIXAS_PADRAO[1], { weight: 0.3, height: 9, width: 14, length: 18 });
+  assert.deepEqual(CAIXAS_PADRAO[2], { weight: 0.6, height: 9, width: 14, length: 18 });
   const c = configDaPlanilha({ statusConsultor: 'ativo', frete1Frasco: 'qualquer coisa' });
   assert.equal(c.ativo, false);
   assert.deepEqual(c.caixas, CAIXAS_PADRAO);
