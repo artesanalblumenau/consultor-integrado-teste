@@ -118,6 +118,19 @@ function resposta(body: unknown, status = 200): Response {
 
 const INDISPONIVEL = { code: 'FRETE_INDISPONIVEL', error: 'Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.' };
 
+/** Motivo curto (sem chave, sem CEP), para o Luciano ver no modo teste por que não calculou. */
+export function motivoDaFalha(error: unknown): string {
+  const msg = error instanceof Error ? error.message : String(error);
+  const status = msg.match(/respondeu (\d{3})/)?.[1];
+  if (status === '401') return 'Melhor Envio recusou a chave (401): token errado, vencido ou do ambiente errado';
+  if (status === '403') return 'Melhor Envio bloqueou o pedido (403): chave sem a permissão de cotação ou acesso bloqueado';
+  if (status === '422') return 'Melhor Envio não aceitou os dados (422): CEP ou caixa';
+  if (status) return `Melhor Envio respondeu ${status}`;
+  if (/timeout|abort/i.test(msg)) return 'Melhor Envio demorou mais de 8 segundos';
+  if (/json/i.test(msg)) return 'Melhor Envio respondeu algo que não é a lista de fretes';
+  return 'falha de conexão com o Melhor Envio';
+}
+
 export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora: number = Date.now()): Promise<Response> {
   const cep = cepValido(url.searchParams.get('cep'));
   if (!cep) return resposta({ code: 'CEP_INVALIDO', error: 'Digite um CEP com 8 números, por exemplo 89010-000.' }, 400);
@@ -125,7 +138,7 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
 
   const real = env.MELHOR_ENVIO_TOKEN?.trim();
   const token = real || env.MELHOR_ENVIO_TOKEN_SANDBOX?.trim();
-  if (!token) return resposta(INDISPONIVEL, 503);
+  if (!token) return resposta({ ...INDISPONIVEL, motivo: 'chave não encontrada na Cloudflare (nome MELHOR_ENVIO_TOKEN_SANDBOX)' }, 503);
   const ambiente = real ? 'real' : 'sandbox';
 
   const chave = `${ambiente}:${cep}:${frascos}`;
@@ -154,7 +167,9 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
       }),
     });
     if (!me.ok) throw new Error(`Melhor Envio respondeu ${me.status}`);
-    const opcoes = opcoesSeguras(await me.json());
+    const lista = await me.json();
+    if (!Array.isArray(lista)) throw new Error('resposta não é json de lista');
+    const opcoes = opcoesSeguras(lista);
     if (opcoes.length === 0) {
       return resposta({ code: 'FRETE_SEM_OPCAO', error: 'Não encontramos opção de envio para esse CEP. Consulte o frete pelo WhatsApp.' }, 404);
     }
@@ -164,6 +179,6 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   } catch (error) {
     // Nunca escreve a chave nem o CEP no registro.
     console.warn('[frete] cotação falhou:', error instanceof Error ? error.message : String(error));
-    return resposta(INDISPONIVEL, 503);
+    return resposta({ ...INDISPONIVEL, motivo: motivoDaFalha(error) }, 503);
   }
 }

@@ -157,3 +157,22 @@ test('frete: nada mudou nas outras rotas (chat, fidelidade, catálogo continuam 
   const saude = await worker.fetch(new Request('https://x.dev/api/health'), sandbox);
   assert.equal(saude.status, 200);
 });
+
+test('frete (modo teste): a falha diz o motivo curto, sem chave e sem CEP', async () => {
+  resetFrete();
+  const semChave = await pedir('cep=01310100', { ASSETS: assets }, async () => Response.json(RESPOSTA_ME));
+  assert.match(String(semChave.body.motivo), /chave não encontrada/);
+  const casos: [() => Promise<Response>, RegExp][] = [
+    [async () => new Response('x', { status: 401 }), /recusou a chave \(401\)/],
+    [async () => new Response('x', { status: 403 }), /bloqueou o pedido \(403\)/],
+    [async () => new Response('x', { status: 500 }), /respondeu 500/],
+    [async () => { throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); }, /demorou/],
+    [async () => Response.json({ message: 'Unauthenticated.' }), /não é a lista/],
+  ];
+  for (const [me, esperado] of casos) {
+    resetFrete();
+    const r = await pedir('cep=01310100', sandbox, me);
+    assert.match(String(r.body.motivo), esperado);
+    assert.doesNotMatch(String(r.body.motivo), /chave-de-teste|01310100/);
+  }
+});

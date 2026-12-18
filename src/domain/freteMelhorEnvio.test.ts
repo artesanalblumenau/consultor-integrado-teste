@@ -83,6 +83,7 @@ test('frete: lista as opções com preço em reais e prazo, sem deixar texto est
 });
 
 test('frete: deu errado → mostra o botão "Consultar pelo WhatsApp"', () => {
-  assert.match(script, /function falhou\(msg\)\{[^}]*Consultar pelo WhatsApp/);
+  assert.match(script, /function falhou\(msg,motivo\)\{[^}]*Consultar pelo WhatsApp/);
+  assert.match(script, /Motivo \(só no teste\): '\+esc\(motivo\)/);
   assert.match(script, /fetch\('\/api\/frete\?cep='/);
 });

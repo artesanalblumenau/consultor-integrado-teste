@@ -4003,7 +4003,7 @@
   preencher();
   window.abMascaraCep=function(c){var d=String(c.value||'').replace(/\D/g,'').slice(0,8);c.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;};
   function mostrar(html){var r=document.getElementById('abFreteResultado');if(r)r.innerHTML=html;}
-  function falhou(msg){mostrar('<p class="ab-fid-aviso">'+(msg||'Não conseguimos calcular o frete agora.')+'</p><a class="ab-info-action" href="'+WHATS+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Consultar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a>');}
+  function falhou(msg,motivo){mostrar('<p class="ab-fid-aviso">'+(msg||'Não conseguimos calcular o frete agora.')+'</p>'+(motivo?'<p class="ab-frete-nota">Motivo (só no teste): '+esc(motivo)+'</p>':'')+'<a class="ab-info-action" href="'+WHATS+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Consultar pelo WhatsApp <i class="fa-solid fa-chevron-right"></i></a>');}
   function esc(t){return String(t).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
   function real(v){return 'R$ '+Number(v).toFixed(2).replace('.',',');}
   window.abTextoFrete=function(opcoes){
@@ -4021,7 +4021,7 @@
     mostrar('<p>Calculando...</p>');
     fetch('/api/frete?cep='+cep+'&frascos='+(qtd&&qtd.value==='2'?'2':'1'),{cache:'no-store'})
       .then(function(res){return res.json().catch(function(){return {};}).then(function(b){return {ok:res.ok,b:b};});})
-      .then(function(r){if(r.ok&&r.b&&Array.isArray(r.b.opcoes)&&r.b.opcoes.length)mostrar(window.abTextoFrete(r.b.opcoes));else falhou(r.b&&r.b.error);})
+      .then(function(r){if(r.ok&&r.b&&Array.isArray(r.b.opcoes)&&r.b.opcoes.length)mostrar(window.abTextoFrete(r.b.opcoes));else falhou(r.b&&r.b.error,r.b&&r.b.motivo);})
       .catch(function(){falhou();})
       .then(function(){if(botao){botao.disabled=false;botao.textContent='Calcular';}});
     return false;
