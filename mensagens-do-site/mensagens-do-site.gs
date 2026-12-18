@@ -3,7 +3,7 @@
 // liga/desliga do consultor (linha "Consultor", coluna STATUS; lido pelo Worker em worker/consultorSheetSwitch.ts).
 // Colunas: A campo | B mensagem | C tamanho | D status (ativo/desativado) | E tempo do letreiro (10 a 180 s).
 // Frete (Luciano, 17/12/2026; lido pelo Worker em worker/freteConfig.ts):
-//   "Frete"            D = ATIVO (quadro "Calcule seu frete" aparece para todos) ou DESATIVADO
+//   "Frete"            D = ATIVO (cálculo do frete no carrinho para todos) ou DESATIVADO (só com ?frete=teste)
 //   "Frete 1 frasco"   B = Peso 0,30 | A 9 | L 14 | C 18   (peso em kg; A altura, L largura, C comprimento, em cm)
 //   "Frete 2 frascos"  B = Peso 0,60 | A 9 | L 14 | C 18
 //   "Frete 3 frascos" ... até "Frete 10 frascos": é só inserir a linha; o cliente só vê as quantidades que têm linha
