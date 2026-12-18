@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Comparar script do catalogo antigo x novo (so leitura, 17/12)
-        run: node scripts/comparar-catalogo.mjs
+      - name: Conferir frete com o token de verdade (so leitura, 18/12)
+        run: node scripts/conferir-frete.mjs
