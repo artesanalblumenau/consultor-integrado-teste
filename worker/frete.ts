@@ -162,7 +162,26 @@ export function caixaDoCarrinho(f60: number, f100: number, config: FreteConfig):
   return { ...base, weight: Math.round(peso * 1000) / 1000 };
 }
 
-export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora: number = Date.now()): Promise<Response> {
+/** Diagnóstico (Luciano 18/12, J&T sumida): resposta crua de cada serviço, só para o teste do GitHub (senha do Espião). */
+export function diagnosticoCru(lista: unknown[]): Record<string, unknown>[] {
+  return lista.slice(0, 40).map((item) => {
+    const r = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const empresa = (r.company as Record<string, unknown> | undefined)?.name;
+    return {
+      empresa: typeof empresa === 'string' ? empresa.slice(0, 60) : null,
+      servico: typeof r.name === 'string' ? r.name.slice(0, 60) : null,
+      erro: r.error ? String(r.error).slice(0, 200) : null,
+      price: r.price ?? null,
+      custom_price: r.custom_price ?? null,
+      delivery_time: r.delivery_time ?? null,
+      custom_delivery_time: r.custom_delivery_time ?? null,
+      delivery_range: r.delivery_range ?? null,
+      custom_delivery_range: r.custom_delivery_range ?? null,
+    };
+  });
+}
+
+export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora: number = Date.now(), diagnostico = false): Promise<Response> {
   const cep = cepValido(url.searchParams.get('cep'));
   if (!cep) return resposta({ code: 'CEP_INVALIDO', error: 'Digite um CEP com 8 números, por exemplo 89010-000.' }, 400);
   const doCarrinho = url.searchParams.has('f60') || url.searchParams.has('f100');
@@ -190,7 +209,7 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   const seguro = valorSeguro ?? caixa.seguro;
   const chave = `${ambiente}:${cep}:${seguro ?? 0}:${doCarrinho ? `${f60}+${f100}` : frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
   const guardado = guardados.get(chave);
-  if (guardado && agora < guardado.ate) return resposta({ opcoes: guardado.opcoes, estimado: true });
+  if (guardado && agora < guardado.ate && !diagnostico) return resposta({ opcoes: guardado.opcoes, estimado: true });
 
   if (!podeConsultar(pessoa, agora)) {
     return resposta({ code: 'MUITAS_CONSULTAS', error: 'Muitas consultas seguidas. Tente de novo em alguns minutos.' }, 429);
@@ -217,6 +236,7 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
     const lista = await me.json();
     if (!Array.isArray(lista)) throw new Error('resposta não é json de lista');
     const opcoes = opcoesSeguras(lista, config.servicos);
+    if (diagnostico) return resposta({ opcoes, estimado: true, diagnostico: diagnosticoCru(lista) });
     if (opcoes.length === 0) {
       return resposta({ code: 'FRETE_SEM_OPCAO', error: 'Não encontramos opção de envio para esse CEP. Consulte o frete pelo WhatsApp.' }, 404);
     }

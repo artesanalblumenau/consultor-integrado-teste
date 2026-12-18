@@ -431,7 +431,12 @@ export default {
       if (path === '/api/fidelidade/status' && request.method === 'GET') return handleFidelidadeStatus(env.FIDELIDADE_URL);
       if (path === '/api/fidelidade' && request.method === 'GET') return handleFidelidade(url, clientIp(request), env.FIDELIDADE_URL);
       if (path === '/api/frete/status' && request.method === 'GET') return handleFreteStatus(env);
-      if (path === '/api/frete' && request.method === 'GET') return handleFrete(url, clientIp(request), env);
+      if (path === '/api/frete' && request.method === 'GET') {
+        // Diagnóstico (Luciano 18/12): só com a senha do Espião + diag=1 (teste do GitHub); cliente nunca vê.
+        const senha = env.ESPIAO_TOKEN?.trim();
+        const diag = Boolean(senha && request.headers.get('x-espiao-token') === senha && url.searchParams.get('diag') === '1');
+        return handleFrete(url, clientIp(request), env, Date.now(), diag);
+      }
       return json({ error: 'Rota não encontrada.' }, 404);
     }
 
