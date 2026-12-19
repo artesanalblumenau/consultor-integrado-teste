@@ -40,8 +40,9 @@ test('faixa: frases aprovadas, curta no celular, e a planilha pode trocar as dua
   assert.match(CARNAVAL, /#ab-carnaval-faixa\{[^}]*white-space:nowrap/); // uma linha só no celular
 });
 
-test('enfeites fixos: serpentina embaixo do menu e máscara no canto de cada card', () => {
-  assert.match(CARNAVAL, /\.ab-carnaval-on header::after\{/);
+test('enfeites fixos: máscara no canto de cada card; SEM serpentina (Luciano 19/12 11h25: "fica feio")', () => {
+  assert.doesNotMatch(CARNAVAL, /header::after/);
+  assert.doesNotMatch(CARNAVAL, /serpentina = /);
   assert.doesNotMatch(CARNAVAL, /header\{position:relative/, 'o menu é sticky: não trocar a posição dele');
   assert.match(CARNAVAL, /\.ab-carnaval-on #perfumesListContainer>\*::after\{/);
 });
@@ -58,7 +59,7 @@ test('passagens de vez em quando (16 a 26 s), máscara voando e mascote correndo
   assert.match(CARNAVAL, /function voarMascara\(\)/);
   assert.match(CARNAVAL, /papelzinho\(/, 'rastro de confete atrás da máscara');
   assert.match(CARNAVAL, /quadros: 9,/);
-  assert.match(CARNAVAL, /alturaPc: 150, alturaCelular: 110, duracao: 4500/);
+  assert.match(CARNAVAL, /alturaPc: 90, alturaCelular: 64, duracao: 4500/);
   assert.match(CARNAVAL, /window\.abCarnaval = \{ mascara: voarMascara, mascote: correrMascote, estouro: estouro \}/);
 });
 
@@ -93,4 +94,16 @@ test('decisões do Luciano: sem trio elétrico e sem mascote sambando', () => {
   assert.doesNotMatch(CARNAVAL, /function trio|abc-trio|trio-carnaval/i);
   assert.doesNotMatch(CARNAVAL, /function sambar|abc-samba|balanca/i);
   assert.ok(!fs.existsSync(new URL('trio-carnaval.webp', pasta)));
+});
+
+test('mascote corre LÁ EM CIMA, logo abaixo do menu (Luciano 19/12 11h25), sem atrapalhar a busca', () => {
+  assert.match(CARNAVAL, /#abc-mascote\{position:fixed;left:0;top:0;[^}]*z-index:39;pointer-events:none/);
+  assert.doesNotMatch(CARNAVAL, /#abc-mascote\{[^}]*bottom:/);
+  assert.match(CARNAVAL, /elMascote\.style\.top = topoDoMascote\(\) \+ "px";/);
+  assert.match(CARNAVAL, /var menu = document\.querySelector\("header"\);/);
+  // Não passa com alguém digitando (busca, CEP...).
+  assert.match(CARNAVAL, /a\.tagName === "INPUT" \|\| a\.tagName === "TEXTAREA"/);
+  assert.match(CARNAVAL, /chatAberto\(\) \|\| digitando\(\)\) return;/);
+  // O menu do topo (z-index 40) fica por cima dele.
+  assert.match(html, /<header class="[^"]*sticky top-0 z-40">/);
 });
