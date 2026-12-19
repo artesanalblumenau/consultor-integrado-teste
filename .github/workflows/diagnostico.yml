@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Comparar planilhas oficial x consultor (so leitura, 18/12)"
-        run: node scripts/comparar-planilhas.mjs
+      - name: "Conferir a virada (so leitura, 18/12)"
+        run: node scripts/conferir-virada.mjs
         env:
           ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
