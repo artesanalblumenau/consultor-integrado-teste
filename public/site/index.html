@@ -5275,9 +5275,12 @@
     elMascote.style.display = "block";
     document.body.classList.add("abc-mascote-passando");
     var comeco = 0, quadroAtual = 0, ultimaTroca = 0;
+    var banner = document.querySelector(".ab-banner-carousel");
     function passo(agora) {
       if (!comeco) { comeco = agora; ultimaTroca = agora; }
       var t = Math.min((agora - comeco) / m.duracao, 1);
+      // O banner sumiu no meio da corrida (busca, Informações...): o mascote some junto, na hora.
+      if (!banner || banner.getBoundingClientRect().height < 40) t = 1;
       imgMascote.style.transform = "translateX(" + (-larg - 10 + (vw + larg + 20) * t) + "px)";
       if (agora - ultimaTroca >= m.trocaQuadro) {
         ultimaTroca = agora;
@@ -5286,7 +5289,7 @@
       }
       if (t < 1) requestAnimationFrame(passo);
       else {
-        elMascote.style.display = "none";
+        elMascote.style.display = "none"; // fim da corrida (ou o banner sumiu)
         ocupado = false;
         setTimeout(function () { document.body.classList.remove("abc-mascote-passando"); }, 300);
       }

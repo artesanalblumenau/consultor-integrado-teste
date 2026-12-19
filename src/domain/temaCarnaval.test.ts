@@ -112,3 +112,8 @@ test('mascote corre em pé na LINHA DE BAIXO do banner, mais devagar e mais veze
   assert.match(CARNAVAL, /chatAberto\(\) \|\| digitando\(\)\) return;/);
   assert.match(html, /<header class="[^"]*sticky top-0 z-40">/);
 });
+
+test('o banner sumiu no meio da corrida (busca, Informações...): o mascote some junto, na hora', () => {
+  assert.match(CARNAVAL, /var banner = document\.querySelector\("\.ab-banner-carousel"\);\n    function passo\(agora\)/);
+  assert.match(CARNAVAL, /if \(!banner \|\| banner\.getBoundingClientRect\(\)\.height < 40\) t = 1;/);
+});
