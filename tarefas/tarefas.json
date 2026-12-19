@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "19/12/2026 00h56",
+ "atualizado": "19/12/2026 01h02",
  "tarefas": [
   {
    "n": 22,
@@ -15,8 +15,8 @@
    "tarefa": "CLAUDE.md: regra \"nunca subir a pasta do catálogo antigo no Worker catalogo\"",
    "quem": "Claude",
    "quando": "Na próxima publicação",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "feito",
+   "data": "19/12/2026"
   },
   {
    "n": 8,
@@ -761,6 +761,14 @@
    "quando": "",
    "situacao": "feito",
    "data": "10/12/2026"
+  },
+  {
+   "n": 112,
+   "tarefa": "Lista de tarefas automática na ADM AB (menu 6) + cópia no GitHub",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "19/12/2026"
   }
  ]
 }
