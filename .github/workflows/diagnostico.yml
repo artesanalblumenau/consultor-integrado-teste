@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir todas as planilhas e o site (so leitura)"
-        run: node scripts/conferir-planilhas-todas.mjs
+      - name: "Conferir catalogo reserva e oficial (so leitura)"
+        run: node scripts/conferir-reserva.mjs
         env:
           ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
