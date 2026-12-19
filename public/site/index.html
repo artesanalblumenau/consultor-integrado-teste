@@ -5412,7 +5412,7 @@
    Mesmas posições do Carnaval (Luciano 19/12 15h10): faixa no topo, ovinhos caindo devagar, ovinho no canto
    de cada card, ovinhos ao clicar em "Adicionar", o MASCOTE CORRENDO ATRÁS DO COELHINHO (Luciano 19/12 15h38; os dois
    na mesma imagem, 9 quadros) em pé na LINHA DE BAIXO DO BANNER (padrão de todos os temas), e o mascote com a cesta
-   parado no canto direito, acima do rodapé. Imagens do Luciano (fundo transparente) em /site/imagens/temas/pascoa/.
+   parado no canto direito, acima do rodapé, e o COELHINHO parado no canto esquerdo (Luciano 19/12 16h03). Imagens do Luciano (fundo transparente) em /site/imagens/temas/pascoa/.
    Velocidade FIXA (pixels por segundo, igual à do celular): no computador demora mais para atravessar e fica nítido.
    Cada enfeite tem a sua caixinha na linha da Páscoa da aba Temas.
    Para testar fora da época: endereço-do-site/?tema=pascoa   (desligar num teste: ?tema=off)
@@ -5429,6 +5429,7 @@
     intervaloMin: 10000,                // tempo entre uma tentativa de passar e outra (se ainda está passando, espera)
     intervaloMax: 14000,
     mascoteRodape: PASTA + "mascote-rodape.webp",
+    coelhoRodape: PASTA + "coelho-rodape.webp",   // canto esquerdo do rodapé
     corredores: {
       // velocidade em pixels por segundo (a mesma no celular e no computador)
       perseguicao: { quadros: PASTA + "perseguicao-", alturaPc: 95, alturaCelular: 68, velocidade: 55, trocaQuadro: 110, pulo: 0 }
@@ -5440,7 +5441,7 @@
   function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("pascoa", id); }
   var LIGADO = {
     faixa: tem("faixa"), ovinhos: tem("ovinhos"), ovinhoCards: tem("ovinho-cards"), perseguicao: tem("perseguicao"),
-    ovinhosAdicionar: tem("ovinhos-adicionar"), mascoteRodape: tem("mascote-rodape")
+    ovinhosAdicionar: tem("ovinhos-adicionar"), mascoteRodape: tem("mascote-rodape"), coelhoRodape: tem("coelho-rodape")
   };
   var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var qs = new URLSearchParams(window.location.search);
@@ -5483,7 +5484,8 @@
     "#abp-faixa-rodape{position:relative;height:215px;width:100%;overflow:hidden;pointer-events:none;",
     "background:linear-gradient(to top,rgba(196,181,253,.14),rgba(196,181,253,0) 30%)}",
     ".abp-rodape-mascote{position:absolute;right:3%;bottom:0;height:205px;width:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
-    "@media(max-width:639px){#abp-faixa-rodape{height:165px}.abp-rodape-mascote{height:155px;right:2%}}",
+    ".abp-rodape-coelho{position:absolute;left:3%;bottom:0;height:150px;width:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
+    "@media(max-width:639px){#abp-faixa-rodape{height:165px}.abp-rodape-mascote{height:155px;right:2%}.abp-rodape-coelho{height:108px;left:2%}}",
     "body.ab-info-view-active #abp-faixa-rodape{display:none}",
     /* ovinhos do "Adicionar" */
     ".abp-estouro{position:fixed;left:0;top:0;pointer-events:none;z-index:60;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%}"
@@ -5507,7 +5509,7 @@
       window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
       document.body.insertBefore(faixa, document.body.firstChild);
     }
-    if (LIGADO.mascoteRodape) montarRodape();
+    if (LIGADO.mascoteRodape || LIGADO.coelhoRodape) montarRodape();
 
     if (reduzMovimento || typeof Element.prototype.animate !== "function") return;
 
@@ -5531,17 +5533,19 @@
   function montarRodape() {
     var rod = document.querySelector("footer");
     if (!rod || document.getElementById("abp-faixa-rodape")) return;
-    var im = new Image();
-    im.alt = "";
-    im.className = "abp-rodape-mascote";
-    im.onload = function () {
-      var f = document.createElement("div");
-      f.id = "abp-faixa-rodape";
-      f.setAttribute("aria-hidden", "true");
-      f.appendChild(im);
-      rod.parentNode.insertBefore(f, rod);
-    };
-    im.src = CONFIG.mascoteRodape;
+    var f = document.createElement("div");
+    f.id = "abp-faixa-rodape";
+    f.setAttribute("aria-hidden", "true");
+    rod.parentNode.insertBefore(f, rod);
+    function figura(src, classe) {
+      var im = new Image();
+      im.alt = "";
+      im.className = classe;
+      im.onload = function () { f.appendChild(im); };
+      im.src = src;
+    }
+    if (LIGADO.coelhoRodape) figura(CONFIG.coelhoRodape, "abp-rodape-coelho");   // canto esquerdo
+    if (LIGADO.mascoteRodape) figura(CONFIG.mascoteRodape, "abp-rodape-mascote"); // canto direito
   }
 
   /* ---------- ovinhos caindo devagar ---------- */

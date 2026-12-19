@@ -421,6 +421,7 @@ const ENFEITES_DA_LISTA = [
   ["Páscoa", "Ovinhos ao clicar em Adicionar", "ovinhos-adicionar"],
   ["Páscoa", "Mascote correndo atrás do coelhinho", "perseguicao"],
   ["Páscoa", "Mascote no rodapé", "mascote-rodape"],
+  ["Páscoa", "Coelhinho no rodapé", "coelho-rodape"],
   ["Natal", "Faixa do topo", "faixa"],
   ["Natal", "Luzes embaixo do menu", "luzes"],
   ["Natal", "Neve caindo", "neve"],

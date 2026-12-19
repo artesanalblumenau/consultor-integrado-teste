@@ -60,6 +60,12 @@ test('Páscoa: mascote e coelhinho andam EM PÉ NA LINHA DE BAIXO DO BANNER, sem
 test('Páscoa: mascote parado acima do rodapé, canto direito (como o Carnaval)', () => {
   assert.match(PASCOA, /\.abp-rodape-mascote\{position:absolute;right:3%;bottom:0;height:205px/);
   assert.match(PASCOA, /rod\.parentNode\.insertBefore\(f, rod\);/);
+  // Coelhinho parado no canto ESQUERDO (Luciano 19/12 16h03): um de cada lado, no computador e no celular.
+  assert.match(PASCOA, /\.abp-rodape-coelho\{position:absolute;left:3%;bottom:0;height:150px/);
+  assert.match(PASCOA, /\.abp-rodape-coelho\{height:108px;left:2%\}/);
+  assert.match(PASCOA, /if \(LIGADO\.coelhoRodape\) figura\(CONFIG\.coelhoRodape, "abp-rodape-coelho"\);/);
+  assert.match(PASCOA, /if \(LIGADO\.mascoteRodape\) figura\(CONFIG\.mascoteRodape, "abp-rodape-mascote"\);/);
+  assert.ok(fs.statSync(new URL('coelho-rodape.webp', pasta)).size < 120_000);
   assert.match(PASCOA, /body\.ab-info-view-active #abp-faixa-rodape\{display:none\}/);
   assert.ok(PASCOA.indexOf('montarRodape();') < PASCOA.indexOf('if (reduzMovimento ||'));
 });
@@ -76,7 +82,7 @@ test('Páscoa: faixa e frases; menos movimento = só o que fica parado', () => {
 
 test('Páscoa: cada enfeite obedece a caixinha da planilha e os ids batem com o script', () => {
   const ids = [...GS.matchAll(/\["Páscoa", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['faixa', 'ovinhos', 'ovinho-cards', 'ovinhos-adicionar', 'perseguicao', 'mascote-rodape']);
+  assert.deepEqual(ids, ['faixa', 'ovinhos', 'ovinho-cards', 'ovinhos-adicionar', 'perseguicao', 'mascote-rodape', 'coelho-rodape']);
   for (const id of ids) assert.ok(PASCOA.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "natal"\];/);
   assert.match(PASCOA, /if \(LIGADO\.perseguicao\) corredores\.perseguicao = criarCorredor/);

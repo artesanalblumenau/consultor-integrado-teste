@@ -211,7 +211,7 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   assert.equal(pares(natal).length, 7);
   assert.ok(pares(natal).every((p) => p[1] === true));
   assert.equal(pares(maes).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
-  assert.equal(pares(t.linhas[6]).length, 6, 'Páscoa (pronta em 19/12; desde 15h38 com a perseguição): 6 caixinhas');
+  assert.equal(pares(t.linhas[6]).length, 7, 'Páscoa (pronta em 19/12; perseguição + coelhinho no rodapé): 7 caixinhas');
   assert.match(String(t.linhas[3][8]), /Enfeites do tema/);
 });
 
@@ -248,7 +248,7 @@ test('"Preparar" converte a tabela antiga (I Tema | J Enfeite | K Ligado) e guar
   assert.equal(carnaval[carnaval.indexOf('Mascote em pé no rodapé') + 1], false);
   assert.equal(carnaval[carnaval.indexOf('Faixa roxa do topo') + 1], true);
   assert.ok(pares(t.linhas[6]).every((p) => !String(p[0]).startsWith('Mascote em pé')), 'a linha da Páscoa ficou sem as sobras do Carnaval da tabela antiga');
-  assert.equal(pares(t.linhas[6]).length, 6);
+  assert.equal(pares(t.linhas[6]).length, 7);
   assert.equal(g.doGet().temaEnfeites.carnaval['mascote-rodape'], false);
 });
 
@@ -293,7 +293,7 @@ test('"Preparar" tira da linha o enfeite que saiu do site (Páscoa: mascote anda
   assert.ok(!nomes.includes('Mascote andando na linha do banner'));
   assert.ok(!nomes.includes('Coelhinho pulando na linha do banner'));
   assert.ok(nomes.includes('Mascote correndo atrás do coelhinho'));
-  assert.equal(nomes.length, 6);
+  assert.equal(nomes.length, 7);
   assert.equal(pascoa[pascoa.indexOf('Mascote no rodapé') + 1], false, 'o rodapé continua desmarcado');
   assert.equal(g.doGet().temaEnfeites.pascoa.perseguicao, true);
 });
