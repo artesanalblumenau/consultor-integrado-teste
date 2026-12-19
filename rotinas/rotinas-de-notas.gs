@@ -11,7 +11,7 @@
  */
 
 const PLANILHA_ID = '1Mtr4oSgt7LHdmry7gQASHL6YUcgi4KV3a_jzV3gr_h8';
-const CATALOGO_URL = 'https://script.google.com/macros/s/AKfycbxBbWss8ATylnQ8Ugnnk1ajCS1AoSy4Yle2LN9B0iqCOL1xWwck_kbz4chpt61RX_Yo/exec';
+const CATALOGO_URL = 'https://script.google.com/macros/s/AKfycbwbLE6xVmi_JHqb_HMYpisXcCViAUtUbzJYmDrbbT8R4qWTImVhHqoTTYNkTAnekV1C/exec';
 const ABA = 'Notas';
 const CABECALHO = ['Data', 'Nota', 'Perfumes', 'Grupo', 'Status'];
 const GRUPOS = ['Mar', 'Nenhum'];

@@ -1,8 +1,10 @@
-// Projeto solto "Projeto sem título" (Apps Script), numa OUTRA conta Google do Luciano (não a conta da loja).
-// É o script que entrega a lista de perfumes da planilha PEFUMES ao site (APPS_SCRIPT_URL no public/site/index.html)
-// e ao catálogo oficial. Implantação "Sem título", Versão 2 de 21/10/2026 19:45, código AKfycbxBbWss8ATylnQ8...
-// Cópia fiel guardada em 17/12/2026, colada pelo Luciano. NÃO mexer sem necessidade: é o coração do site.
-// Ele lê a PEFUMES pelo ID; a conta onde ele mora precisa continuar com acesso à planilha.
+// API do Catálogo AB — DENTRO da planilha PEFUMES (conta da Artesanal), Extensões → Apps Script (19/12/2026).
+// Implantação "Catálogo AB" (App da Web, executar como artesanalblumenau@gmail.com, acesso: qualquer pessoa),
+// endereço AKfycbwbLE6xVmi_JHqb_HMYpisXcCViAUtUbzJYmDrbbT8R4qWTImVhHqoTTYNkTAnekV1C (APPS_SCRIPT_URL no public/site/index.html,
+// DEFAULT_APPS_SCRIPT_CATALOG_URL em src/domain/realCatalog.ts e CATALOGO_URL na Rotinas de Notas).
+// Só LÊ a PEFUMES e entrega a lista ao site. Conferido 19/12: lista idêntica à do antigo.
+// Antigo (reserva, desligar depois de umas semanas): projeto solto "Projeto sem título" na conta luc.bnu, AKfycbxBbWss8ATylnQ8...;
+// a cópia solta "API do Catálogo AB" (AKfycbxLP30a..., conta da Artesanal, 17/12) pode ser apagada. Mesmo código nos três.
 
 function doGet(e) {
   const planilha = SpreadsheetApp.openById(

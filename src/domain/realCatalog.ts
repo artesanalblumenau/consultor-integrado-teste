@@ -12,7 +12,7 @@ import {
 } from './catalog.ts';
 
 export const DEFAULT_APPS_SCRIPT_CATALOG_URL =
-  'https://script.google.com/macros/s/AKfycbxBbWss8ATylnQ8Ugnnk1ajCS1AoSy4Yle2LN9B0iqCOL1xWwck_kbz4chpt61RX_Yo/exec';
+  'https://script.google.com/macros/s/AKfycbwbLE6xVmi_JHqb_HMYpisXcCViAUtUbzJYmDrbbT8R4qWTImVhHqoTTYNkTAnekV1C/exec';
 
 export const DEFAULT_CATALOG_BASE_URL = OFFICIAL_CATALOG_URL;
 
