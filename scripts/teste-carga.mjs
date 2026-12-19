@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { writeFileSync, appendFileSync } from 'node:fs';
 
-const BASE = (process.argv[2] || 'https://consultor-integrado-teste.artesanalblumenau.workers.dev').replace(/\/+$/, '');
+const BASE = (process.argv[2] || 'https://catalogo.artesanalblumenau.workers.dev').replace(/\/+$/, '');
 const DEGRAUS = (process.env.DEGRAUS || '10,20,30,50').split(',').map(Number);
 const PAUSA_MS = Number(process.env.PAUSA_MS || 70_000);
 const CONVERSAS = Number(process.env.CONVERSAS || 10);
