@@ -59,7 +59,7 @@ test('passagens de vez em quando (10 a 14 s, revezando máscara e mascote), más
   assert.match(CARNAVAL, /function voarMascara\(\)/);
   assert.match(CARNAVAL, /papelzinho\(/, 'rastro de confete atrás da máscara');
   assert.match(CARNAVAL, /quadros: 9,/);
-  assert.match(CARNAVAL, /alturaPc: 90, alturaCelular: 64, duracao: 8000, trocaQuadro: 110/);
+  assert.match(CARNAVAL, /alturaPc: 90, alturaCelular: 64, velocidade: 60, trocaQuadro: 110/);
   assert.match(CARNAVAL, /window\.abCarnaval = \{ mascara: voarMascara, mascote: correrMascote, estouro: estouro \}/);
 });
 
@@ -145,4 +145,14 @@ test('caixinhas da planilha: cada enfeite do Carnaval só aparece com a caixinha
   assert.match(CARNAVAL, /if \(LIGADO\.mascaraVoando\) passagens\.push\(voarMascara\);/);
   assert.match(CARNAVAL, /if \(LIGADO\.mascoteCorrendo\) passagens\.push\(correrMascote\);/);
   assert.match(CARNAVAL, /if \(!passagens\.length\) return;/);
+});
+
+test('Carnaval: velocidade FIXA de 60 px/s (Luciano 19/12 15h38: no computador ficava rápido e borrado; no celular estava certo)', () => {
+  assert.match(CARNAVAL, /var duracao = Math\.round\(\(vw \+ larg \+ 20\) \/ m\.velocidade \* 1000\);/);
+  assert.match(CARNAVAL, /var t = Math\.min\(\(agora - comeco\) \/ duracao, 1\);/);
+  assert.doesNotMatch(CARNAVAL, /m\.duracao/);
+  // Celular (390 px) continua com uns 8 s; computador (1920 px) passa a uns 34 s, andando no mesmo ritmo.
+  const larg = 58;
+  assert.ok(Math.abs((390 + larg + 20) / 60 - 8) < 0.5);
+  assert.ok((1920 + larg + 20) / 60 > 30);
 });

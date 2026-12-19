@@ -211,7 +211,7 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   assert.equal(pares(natal).length, 7);
   assert.ok(pares(natal).every((p) => p[1] === true));
   assert.equal(pares(maes).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
-  assert.equal(pares(t.linhas[6]).length, 7, 'Páscoa (pronta em 19/12): 7 caixinhas');
+  assert.equal(pares(t.linhas[6]).length, 6, 'Páscoa (pronta em 19/12; desde 15h38 com a perseguição): 6 caixinhas');
   assert.match(String(t.linhas[3][8]), /Enfeites do tema/);
 });
 
@@ -248,7 +248,7 @@ test('"Preparar" converte a tabela antiga (I Tema | J Enfeite | K Ligado) e guar
   assert.equal(carnaval[carnaval.indexOf('Mascote em pé no rodapé') + 1], false);
   assert.equal(carnaval[carnaval.indexOf('Faixa roxa do topo') + 1], true);
   assert.ok(pares(t.linhas[6]).every((p) => !String(p[0]).startsWith('Mascote em pé')), 'a linha da Páscoa ficou sem as sobras do Carnaval da tabela antiga');
-  assert.equal(pares(t.linhas[6]).length, 7);
+  assert.equal(pares(t.linhas[6]).length, 6);
   assert.equal(g.doGet().temaEnfeites.carnaval['mascote-rodape'], false);
 });
 
@@ -274,4 +274,26 @@ test('aba Temas só até a coluna Z (erro "colunas fora dos limites", Luciano 19
   const r = g.doGet();
   assert.equal(r.letreiro, 'Olá', 'o letreiro (e o resto da planilha) continua chegando ao site');
   assert.equal(r.temaEnfeites.carnaval.faixa, true);
+});
+
+test('"Preparar" tira da linha o enfeite que saiu do site (Páscoa: mascote andando + coelhinho → perseguição) e guarda o que estava desmarcado', () => {
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  const pascoa = abas[1].linhas[6];
+  assert.equal(pascoa[0], 'Páscoa');
+  // Como estava na planilha às 15h25: 7 caixinhas, com o rodapé desmarcado.
+  const antigas: [string, boolean][] = [['Faixa do topo', true], ['Ovinhos caindo', true], ['Ovinho no canto dos cards', true],
+    ['Ovinhos ao clicar em Adicionar', true], ['Mascote andando na linha do banner', true], ['Coelhinho pulando na linha do banner', true],
+    ['Mascote no rodapé', false]];
+  pascoa.length = 8;
+  antigas.forEach(([n, v], k) => { pascoa[8 + 2 * k] = n; pascoa[9 + 2 * k] = v; });
+  g.prepararAbaTemas();
+  const nomes = pares(pascoa).map((p) => p[0]);
+  assert.ok(!nomes.includes('Mascote andando na linha do banner'));
+  assert.ok(!nomes.includes('Coelhinho pulando na linha do banner'));
+  assert.ok(nomes.includes('Mascote correndo atrás do coelhinho'));
+  assert.equal(nomes.length, 6);
+  assert.equal(pascoa[pascoa.indexOf('Mascote no rodapé') + 1], false, 'o rodapé continua desmarcado');
+  assert.equal(g.doGet().temaEnfeites.pascoa.perseguicao, true);
 });

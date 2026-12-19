@@ -5053,7 +5053,7 @@
    "Menos é mais" (Luciano): faixa roxa com confete e texto dourado, pouco confete caindo devagar,
    máscara colombina no canto de cada card, máscara grande voando de vez em quando (com rastro de
    confete), confete ao clicar em "Adicionar" e o mascote fantasiado CORRENDO em pé na LINHA DE BAIXO
-   do banner (Luciano 19/12 11h38: "tem que correr na linha"; 9 quadros, ~8 s para atravessar).
+   do banner (Luciano 19/12 11h38: "tem que correr na linha"; 9 quadros; velocidade fixa de 60 px/s).
    Não atrapalha a busca: o clique passa através dele e ele não corre com alguém digitando.
    Enquanto o mascote passa, a bolinha do chat some.
    Rodapé (Luciano 19/12 14h17, como a faixa do Natal): o mascote fantasiado EM PÉ (joinha), parado,
@@ -5073,7 +5073,7 @@
     intervaloMin: 10000,                // tempo entre uma passagem e outra (ms): máscara e mascote se revezam,
     intervaloMax: 14000,                // então o mascote volta a cada ~20 a 28 s (Luciano 19/12: "demora muito")
     mascote: { pastaQuadros: "/site/imagens/temas/carnaval/mascote-correndo-", quadros: 9,
-               alturaPc: 90, alturaCelular: 64, duracao: 8000, trocaQuadro: 110 }
+               alturaPc: 90, alturaCelular: 64, velocidade: 60, trocaQuadro: 110 } // px por segundo (igual ao celular)
   };
   var CORES = ["#ff2e88", "#ffd23f", "#00c48c", "#2ec4ff", "#b06bff", "#f6dc96"];
   var frases = window.abTemas.frases("carnaval");
@@ -5326,6 +5326,8 @@
     ocupado = true;
     var m = CONFIG.mascote, alt = celular() ? m.alturaCelular : m.alturaPc;
     var larg = Math.round(alt * quadros[0].naturalWidth / quadros[0].naturalHeight), vw = document.documentElement.clientWidth || window.innerWidth;
+    // Velocidade fixa (Luciano 19/12 15h38): no computador ele "deslizava" rápido e ficava borrado; agora anda igual ao celular.
+    var duracao = Math.round((vw + larg + 20) / m.velocidade * 1000);
     var topo = topoDoMascote(alt);
     if (topo === null) { ocupado = false; return; }
     elMascote.style.height = alt + "px";
@@ -5338,7 +5340,7 @@
     var banner = document.querySelector(".ab-banner-carousel");
     function passo(agora) {
       if (!comeco) { comeco = agora; ultimaTroca = agora; }
-      var t = Math.min((agora - comeco) / m.duracao, 1);
+      var t = Math.min((agora - comeco) / duracao, 1);
       // O banner sumiu no meio da corrida (busca, Informações...): o mascote some junto, na hora.
       if (!banner || banner.getBoundingClientRect().height < 40) t = 1;
       imgMascote.style.transform = "translateX(" + (-larg - 10 + (vw + larg + 20) * t) + "px)";
@@ -5408,9 +5410,10 @@
 /* ==========================================================
    TEMA DE PÁSCOA – Artesanal Blumenau
    Mesmas posições do Carnaval (Luciano 19/12 15h10): faixa no topo, ovinhos caindo devagar, ovinho no canto
-   de cada card, ovinhos ao clicar em "Adicionar", o mascote ANDANDO com a cesta e o COELHINHO pulando, os dois
-   em pé na LINHA DE BAIXO DO BANNER (padrão de todos os temas), e o mascote parado no canto direito, acima do rodapé.
-   Imagens do Luciano (9 quadros cada, fundo transparente) em /site/imagens/temas/pascoa/.
+   de cada card, ovinhos ao clicar em "Adicionar", o MASCOTE CORRENDO ATRÁS DO COELHINHO (Luciano 19/12 15h38; os dois
+   na mesma imagem, 9 quadros) em pé na LINHA DE BAIXO DO BANNER (padrão de todos os temas), e o mascote com a cesta
+   parado no canto direito, acima do rodapé. Imagens do Luciano (fundo transparente) em /site/imagens/temas/pascoa/.
+   Velocidade FIXA (pixels por segundo, igual à do celular): no computador demora mais para atravessar e fica nítido.
    Cada enfeite tem a sua caixinha na linha da Páscoa da aba Temas.
    Para testar fora da época: endereço-do-site/?tema=pascoa   (desligar num teste: ?tema=off)
    ========================================================== */
@@ -5423,12 +5426,12 @@
     faixa: "✦ Feliz Páscoa ✦ Perfumes para presentear com carinho ✦",
     faixaCelular: "✦ Feliz Páscoa ✦",
     ovinhos: { pc: 22, celular: 12 },   // poucos, caindo devagar
-    intervaloMin: 10000,                // mascote e coelhinho se revezam (cada um volta a cada ~20 a 28 s)
+    intervaloMin: 10000,                // tempo entre uma tentativa de passar e outra (se ainda está passando, espera)
     intervaloMax: 14000,
     mascoteRodape: PASTA + "mascote-rodape.webp",
     corredores: {
-      mascote: { quadros: PASTA + "mascote-andando-", alturaPc: 90, alturaCelular: 64, duracao: 9000, trocaQuadro: 115, pulo: 0 },
-      coelho: { quadros: PASTA + "coelho-", alturaPc: 62, alturaCelular: 46, duracao: 7000, trocaQuadro: 90, pulo: 7 }
+      // velocidade em pixels por segundo (a mesma no celular e no computador)
+      perseguicao: { quadros: PASTA + "perseguicao-", alturaPc: 95, alturaCelular: 68, velocidade: 55, trocaQuadro: 110, pulo: 0 }
     }
   };
   var CORES = ["#f9a8d4", "#fde68a", "#a7f3d0", "#bfdbfe", "#ddd6fe", "#fdba74"];
@@ -5436,8 +5439,8 @@
   // Caixinhas dos enfeites (planilha MENSAGENS DO SITE, aba Temas, linha da Páscoa): desmarcado = não aparece.
   function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("pascoa", id); }
   var LIGADO = {
-    faixa: tem("faixa"), ovinhos: tem("ovinhos"), ovinhoCards: tem("ovinho-cards"), coelho: tem("coelho"),
-    mascoteAndando: tem("mascote-andando"), ovinhosAdicionar: tem("ovinhos-adicionar"), mascoteRodape: tem("mascote-rodape")
+    faixa: tem("faixa"), ovinhos: tem("ovinhos"), ovinhoCards: tem("ovinho-cards"), perseguicao: tem("perseguicao"),
+    ovinhosAdicionar: tem("ovinhos-adicionar"), mascoteRodape: tem("mascote-rodape")
   };
   var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var qs = new URLSearchParams(window.location.search);
@@ -5515,12 +5518,10 @@
         if (botao && !botao.disabled) estouro(botao);
       }, true);
     }
-    if (LIGADO.mascoteAndando) corredores.mascote = criarCorredor("abp-mascote", CONFIG.corredores.mascote);
-    if (LIGADO.coelho) corredores.coelho = criarCorredor("abp-coelho", CONFIG.corredores.coelho);
+    if (LIGADO.perseguicao) corredores.perseguicao = criarCorredor("abp-perseguicao", CONFIG.corredores.perseguicao);
 
     window.abPascoa = {
-      mascote: function () { passar(corredores.mascote); },
-      coelho: function () { passar(corredores.coelho); },
+      perseguicao: function () { passar(corredores.perseguicao); },
       estouro: estouro
     };
     if (auto) agendar();
@@ -5638,6 +5639,7 @@
     ocupado = true;
     var larg = Math.round(alt * c.quadros[0].naturalWidth / c.quadros[0].naturalHeight);
     var vw = document.documentElement.clientWidth || window.innerWidth;
+    var duracao = Math.round((vw + larg + 20) / m.velocidade * 1000); // velocidade fixa: tela larga = mais tempo
     var pulo = m.pulo ? m.pulo + 4 : 0; // o coelhinho pula: a pista fica um pouco mais alta para caber o pulo
     c.pista.style.height = (alt + pulo) + "px";
     c.pista.style.top = (topo - pulo) + "px";
@@ -5649,7 +5651,7 @@
     var comeco = 0, quadroAtual = 0, ultimaTroca = 0;
     function passo(agora) {
       if (!comeco) { comeco = agora; ultimaTroca = agora; }
-      var t = Math.min((agora - comeco) / m.duracao, 1);
+      var t = Math.min((agora - comeco) / duracao, 1);
       // O banner sumiu no meio do caminho (busca, Informações...): some junto, na hora.
       if (!banner || banner.getBoundingClientRect().height < 40) t = 1;
       if (agora - ultimaTroca >= m.trocaQuadro) {
@@ -5689,10 +5691,9 @@
 
   /* ---------- agenda das passagens ---------- */
   function agendar() {
-    // Só o que está ligado nas caixinhas passa; com os dois ligados, se revezam.
+    // Só o que está ligado nas caixinhas passa.
     var passagens = [];
-    if (corredores.coelho) passagens.push(function () { passar(corredores.coelho); });
-    if (corredores.mascote) passagens.push(function () { passar(corredores.mascote); });
+    if (corredores.perseguicao) passagens.push(function () { passar(corredores.perseguicao); });
     if (!passagens.length) return;
     var primeira = passagens[passagens.length - 1];
     setTimeout(function () {

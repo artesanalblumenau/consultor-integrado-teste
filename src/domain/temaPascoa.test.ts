@@ -27,9 +27,12 @@ test('Páscoa: o bloco existe, espera o motor e só liga com ligado("pascoa") ==
   assert.ok(ini > html.indexOf('<script id="ab-temas-motor">'));
 });
 
-test('Páscoa: imagens do Luciano (9 quadros do mascote andando, 9 do coelhinho, rodapé) existem e são leves', () => {
+test('Páscoa: imagens do Luciano (9 quadros do mascote correndo atrás do coelhinho, rodapé) existem e são leves', () => {
+  // 19/12 15h38: o mascote andando e o coelhinho separados saíram; agora é uma sequência só, os dois juntos.
+  assert.ok(!fs.existsSync(new URL('mascote-andando-1.webp', pasta)));
+  assert.ok(!fs.existsSync(new URL('coelho-1.webp', pasta)));
   for (let i = 1; i <= 9; i++) {
-    for (const nome of [`mascote-andando-${i}.webp`, `coelho-${i}.webp`]) {
+    for (const nome of [`perseguicao-${i}.webp`]) {
       const arq = new URL(nome, pasta);
       assert.ok(fs.existsSync(arq), `falta ${nome}`);
       assert.ok(fs.statSync(arq).size < 60_000, `${nome} pesado demais`);
@@ -45,8 +48,10 @@ test('Páscoa: mascote e coelhinho andam EM PÉ NA LINHA DE BAIXO DO BANNER, sem
   assert.match(PASCOA, /return Math\.round\(r\.bottom \+ \(window\.pageYOffset \|\| 0\) - alt \+ 2\);/);
   assert.match(PASCOA, /if \(!banner \|\| banner\.getBoundingClientRect\(\)\.height < 40\) t = 1;/);
   assert.match(PASCOA, /if \(!c \|\| ocupado \|\| !c\.prontos \|\| chatAberto\(\) \|\| digitando\(\)\) return;/);
-  assert.match(PASCOA, /mascote: \{ quadros: PASTA \+ "mascote-andando-", alturaPc: 90, alturaCelular: 64, duracao: 9000/);
-  assert.match(PASCOA, /coelho: \{ quadros: PASTA \+ "coelho-", alturaPc: 62, alturaCelular: 46, duracao: 7000/);
+  assert.match(PASCOA, /perseguicao: \{ quadros: PASTA \+ "perseguicao-", alturaPc: 95, alturaCelular: 68, velocidade: 55/);
+  // Velocidade fixa (px por segundo): tela mais larga = mais tempo atravessando, sem ficar borrado no computador.
+  assert.match(PASCOA, /var duracao = Math\.round\(\(vw \+ larg \+ 20\) \/ m\.velocidade \* 1000\);/);
+  assert.match(PASCOA, /var t = Math\.min\(\(agora - comeco\) \/ duracao, 1\);/);
   assert.match(PASCOA, /body\.abp-passando #ab-consultor-launcher\{opacity:0/);
   assert.match(PASCOA, /intervaloMin: 10000,/);
   assert.match(PASCOA, /\}\)\(0\);\n    \}, 4000\);/);
@@ -71,10 +76,9 @@ test('Páscoa: faixa e frases; menos movimento = só o que fica parado', () => {
 
 test('Páscoa: cada enfeite obedece a caixinha da planilha e os ids batem com o script', () => {
   const ids = [...GS.matchAll(/\["Páscoa", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['faixa', 'ovinhos', 'ovinho-cards', 'ovinhos-adicionar', 'mascote-andando', 'coelho', 'mascote-rodape']);
+  assert.deepEqual(ids, ['faixa', 'ovinhos', 'ovinho-cards', 'ovinhos-adicionar', 'perseguicao', 'mascote-rodape']);
   for (const id of ids) assert.ok(PASCOA.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "natal"\];/);
-  assert.match(PASCOA, /if \(LIGADO\.mascoteAndando\) corredores\.mascote = criarCorredor/);
-  assert.match(PASCOA, /if \(LIGADO\.coelho\) corredores\.coelho = criarCorredor/);
+  assert.match(PASCOA, /if \(LIGADO\.perseguicao\) corredores\.perseguicao = criarCorredor/);
   assert.match(PASCOA, /if \(!passagens\.length\) return;/);
 });

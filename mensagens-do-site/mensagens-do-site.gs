@@ -419,8 +419,7 @@ const ENFEITES_DA_LISTA = [
   ["Páscoa", "Ovinhos caindo", "ovinhos"],
   ["Páscoa", "Ovinho no canto dos cards", "ovinho-cards"],
   ["Páscoa", "Ovinhos ao clicar em Adicionar", "ovinhos-adicionar"],
-  ["Páscoa", "Mascote andando na linha do banner", "mascote-andando"],
-  ["Páscoa", "Coelhinho pulando na linha do banner", "coelho"],
+  ["Páscoa", "Mascote correndo atrás do coelhinho", "perseguicao"],
   ["Páscoa", "Mascote no rodapé", "mascote-rodape"],
   ["Natal", "Faixa do topo", "faixa"],
   ["Natal", "Luzes embaixo do menu", "luzes"],
@@ -638,19 +637,27 @@ function prepararEnfeites_(aba) {
     const tema = String(l[0] || "").trim();
     if (!tema) return;
     const linha = PRIMEIRA_LINHA_TEMAS + i;
-    const tem = {};
-    let livre = 0;
+    const lista = enfeitesDoTema_(tema);
+    // O que já está na linha: guarda marcado/desmarcado de cada enfeite conhecido.
+    const estado = {};
+    let temAlgo = false;
     for (let k = 0; k < MAX_ENFEITES_POR_TEMA; k++) {
       const nome = String(l[COLUNA_ENFEITES - 1 + 2 * k] || "").trim();
-      if (nome) { livre = k + 1; const id = idDoEnfeite_(tema, nome); if (id) tem[id] = true; }
+      if (!nome) continue;
+      temAlgo = true;
+      const id = idDoEnfeite_(tema, nome);
+      if (id) estado[id] = caixinhaMarcada_(l[COLUNA_ENFEITES + 2 * k]);
     }
-    enfeitesDoTema_(tema).forEach(function (e) {
-      if (tem[e[2]] || livre >= MAX_ENFEITES_POR_TEMA) return;
-      const coluna = COLUNA_ENFEITES + 2 * livre;
+    if (!lista.length && !temAlgo) return;
+    // Reescreve a linha só com os enfeites da lista, na ordem (enfeite que saiu do site some da planilha).
+    const area = aba.getRange(linha, COLUNA_ENFEITES, 1, 2 * MAX_ENFEITES_POR_TEMA);
+    area.clearDataValidations();
+    area.clearContent();
+    lista.forEach(function (e, k) {
       const chave = nomeCurtoTema_(tema) + "/" + e[2];
-      aba.getRange(linha, coluna).setValue(e[1]);
-      aba.getRange(linha, coluna + 1).insertCheckboxes().setValue(chave in antigos ? antigos[chave] : true);
-      livre++;
+      const marcado = e[2] in estado ? estado[e[2]] : (chave in antigos ? antigos[chave] : true);
+      aba.getRange(linha, COLUNA_ENFEITES + 2 * k).setValue(e[1]);
+      aba.getRange(linha, COLUNA_ENFEITES + 2 * k + 1).insertCheckboxes().setValue(marcado);
     });
   });
   for (let k = 0; k < MAX_ENFEITES_POR_TEMA; k++) {
