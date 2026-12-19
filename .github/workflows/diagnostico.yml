@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir aviso LGPD no ar (so leitura, 18/12)"
-        run: node scripts/conferir-lgpd.mjs
+      - name: "Ver tema de Natal do catalogo antigo (so leitura)"
+        run: node scripts/ver-tema.mjs
         env:
           ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
