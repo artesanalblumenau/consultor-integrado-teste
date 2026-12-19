@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir tema de Natal no ar (so leitura)"
-        run: node scripts/conferir-natal.mjs
+      - name: "Conferir ano do rodape no ar (so leitura)"
+        run: node scripts/conferir-ano.mjs
         env:
           ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
