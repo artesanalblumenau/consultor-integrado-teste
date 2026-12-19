@@ -1,7 +1,15 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "19/12/2026 00h45",
+ "atualizado": "19/12/2026 00h50",
  "tarefas": [
+  {
+   "n": 22,
+   "tarefa": "Teste de carga e ramo de diagnóstico no endereço oficial: teste de carga JÁ corrigido (19/12); falta o Luciano rodar o menu 3 para conferir; diagnóstico do Claude ainda no endereço antigo",
+   "quem": "Luciano roda / Claude",
+   "quando": "Agora",
+   "situacao": "falta",
+   "data": ""
+  },
   {
    "n": 50,
    "tarefa": "CLAUDE.md: regra \"nunca subir a pasta do catálogo antigo no Worker catalogo\"",
@@ -55,14 +63,6 @@
    "tarefa": "Manual da Fidelidade com o endereço oficial (o CLAUDE.md já foi)",
    "quem": "Claude",
    "quando": "Na próxima publicação",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 22,
-   "tarefa": "Decidir: teste de carga, roteiro e diagnóstico passam a testar o oficial?",
-   "quem": "Juntos",
-   "quando": "Quando puder",
    "situacao": "falta",
    "data": ""
   },
