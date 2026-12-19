@@ -53,13 +53,13 @@ test('confete caindo: pouco e devagar, para quando a aba fica escondida', () => 
   assert.match(CARNAVAL, /if \(document\.hidden\) \{ rodando = false; \}/);
 });
 
-test('passagens de vez em quando (16 a 26 s), máscara voando e mascote correndo', () => {
-  assert.match(CARNAVAL, /intervaloMin: 16000,/);
-  assert.match(CARNAVAL, /intervaloMax: 26000/);
+test('passagens de vez em quando (10 a 14 s, revezando máscara e mascote), máscara voando e mascote correndo', () => {
+  assert.match(CARNAVAL, /intervaloMin: 10000,/);
+  assert.match(CARNAVAL, /intervaloMax: 14000,/);
   assert.match(CARNAVAL, /function voarMascara\(\)/);
   assert.match(CARNAVAL, /papelzinho\(/, 'rastro de confete atrás da máscara');
   assert.match(CARNAVAL, /quadros: 9,/);
-  assert.match(CARNAVAL, /alturaPc: 90, alturaCelular: 64, duracao: 4500/);
+  assert.match(CARNAVAL, /alturaPc: 90, alturaCelular: 64, duracao: 8000, trocaQuadro: 110/);
   assert.match(CARNAVAL, /window\.abCarnaval = \{ mascara: voarMascara, mascote: correrMascote, estouro: estouro \}/);
 });
 
@@ -96,14 +96,19 @@ test('decisões do Luciano: sem trio elétrico e sem mascote sambando', () => {
   assert.ok(!fs.existsSync(new URL('trio-carnaval.webp', pasta)));
 });
 
-test('mascote corre LÁ EM CIMA, logo abaixo do menu (Luciano 19/12 11h25), sem atrapalhar a busca', () => {
-  assert.match(CARNAVAL, /#abc-mascote\{position:fixed;left:0;top:0;[^}]*z-index:39;pointer-events:none/);
-  assert.doesNotMatch(CARNAVAL, /#abc-mascote\{[^}]*bottom:/);
-  assert.match(CARNAVAL, /elMascote\.style\.top = topoDoMascote\(\) \+ "px";/);
-  assert.match(CARNAVAL, /var menu = document\.querySelector\("header"\);/);
-  // Não passa com alguém digitando (busca, CEP...).
+test('mascote corre em pé na LINHA DE BAIXO do banner, mais devagar e mais vezes (Luciano 19/12 11h38)', () => {
+  // Pista com a largura da tela, corta o que passa da borda; abaixo do menu (z-index 40); o clique passa através.
+  assert.match(CARNAVAL, /#abc-mascote\{position:absolute;left:0;top:0;width:100%;overflow:hidden;[^}]*z-index:39;pointer-events:none/);
+  assert.doesNotMatch(CARNAVAL, /#abc-mascote\{[^}]*position:fixed/);
+  // Pés na linha de baixo do banner, medida na hora; banner escondido ou fora da tela → não passa.
+  assert.match(CARNAVAL, /document\.querySelector\("\.ab-banner-carousel"\)/);
+  assert.match(CARNAVAL, /return Math\.round\(r\.bottom \+ \(window\.pageYOffset \|\| 0\) - alt \+ 2\);/);
+  assert.match(CARNAVAL, /if \(topo === null\) \{ ocupado = false; return; \}/);
+  assert.match(html, /<section class="ab-banner-carousel"/);
+  // Aparece logo (4 s depois de abrir).
+  assert.match(CARNAVAL, /\}\)\(0\);\n    \}, 4000\);/);
+  // Não passa com alguém digitando (busca, CEP...) nem com o chat aberto.
   assert.match(CARNAVAL, /a\.tagName === "INPUT" \|\| a\.tagName === "TEXTAREA"/);
   assert.match(CARNAVAL, /chatAberto\(\) \|\| digitando\(\)\) return;/);
-  // O menu do topo (z-index 40) fica por cima dele.
   assert.match(html, /<header class="[^"]*sticky top-0 z-40">/);
 });

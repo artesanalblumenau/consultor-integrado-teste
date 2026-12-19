@@ -5030,8 +5030,8 @@
    TEMA DE CARNAVAL – Artesanal Blumenau
    "Menos é mais" (Luciano): faixa roxa com confete e texto dourado, pouco confete caindo devagar,
    máscara colombina no canto de cada card, máscara grande voando de vez em quando (com rastro de
-   confete), confete ao clicar em "Adicionar" e o mascote fantasiado CORRENDO logo abaixo do menu do
-   topo, por cima do banner (9 quadros, ~4,5 s; Luciano 19/12 11h25: "ali todo mundo vê").
+   confete), confete ao clicar em "Adicionar" e o mascote fantasiado CORRENDO em pé na LINHA DE BAIXO
+   do banner (Luciano 19/12 11h38: "tem que correr na linha"; 9 quadros, ~8 s para atravessar).
    Não atrapalha a busca: o clique passa através dele e ele não corre com alguém digitando.
    Enquanto o mascote passa, a bolinha do chat some. Serpentina embaixo do menu: tirada (Luciano 19/12).
    FORA por decisão do Luciano: trio elétrico e mascote sambando.
@@ -5045,10 +5045,10 @@
     faixa: "✦ Carnaval Artesanal ✦ Perfumes para brilhar na folia ✦",
     faixaCelular: "✦ Carnaval Artesanal ✦",
     confetes: { pc: 34, celular: 18 },  // poucos, caindo devagar
-    intervaloMin: 16000,                // tempo entre uma passagem e outra (ms)
-    intervaloMax: 26000,
+    intervaloMin: 10000,                // tempo entre uma passagem e outra (ms): máscara e mascote se revezam,
+    intervaloMax: 14000,                // então o mascote volta a cada ~20 a 28 s (Luciano 19/12: "demora muito")
     mascote: { pastaQuadros: "/site/imagens/temas/carnaval/mascote-correndo-", quadros: 9,
-               alturaPc: 90, alturaCelular: 64, duracao: 4500, trocaQuadro: 90 }
+               alturaPc: 90, alturaCelular: 64, duracao: 8000, trocaQuadro: 110 }
   };
   var CORES = ["#ff2e88", "#ffd23f", "#00c48c", "#2ec4ff", "#b06bff", "#f6dc96"];
   var frases = window.abTemas.frases("carnaval");
@@ -5097,10 +5097,10 @@
     "filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}",
     "#abc-mascara svg{display:block;width:100%;height:auto}",
     ".abc-papel{position:fixed;left:0;top:0;pointer-events:none;z-index:46}",
-    /* mascote correndo logo abaixo do menu do topo (z-index abaixo do menu: nunca cobre a busca) */
-    "#abc-mascote{position:fixed;left:0;top:0;display:none;z-index:39;pointer-events:none;will-change:transform;",
-    "filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}",
-    "#abc-mascote img{display:block;height:100%;width:auto}",
+    /* mascote correndo em pé na linha de baixo do banner (acompanha a página ao rolar; abaixo do menu) */
+    /* a "pista" tem a largura da tela e corta o que passa da borda (sem barra de rolagem de lado) */
+    "#abc-mascote{position:absolute;left:0;top:0;width:100%;overflow:hidden;display:none;z-index:39;pointer-events:none}",
+    "#abc-mascote img{display:block;height:100%;width:auto;will-change:transform;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}",
     "body.abc-mascote-passando #ab-consultor-launcher{opacity:0;pointer-events:none;transition:opacity .25s}",
     /* confete do "Adicionar" */
     ".abc-estouro{position:fixed;left:0;top:0;pointer-events:none;z-index:60}"
@@ -5253,29 +5253,32 @@
     var a = document.activeElement;
     return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
   }
-  // Fica em pé logo abaixo do menu do topo (o menu é sticky e encolhe no celular: mede na hora).
-  function topoDoMascote() {
-    var menu = document.querySelector("header");
-    var r = menu ? menu.getBoundingClientRect() : null;
-    return r && r.bottom > 0 ? Math.round(r.bottom) + 2 : 2;
+  // Pés na linha de baixo do banner (mede na hora). Banner escondido ou fora da tela → null (não passa).
+  function topoDoMascote(alt) {
+    var banner = document.querySelector(".ab-banner-carousel");
+    var r = banner ? banner.getBoundingClientRect() : null;
+    if (!r || r.height < 40 || r.bottom < 60 || r.bottom > window.innerHeight) return null;
+    return Math.round(r.bottom + (window.pageYOffset || 0) - alt + 2);
   }
 
   function correrMascote() {
     if (ocupado || !elMascote || !quadrosProntos || chatAberto() || digitando()) return;
     ocupado = true;
     var m = CONFIG.mascote, alt = celular() ? m.alturaCelular : m.alturaPc;
-    var larg = Math.round(alt * quadros[0].naturalWidth / quadros[0].naturalHeight), vw = window.innerWidth;
+    var larg = Math.round(alt * quadros[0].naturalWidth / quadros[0].naturalHeight), vw = document.documentElement.clientWidth || window.innerWidth;
+    var topo = topoDoMascote(alt);
+    if (topo === null) { ocupado = false; return; }
     elMascote.style.height = alt + "px";
-    elMascote.style.top = topoDoMascote() + "px";
+    elMascote.style.top = topo + "px";
     imgMascote.src = quadros[0].src;
-    elMascote.style.transform = "translateX(" + (-larg - 10) + "px)";
+    imgMascote.style.transform = "translateX(" + (-larg - 10) + "px)";
     elMascote.style.display = "block";
     document.body.classList.add("abc-mascote-passando");
     var comeco = 0, quadroAtual = 0, ultimaTroca = 0;
     function passo(agora) {
       if (!comeco) { comeco = agora; ultimaTroca = agora; }
       var t = Math.min((agora - comeco) / m.duracao, 1);
-      elMascote.style.transform = "translateX(" + (-larg - 10 + (vw + larg + 20) * t) + "px)";
+      imgMascote.style.transform = "translateX(" + (-larg - 10 + (vw + larg + 20) * t) + "px)";
       if (agora - ultimaTroca >= m.trocaQuadro) {
         ultimaTroca = agora;
         quadroAtual = (quadroAtual + 1) % quadros.length;
@@ -5313,7 +5316,6 @@
 
   /* ---------- agenda das passagens ---------- */
   function agendar() {
-    setTimeout(voarMascara, 3000);
     setTimeout(function () {
       correrMascote();
       (function ciclo(i) {
@@ -5322,7 +5324,7 @@
           ciclo(i + 1);
         }, rnd(CONFIG.intervaloMin, CONFIG.intervaloMax));
       })(0);
-    }, 12000);
+    }, 4000);
   }
 
   if (document.body) montar();
