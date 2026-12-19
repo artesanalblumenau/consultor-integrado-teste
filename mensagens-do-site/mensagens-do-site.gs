@@ -21,6 +21,13 @@
 //   Com essas linhas, as antigas "Frete 1 frasco" / "Frete 2 frascos" não valem mais (pode apagar).
 //   "Frete seguro" = só lembrete: o SEGURO É AUTOMÁTICO (o site declara o valor dos perfumes do carrinho).
 // Menu "Frete AB" → "Preparar linhas do frete" cria as linhas do frete que faltarem (inclusive as 3 de peso). A coluna F avisa se algo está escrito errado.
+// TEMAS POR DATA (Luciano, 19/12/2026; lido pela página, bloco "MOTOR DE TEMAS" do public/site/index.html):
+//   Aba "Temas" (criada pelo menu "Temas AB" → "Preparar aba Temas"):
+//   B1 = Controle: AUTOMÁTICO (segue as datas e a Situação de cada linha) / um tema (fica ligado agora) / DESLIGADO.
+//   Uma linha por tema: Tema | Início | Fim | Situação (ATIVO/DESATIVADO) | Frase da faixa (computador) | Frase curta (celular) | Aviso.
+//   Sem data = não liga. Dois temas na mesma data: vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
+//   O doGet manda "temaControle" e "temas"; sem a aba Temas, não manda nada (o Natal segue as datas do site).
+//   Prontos no site: Natal e Carnaval (os outros ficam na lista para quando forem feitos).
 
 function doGet() {
   const planilha = SpreadsheetApp.getActiveSpreadsheet();
@@ -60,6 +67,9 @@ function doGet() {
   const freteCaixas = {};
   const fretePesos = {};
   const freteCaixasAte = {};
+
+  // Temas por data (aba "Temas"; sem a aba = não manda nada)
+  const temasDaAba = lerAbaTemas_();
 
   dados.forEach(linha => {
     const campo = String(linha[0] || "")
@@ -185,8 +195,7 @@ function doGet() {
     if (qtd) freteCaixas[String(qtd)] = mensagem;
   });
 
-  return ContentService
-    .createTextOutput(JSON.stringify({
+  const resposta = {
       titulo: titulo,
       statusTitulo: statusTitulo,
 
@@ -220,7 +229,14 @@ function doGet() {
       freteCaixas: freteCaixas,
       fretePesos: fretePesos,
       freteCaixasAte: freteCaixasAte
-    }))
+  };
+  if (temasDaAba) {
+    resposta.temaControle = temasDaAba.controle;
+    resposta.temas = temasDaAba.temas;
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify(resposta))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -231,6 +247,11 @@ function onOpen() {
     .createMenu("Frete AB")
     .addItem("Preparar linhas do frete", "prepararLinhasFrete")
     .addItem("Conferir linhas do frete", "conferirFrete")
+    .addToUi();
+  SpreadsheetApp.getUi()
+    .createMenu("Temas AB")
+    .addItem("Preparar aba Temas", "prepararAbaTemas")
+    .addItem("Conferir aba Temas", "conferirTemas")
     .addToUi();
 }
 
@@ -361,8 +382,185 @@ function conferirFrete() {
 }
 
 function onEdit(e) {
-  if (!e || !e.range || e.range.getSheet().getIndex() !== 1) return;
+  if (!e || !e.range) return;
+  if (e.range.getSheet().getName() === ABA_TEMAS) { conferirTemas(); return; }
+  if (e.range.getSheet().getIndex() !== 1) return;
   const linha = e.range.getRow();
   const campo = campoSemAcento_(e.range.getSheet().getRange(linha, 1).getDisplayValue());
   if (campo.indexOf("frete") === 0) conferirFrete();
+}
+
+// ---------------- Temas por data (Luciano, 19/12/2026) ----------------
+// A regra de decidir o tema do dia é a MESMA do site (bloco "MOTOR DE TEMAS" do public/site/index.html;
+// o teste src/domain/temasPlanilha.test.ts confere que as duas dão o mesmo resultado).
+
+const ABA_TEMAS = "Temas";
+const TEMAS_DA_LISTA = ["Carnaval", "Páscoa", "Dia das Mães", "Dia dos Namorados", "Dia dos Pais",
+  "Oktoberfest", "Halloween", "Black Friday", "Natal"];
+const TEMAS_PRONTOS_NO_SITE = ["carnaval", "natal"];
+const LINHA_TITULOS_TEMAS = 4;     // Tema | Início | Fim | Situação | Frase da faixa | Frase curta | Aviso
+const PRIMEIRA_LINHA_TEMAS = 6;    // a linha 5 explica cada coluna
+
+function nomeCurtoTema_(v) {
+  return campoSemAcento_(v).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// "13/02/2027", "13/02" (todo ano) ou "2027-02-13" → { d, m, a } (a = 0 quando é todo ano); errado → null.
+function lerDataTema_(v) {
+  const t = String(v == null ? "" : v).trim();
+  let r, d, m, a;
+  if (!t) return null;
+  if ((r = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) { a = +r[1]; m = +r[2]; d = +r[3]; }
+  else if ((r = t.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/))) {
+    d = +r[1]; m = +r[2]; a = r[3] ? +r[3] : 0;
+    if (a && a < 100) a += 2000;
+  } else return null;
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  return { d: d, m: m, a: a };
+}
+
+function numData_(a, m, d) { return a * 10000 + m * 100 + d; }
+
+// Começo do período que vale para "hoje", ou null se hoje está fora (ou as datas não servem).
+function comecoSeDentroTema_(tema, hoje) {
+  const i = lerDataTema_(tema.inicio), f = lerDataTema_(tema.fim);
+  if (!i || !f || (!i.a) !== (!f.a)) return null;
+  const ano = hoje.getFullYear(), h = numData_(ano, hoje.getMonth() + 1, hoje.getDate());
+  if (i.a) {
+    const ni = numData_(i.a, i.m, i.d), nf = numData_(f.a, f.m, f.d);
+    return ni <= nf && h >= ni && h <= nf ? ni : null;
+  }
+  const md = h % 10000, mi = i.m * 100 + i.d, mf = f.m * 100 + f.d;
+  if (mi <= mf) return md >= mi && md <= mf ? numData_(ano, i.m, i.d) : null;
+  if (md >= mi) return numData_(ano, i.m, i.d);
+  if (md <= mf) return numData_(ano - 1, i.m, i.d);
+  return null;
+}
+
+// Tema do dia: "carnaval", "natal"... ou "" (nenhum). Mesma regra do site.
+function temaDeHoje_(controle, temas, hoje) {
+  const c = nomeCurtoTema_(controle);
+  if (c === "desligado" || c === "desativado") return "";
+  if (c && c !== "automatico") return c;
+  let melhor = "", melhorComeco = -1;
+  (temas || []).forEach(function (t) {
+    if (!t || campoSemAcento_(t.situacao) !== "ativo") return;
+    const n = nomeCurtoTema_(t.tema), comeco = n ? comecoSeDentroTema_(t, hoje) : null;
+    if (comeco !== null && comeco > melhorComeco) { melhor = n; melhorComeco = comeco; }
+  });
+  return melhor;
+}
+
+function textoDataCelula_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), "dd/MM/yyyy");
+  return String(v == null ? "" : v).trim();
+}
+
+// Lê a aba Temas → { controle, temas: [{ tema, inicio, fim, situacao, faixa, faixaCelular, linha }] }; sem a aba → null.
+function lerAbaTemas_() {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_TEMAS);
+  if (!aba) return null;
+  const ultima = aba.getLastRow();
+  const controle = String(aba.getRange(1, 2).getDisplayValue() || "").trim();
+  const temas = [];
+  if (ultima >= PRIMEIRA_LINHA_TEMAS) {
+    const valores = aba.getRange(PRIMEIRA_LINHA_TEMAS, 1, ultima - PRIMEIRA_LINHA_TEMAS + 1, 6).getValues();
+    valores.forEach(function (l, i) {
+      const nome = String(l[0] || "").trim();
+      if (!nome) return;
+      temas.push({
+        tema: nome,
+        inicio: textoDataCelula_(l[1]),
+        fim: textoDataCelula_(l[2]),
+        situacao: String(l[3] || "").trim().toUpperCase(),
+        faixa: String(l[4] || "").trim().slice(0, 140),
+        faixaCelular: String(l[5] || "").trim().slice(0, 80),
+        linha: PRIMEIRA_LINHA_TEMAS + i
+      });
+    });
+  }
+  return { controle: controle || "AUTOMÁTICO", temas: temas };
+}
+
+function prepararAbaTemas() {
+  const planilha = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = planilha.getSheetByName(ABA_TEMAS);
+  if (!aba) aba = planilha.insertSheet(ABA_TEMAS, planilha.getSheets().length); // no fim: a 1ª aba continua sendo a do site
+
+  // Controle (linha 1) e "hoje no site" (linha 2)
+  if (!String(aba.getRange(1, 1).getDisplayValue()).trim()) {
+    aba.getRange(1, 1, 2, 3).setValues([
+      ["Controle dos temas", "AUTOMÁTICO", "AUTOMÁTICO = segue as datas e a Situação de cada linha  |  um tema = fica ligado agora, sem olhar as datas  |  DESLIGADO = nenhum tema"],
+      ["Hoje no site", "", "O site confere sozinho. Para ver uma prévia sem os clientes verem: endereço do site + ?tema=carnaval (ou ?tema=natal)"]
+    ]);
+  }
+  const opcoesControle = ["AUTOMÁTICO", "DESLIGADO"].concat(TEMAS_DA_LISTA);
+  aba.getRange(1, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(opcoesControle, true).build());
+
+  // Títulos e explicação de cada coluna
+  aba.getRange(LINHA_TITULOS_TEMAS, 1, 2, 7).setValues([
+    ["Tema", "Início", "Fim", "Situação", "Frase da faixa (computador)", "Frase curta (celular)", "Aviso"],
+    ["Nome do tema (não mudar)", "Dia em que liga (dd/mm/aaaa)", "Último dia, inclusive (dd/mm/aaaa)",
+      "ATIVO = liga nas datas | DESATIVADO = não liga", "Opcional: troca a frase da faixa do topo",
+      "Opcional: frase curta para caber numa linha do celular", "O script confere e avisa aqui"]
+  ]);
+
+  // Uma linha por tema (só cria o que falta; datas EM BRANCO, quem preenche é o Luciano)
+  const existentes = lerAbaTemas_().temas.map(function (t) { return nomeCurtoTema_(t.tema); });
+  TEMAS_DA_LISTA.forEach(function (nome) {
+    if (existentes.indexOf(nomeCurtoTema_(nome)) !== -1) return;
+    // O Natal já está no ar (03/11/2026 a 04/01/2027): entra com as datas de hoje para não sumir ao colar.
+    const linha = nomeCurtoTema_(nome) === "natal"
+      ? [nome, new Date(2026, 10, 3), new Date(2027, 0, 4), "ATIVO", "", ""]   // datas de verdade (não texto)
+      : [nome, "", "", "ATIVO", "", ""];
+    aba.getRange(Math.max(aba.getLastRow() + 1, PRIMEIRA_LINHA_TEMAS), 1, 1, 6).setValues([linha]);
+  });
+
+  const n = Math.max(aba.getLastRow() - PRIMEIRA_LINHA_TEMAS + 1, 1);
+  aba.getRange(PRIMEIRA_LINHA_TEMAS, 2, n, 2).setNumberFormat("dd/mm/yyyy")
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(true)
+      .setHelpText("Escreva a data assim: 13/02/2027").build());
+  aba.getRange(PRIMEIRA_LINHA_TEMAS, 4, n, 1)
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).build());
+
+  // Aparência: títulos normais (letra preta, sem fundo), explicação em cinza
+  aba.getRange(1, 1, 2, 1).setFontWeight("bold");
+  aba.getRange(LINHA_TITULOS_TEMAS, 1, 1, 7).setFontWeight("bold").setBackground(null).setFontColor("#000000");
+  aba.getRange(LINHA_TITULOS_TEMAS + 1, 1, 1, 7).setFontStyle("italic").setFontColor("#777777").setWrap(true);
+  aba.setColumnWidth(1, 150); aba.setColumnWidths(2, 2, 110); aba.setColumnWidth(4, 120);
+  aba.setColumnWidths(5, 2, 300); aba.setColumnWidth(7, 340);
+  aba.setFrozenRows(LINHA_TITULOS_TEMAS + 1);
+  conferirTemas();
+}
+
+function conferirTemas() {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_TEMAS);
+  if (!aba) return;
+  const lidos = lerAbaTemas_();
+  const hoje = new Date();
+  lidos.temas.forEach(function (t) {
+    const i = lerDataTema_(t.inicio), f = lerDataTema_(t.fim);
+    let aviso;
+    if (TEMAS_PRONTOS_NO_SITE.indexOf(nomeCurtoTema_(t.tema)) === -1) {
+      aviso = "Ainda não existe no site (prontos: Natal e Carnaval). Pode deixar a linha.";
+    } else if (!t.inicio || !t.fim) {
+      aviso = "Sem data: não liga. Preencha Início e Fim (dd/mm/aaaa).";
+    } else if (!i || !f || (!i.a) !== (!f.a)) {
+      aviso = "Data escrita errada: use dd/mm/aaaa (ex.: 13/02/2027).";
+    } else if (i.a && numData_(i.a, i.m, i.d) > numData_(f.a, f.m, f.d)) {
+      aviso = "O Fim está antes do Início: confira as datas.";
+    } else if (campoSemAcento_(t.situacao) !== "ativo") {
+      aviso = "DESATIVADO: não liga, mesmo nas datas.";
+    } else {
+      aviso = "OK: liga de " + t.inicio + " até " + t.fim + (comecoSeDentroTema_(t, hoje) !== null ? " (dentro das datas hoje)" : "");
+    }
+    aba.getRange(t.linha, 7).setValue(aviso);
+  });
+  const deHoje = temaDeHoje_(lidos.controle, lidos.temas, hoje);
+  let texto = "Nenhum tema";
+  if (deHoje) {
+    const achado = TEMAS_DA_LISTA.filter(function (n) { return nomeCurtoTema_(n) === deHoje; })[0] || deHoje;
+    texto = TEMAS_PRONTOS_NO_SITE.indexOf(deHoje) === -1 ? achado + " (ainda não existe no site: fica sem tema)" : achado;
+  }
+  aba.getRange(2, 2).setValue(texto);
 }

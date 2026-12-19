@@ -1,0 +1,186 @@
+// Aba "Temas" da planilha MENSAGENS DO SITE (Luciano 19/12/2026): script mensagens-do-site/mensagens-do-site.gs.
+// Datas EM BRANCO (o Luciano preenche), caixinha ATIVO/DESATIVADO em todas as linhas, controle AUTOMÁTICO / tema /
+// DESLIGADO, explicação de cada coluna, e a mesma regra de "tema do dia" do site.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const GS = fs.readFileSync(new URL('../../mensagens-do-site/mensagens-do-site.gs', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
+
+/* ---------- planilha de mentira (só o que o script usa) ---------- */
+class Aba {
+  linhas: any[][] = [];
+  validacoes: Record<string, unknown> = {};
+  constructor(public nome: string) {}
+  getName() { return this.nome; }
+  getLastRow() { let n = 0; this.linhas.forEach((l, i) => { if (l && l.some((v) => v !== '' && v != null)) n = i + 1; }); return n; }
+  getDataRange() { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), 7); }
+  getRange(r: number, c: number, nr = 1, nc = 1) {
+    const aba = this;
+    const cel = (i: number, j: number) => (aba.linhas[r - 1 + i] || [])[c - 1 + j] ?? '';
+    const mostra = (v: any) => (v instanceof Date
+      ? `${String(v.getDate()).padStart(2, '0')}/${String(v.getMonth() + 1).padStart(2, '0')}/${v.getFullYear()}`
+      : String(v));
+    const faixa: any = {
+      getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => cel(i, j))),
+      getDisplayValues: () => faixa.getValues().map((l: any[]) => l.map(mostra)),
+      getDisplayValue: () => mostra(cel(0, 0)),
+      setValues: (v: any[][]) => {
+        v.forEach((l, i) => l.forEach((x, j) => { (aba.linhas[r - 1 + i] ||= [])[c - 1 + j] = x; }));
+        return faixa;
+      },
+      setValue: (x: any) => faixa.setValues([[x]]),
+      setDataValidation: (v: unknown) => { aba.validacoes[`${r},${c}`] = v; return faixa; },
+    };
+    for (const m of ['setNumberFormat', 'setFontWeight', 'setBackground', 'setFontColor', 'setFontStyle', 'setWrap']) faixa[m] = () => faixa;
+    return faixa;
+  }
+  setColumnWidth() {} setColumnWidths() {} setFrozenRows() {}
+}
+
+function carregar(abas: Aba[]) {
+  const planilha = {
+    getSheets: () => abas,
+    getSheetByName: (n: string) => abas.find((a) => a.nome === n) || null,
+    insertSheet: (n: string, pos: number) => { const a = new Aba(n); abas.splice(pos, 0, a); return a; },
+    getDataRange: () => abas[0].getDataRange(),
+  };
+  const validacao = () => {
+    const v: any = { regra: {} };
+    v.requireValueInList = (lista: string[]) => { v.regra.lista = lista; return v; };
+    v.requireDate = () => { v.regra.data = true; return v; };
+    v.setAllowInvalid = () => v; v.setHelpText = () => v; v.build = () => v.regra;
+    return v;
+  };
+  const ctx: any = {
+    SpreadsheetApp: { getActiveSpreadsheet: () => planilha, newDataValidation: validacao },
+    ContentService: { createTextOutput: (t: string) => ({ setMimeType: () => JSON.parse(t) }), MimeType: { JSON: 'json' } },
+    Utilities: { formatDate: (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` },
+    Session: { getScriptTimeZone: () => 'America/Sao_Paulo' },
+    Date,
+  };
+  vm.runInNewContext(GS, ctx);
+  return ctx;
+}
+
+const abaDoSite = () => { const a = new Aba('MENSAGENS'); a.linhas = [['Letreiro', 'Olá', '', 'ATIVO', '45']]; return a; };
+
+test('sem a aba Temas o doGet não manda nada de tema (o site segue como antes)', () => {
+  const g = carregar([abaDoSite()]);
+  const r = g.doGet();
+  assert.equal(r.letreiro, 'Olá');
+  assert.equal('temas' in r, false);
+  assert.equal('temaControle' in r, false);
+});
+
+test('"Preparar aba Temas": aba no FIM, controle AUTOMÁTICO, títulos + explicação, uma linha por tema com datas EM BRANCO', () => {
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  assert.equal(abas[0].nome, 'MENSAGENS', 'a 1ª aba continua sendo a do site');
+  const t = abas.find((a) => a.nome === 'Temas')!;
+  assert.ok(t);
+  assert.equal(t.linhas[0][1], 'AUTOMÁTICO');
+  assert.deepEqual(t.linhas[3], ['Tema', 'Início', 'Fim', 'Situação', 'Frase da faixa (computador)', 'Frase curta (celular)', 'Aviso']);
+  assert.match(String(t.linhas[4][1]), /dd\/mm\/aaaa/);
+  const nomes = t.linhas.slice(5).map((l) => l[0]);
+  assert.deepEqual(nomes, ['Carnaval', 'Páscoa', 'Dia das Mães', 'Dia dos Namorados', 'Dia dos Pais', 'Oktoberfest', 'Halloween', 'Black Friday', 'Natal']);
+  t.linhas.slice(5, 13).forEach((l) => { assert.equal(l[1], ''); assert.equal(l[2], ''); assert.equal(l[3], 'ATIVO'); });
+  // Caixinhas: controle com AUTOMÁTICO/DESLIGADO/temas; Situação ATIVO/DESATIVADO em todas as linhas; datas como data.
+  assert.deepEqual(JSON.parse(JSON.stringify((t.validacoes['1,2'] as any).lista.slice(0, 3))), ['AUTOMÁTICO', 'DESLIGADO', 'Carnaval']);
+  assert.deepEqual(JSON.parse(JSON.stringify((t.validacoes['6,4'] as any).lista)), ['ATIVO', 'DESATIVADO']);
+  assert.equal((t.validacoes['6,2'] as any).data, true);
+  // Avisos na coluna G
+  assert.match(t.linhas[5][6], /Sem data: não liga/);
+  assert.match(t.linhas[6][6], /Ainda não existe no site/);
+});
+
+test('o Natal entra com as datas que já estão no ar (03/11/2026 a 04/01/2027), para não sumir ao colar', () => {
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  const natal = abas[1].linhas[13];
+  assert.equal(natal[0], 'Natal');
+  assert.ok(natal[1] instanceof Date && natal[2] instanceof Date);
+  assert.equal(g.doGet().temas.find((x: any) => x.tema === 'Natal').inicio, '03/11/2026');
+  assert.equal(g.doGet().temas.find((x: any) => x.tema === 'Natal').fim, '04/01/2027');
+});
+
+test('"Preparar" de novo não duplica nem apaga o que o Luciano preencheu', () => {
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  abas[1].linhas[5][1] = '06/02/2027'; abas[1].linhas[5][2] = '17/02/2027';
+  g.prepararAbaTemas();
+  assert.equal(abas[1].linhas.filter((l) => l && l[0] === 'Carnaval').length, 1);
+  assert.equal(abas[1].linhas[5][1], '06/02/2027');
+  assert.match(abas[1].linhas[5][6], /^OK: liga de 06\/02\/2027 até 17\/02\/2027/);
+});
+
+test('doGet manda temaControle e a lista; datas da célula saem como dd/mm/aaaa', () => {
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  abas[1].linhas[0][1] = 'Carnaval';
+  abas[1].linhas[5][1] = new Date(2027, 1, 6); abas[1].linhas[5][2] = new Date(2027, 1, 17);
+  abas[1].linhas[5][4] = 'Frase PC'; abas[1].linhas[5][5] = 'Frase cel';
+  const r = g.doGet();
+  assert.equal(r.temaControle, 'Carnaval');
+  const c = r.temas[0];
+  assert.deepEqual([c.tema, c.inicio, c.fim, c.situacao, c.faixa, c.faixaCelular], ['Carnaval', '06/02/2027', '17/02/2027', 'ATIVO', 'Frase PC', 'Frase cel']);
+});
+
+test('avisos: data errada, fim antes do início, DESATIVADO, e "Hoje no site" conferido', () => {
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  const t = abas[1];
+  t.linhas[5][1] = '31/13/2027'; t.linhas[5][2] = '17/02/2027';
+  g.conferirTemas();
+  assert.match(t.linhas[5][6], /Data escrita errada/);
+  t.linhas[5][1] = '20/02/2027';
+  g.conferirTemas();
+  assert.match(t.linhas[5][6], /Fim está antes do Início/);
+  t.linhas[5][1] = '06/02/2027'; t.linhas[5][3] = 'DESATIVADO';
+  g.conferirTemas();
+  assert.match(t.linhas[5][6], /DESATIVADO: não liga/);
+  t.linhas[0][1] = 'DESLIGADO';
+  g.conferirTemas();
+  assert.equal(t.linhas[1][1], 'Nenhum tema');
+  t.linhas[0][1] = 'Páscoa';
+  g.conferirTemas();
+  assert.match(t.linhas[1][1], /Páscoa \(ainda não existe no site/);
+});
+
+test('mesma regra do site: o "tema do dia" da planilha é igual ao do motor da página', () => {
+  const abre = '<script id="ab-temas-motor">';
+  const i = html.indexOf(abre);
+  const janela: any = { location: { search: '' }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+  vm.runInNewContext(html.slice(i + abre.length, html.indexOf('</script>', i)),
+    { window: janela, URLSearchParams, JSON, Date, setTimeout: () => 0, clearTimeout() {}, fetch: () => new Promise(() => {}) });
+  const site = janela.abTemas.decidir;
+  const g = carregar([abaDoSite()]);
+  const lista = [
+    { tema: 'Carnaval', inicio: '06/02/2027', fim: '17/02/2027', situacao: 'ATIVO' },
+    { tema: 'Dia das Mães', inicio: '01/05/2027', fim: '09/05/2027', situacao: 'DESATIVADO' },
+    { tema: 'Black Friday', inicio: '22/11/2027', fim: '29/11/2027', situacao: 'ATIVO' },
+    { tema: 'Natal', inicio: '03/11', fim: '04/01', situacao: 'ATIVO' },
+    { tema: 'Páscoa', inicio: '', fim: '', situacao: 'ATIVO' },
+  ];
+  const datas = [[2027, 2, 6], [2027, 2, 18], [2027, 5, 5], [2027, 11, 10], [2027, 11, 25], [2028, 1, 3], [2028, 3, 1]];
+  for (const controle of ['AUTOMÁTICO', '', 'DESLIGADO', 'Carnaval', 'Dia das Mães']) {
+    for (const [a, m, d] of datas) {
+      const hoje = new Date(a, m - 1, d, 12);
+      assert.equal(g.temaDeHoje_(controle, lista, hoje), site({ temaControle: controle, temas: lista }, hoje, '').tema,
+        `controle ${controle}, dia ${d}/${m}/${a}`);
+    }
+  }
+});
+
+test('o onEdit confere a aba Temas e continua conferindo o frete na 1ª aba; menu "Temas AB"', () => {
+  assert.match(GS, /if \(e\.range\.getSheet\(\)\.getName\(\) === ABA_TEMAS\) \{ conferirTemas\(\); return; \}/);
+  assert.match(GS, /\.createMenu\("Temas AB"\)\s*\.addItem\("Preparar aba Temas", "prepararAbaTemas"\)/);
+  assert.match(GS, /\.createMenu\("Frete AB"\)/);
+});

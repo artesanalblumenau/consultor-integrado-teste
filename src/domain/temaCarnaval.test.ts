@@ -1,0 +1,96 @@
+// Tema de Carnaval (Luciano 19/12/2026, prévias aprovadas; "menos é mais"): faixa roxa com texto dourado, pouco
+// confete caindo, serpentina embaixo do menu, máscara colombina nos cards, máscara voando com rastro de confete,
+// confete no "Adicionar" e o mascote fantasiado CORRENDO embaixo (9 quadros, ~4,5 s, a bolinha do chat some).
+// FORA (decisão do Luciano): trio elétrico e mascote sambando.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
+const abre = '<script id="ab-carnaval">';
+const ini = html.indexOf(abre);
+const CARNAVAL = html.slice(ini + abre.length, html.indexOf('</script>', ini));
+const pasta = new URL('../../public/site/imagens/temas/carnaval/', import.meta.url);
+
+test('Carnaval: o bloco existe, roda (não está travado como texto) e espera o motor de temas', () => {
+  assert.ok(ini > 0, 'bloco do Carnaval não encontrado');
+  assert.match(CARNAVAL, /\(window\.abTemas \? window\.abTemas\.quandoDecidir : function \(f\) \{ f\(\); \}\)\(function \(\) \{/);
+});
+
+test('Carnaval só liga quando o motor diz SIM (false ou null = não mexe na página)', () => {
+  for (const resposta of [false, null]) {
+    let mexeu = false;
+    const documento = new Proxy({}, { get() { mexeu = true; throw new Error('mexeu'); } });
+    const janela: any = {
+      location: { search: '' },
+      abTemas: { quandoDecidir: (f: () => void) => f(), ligado: () => resposta, frases: () => ({}), escreverFaixa() {} },
+    };
+    try { vm.runInNewContext(CARNAVAL, { window: janela, document: documento, URLSearchParams, Math, encodeURIComponent }); } catch { /* */ }
+    assert.equal(mexeu, false, `com ligado=${resposta} não pode montar`);
+  }
+  // Sem o motor na página também não liga.
+  assert.match(CARNAVAL, /if \(!window\.abTemas \|\| window\.abTemas\.ligado\("carnaval"\) !== true\) return;/);
+});
+
+test('faixa: frases aprovadas, curta no celular, e a planilha pode trocar as duas', () => {
+  assert.match(CARNAVAL, /faixa: "✦ Carnaval Artesanal ✦ Perfumes para brilhar na folia ✦"/);
+  assert.match(CARNAVAL, /faixaCelular: "✦ Carnaval Artesanal ✦"/);
+  assert.match(CARNAVAL, /escreverFaixa\(faixa, frases\.faixa \|\| CONFIG\.faixa, frases\.faixaCelular \|\| CONFIG\.faixaCelular\)/);
+  assert.match(CARNAVAL, /#ab-carnaval-faixa\{[^}]*white-space:nowrap/); // uma linha só no celular
+});
+
+test('enfeites fixos: serpentina embaixo do menu e máscara no canto de cada card', () => {
+  assert.match(CARNAVAL, /\.ab-carnaval-on header::after\{/);
+  assert.doesNotMatch(CARNAVAL, /header\{position:relative/, 'o menu é sticky: não trocar a posição dele');
+  assert.match(CARNAVAL, /\.ab-carnaval-on #perfumesListContainer>\*::after\{/);
+});
+
+test('confete caindo: pouco e devagar, para quando a aba fica escondida', () => {
+  assert.match(CARNAVAL, /confetes: \{ pc: 34, celular: 18 \}/);
+  assert.match(CARNAVAL, /vy: rnd\(0\.35, 0\.75\)/);
+  assert.match(CARNAVAL, /if \(document\.hidden\) \{ rodando = false; \}/);
+});
+
+test('passagens de vez em quando (16 a 26 s), máscara voando e mascote correndo', () => {
+  assert.match(CARNAVAL, /intervaloMin: 16000,/);
+  assert.match(CARNAVAL, /intervaloMax: 26000/);
+  assert.match(CARNAVAL, /function voarMascara\(\)/);
+  assert.match(CARNAVAL, /papelzinho\(/, 'rastro de confete atrás da máscara');
+  assert.match(CARNAVAL, /quadros: 9,/);
+  assert.match(CARNAVAL, /alturaPc: 150, alturaCelular: 110, duracao: 4500/);
+  assert.match(CARNAVAL, /window\.abCarnaval = \{ mascara: voarMascara, mascote: correrMascote, estouro: estouro \}/);
+});
+
+test('mascote: a bolinha do chat some enquanto ele passa, e ele não passa com o chat aberto', () => {
+  assert.match(CARNAVAL, /body\.abc-mascote-passando #ab-consultor-launcher\{opacity:0;pointer-events:none/);
+  assert.match(CARNAVAL, /#ab-consultor-overlay\.is-open, #ab-atendimento-menu\.is-open/);
+});
+
+test('mascote: os 9 quadros existem na pasta do site e são leves', () => {
+  for (let i = 1; i <= 9; i++) {
+    const arq = new URL(`mascote-correndo-${i}.webp`, pasta);
+    assert.ok(fs.existsSync(arq), `falta mascote-correndo-${i}.webp`);
+    assert.ok(fs.statSync(arq).size < 60_000, `mascote-correndo-${i}.webp pesado demais`);
+  }
+  assert.match(CARNAVAL, /pastaQuadros: "\/site\/imagens\/temas\/carnaval\/mascote-correndo-"/);
+});
+
+test('confete ao clicar em "Adicionar" ao carrinho (botão habilitado)', () => {
+  assert.match(CARNAVAL, /closest\("\[data-cart-add\]"\)/);
+  assert.match(CARNAVAL, /if \(botao && !botao\.disabled\) estouro\(botao\)/);
+  assert.match(html, /data-cart-add data-cart-code=/, 'o botão Adicionar do card continua com data-cart-add');
+});
+
+test('quem pede menos movimento (prefers-reduced-motion) vê só a faixa e os enfeites fixos', () => {
+  assert.match(CARNAVAL, /if \(reduzMovimento \|\| typeof Element\.prototype\.animate !== "function"\) return;/);
+  const iReduz = CARNAVAL.indexOf('if (reduzMovimento ||');
+  assert.ok(iReduz < CARNAVAL.indexOf('iniciarConfete();'));
+  assert.ok(iReduz < CARNAVAL.indexOf('if (auto) agendar();'));
+});
+
+test('decisões do Luciano: sem trio elétrico e sem mascote sambando', () => {
+  assert.doesNotMatch(CARNAVAL, /function trio|abc-trio|trio-carnaval/i);
+  assert.doesNotMatch(CARNAVAL, /function sambar|abc-samba|balanca/i);
+  assert.ok(!fs.existsSync(new URL('trio-carnaval.webp', pasta)));
+});
