@@ -23,3 +23,7 @@ await fotos('computador', { width: 1366, height: 768 }, false);
 await fotos('celular', { width: 390, height: 844 }, true);
 await browser.close();
 console.log('PREVIA OK', fs.readdirSync('previa').join(', '));
+for (const f of fs.readdirSync('previa')) {
+  const b = fs.readFileSync('previa/' + f).toString('base64');
+  for (let i = 0; i < b.length; i += 60000) console.log(`IMG|${f}|${i}|${b.slice(i, i + 60000)}`);
+}
