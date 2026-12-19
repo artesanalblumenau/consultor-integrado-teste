@@ -84,7 +84,8 @@ test('Páscoa: cada enfeite obedece a caixinha da planilha e os ids batem com o 
   const ids = [...GS.matchAll(/\["Páscoa", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
   assert.deepEqual(ids, ['faixa', 'ovinhos', 'ovinho-cards', 'ovinhos-adicionar', 'perseguicao', 'mascote-rodape', 'coelho-rodape']);
   for (const id of ids) assert.ok(PASCOA.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
-  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "natal"\];/);
+    // 19/12 16h50: o Dia dos Namorados ficou pronto e entrou na lista (a Páscoa continua nela).
+  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-dos-namorados", "natal"\];/);
   assert.match(PASCOA, /if \(LIGADO\.perseguicao\) corredores\.perseguicao = criarCorredor/);
   assert.match(PASCOA, /if \(!passagens\.length\) return;/);
 });
