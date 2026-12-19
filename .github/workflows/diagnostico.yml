@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir ano do rodape no ar (so leitura)"
-        run: node scripts/conferir-ano.mjs
+      - name: "Conferir todas as planilhas e o site (so leitura)"
+        run: node scripts/conferir-planilhas-todas.mjs
         env:
           ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
