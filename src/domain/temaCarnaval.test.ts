@@ -44,7 +44,7 @@ test('enfeites fixos: máscara no canto de cada card; SEM serpentina (Luciano 19
   assert.doesNotMatch(CARNAVAL, /header::after/);
   assert.doesNotMatch(CARNAVAL, /serpentina = /);
   assert.doesNotMatch(CARNAVAL, /header\{position:relative/, 'o menu é sticky: não trocar a posição dele');
-  assert.match(CARNAVAL, /\.ab-carnaval-on #perfumesListContainer>\*::after\{/);
+  assert.match(CARNAVAL, /\.abc-mascaras-on #perfumesListContainer>\*::after\{/);
 });
 
 test('confete caindo: pouco e devagar, para quando a aba fica escondida', () => {
@@ -130,4 +130,19 @@ test('rodapé: mascote fantasiado EM PÉ no canto direito de uma faixa acima do 
   assert.match(CARNAVAL, /body\.ab-info-view-active #abc-faixa-rodape\{display:none\}/);
   // Parado: aparece também para quem pede menos movimento (montado antes da trava de movimento).
   assert.ok(CARNAVAL.indexOf('montarRodape();') < CARNAVAL.indexOf('if (reduzMovimento ||'));
+});
+
+test('caixinhas da planilha: cada enfeite do Carnaval só aparece com a caixinha marcada (Luciano 19/12 14h31)', () => {
+  for (const id of ['faixa', 'confete', 'mascara-cards', 'mascara-voando', 'confete-adicionar', 'mascote-correndo', 'mascote-rodape']) {
+    assert.ok(CARNAVAL.includes(`tem("${id}")`), `falta a caixinha ${id}`);
+  }
+  assert.match(CARNAVAL, /if \(LIGADO\.faixa\) \{/);
+  assert.match(CARNAVAL, /if \(LIGADO\.mascaraCards\) document\.body\.classList\.add\("abc-mascaras-on"\);/);
+  assert.match(CARNAVAL, /if \(LIGADO\.mascoteRodape\) montarRodape\(\);/);
+  assert.match(CARNAVAL, /if \(LIGADO\.confete\) iniciarConfete\(\);/);
+  assert.match(CARNAVAL, /if \(LIGADO\.confeteAdicionar\) \{/);
+  assert.match(CARNAVAL, /if \(LIGADO\.mascoteCorrendo\) carregarQuadros\(\);/);
+  assert.match(CARNAVAL, /if \(LIGADO\.mascaraVoando\) passagens\.push\(voarMascara\);/);
+  assert.match(CARNAVAL, /if \(LIGADO\.mascoteCorrendo\) passagens\.push\(correrMascote\);/);
+  assert.match(CARNAVAL, /if \(!passagens\.length\) return;/);
 });

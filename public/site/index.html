@@ -4154,6 +4154,8 @@
    - Planilha ainda sem a aba "Temas" e nada guardado → cada tema não sabe de nada (ligado = null):
      o Natal segue as datas escritas no bloco dele; os outros não ligam.
    - Dois temas ATIVOS na mesma data → vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
+   - Caixinhas de cada enfeite (aba Temas, colunas I a K; Luciano 19/12): desmarcado = aquele enfeite não aparece.
+     Enfeite que não está na planilha fica ligado (abTemas.enfeite("carnaval", "mascote-rodape")).
    ========================================================== */
 (function () {
   "use strict";
@@ -4245,7 +4247,8 @@
   function guardar(dados) {
     try {
       if (dados && Array.isArray(dados.temas)) {
-        window.localStorage.setItem(CHAVE_GUARDADA, JSON.stringify({ temaControle: dados.temaControle || "", temas: dados.temas }));
+        window.localStorage.setItem(CHAVE_GUARDADA, JSON.stringify({ temaControle: dados.temaControle || "", temas: dados.temas,
+          temaEnfeites: dados.temaEnfeites || {} }));
       } else {
         window.localStorage.removeItem(CHAVE_GUARDADA); // planilha sem a aba Temas: esquece o que tinha
       }
@@ -4259,9 +4262,10 @@
   }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [];
+  var resultado = null, esperando = [], enfeitesLidos = {};
   function fechar(dados) {
     if (resultado) return;
+    enfeitesLidos = dados && dados.temaEnfeites && typeof dados.temaEnfeites === "object" ? dados.temaEnfeites : {};
     var pedido = "";
     try { pedido = new URLSearchParams(window.location.search).get("tema") || ""; } catch (e) { pedido = ""; }
     resultado = decidir(dados, new Date(), pedido);
@@ -4276,6 +4280,11 @@
   function ligado(nome) {
     if (!resultado || resultado.tema === null) return null;
     return resultado.tema === nome;
+  }
+  // Caixinha do enfeite na planilha: só desliga quando está DESMARCADA (false); sem linha = ligado.
+  function enfeite(tema, id) {
+    var t = enfeitesLidos[tema];
+    return !(t && t[id] === false);
   }
   function frases(nome) {
     return resultado && resultado.tema === nome ? resultado.frases : { faixa: "", faixaCelular: "" };
@@ -4299,6 +4308,7 @@
     decidir: decidir,
     quandoDecidir: quandoDecidir,
     ligado: ligado,
+    enfeite: enfeite,
     frases: frases,
     escreverFaixa: escreverFaixa,
     resultado: function () { return resultado; }
@@ -4386,6 +4396,15 @@
   if (peloMotor === false) return;
   if (peloMotor === null && !deveLigar()) return;
   var frasesPlanilha = window.abTemas ? window.abTemas.frases("natal") : { faixa: "", faixaCelular: "" };
+  // Caixinhas dos enfeites (planilha MENSAGENS DO SITE, aba Temas, colunas I a K): desmarcado = não aparece.
+  function temEnfeite(id) { return !window.abTemas || !window.abTemas.enfeite || window.abTemas.enfeite("natal", id); }
+  if (!temEnfeite("faixa")) CONFIG.faixa = "";
+  CONFIG.luzes = CONFIG.luzes && temEnfeite("luzes");
+  CONFIG.neve = CONFIG.neve && temEnfeite("neve");
+  CONFIG.fitas = CONFIG.fitas && temEnfeite("lacos");
+  CONFIG.renas = CONFIG.renas && temEnfeite("treno");
+  CONFIG.papaiNoel = CONFIG.papaiNoel && temEnfeite("papai-noel");
+  CONFIG.decoracoes = CONFIG.decoracoes && temEnfeite("rodape");
 
   var reduzMovimento = window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -4691,7 +4710,7 @@
       if (CONFIG.renas) montarTreno();
       if (CONFIG.papaiNoel) { montarChamine(); montarPeek(); }
       window.abNatal = { treno: voarTreno, chamine: descerPapaiNoel };
-      if (auto) agendar();
+      if (auto && (CONFIG.renas || CONFIG.papaiNoel)) agendar();
     }
   }
 
@@ -5006,11 +5025,14 @@
 
   /* ---------- Agenda dos efeitos ---------- */
   function agendar() {
-    setTimeout(voarTreno, 2500);
-    setTimeout(descerPapaiNoel, 11500);
+    // Só o que está ligado nas caixinhas da planilha passa (sem trenó: só Papai Noel; e vice-versa).
+    var treno = CONFIG.renas ? voarTreno : descerPapaiNoel;
+    var papai = CONFIG.papaiNoel ? descerPapaiNoel : voarTreno;
+    setTimeout(treno, 2500);
+    setTimeout(papai, 11500);
     (function ciclo(i) {
       setTimeout(function () {
-        if (!document.hidden) { (i % 3 === 2 ? descerPapaiNoel : voarTreno)(); }
+        if (!document.hidden) { (i % 3 === 2 ? papai : treno)(); }
         ciclo(i + 1);
       }, rnd(CONFIG.intervaloMin, CONFIG.intervaloMax));
     })(0);
@@ -5055,6 +5077,12 @@
   };
   var CORES = ["#ff2e88", "#ffd23f", "#00c48c", "#2ec4ff", "#b06bff", "#f6dc96"];
   var frases = window.abTemas.frases("carnaval");
+  // Caixinhas dos enfeites (planilha MENSAGENS DO SITE, aba Temas, colunas I a K): desmarcado = não aparece.
+  function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("carnaval", id); }
+  var LIGADO = {
+    faixa: tem("faixa"), confete: tem("confete"), mascaraCards: tem("mascara-cards"), mascaraVoando: tem("mascara-voando"),
+    confeteAdicionar: tem("confete-adicionar"), mascoteCorrendo: tem("mascote-correndo"), mascoteRodape: tem("mascote-rodape")
+  };
   var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var qs = new URLSearchParams(window.location.search);
   var auto = qs.get("auto") !== "0";
@@ -5090,9 +5118,9 @@
     "@media(max-width:639px){#ab-carnaval-faixa{font-size:9.5px;letter-spacing:.14em;padding:7px 10px}}",
     /* confete caindo */
     "#ab-carnaval-confete{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:54}",
-    /* máscara colombina no canto de cada card */
-    ".ab-carnaval-on #perfumesListContainer>*{position:relative}",
-    ".ab-carnaval-on #perfumesListContainer>*::after{content:'';position:absolute;top:-14px;right:16px;width:62px;height:40px;",
+    /* máscara colombina no canto de cada card (só com a caixinha marcada: classe abc-mascaras-on) */
+    ".abc-mascaras-on #perfumesListContainer>*{position:relative}",
+    ".abc-mascaras-on #perfumesListContainer>*::after{content:'';position:absolute;top:-14px;right:16px;width:62px;height:40px;",
     "background:url(\"" + mascaraCard + "\") center/contain no-repeat;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}",
     ".ab-carnaval-on .filter-btn.bg-brand-gold{box-shadow:0 0 0 1px rgba(223,192,131,.6),0 4px 20px rgba(123,47,247,.55)}",
     /* máscara voando + rastro */
@@ -5124,21 +5152,26 @@
     estilo.textContent = css.join("");
     document.head.appendChild(estilo);
     document.body.classList.add("ab-carnaval-on");
+    if (LIGADO.mascaraCards) document.body.classList.add("abc-mascaras-on");
 
-    var faixa = document.createElement("div");
-    faixa.id = "ab-carnaval-faixa";
-    faixa.setAttribute("aria-hidden", "true");
-    window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
-    document.body.insertBefore(faixa, document.body.firstChild);
-    montarRodape();
+    if (LIGADO.faixa) {
+      var faixa = document.createElement("div");
+      faixa.id = "ab-carnaval-faixa";
+      faixa.setAttribute("aria-hidden", "true");
+      window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
+      document.body.insertBefore(faixa, document.body.firstChild);
+    }
+    if (LIGADO.mascoteRodape) montarRodape();
 
     if (reduzMovimento || typeof Element.prototype.animate !== "function") return;
 
-    iniciarConfete();
-    document.addEventListener("click", function (ev) {
-      var botao = ev.target && ev.target.closest ? ev.target.closest("[data-cart-add]") : null;
-      if (botao && !botao.disabled) estouro(botao);
-    }, true);
+    if (LIGADO.confete) iniciarConfete();
+    if (LIGADO.confeteAdicionar) {
+      document.addEventListener("click", function (ev) {
+        var botao = ev.target && ev.target.closest ? ev.target.closest("[data-cart-add]") : null;
+        if (botao && !botao.disabled) estouro(botao);
+      }, true);
+    }
 
     elMascara = document.createElement("div");
     elMascara.id = "abc-mascara";
@@ -5153,7 +5186,7 @@
     imgMascote.alt = "";
     elMascote.appendChild(imgMascote);
     document.body.appendChild(elMascote);
-    carregarQuadros();
+    if (LIGADO.mascoteCorrendo) carregarQuadros();
 
     window.abCarnaval = { mascara: voarMascara, mascote: correrMascote, estouro: estouro };
     if (auto) agendar();
@@ -5346,11 +5379,17 @@
 
   /* ---------- agenda das passagens ---------- */
   function agendar() {
+    // Só o que está ligado nas caixinhas da planilha passa; com os dois ligados, se revezam.
+    var passagens = [];
+    if (LIGADO.mascaraVoando) passagens.push(voarMascara);
+    if (LIGADO.mascoteCorrendo) passagens.push(correrMascote);
+    if (!passagens.length) return;
+    var primeira = passagens[passagens.length - 1];
     setTimeout(function () {
-      correrMascote();
+      primeira();
       (function ciclo(i) {
         setTimeout(function () {
-          if (!document.hidden) { (i % 2 === 0 ? voarMascara : correrMascote)(); }
+          if (!document.hidden) { passagens[i % passagens.length](); }
           ciclo(i + 1);
         }, rnd(CONFIG.intervaloMin, CONFIG.intervaloMax));
       })(0);

@@ -203,3 +203,35 @@ test('Natal: motor diz null (planilha sem a aba Temas) → valem as datas do blo
   assert.equal(rodarNatal(null, dia(2027, 1, 4)), true);
   assert.equal(rodarNatal(null, dia(2027, 1, 5)), false);
 });
+
+/* ---------- Caixinhas dos enfeites (Luciano 19/12 14h31) ---------- */
+test('motor: enfeite desmarcado na planilha = false; sem linha = ligado; guardado no aparelho junto', async () => {
+  const dados = { temaControle: 'Carnaval', temas: LISTA, temaEnfeites: { carnaval: { 'mascote-rodape': false, confete: true } } };
+  const m = rodarMotor({ fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(dados) }) });
+  await esperar();
+  assert.equal(m.temas.enfeite('carnaval', 'mascote-rodape'), false);
+  assert.equal(m.temas.enfeite('carnaval', 'confete'), true);
+  assert.equal(m.temas.enfeite('carnaval', 'mascara-voando'), true);
+  assert.equal(m.temas.enfeite('natal', 'neve'), true);
+  assert.equal(JSON.parse(m.loja.abTemasPlanilha).temaEnfeites.carnaval['mascote-rodape'], false);
+  const semPlanilha = rodarMotor({ fetch: () => Promise.reject(new Error('fora')) });
+  await esperar();
+  assert.equal(semPlanilha.temas.enfeite('carnaval', 'mascote-rodape'), true);
+});
+
+test('Natal: cada caixinha desliga o seu enfeite (faixa, luzes, neve, laços, trenó, Papai Noel, rodapé)', () => {
+  const NATAL = bloco('ab-natal');
+  for (const [id, efeito] of [
+    ['faixa', 'CONFIG.faixa = ""'], ['luzes', 'CONFIG.luzes = CONFIG.luzes && temEnfeite("luzes")'],
+    ['neve', 'CONFIG.neve = CONFIG.neve && temEnfeite("neve")'], ['lacos', 'CONFIG.fitas = CONFIG.fitas && temEnfeite("lacos")'],
+    ['treno', 'CONFIG.renas = CONFIG.renas && temEnfeite("treno")'],
+    ['papai-noel', 'CONFIG.papaiNoel = CONFIG.papaiNoel && temEnfeite("papai-noel")'],
+    ['rodape', 'CONFIG.decoracoes = CONFIG.decoracoes && temEnfeite("rodape")'],
+  ]) assert.ok(NATAL.includes(efeito), `Natal sem a caixinha ${id}`);
+  // As caixinhas são lidas ANTES de montar o CSS dos laços e das luzes.
+  assert.ok(NATAL.indexOf('temEnfeite("lacos")') < NATAL.indexOf('if (CONFIG.fitas) {'));
+  assert.ok(NATAL.indexOf('temEnfeite("luzes")') < NATAL.indexOf('if (CONFIG.luzes) {'));
+  // Sem trenó e sem Papai Noel, nada é agendado; com só um, só ele passa.
+  assert.match(NATAL, /if \(auto && \(CONFIG\.renas \|\| CONFIG\.papaiNoel\)\) agendar\(\);/);
+  assert.match(NATAL, /var treno = CONFIG\.renas \? voarTreno : descerPapaiNoel;/);
+});

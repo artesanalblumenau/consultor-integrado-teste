@@ -34,7 +34,7 @@ class Aba {
       setValue: (x: any) => faixa.setValues([[x]]),
       setDataValidation: (v: unknown) => { aba.validacoes[`${r},${c}`] = v; return faixa; },
     };
-    for (const m of ['setNumberFormat', 'setFontWeight', 'setBackground', 'setFontColor', 'setFontStyle', 'setWrap']) faixa[m] = () => faixa;
+    for (const m of ['setNumberFormat', 'setFontWeight', 'setBackground', 'setFontColor', 'setFontStyle', 'setWrap', 'insertCheckboxes']) faixa[m] = () => faixa;
     return faixa;
   }
   setColumnWidth() {} setColumnWidths() {} setFrozenRows() {}
@@ -83,9 +83,10 @@ test('"Preparar aba Temas": aba no FIM, controle AUTOMÁTICO, títulos + explica
   const t = abas.find((a) => a.nome === 'Temas')!;
   assert.ok(t);
   assert.equal(t.linhas[0][1], 'AUTOMÁTICO');
-  assert.deepEqual(t.linhas[3], ['Tema', 'Início', 'Fim', 'Situação', 'Frase da faixa (computador)', 'Frase curta (celular)', 'Aviso']);
+  // Colunas A a G (desde 19/12 14h31 as colunas I a K são a tabela de enfeites).
+  assert.deepEqual(t.linhas[3].slice(0, 7), ['Tema', 'Início', 'Fim', 'Situação', 'Frase da faixa (computador)', 'Frase curta (celular)', 'Aviso']);
   assert.match(String(t.linhas[4][1]), /dd\/mm\/aaaa/);
-  const nomes = t.linhas.slice(5).map((l) => l[0]);
+  const nomes = t.linhas.slice(5).map((l) => l[0]).filter(Boolean);
   assert.deepEqual(nomes, ['Carnaval', 'Páscoa', 'Dia das Mães', 'Dia dos Namorados', 'Dia dos Pais', 'Oktoberfest', 'Halloween', 'Black Friday', 'Natal']);
   t.linhas.slice(5, 13).forEach((l) => { assert.equal(l[1], ''); assert.equal(l[2], ''); assert.equal(l[3], 'ATIVO'); });
   // Caixinhas: controle com AUTOMÁTICO/DESLIGADO/temas; Situação ATIVO/DESATIVADO em todas as linhas; datas como data.
@@ -183,4 +184,51 @@ test('o onEdit confere a aba Temas e continua conferindo o frete na 1ª aba; men
   assert.match(GS, /if \(e\.range\.getSheet\(\)\.getName\(\) === ABA_TEMAS\) \{ conferirTemas\(\); return; \}/);
   assert.match(GS, /\.createMenu\("Temas AB"\)\s*\.addItem\("Preparar aba Temas", "prepararAbaTemas"\)/);
   assert.match(GS, /\.createMenu\("Frete AB"\)/);
+});
+
+/* ---------- Caixinhas dos enfeites (Luciano 19/12 14h31) ---------- */
+test('"Preparar aba Temas" cria a tabela de enfeites (colunas I a K), uma linha por enfeite, todas MARCADAS', () => {
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  const t = abas[1];
+  assert.deepEqual(t.linhas[3].slice(8, 11), ['Tema', 'Enfeite', 'Ligado']);
+  const linhas = t.linhas.slice(5).filter((l) => l && l[8]).map((l) => [l[8], l[9], l[10]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(linhas.filter((l) => l[0] === 'Carnaval').map((l) => l[1]))), [
+    'Faixa roxa do topo', 'Confete caindo', 'Máscara no canto dos cards', 'Máscara voando',
+    'Confete ao clicar em Adicionar', 'Mascote correndo na linha do banner', 'Mascote em pé no rodapé',
+  ]);
+  assert.ok(linhas.filter((l) => l[0] === 'Natal').length >= 7);
+  assert.ok(linhas.every((l) => l[2] === true), 'tudo começa marcado: nada some sozinho');
+  // A lista de temas (A a G) continua igual.
+  assert.equal(t.linhas[5][0], 'Carnaval');
+  assert.equal(t.linhas[13][0], 'Natal');
+});
+
+test('doGet manda temaEnfeites; desmarcar a caixinha manda false; "Preparar" de novo não duplica nem remarca', () => {
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  const t = abas[1];
+  const linhaRodape = t.linhas.findIndex((l) => l && l[8] === 'Carnaval' && l[9] === 'Mascote em pé no rodapé');
+  t.linhas[linhaRodape][10] = false;
+  const r = g.doGet();
+  assert.equal(r.temaEnfeites.carnaval['mascote-rodape'], false);
+  assert.equal(r.temaEnfeites.carnaval['mascote-correndo'], true);
+  assert.equal(r.temaEnfeites.natal.neve, true);
+  g.prepararAbaTemas();
+  assert.equal(t.linhas.filter((l) => l && l[8] === 'Carnaval' && l[9] === 'Mascote em pé no rodapé').length, 1);
+  assert.equal(t.linhas[linhaRodape][10], false, 'o que o Luciano desmarcou continua desmarcado');
+});
+
+test('os ids dos enfeites da planilha são os mesmos que a página usa', () => {
+  const ids = [...GS.matchAll(/\["(Carnaval|Natal)", "[^"]+", "([a-z-]+)"\]/g)].map((m) => [m[1].toLowerCase(), m[2]]);
+  assert.ok(ids.length >= 14);
+  const carnaval = html.slice(html.indexOf('<script id="ab-carnaval">'));
+  const natal = html.slice(html.indexOf('<script id="ab-natal">'), html.indexOf('<script id="ab-carnaval">'));
+  for (const [tema, id] of ids) {
+    const bloco = tema === 'carnaval' ? carnaval : natal;
+    const usa = tema === 'carnaval' ? `tem("${id}")` : `temEnfeite("${id}")`;
+    assert.ok(bloco.includes(usa), `a página não usa o enfeite ${tema}/${id}`);
+  }
 });
