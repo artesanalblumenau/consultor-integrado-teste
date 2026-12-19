@@ -11,16 +11,9 @@ for (const [nome, vp, mob, x] of [['computador', { width: 1366, height: 768 }, f
   await p.goto(U, { waitUntil: 'networkidle', timeout: 90000 });
   await p.waitForTimeout(3500);
   await p.addScriptTag({ content: TEMA });
-  await p.evaluate(({ src, x }) => {
-    const cel = innerWidth < 640, w = cel ? 175 : 250;
-    const l = document.getElementById('ab-consultor-launcher'); if (l) l.style.visibility = 'hidden'; // some enquanto o trio passa
-    const img = document.createElement('img');
-    img.src = src;
-    img.style.cssText = `position:fixed;left:${x}%;bottom:${cel ? 10 : 4}px;width:${w}px;z-index:46;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))`;
-    document.body.appendChild(img);
-  }, { src: TRIO, x });
+  await p.evaluate(() => { const l = document.getElementById('ab-consultor-launcher'); if (l) l.style.visibility = 'hidden'; });
   await p.waitForTimeout(1200);
-  await p.screenshot({ path: `previa/${nome}-trio-do-luciano.jpg`, quality: 82 });
+  await p.screenshot({ path: `previa/${nome}-fundo.jpg`, quality: 82 });
   await p.close();
 }
 await browser.close();
