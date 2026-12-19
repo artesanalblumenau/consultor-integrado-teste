@@ -15,6 +15,9 @@ const BRANCH_CARGA = 'teste-carga-20261204';
 const SITE = 'https://catalogo.artesanalblumenau.workers.dev';
 const FUSO = 'America/Sao_Paulo';
 const BRANCHES_PERMITIDAS = [BRANCH_SITE, BRANCH_CARGA];
+// Lista de tarefas (Luciano 19/12): arquivo próprio num ramo que NÃO publica o site.
+const BRANCH_TAREFAS = 'tarefas';
+const ARQUIVO_TAREFAS = 'tarefas/tarefas.json';
 
 // ---------------------------------------------------------------- menu
 function onOpen() {
@@ -24,6 +27,7 @@ function onOpen() {
     .addItem('3. Rodar teste de carga', 'rodarTesteCarga')
     .addItem('4. Ver resultado do último teste de carga', 'verResultadoTesteCarga')
     .addItem('5. Conferir se o site está no ar', 'conferirSite')
+    .addItem('6. Atualizar lista de tarefas', 'atualizarTarefas')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -276,6 +280,119 @@ function conferirChave() {
   historico_('Conferir a chave', pode ? 'OK' : 'Sem permissão de gravar', repo.full_name);
   avisar_(pode ? 'Chave do GitHub OK: acesso ao ' + repo.full_name + '.' :
     'A chave abre o ' + repo.full_name + ', mas sem permissão de gravar.\nNo GitHub, a chave precisa de "Contents: Read and write" e "Actions: Read-only".');
+}
+
+// ---------------------------------------------------------------- 6. lista de tarefas (Luciano 19/12)
+// A lista mora no arquivo tarefas/tarefas.json, no ramo "tarefas" do GitHub (esse ramo NÃO publica o site).
+// O menu 6: (1) grava o que o Luciano mudou na aba "Tarefas" (Situação, ou tarefa nova numa linha sem Nº);
+// (2) lê a lista de novo (com o que o Claude marcou) e redesenha a aba: o que falta em cima, feito em verde embaixo.
+// A linha "Backup de segurança da versão no ar" é automática: aparece só quando falta (some depois do menu 1).
+const SITUACOES = { falta: '⏳ Falta', esperando: '⏸️ Esperando', ideia: '💡 Ideia', feito: '✅ Feito', tirada: '❌ Tirar' };
+const TITULOS_TAREFAS = ['Nº', 'Tarefa', 'Quem', 'Quando', 'Situação', 'Data'];
+
+function atualizarTarefas() {
+  const arq = lerTarefas_();
+  const aba = aba_('Tarefas');
+  const hoje = Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy');
+  const linhas = aba.getLastRow() > 2 ? aba.getRange(3, 1, aba.getLastRow() - 2, 6).getDisplayValues() : [];
+  const r = mesclarTarefas_(arq.dados, linhas, hoje);
+  if (r.mudancas.length) {
+    r.dados.atualizado = Utilities.formatDate(new Date(), FUSO, "dd/MM/yyyy HH'h'mm");
+    gravarTarefas_(r.dados, arq.sha, 'Tarefas pela ADM AB (Luciano): ' + r.mudancas.join('; ').slice(0, 200));
+  }
+  let backupFalta = false;
+  try { backupFalta = !/^BACKUP DE SEGURANCA OK/.test(String(gh_('GET', '/commits/' + BRANCH_SITE).commit.message)); } catch (e) { /* sem a linha automática */ }
+  const tabela = montarTabelaTarefas_(r.dados, backupFalta);
+  desenharTarefas_(aba, tabela);
+  SpreadsheetApp.getActive().setActiveSheet(aba);
+  historico_('Lista de tarefas', r.mudancas.length ? 'Gravado' : 'Atualizada', r.mudancas.join('; ') || ('faltam ' + tabela.faltam));
+  avisar_((r.mudancas.length ? 'Gravei o que você mudou:\n- ' + r.mudancas.join('\n- ') + '\n\n' : '') +
+    'Faltam ' + tabela.faltam + ' tarefa(s). Estão na aba "Tarefas".');
+}
+
+/** Junta o que está na aba (o Luciano mudou) com o arquivo. Não mexe no arquivo original; devolve uma cópia. */
+function mesclarTarefas_(dadosOriginais, linhasDaAba, hoje) {
+  const dados = JSON.parse(JSON.stringify(dadosOriginais));
+  const porNumero = {};
+  let maior = 0;
+  dados.tarefas.forEach(function (t) { porNumero[String(t.n)] = t; if (Number(t.n) > maior) maior = Number(t.n); });
+  const chavePorTexto = {};
+  Object.keys(SITUACOES).forEach(function (k) { chavePorTexto[SITUACOES[k]] = k; });
+  const mudancas = [];
+  (linhasDaAba || []).forEach(function (l) {
+    const n = String(l[0] == null ? '' : l[0]).trim();
+    const tarefa = String(l[1] == null ? '' : l[1]).trim();
+    const chave = chavePorTexto[String(l[4] == null ? '' : l[4]).trim()] || '';
+    if (n === 'auto') return; // linha automática do backup
+    const t = porNumero[n];
+    if (t) {
+      if (chave && chave !== t.situacao) {
+        t.situacao = chave;
+        t.data = (chave === 'feito' || chave === 'tirada') ? hoje : '';
+        mudancas.push('Nº ' + t.n + ' → ' + SITUACOES[chave]);
+      }
+      return;
+    }
+    if (!n && tarefa) { // tarefa nova escrita pelo Luciano numa linha sem número
+      maior++;
+      const nova = { n: maior, tarefa: tarefa, quem: String(l[2] || '').trim(), quando: String(l[3] || '').trim(), situacao: chave || 'falta', data: '' };
+      if (nova.situacao === 'feito' || nova.situacao === 'tirada') nova.data = hoje;
+      dados.tarefas.push(nova);
+      porNumero[String(maior)] = nova;
+      mudancas.push('nova Nº ' + maior + ': ' + tarefa.slice(0, 60));
+    }
+  });
+  return { dados: dados, mudancas: mudancas };
+}
+
+/** Ordem da aba: o que falta (na ordem de importância do arquivo), esperando, ideias e, embaixo, feito (mais novo primeiro). Tiradas não aparecem. */
+function montarTabelaTarefas_(dados, backupFalta) {
+  const linha = function (t) { return [t.n, t.tarefa, t.quem || '', t.quando || '', SITUACOES[t.situacao] || t.situacao, t.data || '']; };
+  const de = function (sit) { return dados.tarefas.filter(function (t) { return t.situacao === sit; }); };
+  const dataNum = function (d) { const p = String(d || '').split('/'); return p.length === 3 ? Number(p[2] + p[1] + p[0]) : 0; };
+  const linhas = [];
+  if (backupFalta) linhas.push(['auto', 'Backup de segurança da versão no ar (menu 1 desta planilha)', 'Luciano', 'Agora', SITUACOES.falta, '']);
+  de('falta').forEach(function (t) { linhas.push(linha(t)); });
+  const faltam = linhas.length;
+  de('esperando').concat(de('ideia')).forEach(function (t) { linhas.push(linha(t)); });
+  const primeiroFeito = linhas.length;
+  de('feito').sort(function (a, b) { return dataNum(b.data) - dataNum(a.data); }).forEach(function (t) { linhas.push(linha(t)); });
+  return { linhas: linhas, faltam: faltam, primeiroFeito: primeiroFeito };
+}
+
+function desenharTarefas_(aba, tabela) {
+  aba.clear();
+  aba.getRange(1, 1, aba.getMaxRows(), aba.getMaxColumns()).clearDataValidations();
+  aba.getRange(1, 1).setValue('Faltam ' + tabela.faltam + ' tarefa(s). Para marcar: mude a Situação e use o menu "6. Atualizar lista de tarefas". Tarefa nova: escreva numa linha vazia no fim (sem Nº) e use o menu 6.')
+    .setFontWeight('bold');
+  aba.getRange(2, 1, 1, TITULOS_TAREFAS.length).setValues([TITULOS_TAREFAS]).setFontWeight('bold').setBackground(BEGE);
+  aba.setFrozenRows(2);
+  const n = tabela.linhas.length;
+  if (n) {
+    aba.getRange(3, 6, n + 20, 1).setNumberFormat('@'); // data como texto (não vira data do Google)
+    aba.getRange(3, 1, n, TITULOS_TAREFAS.length).setValues(tabela.linhas).setWrap(true).setVerticalAlignment('top');
+    if (n > tabela.primeiroFeito) aba.getRange(3 + tabela.primeiroFeito, 1, n - tabela.primeiroFeito, TITULOS_TAREFAS.length).setBackground('#d9ead3');
+  }
+  const regra = SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(SITUACOES).map(function (k) { return SITUACOES[k]; }), true).setAllowInvalid(false).build();
+  aba.getRange(3, 5, n + 20, 1).setDataValidation(regra);
+  [60, 520, 150, 150, 120, 100].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
+}
+
+function lerTarefas_() {
+  const c = gh_('GET', '/contents/' + ARQUIVO_TAREFAS + '?ref=' + BRANCH_TAREFAS);
+  const texto = Utilities.newBlob(Utilities.base64Decode(String(c.content).replace(/\s/g, ''))).getDataAsString('UTF-8');
+  return { dados: JSON.parse(texto), sha: c.sha };
+}
+
+/** Grava SÓ o arquivo de tarefas, SÓ no ramo "tarefas" (trava: nunca no ramo do site). */
+function gravarTarefas_(dados, sha, mensagem) {
+  if (BRANCH_TAREFAS === BRANCH_SITE || BRANCHES_PERMITIDAS.indexOf(BRANCH_TAREFAS) >= 0) throw new Error('Trava: o ramo de tarefas não pode ser o do site.');
+  gh_('PUT', '/contents/' + ARQUIVO_TAREFAS, {
+    message: mensagem,
+    content: Utilities.base64Encode(JSON.stringify(dados, null, 1), Utilities.Charset.UTF_8),
+    sha: sha,
+    branch: BRANCH_TAREFAS,
+  });
 }
 
 // ---------------------------------------------------------------- GitHub (com travas)
