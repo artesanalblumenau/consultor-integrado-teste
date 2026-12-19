@@ -28,8 +28,9 @@
 //   Sem data = não liga. Dois temas na mesma data: vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
 //   O doGet manda "temaControle" e "temas"; sem a aba Temas, não manda nada (o Natal segue as datas do site).
 //   Prontos no site: Natal e Carnaval (os outros ficam na lista para quando forem feitos).
-//   Caixinhas dos enfeites (colunas I a K da mesma aba): Tema | Enfeite | Ligado. Desmarcado = aquele enfeite não aparece;
-//   enfeite fora da tabela fica ligado. O doGet manda "temaEnfeites" ({ carnaval: { "mascote-rodape": false, ... } }).
+//   Caixinhas dos enfeites (Luciano 19/12 14h45): na PRÓPRIA linha de cada tema, a partir da coluna I,
+//   o nome do enfeite e, do lado, a caixinha (I nome, J caixinha, K nome, L caixinha...). Desmarcado = aquele enfeite
+//   não aparece; enfeite fora da linha fica ligado. O doGet manda "temaEnfeites" ({ carnaval: { "mascote-rodape": false, ... } }).
 
 function doGet() {
   const planilha = SpreadsheetApp.getActiveSpreadsheet();
@@ -403,7 +404,8 @@ const TEMAS_DA_LISTA = ["Carnaval", "Páscoa", "Dia das Mães", "Dia dos Namorad
 const TEMAS_PRONTOS_NO_SITE = ["carnaval", "natal"];
 const LINHA_TITULOS_TEMAS = 4;     // Tema | Início | Fim | Situação | Frase da faixa | Frase curta | Aviso
 const PRIMEIRA_LINHA_TEMAS = 6;    // a linha 5 explica cada coluna
-const COLUNA_ENFEITES = 9;         // I = Tema, J = Enfeite, K = Ligado (caixinha)
+const COLUNA_ENFEITES = 9;         // na linha de cada tema: I nome do enfeite, J caixinha, K nome, L caixinha...
+const MAX_ENFEITES_POR_TEMA = 10;
 // Enfeites de cada tema (o "id" é o nome que a página do site usa; não mudar).
 const ENFEITES_DA_LISTA = [
   ["Carnaval", "Faixa roxa do topo", "faixa"],
@@ -435,17 +437,27 @@ function caixinhaMarcada_(v) {
   return t === "true" || t === "sim" || t === "ativo" || t === "x" || t === "verdadeiro";
 }
 
-// Linhas da tabela de enfeites → { carnaval: { "mascote-rodape": true, ... } }
+function enfeitesDoTema_(tema) {
+  const t = nomeCurtoTema_(tema);
+  return ENFEITES_DA_LISTA.filter(function (e) { return nomeCurtoTema_(e[0]) === t; });
+}
+
+// Linha de cada tema, da coluna I em diante (nome, caixinha, nome, caixinha...) → { carnaval: { "mascote-rodape": true, ... } }
 function lerEnfeites_(aba) {
   const enfeites = {};
   const ultima = aba.getLastRow();
   if (ultima < PRIMEIRA_LINHA_TEMAS) return enfeites;
-  const valores = aba.getRange(PRIMEIRA_LINHA_TEMAS, COLUNA_ENFEITES, ultima - PRIMEIRA_LINHA_TEMAS + 1, 3).getValues();
+  const largura = COLUNA_ENFEITES - 1 + 2 * MAX_ENFEITES_POR_TEMA;
+  const valores = aba.getRange(PRIMEIRA_LINHA_TEMAS, 1, ultima - PRIMEIRA_LINHA_TEMAS + 1, largura).getValues();
   valores.forEach(function (l) {
-    const id = idDoEnfeite_(l[0], l[1]);
-    if (!id) return;
-    const tema = nomeCurtoTema_(l[0]);
-    (enfeites[tema] = enfeites[tema] || {})[id] = caixinhaMarcada_(l[2]);
+    const tema = String(l[0] || "").trim();
+    if (!tema) return;
+    for (let k = 0; k < MAX_ENFEITES_POR_TEMA; k++) {
+      const id = idDoEnfeite_(tema, l[COLUNA_ENFEITES - 1 + 2 * k]);
+      if (!id) continue;
+      const slug = nomeCurtoTema_(tema);
+      (enfeites[slug] = enfeites[slug] || {})[id] = caixinhaMarcada_(l[COLUNA_ENFEITES + 2 * k]);
+    }
   });
   return enfeites;
 }
@@ -580,35 +592,61 @@ function prepararAbaTemas() {
   aba.getRange(LINHA_TITULOS_TEMAS + 1, 1, 1, 7).setFontStyle("italic").setFontColor("#777777").setWrap(true);
   aba.setColumnWidth(1, 150); aba.setColumnWidths(2, 2, 110); aba.setColumnWidth(4, 120);
   aba.setColumnWidths(5, 2, 300); aba.setColumnWidth(7, 340);
-  aba.setColumnWidth(8, 30); aba.setColumnWidth(9, 110); aba.setColumnWidth(10, 280); aba.setColumnWidth(11, 70);
+  aba.setColumnWidth(8, 30);
   aba.setFrozenRows(LINHA_TITULOS_TEMAS + 1);
   conferirTemas();
 }
 
-// Tabela de caixinhas dos enfeites (colunas I a K): cria só as linhas que faltam, já MARCADAS (nada some sozinho).
+// Caixinhas dos enfeites na PRÓPRIA linha de cada tema (coluna I em diante: nome, caixinha, nome, caixinha...).
+// Cria só o que falta, já MARCADO (nada some sozinho). Converte a tabela antiga (I Tema | J Enfeite | K Ligado, 19/12 14h31),
+// guardando o que o Luciano já tinha desmarcado.
 function prepararEnfeites_(aba) {
-  aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_ENFEITES, 2, 3).setValues([
-    ["Tema", "Enfeite", "Ligado"],
-    ["De qual tema é", "O que aparece no site", "Desmarcado = não aparece"]
-  ]);
-  aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_ENFEITES, 1, 3).setFontWeight("bold").setBackground(null).setFontColor("#000000");
-  aba.getRange(LINHA_TITULOS_TEMAS + 1, COLUNA_ENFEITES, 1, 3).setFontStyle("italic").setFontColor("#777777").setWrap(true);
-
   const ultima = Math.max(aba.getLastRow(), PRIMEIRA_LINHA_TEMAS);
-  const lidos = aba.getRange(PRIMEIRA_LINHA_TEMAS, COLUNA_ENFEITES, ultima - PRIMEIRA_LINHA_TEMAS + 1, 2).getValues();
-  let proxima = PRIMEIRA_LINHA_TEMAS;
-  const existentes = {};
-  lidos.forEach(function (l, i) {
-    if (String(l[0] || "").trim() || String(l[1] || "").trim()) proxima = PRIMEIRA_LINHA_TEMAS + i + 1;
-    const id = idDoEnfeite_(l[0], l[1]);
-    if (id) existentes[nomeCurtoTema_(l[0]) + "/" + id] = true;
+  const n = ultima - PRIMEIRA_LINHA_TEMAS + 1;
+  const antigos = {};
+  if (String(aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_ENFEITES).getDisplayValue()).trim() === "Tema" &&
+      String(aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_ENFEITES + 1).getDisplayValue()).trim() === "Enfeite") {
+    aba.getRange(PRIMEIRA_LINHA_TEMAS, COLUNA_ENFEITES, n, 3).getValues().forEach(function (l) {
+      const id = idDoEnfeite_(l[0], l[1]);
+      if (id) antigos[nomeCurtoTema_(l[0]) + "/" + id] = caixinhaMarcada_(l[2]);
+    });
+    const velho = aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_ENFEITES, ultima - LINHA_TITULOS_TEMAS + 1, 3);
+    velho.clearDataValidations();
+    velho.clearContent();
+  }
+
+  aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_ENFEITES, 2, 1).setValues([
+    ["Enfeites do tema (nome e, do lado, a caixinha)"],
+    ["Desmarcado = aquele enfeite não aparece no site"]
+  ]);
+  aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_ENFEITES).setFontWeight("bold").setBackground(null).setFontColor("#000000");
+  aba.getRange(LINHA_TITULOS_TEMAS + 1, COLUNA_ENFEITES).setFontStyle("italic").setFontColor("#777777");
+
+  const largura = COLUNA_ENFEITES - 1 + 2 * MAX_ENFEITES_POR_TEMA;
+  const valores = aba.getRange(PRIMEIRA_LINHA_TEMAS, 1, n, largura).getValues();
+  valores.forEach(function (l, i) {
+    const tema = String(l[0] || "").trim();
+    if (!tema) return;
+    const linha = PRIMEIRA_LINHA_TEMAS + i;
+    const tem = {};
+    let livre = 0;
+    for (let k = 0; k < MAX_ENFEITES_POR_TEMA; k++) {
+      const nome = String(l[COLUNA_ENFEITES - 1 + 2 * k] || "").trim();
+      if (nome) { livre = k + 1; const id = idDoEnfeite_(tema, nome); if (id) tem[id] = true; }
+    }
+    enfeitesDoTema_(tema).forEach(function (e) {
+      if (tem[e[2]] || livre >= MAX_ENFEITES_POR_TEMA) return;
+      const coluna = COLUNA_ENFEITES + 2 * livre;
+      const chave = nomeCurtoTema_(tema) + "/" + e[2];
+      aba.getRange(linha, coluna).setValue(e[1]);
+      aba.getRange(linha, coluna + 1).insertCheckboxes().setValue(chave in antigos ? antigos[chave] : true);
+      livre++;
+    });
   });
-  ENFEITES_DA_LISTA.forEach(function (e) {
-    if (existentes[nomeCurtoTema_(e[0]) + "/" + e[2]]) return;
-    aba.getRange(proxima, COLUNA_ENFEITES, 1, 2).setValues([[e[0], e[1]]]);
-    aba.getRange(proxima, COLUNA_ENFEITES + 2).insertCheckboxes().setValue(true);
-    proxima++;
-  });
+  for (let k = 0; k < MAX_ENFEITES_POR_TEMA; k++) {
+    aba.setColumnWidth(COLUNA_ENFEITES + 2 * k, 190);
+    aba.setColumnWidth(COLUNA_ENFEITES + 2 * k + 1, 34);
+  }
 }
 
 function conferirTemas() {
