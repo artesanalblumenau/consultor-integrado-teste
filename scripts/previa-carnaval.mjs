@@ -6,17 +6,17 @@ const TEMA = fs.readFileSync('scripts/tema-carnaval.js', 'utf8');
 const TRIO = 'data:image/webp;base64,' + fs.readFileSync('scripts/trio-carnaval.webp').toString('base64');
 fs.mkdirSync('previa', { recursive: true });
 const browser = await chromium.launch();
-for (const [nome, vp, mob, x] of [['computador', { width: 1366, height: 768 }, false, 38], ['celular', { width: 390, height: 844 }, true, 6]]) {
+for (const [nome, vp, mob, x] of [['computador', { width: 1366, height: 768 }, false, 42], ['celular', { width: 390, height: 844 }, true, 32]]) {
   const p = await browser.newPage({ viewport: vp, deviceScaleFactor: mob ? 2 : 1, isMobile: mob, hasTouch: mob });
   await p.goto(U, { waitUntil: 'networkidle', timeout: 90000 });
   await p.waitForTimeout(3500);
   await p.addScriptTag({ content: TEMA });
   await p.evaluate(({ src, x }) => {
-    const cel = innerWidth < 640, w = cel ? 300 : 430;
+    const cel = innerWidth < 640, w = cel ? 175 : 250;
     const l = document.getElementById('ab-consultor-launcher'); if (l) l.style.visibility = 'hidden'; // some enquanto o trio passa
     const img = document.createElement('img');
     img.src = src;
-    img.style.cssText = `position:fixed;left:${x}%;bottom:${cel ? 70 : 6}px;width:${w}px;z-index:46;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))`;
+    img.style.cssText = `position:fixed;left:${x}%;bottom:${cel ? 10 : 4}px;width:${w}px;z-index:46;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))`;
     document.body.appendChild(img);
   }, { src: TRIO, x });
   await p.waitForTimeout(1200);
