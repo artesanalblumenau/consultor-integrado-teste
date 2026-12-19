@@ -101,7 +101,8 @@ test('"Preparar aba Temas": aba no FIM, controle AUTOMÁTICO, títulos + explica
   assert.equal((t.validacoes['6,2'] as any).data, true);
   // Avisos na coluna G
   assert.match(t.linhas[5][6], /Sem data: não liga/);
-  assert.match(t.linhas[6][6], /Ainda não existe no site/);
+  // Páscoa ficou pronta em 19/12 15h10: o aviso de "não existe" vale para os temas ainda não feitos (Dia das Mães).
+  assert.match(t.linhas[7][6], /Ainda não existe no site/);
 });
 
 test('o Natal entra com as datas que já estão no ar (03/11/2026 a 04/01/2027), para não sumir ao colar', () => {
@@ -156,9 +157,9 @@ test('avisos: data errada, fim antes do início, DESATIVADO, e "Hoje no site" co
   t.linhas[0][1] = 'DESLIGADO';
   g.conferirTemas();
   assert.equal(t.linhas[1][1], 'Nenhum tema');
-  t.linhas[0][1] = 'Páscoa';
+  t.linhas[0][1] = 'Dia das Mães';
   g.conferirTemas();
-  assert.match(t.linhas[1][1], /Páscoa \(ainda não existe no site/);
+  assert.match(t.linhas[1][1], /Dia das Mães \(ainda não existe no site/);
 });
 
 test('mesma regra do site: o "tema do dia" da planilha é igual ao do motor da página', () => {
@@ -200,7 +201,7 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   const g = carregar(abas);
   g.prepararAbaTemas();
   const t = abas[1];
-  const carnaval = t.linhas[5], natal = t.linhas[13], pascoa = t.linhas[6];
+  const carnaval = t.linhas[5], natal = t.linhas[13], maes = t.linhas[7];
   assert.equal(carnaval[0], 'Carnaval');
   assert.deepEqual(JSON.parse(JSON.stringify(pares(carnaval))), [
     ['Faixa roxa do topo', true], ['Confete caindo', true], ['Máscara no canto dos cards', true], ['Máscara voando', true],
@@ -209,7 +210,8 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   assert.equal(natal[0], 'Natal');
   assert.equal(pares(natal).length, 7);
   assert.ok(pares(natal).every((p) => p[1] === true));
-  assert.equal(pares(pascoa).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
+  assert.equal(pares(maes).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
+  assert.equal(pares(t.linhas[6]).length, 7, 'Páscoa (pronta em 19/12): 7 caixinhas');
   assert.match(String(t.linhas[3][8]), /Enfeites do tema/);
 });
 
@@ -245,7 +247,8 @@ test('"Preparar" converte a tabela antiga (I Tema | J Enfeite | K Ligado) e guar
   assert.equal(pares(carnaval).length, 7);
   assert.equal(carnaval[carnaval.indexOf('Mascote em pé no rodapé') + 1], false);
   assert.equal(carnaval[carnaval.indexOf('Faixa roxa do topo') + 1], true);
-  assert.equal(pares(t.linhas[6]).length, 0, 'a linha da Páscoa ficou limpa (sobra da tabela antiga apagada)');
+  assert.ok(pares(t.linhas[6]).every((p) => !String(p[0]).startsWith('Mascote em pé')), 'a linha da Páscoa ficou sem as sobras do Carnaval da tabela antiga');
+  assert.equal(pares(t.linhas[6]).length, 7);
   assert.equal(g.doGet().temaEnfeites.carnaval['mascote-rodape'], false);
 });
 

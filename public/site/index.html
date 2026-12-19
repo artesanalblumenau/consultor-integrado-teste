@@ -5401,6 +5401,316 @@
 });
 </script>
 
+<!-- ===== TEMA DE PÁSCOA (Luciano 19/12/2026, mesmo esquema do Carnaval) =====
+     Liga pelo MOTOR DE TEMAS (planilha MENSAGENS DO SITE, aba Temas) ou pelo link ?tema=pascoa.
+     Testes: src/domain/temaPascoa.test.ts. ===== -->
+<script id="ab-pascoa">
+/* ==========================================================
+   TEMA DE PÁSCOA – Artesanal Blumenau
+   Mesmas posições do Carnaval (Luciano 19/12 15h10): faixa no topo, ovinhos caindo devagar, ovinho no canto
+   de cada card, ovinhos ao clicar em "Adicionar", o mascote ANDANDO com a cesta e o COELHINHO pulando, os dois
+   em pé na LINHA DE BAIXO DO BANNER (padrão de todos os temas), e o mascote parado no canto direito, acima do rodapé.
+   Imagens do Luciano (9 quadros cada, fundo transparente) em /site/imagens/temas/pascoa/.
+   Cada enfeite tem a sua caixinha na linha da Páscoa da aba Temas.
+   Para testar fora da época: endereço-do-site/?tema=pascoa   (desligar num teste: ?tema=off)
+   ========================================================== */
+(window.abTemas ? window.abTemas.quandoDecidir : function (f) { f(); })(function () {
+  "use strict";
+  if (!window.abTemas || window.abTemas.ligado("pascoa") !== true) return;
+
+  var PASTA = "/site/imagens/temas/pascoa/";
+  var CONFIG = {
+    faixa: "✦ Feliz Páscoa ✦ Perfumes para presentear com carinho ✦",
+    faixaCelular: "✦ Feliz Páscoa ✦",
+    ovinhos: { pc: 22, celular: 12 },   // poucos, caindo devagar
+    intervaloMin: 10000,                // mascote e coelhinho se revezam (cada um volta a cada ~20 a 28 s)
+    intervaloMax: 14000,
+    mascoteRodape: PASTA + "mascote-rodape.webp",
+    corredores: {
+      mascote: { quadros: PASTA + "mascote-andando-", alturaPc: 90, alturaCelular: 64, duracao: 9000, trocaQuadro: 115, pulo: 0 },
+      coelho: { quadros: PASTA + "coelho-", alturaPc: 62, alturaCelular: 46, duracao: 7000, trocaQuadro: 90, pulo: 7 }
+    }
+  };
+  var CORES = ["#f9a8d4", "#fde68a", "#a7f3d0", "#bfdbfe", "#ddd6fe", "#fdba74"];
+  var frases = window.abTemas.frases("pascoa");
+  // Caixinhas dos enfeites (planilha MENSAGENS DO SITE, aba Temas, linha da Páscoa): desmarcado = não aparece.
+  function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("pascoa", id); }
+  var LIGADO = {
+    faixa: tem("faixa"), ovinhos: tem("ovinhos"), ovinhoCards: tem("ovinho-cards"), coelho: tem("coelho"),
+    mascoteAndando: tem("mascote-andando"), ovinhosAdicionar: tem("ovinhos-adicionar"), mascoteRodape: tem("mascote-rodape")
+  };
+  var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var qs = new URLSearchParams(window.location.search);
+  var auto = qs.get("auto") !== "0";
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function celular() { return window.innerWidth < 640; }
+
+  /* ====================== desenhos ====================== */
+  var ovinhoCard = "data:image/svg+xml," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 64'>" +
+    "<defs><linearGradient id='o' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#f6dc96'/><stop offset='1' stop-color='#b8893a'/></linearGradient></defs>" +
+    "<ellipse cx='30' cy='36' rx='21' ry='26' fill='#c4b5fd' stroke='url(#o)' stroke-width='2.5'/>" +
+    "<path d='M10 32 Q20 26 30 32 T50 32' stroke='#f9a8d4' stroke-width='4' fill='none'/>" +
+    "<path d='M11 44 Q20 38 30 44 T49 44' stroke='#fde68a' stroke-width='4' fill='none'/>" +
+    "<circle cx='22' cy='22' r='2.4' fill='#fff'/><circle cx='36' cy='18' r='2' fill='#fff'/><circle cx='40' cy='52' r='2.2' fill='#fff'/>" +
+    "<path d='M30 10 C22 0 14 4 18 10 C21 14 27 12 30 10Z M30 10 C38 0 46 4 42 10 C39 14 33 12 30 10Z' fill='url(#o)'/>" +
+    "<circle cx='30' cy='10' r='3' fill='#e3b95c'/></svg>");
+
+  /* ====================== CSS ====================== */
+  var css = [
+    /* faixa do topo: chocolate e lilás com texto dourado */
+    "#ab-pascoa-faixa{position:relative;z-index:41;text-align:center;padding:9px 14px;font-family:'Cinzel',Georgia,serif;font-weight:600;",
+    "font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:#FFE9A8;text-shadow:0 1px 2px rgba(0,0,0,.6);",
+    "border-bottom:1px solid rgba(197,160,89,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
+    "background:radial-gradient(ellipse 4px 5px at 7% 45%,#f9a8d4 0 99%,transparent),radial-gradient(ellipse 4px 5px at 16% 62%,#fde68a 0 99%,transparent),",
+    "radial-gradient(ellipse 4px 5px at 84% 40%,#a7f3d0 0 99%,transparent),radial-gradient(ellipse 4px 5px at 93% 64%,#c4b5fd 0 99%,transparent),",
+    "linear-gradient(90deg,#1a1110 0%,#3a2418 35%,#3b2a4a 65%,#1a1110 100%)}",
+    "@media(max-width:639px){#ab-pascoa-faixa{font-size:9.5px;letter-spacing:.14em;padding:7px 10px}}",
+    /* ovinhos caindo */
+    "#ab-pascoa-ovinhos{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:54}",
+    /* ovinho no canto de cada card (só com a caixinha marcada: classe abp-ovinhos-on) */
+    ".abp-ovinhos-on #perfumesListContainer>*{position:relative}",
+    ".abp-ovinhos-on #perfumesListContainer>*::after{content:'';position:absolute;top:-16px;right:18px;width:38px;height:42px;",
+    "background:url(\"" + ovinhoCard + "\") center/contain no-repeat;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}",
+    /* pista dos que andam na linha de baixo do banner (largura da tela, corta o que passa da borda) */
+    ".abp-pista{position:absolute;left:0;top:0;width:100%;overflow:hidden;display:none;z-index:39;pointer-events:none}",
+    ".abp-pista img{display:block;height:100%;width:auto;will-change:transform;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}",
+    "body.abp-passando #ab-consultor-launcher{opacity:0;pointer-events:none;transition:opacity .25s}",
+    /* faixa acima do rodapé com o mascote parado no canto direito */
+    "#abp-faixa-rodape{position:relative;height:215px;width:100%;overflow:hidden;pointer-events:none;",
+    "background:linear-gradient(to top,rgba(196,181,253,.14),rgba(196,181,253,0) 30%)}",
+    ".abp-rodape-mascote{position:absolute;right:3%;bottom:0;height:205px;width:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
+    "@media(max-width:639px){#abp-faixa-rodape{height:165px}.abp-rodape-mascote{height:155px;right:2%}}",
+    "body.ab-info-view-active #abp-faixa-rodape{display:none}",
+    /* ovinhos do "Adicionar" */
+    ".abp-estouro{position:fixed;left:0;top:0;pointer-events:none;z-index:60;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%}"
+  ];
+
+  /* ====================== montar ====================== */
+  var corredores = {}, ocupado = false;
+
+  function montar() {
+    var estilo = document.createElement("style");
+    estilo.id = "ab-pascoa-estilo";
+    estilo.textContent = css.join("");
+    document.head.appendChild(estilo);
+    document.body.classList.add("ab-pascoa-on");
+    if (LIGADO.ovinhoCards) document.body.classList.add("abp-ovinhos-on");
+
+    if (LIGADO.faixa) {
+      var faixa = document.createElement("div");
+      faixa.id = "ab-pascoa-faixa";
+      faixa.setAttribute("aria-hidden", "true");
+      window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
+      document.body.insertBefore(faixa, document.body.firstChild);
+    }
+    if (LIGADO.mascoteRodape) montarRodape();
+
+    if (reduzMovimento || typeof Element.prototype.animate !== "function") return;
+
+    if (LIGADO.ovinhos) iniciarOvinhos();
+    if (LIGADO.ovinhosAdicionar) {
+      document.addEventListener("click", function (ev) {
+        var botao = ev.target && ev.target.closest ? ev.target.closest("[data-cart-add]") : null;
+        if (botao && !botao.disabled) estouro(botao);
+      }, true);
+    }
+    if (LIGADO.mascoteAndando) corredores.mascote = criarCorredor("abp-mascote", CONFIG.corredores.mascote);
+    if (LIGADO.coelho) corredores.coelho = criarCorredor("abp-coelho", CONFIG.corredores.coelho);
+
+    window.abPascoa = {
+      mascote: function () { passar(corredores.mascote); },
+      coelho: function () { passar(corredores.coelho); },
+      estouro: estouro
+    };
+    if (auto) agendar();
+  }
+
+  /* ---------- mascote parado acima do rodapé ---------- */
+  function montarRodape() {
+    var rod = document.querySelector("footer");
+    if (!rod || document.getElementById("abp-faixa-rodape")) return;
+    var im = new Image();
+    im.alt = "";
+    im.className = "abp-rodape-mascote";
+    im.onload = function () {
+      var f = document.createElement("div");
+      f.id = "abp-faixa-rodape";
+      f.setAttribute("aria-hidden", "true");
+      f.appendChild(im);
+      rod.parentNode.insertBefore(f, rod);
+    };
+    im.src = CONFIG.mascoteRodape;
+  }
+
+  /* ---------- ovinhos caindo devagar ---------- */
+  function iniciarOvinhos() {
+    var canvas = document.createElement("canvas");
+    canvas.id = "ab-pascoa-ovinhos";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    var w = 0, h = 0, ovos = [], rodando = true, ultimo = 0;
+    function novo(emQualquerAltura) {
+      return { x: rnd(0, w), y: emQualquerAltura ? rnd(0, h) : -14, vy: rnd(0.3, 0.6), fase: rnd(0, 6.28),
+               giro: rnd(-0.015, 0.015), ang: rnd(-0.5, 0.5), cor: CORES[Math.floor(rnd(0, CORES.length))],
+               listra: CORES[Math.floor(rnd(0, CORES.length))], t: rnd(6, 9) };
+    }
+    function ajustar() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = celular() ? CONFIG.ovinhos.celular : CONFIG.ovinhos.pc;
+      while (ovos.length < n) ovos.push(novo(true));
+      ovos.length = n;
+    }
+    function quadro(agora) {
+      if (!rodando) return;
+      var passo = ultimo ? Math.min((agora - ultimo) / 16.67, 3) : 1;
+      ultimo = agora;
+      ctx.clearRect(0, 0, w, h);
+      ovos.forEach(function (o, i) {
+        o.y += o.vy * passo; o.fase += 0.015 * passo; o.ang += o.giro * passo;
+        o.x += Math.sin(o.fase) * 0.3 * passo;
+        if (o.y > h + 16) ovos[i] = novo(false);
+        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.ang); ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.ellipse(0, 0, o.t * 0.72, o.t, 0, 0, 6.28); ctx.fillStyle = o.cor; ctx.fill();
+        ctx.beginPath(); ctx.rect(-o.t, -o.t * 0.12, o.t * 2, o.t * 0.24); ctx.save(); ctx.clip();
+        ctx.beginPath(); ctx.ellipse(0, 0, o.t * 0.72, o.t, 0, 0, 6.28); ctx.fillStyle = o.listra; ctx.fill(); ctx.restore();
+        ctx.restore();
+      });
+      requestAnimationFrame(quadro);
+    }
+    ajustar();
+    window.addEventListener("resize", ajustar);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { rodando = false; }
+      else if (!rodando) { rodando = true; ultimo = 0; requestAnimationFrame(quadro); }
+    });
+    requestAnimationFrame(quadro);
+  }
+
+  /* ---------- quem anda na linha de baixo do banner (mascote e coelhinho) ---------- */
+  function criarCorredor(id, cfg) {
+    var pista = document.createElement("div");
+    pista.id = id;
+    pista.className = "abp-pista";
+    pista.setAttribute("aria-hidden", "true");
+    var img = document.createElement("img");
+    img.alt = "";
+    pista.appendChild(img);
+    document.body.appendChild(pista);
+    var c = { cfg: cfg, pista: pista, img: img, quadros: [], prontos: false };
+    var faltam = 9, i;
+    for (i = 1; i <= 9; i++) {
+      (function (im) {
+        im.onload = function () { if (--faltam === 0) c.prontos = true; };
+        im.onerror = function () { faltam = -1; }; // quadro faltando: esse não passa (o resto do tema continua)
+        im.src = cfg.quadros + i + ".webp";
+        c.quadros.push(im);
+      })(new Image());
+    }
+    return c;
+  }
+
+  function chatAberto() {
+    return !!document.querySelector("#ab-consultor-overlay.is-open, #ab-atendimento-menu.is-open");
+  }
+  // Alguém digitando (busca, CEP, chat...): ninguém passa.
+  function digitando() {
+    var a = document.activeElement;
+    return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+  }
+  // Pés na linha de baixo do banner (mede na hora). Banner escondido ou fora da tela → null (não passa).
+  function topoNaLinha(alt) {
+    var banner = document.querySelector(".ab-banner-carousel");
+    var r = banner ? banner.getBoundingClientRect() : null;
+    if (!r || r.height < 40 || r.bottom < 60 || r.bottom > window.innerHeight) return null;
+    return Math.round(r.bottom + (window.pageYOffset || 0) - alt + 2);
+  }
+
+  function passar(c) {
+    if (!c || ocupado || !c.prontos || chatAberto() || digitando()) return;
+    var m = c.cfg, alt = celular() ? m.alturaCelular : m.alturaPc;
+    var topo = topoNaLinha(alt);
+    if (topo === null) return;
+    ocupado = true;
+    var larg = Math.round(alt * c.quadros[0].naturalWidth / c.quadros[0].naturalHeight);
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var pulo = m.pulo ? m.pulo + 4 : 0; // o coelhinho pula: a pista fica um pouco mais alta para caber o pulo
+    c.pista.style.height = (alt + pulo) + "px";
+    c.pista.style.top = (topo - pulo) + "px";
+    c.img.src = c.quadros[0].src;
+    c.img.style.transform = "translate(" + (-larg - 10) + "px," + pulo + "px)";
+    c.pista.style.display = "block";
+    document.body.classList.add("abp-passando");
+    var banner = document.querySelector(".ab-banner-carousel");
+    var comeco = 0, quadroAtual = 0, ultimaTroca = 0;
+    function passo(agora) {
+      if (!comeco) { comeco = agora; ultimaTroca = agora; }
+      var t = Math.min((agora - comeco) / m.duracao, 1);
+      // O banner sumiu no meio do caminho (busca, Informações...): some junto, na hora.
+      if (!banner || banner.getBoundingClientRect().height < 40) t = 1;
+      if (agora - ultimaTroca >= m.trocaQuadro) {
+        ultimaTroca = agora;
+        quadroAtual = (quadroAtual + 1) % c.quadros.length;
+        c.img.src = c.quadros[quadroAtual].src;
+      }
+      var y = m.pulo ? pulo - Math.abs(Math.sin(quadroAtual / c.quadros.length * Math.PI)) * m.pulo : 0;
+      c.img.style.transform = "translate(" + (-larg - 10 + (vw + larg + 20) * t) + "px," + y + "px)";
+      if (t < 1) requestAnimationFrame(passo);
+      else {
+        c.pista.style.display = "none"; // fim do caminho (ou o banner sumiu)
+        ocupado = false;
+        setTimeout(function () { document.body.classList.remove("abp-passando"); }, 300);
+      }
+    }
+    requestAnimationFrame(passo);
+  }
+
+  /* ---------- ovinhos ao clicar em "Adicionar" ---------- */
+  function estouro(el) {
+    var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, i;
+    for (i = 0; i < 16; i++) {
+      var s = document.createElement("div"), ang = (i / 16) * 6.28 + rnd(-0.2, 0.2), dist = rnd(35, 80);
+      s.className = "abp-estouro";
+      s.style.cssText += ";width:9px;height:12px;background:" + CORES[i % CORES.length];
+      document.body.appendChild(s);
+      var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * 0.8;
+      var a = s.animate([
+        { transform: "translate(" + cx + "px," + cy + "px) rotate(0deg)", opacity: 1 },
+        { transform: "translate(" + (cx + dx) + "px," + (cy + dy) + "px) rotate(" + rnd(-90, 90) + "deg)", opacity: 1, offset: 0.55 },
+        { transform: "translate(" + (cx + dx * 1.1) + "px," + (cy + dy + 45) + "px) rotate(" + rnd(-180, 180) + "deg)", opacity: 0 }
+      ], { duration: rnd(850, 1100), easing: "cubic-bezier(.2,.7,.4,1)" });
+      a.onfinish = (function (el2) { return function () { el2.remove(); }; })(s);
+    }
+  }
+
+  /* ---------- agenda das passagens ---------- */
+  function agendar() {
+    // Só o que está ligado nas caixinhas passa; com os dois ligados, se revezam.
+    var passagens = [];
+    if (corredores.coelho) passagens.push(function () { passar(corredores.coelho); });
+    if (corredores.mascote) passagens.push(function () { passar(corredores.mascote); });
+    if (!passagens.length) return;
+    var primeira = passagens[passagens.length - 1];
+    setTimeout(function () {
+      primeira();
+      (function ciclo(i) {
+        setTimeout(function () {
+          if (!document.hidden) { passagens[i % passagens.length](); }
+          ciclo(i + 1);
+        }, rnd(CONFIG.intervaloMin, CONFIG.intervaloMax));
+      })(0);
+    }, 4000);
+  }
+
+  if (document.body) montar();
+  else document.addEventListener("DOMContentLoaded", montar);
+});
+</script>
+
 <button id="abVoltarTopo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo">
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
