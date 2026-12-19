@@ -357,7 +357,7 @@ export function ChatWorkspace({
             aria-hidden="true"
           />
           <p className="min-w-0">
-            Este atendimento é realizado por inteligência artificial. As sugestões são orientativas e podem variar conforme a percepção de cada pessoa.
+            Este atendimento é realizado por inteligência artificial. As sugestões são orientativas e podem variar conforme a percepção de cada pessoa. As perguntas são guardadas, sem nome ou telefone, para melhorar o atendimento.
           </p>
         </div>
       </form>
