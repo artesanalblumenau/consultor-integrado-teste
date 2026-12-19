@@ -13,12 +13,16 @@ const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta
 class Aba {
   linhas: any[][] = [];
   validacoes: Record<string, unknown> = {};
+  maxColunas = 26; // aba nova do Google: A até Z
   constructor(public nome: string) {}
+  getMaxColumns() { return this.maxColunas; }
+  insertColumnsAfter(_depois: number, quantas: number) { this.maxColunas += quantas; }
   getName() { return this.nome; }
   getLastRow() { let n = 0; this.linhas.forEach((l, i) => { if (l && l.some((v) => v !== '' && v != null)) n = i + 1; }); return n; }
   getDataRange() { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), 7); }
   getRange(r: number, c: number, nr = 1, nc = 1) {
     const aba = this;
+    if (c + nc - 1 > aba.maxColunas) throw new Error('Exception: Essas colunas estão fora dos limites.');
     const cel = (i: number, j: number) => (aba.linhas[r - 1 + i] || [])[c - 1 + j] ?? '';
     const mostra = (v: any) => (v instanceof Date
       ? `${String(v.getDate()).padStart(2, '0')}/${String(v.getMonth() + 1).padStart(2, '0')}/${v.getFullYear()}`
@@ -38,7 +42,8 @@ class Aba {
     for (const m of ['setNumberFormat', 'setFontWeight', 'setBackground', 'setFontColor', 'setFontStyle', 'setWrap', 'insertCheckboxes', 'clearDataValidations']) faixa[m] = () => faixa;
     return faixa;
   }
-  setColumnWidth() {} setColumnWidths() {} setFrozenRows() {}
+  setColumnWidth(c: number) { if (c > this.maxColunas) throw new Error('Exception: Essas colunas estão fora dos limites.'); }
+  setColumnWidths() {} setFrozenRows() {}
 }
 
 function carregar(abas: Aba[]) {
@@ -254,4 +259,16 @@ test('os ids dos enfeites da planilha são os mesmos que a página usa', () => {
     const usa = tema === 'carnaval' ? `tem("${id}")` : `temEnfeite("${id}")`;
     assert.ok(bloco.includes(usa), `a página não usa o enfeite ${tema}/${id}`);
   }
+});
+
+test('aba Temas só até a coluna Z (erro "colunas fora dos limites", Luciano 19/12 14h52): Preparar cria as colunas; doGet nunca quebra', () => {
+  // Aba já com as caixinhas mas ainda só com 26 colunas (como ficou na planilha do Luciano): o site continua lendo tudo.
+  const abas = [abaDoSite()];
+  const g = carregar(abas);
+  g.prepararAbaTemas();
+  assert.ok(abas[1].maxColunas >= 28, 'Preparar criou as colunas que faltavam');
+  abas[1].maxColunas = 26;
+  const r = g.doGet();
+  assert.equal(r.letreiro, 'Olá', 'o letreiro (e o resto da planilha) continua chegando ao site');
+  assert.equal(r.temaEnfeites.carnaval.faixa, true);
 });

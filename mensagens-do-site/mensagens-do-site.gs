@@ -447,7 +447,8 @@ function lerEnfeites_(aba) {
   const enfeites = {};
   const ultima = aba.getLastRow();
   if (ultima < PRIMEIRA_LINHA_TEMAS) return enfeites;
-  const largura = COLUNA_ENFEITES - 1 + 2 * MAX_ENFEITES_POR_TEMA;
+  // Nunca ler além da última coluna que a aba tem (senão o Google dá "colunas fora dos limites" e o site fica sem a planilha).
+  const largura = Math.min(COLUNA_ENFEITES - 1 + 2 * MAX_ENFEITES_POR_TEMA, aba.getMaxColumns());
   const valores = aba.getRange(PRIMEIRA_LINHA_TEMAS, 1, ultima - PRIMEIRA_LINHA_TEMAS + 1, largura).getValues();
   valores.forEach(function (l) {
     const tema = String(l[0] || "").trim();
@@ -622,7 +623,9 @@ function prepararEnfeites_(aba) {
   aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_ENFEITES).setFontWeight("bold").setBackground(null).setFontColor("#000000");
   aba.getRange(LINHA_TITULOS_TEMAS + 1, COLUNA_ENFEITES).setFontStyle("italic").setFontColor("#777777");
 
+  // A aba nova do Google tem só até a coluna Z: cria as colunas que faltam para os enfeites.
   const largura = COLUNA_ENFEITES - 1 + 2 * MAX_ENFEITES_POR_TEMA;
+  if (aba.getMaxColumns() < largura) aba.insertColumnsAfter(aba.getMaxColumns(), largura - aba.getMaxColumns());
   const valores = aba.getRange(PRIMEIRA_LINHA_TEMAS, 1, n, largura).getValues();
   valores.forEach(function (l, i) {
     const tema = String(l[0] || "").trim();
