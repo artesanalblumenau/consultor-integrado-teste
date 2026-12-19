@@ -39,7 +39,7 @@ test('Tarefas: o arquivo da lista (ramo tarefas) é JSON válido e cada número 
 });
 
 test('Tarefas: marcar Feito na aba grava feito com a data de hoje e a lista diminui', () => {
-  const r = mesclar(base(), [['31', 'Medir caixas', 'Luciano', '', '✅ Feito', '']], '19/12/2026');
+  const r = mesclar(base(), [['31', 'Medir caixas', 'Luciano', '', '✅ Feito', '', 'falta']], '19/12/2026');
   const t = r.dados.tarefas.find((x) => x.n === 31)!;
   assert.equal(t.situacao, 'feito');
   assert.equal(t.data, '19/12/2026');
@@ -50,9 +50,9 @@ test('Tarefas: marcar Feito na aba grava feito com a data de hoje e a lista dimi
 
 test('Tarefas: linha sem mudança não grava nada; o original não é alterado', () => {
   const orig = base();
-  const r = mesclar(orig, [['8', 'Trocar endereço do catálogo', 'Claude', 'Dia calmo', '⏳ Falta', '']], '19/12/2026');
+  const r = mesclar(orig, [['8', 'Trocar endereço do catálogo', 'Claude', 'Dia calmo', '⏳ Falta', '', 'falta']], '19/12/2026');
   assert.deepEqual(r.mudancas, []);
-  const r2 = mesclar(orig, [['8', 'x', '', '', '✅ Feito', '']], '19/12/2026');
+  const r2 = mesclar(orig, [['8', 'x', '', '', '✅ Feito', '', 'falta']], '19/12/2026');
   assert.equal(r2.dados.tarefas[0].situacao, 'feito');
   assert.equal(orig.tarefas[0].situacao, 'falta');
 });
@@ -76,7 +76,7 @@ test('Tarefas: backup de segurança faltando aparece sozinho em cima e é ignora
   assert.equal(t.linhas[0][0], 'auto');
   assert.equal(t.faltam, 3);
   assert.equal(montar(base(), false).linhas.some((l) => l[0] === 'auto'), false);
-  assert.deepEqual(mesclar(base(), [['auto', 'Backup', '', '', '✅ Feito', '']], '19/12/2026').mudancas, []);
+  assert.deepEqual(mesclar(base(), [['auto', 'Backup', '', '', '✅ Feito', '', 'falta']], '19/12/2026').mudancas, []);
 });
 
 test('Tarefas: só grava no ramo "tarefas", nunca no ramo que publica o site', () => {
@@ -88,4 +88,25 @@ test('Tarefas: só grava no ramo "tarefas", nunca no ramo que publica o site', (
   const puts = gs.match(/gh_\('PUT'[^)]*/g) || [];
   assert.equal(puts.length, 1);
   assert.match(gs, /branch: BRANCH_TAREFAS/);
+});
+
+test('Tarefas: aba antiga não desfaz o que o Claude marcou depois (achado do Luciano 19/12, tarefa 22)', () => {
+  // A aba foi desenhada com a 8 em Falta; depois o Claude marcou a 8 como feita no arquivo.
+  const d = base();
+  d.tarefas[0].situacao = 'feito';
+  d.tarefas[0].data = '19/12/2026';
+  const r = mesclar(d, [['8', 'Trocar endereço do catálogo', 'Claude', 'Dia calmo', '⏳ Falta', '', 'falta']], '19/12/2026');
+  assert.deepEqual(r.mudancas, []);
+  assert.equal(r.dados.tarefas[0].situacao, 'feito');
+  // Aba do formato antigo (sem a coluna G): nada é tratado como mudança
+  const r2 = mesclar(d, [['8', 'Trocar endereço do catálogo', 'Claude', 'Dia calmo', '⏳ Falta', '']], '19/12/2026');
+  assert.deepEqual(r2.mudancas, []);
+  assert.equal(r2.dados.tarefas[0].situacao, 'feito');
+});
+
+test('Tarefas: a aba guarda na coluna G (escondida) a Situação como foi desenhada', () => {
+  const t = montar(base(), true);
+  for (const l of t.linhas) assert.equal(l.length, 7);
+  assert.equal(t.linhas[0][6], 'falta');
+  assert.equal(t.linhas.find((l) => l[0] === 70)![6], 'feito');
 });
