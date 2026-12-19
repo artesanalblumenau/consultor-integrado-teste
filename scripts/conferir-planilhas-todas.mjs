@@ -35,9 +35,10 @@ const av = await pegar(G('AKfycbx9XMcPIjNgiPzL4Bz_YZN59z67Lq2JW6BHyS7nnkdeImvX1f
 ok('Avaliacoes', av.json && av.json.ok, `${av.status}; ${av.json?.avaliacoes?.length} aprovadas`);
 const pag = await pegar(SITE + '/?conferir=' + Date.now());
 ok('Site: pagina', pag.status === 200 && pag.txt.includes('Artesanal Blumenau'), `${pag.status}; endereco antigo na pagina: ${pag.txt.includes('consultor-integrado-teste') ? 'SIM' : 'nao'}`);
+ok('Site: pagina usa o catalogo de DENTRO da PEFUMES', pag.txt.includes('AKfycbwbLE6xVmi_JHqb') && !pag.txt.includes('AKfycbxBbWss8ATylnQ8'), `novo na pagina: ${pag.txt.includes('AKfycbwbLE6xVmi_JHqb') ? 'SIM' : 'nao'}; luc.bnu na pagina: ${pag.txt.includes('AKfycbxBbWss8ATylnQ8') ? 'SIM' : 'nao'}`);
 const h = await pegar(SITE + '/api/health'); ok('Site: /api/health', h.status === 200, `${h.status}`);
 const cfg = await pegar(SITE + '/api/config'); ok('Site: consultor ligado', cfg.json?.consultantEnabled !== false, JSON.stringify(cfg.json).slice(0, 160));
-const cat = await pegar(SITE + '/api/catalog'); ok('Site: catalogo', (cat.json?.products || []).length > 150, `${(cat.json?.products || []).length} perfumes`);
+const cat = await pegar(SITE + '/api/catalog?x=' + Date.now()); ok('Site: catalogo', (cat.json?.products || []).length > 150, `${(cat.json?.products || []).length} perfumes`);
 const fr = await pegar(SITE + '/api/frete/status'); ok('Site: frete', fr.status === 200, JSON.stringify(fr.json));
 const fs = await pegar(SITE + '/api/fidelidade/status'); ok('Site: fidelidade', fs.status === 200, JSON.stringify(fs.json));
 console.log('\n===== RESULTADO =====\n' + linhas.join('\n'));

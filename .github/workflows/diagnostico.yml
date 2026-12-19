@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Comparar catalogo novo (PEFUMES) x antigo (so leitura)"
-        run: node scripts/comparar-catalogo-pefumes.mjs
+      - name: "Conferir todas as planilhas e o site (so leitura)"
+        run: node scripts/conferir-planilhas-todas.mjs
         env:
           ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
