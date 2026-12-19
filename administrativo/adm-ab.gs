@@ -84,14 +84,14 @@ function prepararPlanilha() {
 
 // ---------------------------------------------------------------- descrições (aba Início, coluna C)
 const DESCRICOES = [
-  ['Site do consultor', 'Site de TESTE (rascunho): toda novidade aparece aqui primeiro. Os clientes ainda usam o catálogo oficial.'],
+  ['Site do consultor', 'Site OFICIAL (desde 18/12/2026): é o que os clientes usam. Toda publicação aparece aqui.'],
   ['Voltar versão (Cloudflare → Implantações → Ver histórico)', 'Se o site der problema: procurar a versão "BACKUP DE SEGURANCA OK - data" → três pontinhos → Reverter. Volta em ~1 minuto.'],
   ['GitHub (branch do site)', 'Onde fica o código do site. Gravar aqui PUBLICA. Você só sobe fotos de perfume e banners; o resto, com o Claude. Botão verde Code → Download ZIP = cópia para guardar no computador.'],
   ['GitHub Actions (publicações e testes)', 'Mostra se cada publicação e cada teste deu certo (✓ verde) ou falhou (✗ vermelho).'],
   ['Planilha MENSAGENS DO SITE', 'Letreiro do site + LIGA/DESLIGA DO CONSULTOR: linha "Consultor", coluna STATUS = ATIVO ou DESATIVADO (vale em até 1 minuto). Reserva: CONSULTOR_ATIVO na Cloudflare.'],
   ['Planilha Fidelidade AB', 'Programa de fidelidade (10 perfumes em um ano = 1 de 60 ml). Aba Config: B1 = data de início; B2 = ATIVO/DESATIVADO (programa no site); B3 = mensagem de boas-vindas no Excel. Saldos: amarelo = tem brinde. Aba Mensagens: nunca apagar a aba inteira. Manual: fidelidade/MANUAL-FIDELIDADE.md no GitHub.'],
   ['Planilha Caderno de Perguntas AB', 'Aba Caderno: perguntas que o consultor não soube. Status APROVADO + "Resposta aprovada" + "Palavras que o cliente usa" = o consultor responde sozinho (vale em até 10 min). IGNORAR/EXCLUIR para limpar. Aba Conversas: tudo o que os clientes perguntam (B1 = ATIVADO/DESATIVADO); caixinha "Mandar para o Caderno".'],
-  ['Planilha 5 MAIS VISTOS', 'Estatísticas (visitas, fotos, carrinhos) e "Os mais vistos". Aba CHAVE, B1: ATIVADO = o site do consultor conta; DESATIVADO = não conta (para os testes não bagunçarem). O catálogo oficial conta sempre. No dia de ir para o oficial: ATIVADO.'],
+  ['Planilha 5 MAIS VISTOS', 'Estatísticas (visitas, fotos, carrinhos) e "Os mais vistos". Aba CHAVE, B1: ATIVADO = o site do consultor conta; DESATIVADO = não conta (para os testes não bagunçarem). O catálogo oficial conta sempre. Deixe ATIVADO (o consultor é o site oficial desde 18/12/2026).'],
   ['Planilha do catálogo (perfumes)', 'Lista dos perfumes que o site e o consultor mostram (preço, volumes, notas, disponibilidade). Perfume que ainda não chegou: Disponibilidade = "Em breve". Coluna "Imagem" é opcional.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
@@ -196,7 +196,7 @@ function atualizarPublicacoes_() {
 function rodarTesteCarga() {
   const ui = SpreadsheetApp.getUi();
   const resp = ui.alert('Rodar teste de carga',
-    'Manda 50 perguntas ao mesmo tempo para o site de teste (não publica nada; gasta um pouco da cota do Google).\n\n' +
+    'Manda 50 perguntas ao mesmo tempo para o site oficial (não publica nada; gasta um pouco da cota do Google).\n\n' +
     'Antes: o consultor está ATIVO na planilha MENSAGENS DO SITE?\n\nRodar agora?', ui.ButtonSet.YES_NO);
   if (resp !== ui.Button.YES) { historico_('Teste de carga', 'Cancelado', ''); return; }
   const mensagem = 'Teste de carga pela planilha ADM AB - ' + Utilities.formatDate(new Date(), FUSO, "dd/MM/yyyy HH'h'mm");
