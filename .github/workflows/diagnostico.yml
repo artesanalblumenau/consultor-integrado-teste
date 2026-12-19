@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir a virada (so leitura, 18/12)"
-        run: node scripts/conferir-virada.mjs
+      - name: "Conferir aviso LGPD no ar (so leitura, 18/12)"
+        run: node scripts/conferir-lgpd.mjs
         env:
           ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}

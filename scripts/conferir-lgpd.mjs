@@ -1,0 +1,2 @@
+const O='https://catalogo.artesanalblumenau.workers.dev';
+for (let i=0;i<8;i++){ const h=await (await fetch(O+'/consultor-embed.html?ab-embed=1&t='+Date.now())).text(); const js=(h.match(/index-[A-Za-z0-9_-]+\.js/)||[''])[0]; let tem=false; if(js){ const j=await (await fetch(O+'/assets/'+js)).text(); tem=j.includes('sem nome ou telefone'); } console.log('tentativa',i+1,'arquivo',js,'frase LGPD:',tem); if(tem) break; await new Promise(r=>setTimeout(r,30000)); }
