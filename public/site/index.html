@@ -6101,6 +6101,377 @@
 });
 </script>
 
+<!-- ===== TEMA DO DIA DAS MÃES (Luciano 19/12/2026, mesmo layout dos outros temas, sem o mascote) =====
+     Liga pelo MOTOR DE TEMAS (planilha MENSAGENS DO SITE, aba Temas, linha "Dia das Mães")
+     ou pelo link ?tema=maes. Testes: src/domain/temaMaes.test.ts. ===== -->
+<script id="ab-maes">
+/* ==========================================================
+   TEMA DO DIA DAS MÃES – Artesanal Blumenau
+   Mesmas posições dos outros temas: faixa rosé no topo, pétalas caindo devagar, rosinha no canto de cada card,
+   pétalas ao clicar em "Adicionar" e, na LINHA DO BANNER, a cena escolhida pelo Luciano (19/12 18h44):
+   o BEIJA-FLOR vem voando com uma rosa no bico; no MEIO da tela para no ar, vira de frente e OFERECE a rosa a quem
+   está olhando; a rosa cresce vindo para a tela e se abre em pétalas; ele pisca, vira e segue o voo.
+   Rodapé: beija-flor pousado no galho florido no canto direito, caixinha de presente no canto esquerdo.
+   Imagens (GPT, roteiro cena por cena; quadros da entrega ajustados ao tamanho do voo) em /site/imagens/temas/dia-das-maes/.
+   Velocidade FIXA em pixels por segundo. Cada enfeite tem a sua caixinha na linha "Dia das Mães" da aba Temas.
+   Para testar fora da época: endereço-do-site/?tema=maes   (desligar num teste: ?tema=off)
+   ========================================================== */
+(window.abTemas ? window.abTemas.quandoDecidir : function (f) { f(); })(function () {
+  "use strict";
+  var NOME = window.abTemas && (window.abTemas.ligado("dia-das-maes") === true || window.abTemas.ligado("maes") === true)
+    ? (window.abTemas.ligado("maes") === true ? "maes" : "dia-das-maes") : "";
+  if (!NOME) return;
+
+  var PASTA = "/site/imagens/temas/dia-das-maes/";
+  var CONFIG = {
+    faixa: "✦ Feliz Dia das Mães ✦ Perfume é carinho que fica ✦",
+    faixaCelular: "✦ Feliz Dia das Mães ✦",
+    petalas: { pc: 18, celular: 10 },   // poucas, caindo devagar
+    intervaloMin: 10000,                // tempo entre uma tentativa de passar e outra (se ainda está passando, espera)
+    intervaloMax: 14000,
+    beijaflorRodape: PASTA + "beijaflor-rodape.webp",   // canto direito do rodapé
+    presenteRodape: PASTA + "presente-rodape.webp",     // canto esquerdo do rodapé
+    cena: {
+      beijaflor: { alturaPc: 100, alturaCelular: 72, acimaDaLinha: 10 },
+      velocidade: 55,                   // pixels por segundo (o mesmo no celular e no computador)
+      trocaQuadro: 70,                  // ms entre um quadro e outro do bater de asas
+      // tempo (ms) de cada quadro da parada: freia, vira, de frente, ESTENDE A ROSA, solta, pisca, vira de volta
+      entrega: [220, 260, 400, 650, 350, 900, 260]
+    }
+  };
+  var frases = window.abTemas.frases(NOME);
+  // Caixinhas dos enfeites (planilha MENSAGENS DO SITE, aba Temas, linha do Dia das Mães): desmarcado = não aparece.
+  function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("dia-das-maes", id); }
+  var LIGADO = {
+    faixa: tem("faixa"), petalas: tem("petalas"), rosaCards: tem("rosa-cards"), beijaflor: tem("beijaflor"),
+    petalasAdicionar: tem("petalas-adicionar"), beijaflorRodape: tem("beijaflor-rodape"), presenteRodape: tem("presente-rodape")
+  };
+  var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var qs = new URLSearchParams(window.location.search);
+  var auto = qs.get("auto") !== "0";
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function celular() { return window.innerWidth < 640; }
+
+  /* ====================== desenhos ====================== */
+  var rosaCard = "data:image/svg+xml," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'>" +
+    "<defs><linearGradient id='o' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#f6dc96'/><stop offset='1' stop-color='#b8893a'/></linearGradient>" +
+    "<radialGradient id='r' cx='.45' cy='.4' r='.6'><stop offset='0' stop-color='#fda4af'/><stop offset='1' stop-color='#e11d48'/></radialGradient></defs>" +
+    "<path d='M30 40 C22 52 14 54 10 50 C18 50 24 44 28 38Z' fill='#4d7c0f'/><path d='M30 40 C38 52 46 54 50 50 C42 50 36 44 32 38Z' fill='#65a30d'/>" +
+    "<circle cx='30' cy='26' r='17' fill='url(#r)' stroke='url(#o)' stroke-width='2.2'/>" +
+    "<path d='M30 14 C38 16 40 26 32 30 C26 32 22 26 26 22 C28 20 32 22 31 25' fill='none' stroke='#9f1239' stroke-width='1.8' stroke-linecap='round'/>" +
+    "<path d='M15 24 C16 34 24 40 32 39' fill='none' stroke='#be123c' stroke-width='1.6' stroke-linecap='round'/></svg>");
+
+  /* ====================== CSS ====================== */
+  var css = [
+    /* faixa do topo: rosé com texto dourado */
+    "#ab-maes-faixa{position:relative;z-index:41;text-align:center;padding:9px 14px;font-family:'Cinzel',Georgia,serif;font-weight:600;",
+    "font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:#FFE9A8;text-shadow:0 1px 2px rgba(0,0,0,.6);",
+    "border-bottom:1px solid rgba(197,160,89,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
+    "background:linear-gradient(90deg,#1f0d14 0%,#5a1f33 30%,#7a2d46 50%,#5a1f33 70%,#1f0d14 100%)}",
+    "@media(max-width:639px){#ab-maes-faixa{font-size:9.5px;letter-spacing:.14em;padding:7px 10px}}",
+    /* pétalas caindo */
+    "#ab-maes-petalas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:54}",
+    /* rosinha no canto de cada card (só com a caixinha marcada: classe abm-cards-on) */
+    ".abm-cards-on #perfumesListContainer>*{position:relative}",
+    ".abm-cards-on #perfumesListContainer>*::after{content:'';position:absolute;top:-14px;right:18px;width:36px;height:36px;",
+    "background:url(\"" + rosaCard + "\") center/contain no-repeat;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}",
+    /* pista da cena na linha do banner (largura da tela, corta o que passa da borda) */
+    ".abm-pista{position:absolute;left:0;top:0;width:100%;overflow:hidden;display:none;z-index:39;pointer-events:none}",
+    ".abm-pista img{position:absolute;left:0;top:0;display:block;width:auto;will-change:transform;filter:drop-shadow(0 4px 5px rgba(0,0,0,.4))}",
+    "body.abm-passando #ab-consultor-launcher{opacity:0;pointer-events:none;transition:opacity .25s}",
+    /* a rosa vindo para a tela */
+    ".abm-rosa{position:absolute;left:0;top:0;pointer-events:none;z-index:39;will-change:transform,opacity;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}",
+    /* faixa acima do rodapé: beija-flor à direita, presente à esquerda */
+    "#abm-faixa-rodape{position:relative;height:215px;width:100%;overflow:hidden;pointer-events:none;",
+    "background:linear-gradient(to top,rgba(244,114,182,.13),rgba(244,114,182,0) 30%)}",
+    ".abm-rodape-beijaflor{position:absolute;right:3%;bottom:0;height:205px;width:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
+    ".abm-rodape-presente{position:absolute;left:3%;bottom:0;height:150px;width:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
+    "@media(max-width:639px){#abm-faixa-rodape{height:165px}.abm-rodape-beijaflor{height:155px;right:2%}.abm-rodape-presente{height:108px;left:2%}}",
+    "body.ab-info-view-active #abm-faixa-rodape{display:none}",
+    /* pétalas do "Adicionar" e da rosa */
+    ".abm-petala{position:absolute;left:0;top:0;pointer-events:none;z-index:60;width:auto}"
+  ];
+
+  /* ====================== montar ====================== */
+  var cena = null, ocupado = false, petalasImg = [];
+
+  function montar() {
+    var estilo = document.createElement("style");
+    estilo.id = "ab-maes-estilo";
+    estilo.textContent = css.join("");
+    document.head.appendChild(estilo);
+    document.body.classList.add("ab-maes-on");
+    if (LIGADO.rosaCards) document.body.classList.add("abm-cards-on");
+
+    if (LIGADO.faixa) {
+      var faixa = document.createElement("div");
+      faixa.id = "ab-maes-faixa";
+      faixa.setAttribute("aria-hidden", "true");
+      window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
+      document.body.insertBefore(faixa, document.body.firstChild);
+    }
+    if (LIGADO.beijaflorRodape || LIGADO.presenteRodape) montarRodape();
+
+    if (reduzMovimento || typeof Element.prototype.animate !== "function") return;
+
+    for (var i = 1; i <= 3; i++) { var p = new Image(); p.src = PASTA + "petala-" + i + ".webp"; petalasImg.push(p); }
+    if (LIGADO.petalas) iniciarPetalas();
+    if (LIGADO.petalasAdicionar) {
+      document.addEventListener("click", function (ev) {
+        var botao = ev.target && ev.target.closest ? ev.target.closest("[data-cart-add]") : null;
+        if (botao && !botao.disabled) {
+          var r = botao.getBoundingClientRect();
+          petalasEm(r.left + r.width / 2 + (window.pageXOffset || 0), r.top + r.height / 2 + (window.pageYOffset || 0), 12, 80);
+        }
+      }, true);
+    }
+    if (LIGADO.beijaflor) cena = criarCena();
+
+    window.abMaes = {
+      cena: function () { passar(); },
+      petalas: function (x, y) { petalasEm(x, y, 12, 80); }
+    };
+    if (auto) agendar();
+  }
+
+  /* ---------- beija-flor pousado e presente acima do rodapé ---------- */
+  function montarRodape() {
+    var rod = document.querySelector("footer");
+    if (!rod || document.getElementById("abm-faixa-rodape")) return;
+    var f = document.createElement("div");
+    f.id = "abm-faixa-rodape";
+    f.setAttribute("aria-hidden", "true");
+    rod.parentNode.insertBefore(f, rod);
+    function figura(src, classe) {
+      var im = new Image();
+      im.alt = "";
+      im.className = classe;
+      im.onload = function () { f.appendChild(im); };
+      im.src = src;
+    }
+    if (LIGADO.presenteRodape) figura(CONFIG.presenteRodape, "abm-rodape-presente");     // canto esquerdo
+    if (LIGADO.beijaflorRodape) figura(CONFIG.beijaflorRodape, "abm-rodape-beijaflor"); // canto direito
+  }
+
+  /* ---------- pétalas caindo devagar (as próprias pétalas da rosa) ---------- */
+  function iniciarPetalas() {
+    var canvas = document.createElement("canvas");
+    canvas.id = "ab-maes-petalas";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    var w = 0, h = 0, lista = [], rodando = true, ultimo = 0;
+    function novo(emQualquerAltura) {
+      return { x: rnd(0, w), y: emQualquerAltura ? rnd(0, h) : -16, vy: rnd(0.3, 0.6), fase: rnd(0, 6.28),
+               giro: rnd(-0.02, 0.02), ang: rnd(0, 6.28), img: Math.floor(rnd(0, 3)), t: rnd(11, 17) };
+    }
+    function ajustar() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = celular() ? CONFIG.petalas.celular : CONFIG.petalas.pc;
+      while (lista.length < n) lista.push(novo(true));
+      lista.length = n;
+    }
+    function quadro(agora) {
+      if (!rodando) return;
+      var passo = ultimo ? Math.min((agora - ultimo) / 16.67, 3) : 1;
+      ultimo = agora;
+      ctx.clearRect(0, 0, w, h);
+      lista.forEach(function (o, i) {
+        o.y += o.vy * passo; o.fase += 0.015 * passo; o.ang += o.giro * passo;
+        o.x += Math.sin(o.fase) * 0.35 * passo;
+        if (o.y > h + 18) lista[i] = novo(false);
+        var im = petalasImg[o.img];
+        if (!im || !im.complete || !im.naturalWidth) return;
+        var larg = o.t * im.naturalWidth / im.naturalHeight;
+        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.ang); ctx.globalAlpha = 0.85;
+        ctx.drawImage(im, -larg / 2, -o.t / 2, larg, o.t);
+        ctx.restore();
+      });
+      requestAnimationFrame(quadro);
+    }
+    ajustar();
+    window.addEventListener("resize", ajustar);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { rodando = false; }
+      else if (!rodando) { rodando = true; ultimo = 0; requestAnimationFrame(quadro); }
+    });
+    requestAnimationFrame(quadro);
+  }
+
+  /* ---------- a cena na linha do banner ---------- */
+  function carregar(prefixo, n, c) {
+    var lista = [], i;
+    for (i = 1; i <= n; i++) {
+      (function (im) {
+        c.faltam++;
+        im.onload = function () { c.faltam--; };
+        im.onerror = function () { c.erro = true; }; // imagem faltando: a cena não passa (o resto do tema continua)
+        im.src = PASTA + prefixo + i + ".webp";
+        lista.push(im);
+      })(new Image());
+    }
+    return lista;
+  }
+  function criarCena() {
+    var pista = document.createElement("div");
+    pista.id = "abm-cena";
+    pista.className = "abm-pista";
+    pista.setAttribute("aria-hidden", "true");
+    var img = document.createElement("img");
+    img.alt = "";
+    pista.appendChild(img);
+    document.body.appendChild(pista);
+    var c = { pista: pista, img: img, faltam: 0, erro: false };
+    c.voando = carregar("beijaflor-voando-", 9, c);
+    c.oferecendo = carregar("beijaflor-oferecendo-", 7, c);
+    var r = new Image(); c.faltam++;
+    r.onload = function () { c.faltam--; };
+    r.onerror = function () { c.erro = true; };
+    r.src = PASTA + "rosa.webp";
+    c.rosa = r;
+    return c;
+  }
+  function pronto() { return !!cena && cena.faltam === 0 && !cena.erro; }
+
+  function chatAberto() {
+    return !!document.querySelector("#ab-consultor-overlay.is-open, #ab-atendimento-menu.is-open");
+  }
+  // Alguém digitando (busca, CEP, chat...): ninguém passa.
+  function digitando() {
+    var a = document.activeElement;
+    return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+  }
+  // Base na linha de baixo do banner (mede na hora). Banner escondido ou fora da tela → null (não passa).
+  function topoNaLinha(alt) {
+    var banner = document.querySelector(".ab-banner-carousel");
+    var r = banner ? banner.getBoundingClientRect() : null;
+    if (!r || r.height < 40 || r.bottom < 60 || r.bottom > window.innerHeight) return null;
+    return Math.round(r.bottom + (window.pageYOffset || 0) - alt + 2);
+  }
+
+  function passar() {
+    if (ocupado || !pronto() || chatAberto() || digitando()) return;
+    var m = CONFIG.cena, cel = celular();
+    var alt = cel ? m.beijaflor.alturaCelular : m.beijaflor.alturaPc;
+    var acima = m.beijaflor.acimaDaLinha, altPista = alt + acima + 6;
+    var topo = topoNaLinha(altPista);
+    if (topo === null) return;
+    ocupado = true;
+    var c = cena;
+    var larg = Math.round(alt * c.voando[0].naturalWidth / c.voando[0].naturalHeight);
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var v = m.velocidade / 1000; // px por ms
+    var inicio = -larg - 10;
+    var paraEm = (vw - larg) / 2;
+    var chegaMeio = (paraEm - inicio) / v;                         // ms até chegar ao meio
+    var tempoEntrega = m.entrega.reduce(function (a, b) { return a + b; }, 0);
+    c.pista.style.height = altPista + "px";
+    c.pista.style.top = topo + "px";
+    c.img.style.height = alt + "px";
+    c.img.src = c.voando[0].src;
+    c.img.style.transform = "translate(" + inicio + "px,6px)";
+    c.pista.style.display = "block";
+    document.body.classList.add("abm-passando");
+    var banner = document.querySelector(".ab-banner-carousel");
+    var comeco = 0, rosaSaiu = false;
+    function passo(agora) {
+      if (!comeco) comeco = agora;
+      var s = agora - comeco, fim = false;
+      // O banner sumiu no meio do caminho (busca, Informações...): some tudo, na hora.
+      if (!banner || banner.getBoundingClientRect().height < 40) fim = true;
+      var andou = s < chegaMeio ? s : (s < chegaMeio + tempoEntrega ? chegaMeio : s - tempoEntrega);
+      var x = inicio + v * andou;
+      var y = 6 + Math.round(Math.sin(s / 260) * 3); // o beija-flor sobe e desce um pouquinho no ar
+      if (s >= chegaMeio && s < chegaMeio + tempoEntrega) {
+        var t = s - chegaMeio, q = 0, soma = 0;
+        while (q < m.entrega.length - 1 && t >= soma + m.entrega[q]) { soma += m.entrega[q]; q++; }
+        c.img.src = c.oferecendo[q].src;
+        if (q === 4 && !rosaSaiu) { rosaSaiu = true; rosa(x + larg / 2, topo + y + alt * 0.45, alt); }
+      } else {
+        c.img.src = c.voando[Math.floor(s / m.trocaQuadro) % 9].src;
+      }
+      c.img.style.transform = "translate(" + Math.round(x) + "px," + y + "px)";
+      if (x > vw + 10) fim = true;
+      if (!fim) requestAnimationFrame(passo);
+      else {
+        c.pista.style.display = "none"; // fim do caminho (ou o banner sumiu)
+        ocupado = false;
+        setTimeout(function () { document.body.classList.remove("abm-passando"); }, 300);
+      }
+    }
+    requestAnimationFrame(passo);
+  }
+
+  /* ---------- a rosa vem para a tela e se abre em pétalas ---------- */
+  function rosa(x, y, alt) {
+    var el = document.createElement("img");
+    el.alt = "";
+    el.className = "abm-rosa";
+    el.src = cena.rosa.src;
+    var base = Math.round(alt * 0.3), grande = Math.round(alt * (celular() ? 1.8 : 2.1));
+    el.style.width = base + "px";
+    document.body.appendChild(el);
+    var esc = grande / base;
+    var a = el.animate([
+      { transform: "translate(" + (x - base / 2) + "px," + (y - base / 2) + "px) scale(1)", opacity: 0.3 },
+      { transform: "translate(" + (x - base / 2) + "px," + (y - base / 2) + "px) scale(" + (esc * 0.5) + ")", opacity: 1, offset: 0.45 },
+      { transform: "translate(" + (x - base / 2) + "px," + (y - base / 2) + "px) scale(" + esc + ")", opacity: 1 }
+    ], { duration: 700, easing: "cubic-bezier(.5,0,.9,.6)" });
+    a.onfinish = function () {
+      el.remove();
+      petalasEm(x, y, 16, Math.round(alt * 1.6));
+    };
+  }
+
+  /* ---------- pétalas espalhando (Adicionar e a rosa); x, y = posição na página ---------- */
+  function petalasEm(x, y, quantos, raio) {
+    var i;
+    for (i = 0; i < quantos; i++) {
+      var im = petalasImg[i % 3];
+      if (!im || !im.complete || !im.naturalWidth) continue;
+      var s = document.createElement("img"), ang = (i / quantos) * 6.28 + rnd(-0.2, 0.2), dist = rnd(raio * 0.45, raio);
+      s.alt = "";
+      s.src = im.src;
+      s.className = "abm-petala";
+      s.style.height = Math.round(rnd(12, 20)) + "px";
+      document.body.appendChild(s);
+      var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * 0.8, giro = rnd(-220, 220);
+      var b = s.animate([
+        { transform: "translate(" + x + "px," + y + "px) rotate(0deg) scale(.6)", opacity: 1 },
+        { transform: "translate(" + (x + dx) + "px," + (y + dy) + "px) rotate(" + giro / 2 + "deg) scale(1)", opacity: 1, offset: 0.5 },
+        { transform: "translate(" + (x + dx * 1.15) + "px," + (y + dy + 50) + "px) rotate(" + giro + "deg) scale(.9)", opacity: 0 }
+      ], { duration: rnd(1000, 1400), easing: "cubic-bezier(.2,.7,.4,1)" });
+      b.onfinish = (function (el2) { return function () { el2.remove(); }; })(s);
+    }
+  }
+
+  /* ---------- agenda das passagens ---------- */
+  function agendar() {
+    // Só o que está ligado nas caixinhas passa.
+    var passagens = [];
+    if (cena) passagens.push(function () { passar(); });
+    if (!passagens.length) return;
+    var primeira = passagens[passagens.length - 1];
+    setTimeout(function () {
+      primeira();
+      (function ciclo(i) {
+        setTimeout(function () {
+          if (!document.hidden) { passagens[i % passagens.length](); }
+          ciclo(i + 1);
+        }, rnd(CONFIG.intervaloMin, CONFIG.intervaloMax));
+      })(0);
+    }, 4000);
+  }
+
+  if (document.body) montar();
+  else document.addEventListener("DOMContentLoaded", montar);
+});
+</script>
+
 <button id="abVoltarTopo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo">
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
