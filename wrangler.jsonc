@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // IMPORTANTE: este nome precisa ser IGUAL ao nome do Worker de teste na Cloudflare.
-  "name": "consultor-integrado-teste",
+  // IMPORTANTE: este nome precisa ser IGUAL ao nome do Worker na Cloudflare. Desde a virada (18/12/2026) é "catalogo" = endereço oficial catalogo.artesanalblumenau.workers.dev.
+  "name": "catalogo",
   "main": "worker/index.ts",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
