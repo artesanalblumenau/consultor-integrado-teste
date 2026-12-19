@@ -5033,7 +5033,9 @@
    confete), confete ao clicar em "Adicionar" e o mascote fantasiado CORRENDO em pé na LINHA DE BAIXO
    do banner (Luciano 19/12 11h38: "tem que correr na linha"; 9 quadros, ~8 s para atravessar).
    Não atrapalha a busca: o clique passa através dele e ele não corre com alguém digitando.
-   Enquanto o mascote passa, a bolinha do chat some. Serpentina embaixo do menu: tirada (Luciano 19/12).
+   Enquanto o mascote passa, a bolinha do chat some.
+   Rodapé (Luciano 19/12 14h17, como a faixa do Natal): o mascote fantasiado EM PÉ (joinha), parado,
+   no canto direito de uma faixa logo acima do rodapé. Serpentina embaixo do menu: tirada (Luciano 19/12).
    FORA por decisão do Luciano: trio elétrico e mascote sambando.
    Para testar fora da época: endereço-do-site/?tema=carnaval   (desligar num teste: ?tema=off)
    ========================================================== */
@@ -5044,7 +5046,8 @@
   var CONFIG = {
     faixa: "✦ Carnaval Artesanal ✦ Perfumes para brilhar na folia ✦",
     faixaCelular: "✦ Carnaval Artesanal ✦",
-    confetes: { pc: 34, celular: 18 },  // poucos, caindo devagar
+    confetes: { pc: 34, celular: 18 },
+    mascoteRodape: "/site/imagens/temas/carnaval/mascote-rodape.webp", // em pé, acima do rodapé  // poucos, caindo devagar
     intervaloMin: 10000,                // tempo entre uma passagem e outra (ms): máscara e mascote se revezam,
     intervaloMax: 14000,                // então o mascote volta a cada ~20 a 28 s (Luciano 19/12: "demora muito")
     mascote: { pastaQuadros: "/site/imagens/temas/carnaval/mascote-correndo-", quadros: 9,
@@ -5102,6 +5105,12 @@
     "#abc-mascote{position:absolute;left:0;top:0;width:100%;overflow:hidden;display:none;z-index:39;pointer-events:none}",
     "#abc-mascote img{display:block;height:100%;width:auto;will-change:transform;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}",
     "body.abc-mascote-passando #ab-consultor-launcher{opacity:0;pointer-events:none;transition:opacity .25s}",
+    /* faixa acima do rodapé com o mascote em pé no canto direito (como o Papai Noel do Natal) */
+    "#abc-faixa-rodape{position:relative;height:215px;width:100%;overflow:hidden;pointer-events:none;",
+    "background:linear-gradient(to top,rgba(176,107,255,.16),rgba(176,107,255,0) 30%)}",
+    ".abc-rodape-mascote{position:absolute;right:3%;bottom:0;height:205px;width:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
+    "@media(max-width:639px){#abc-faixa-rodape{height:165px}.abc-rodape-mascote{height:155px;right:2%}}",
+    "body.ab-info-view-active #abc-faixa-rodape{display:none}",
     /* confete do "Adicionar" */
     ".abc-estouro{position:fixed;left:0;top:0;pointer-events:none;z-index:60}"
   ];
@@ -5121,6 +5130,7 @@
     faixa.setAttribute("aria-hidden", "true");
     window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
     document.body.insertBefore(faixa, document.body.firstChild);
+    montarRodape();
 
     if (reduzMovimento || typeof Element.prototype.animate !== "function") return;
 
@@ -5147,6 +5157,23 @@
 
     window.abCarnaval = { mascara: voarMascara, mascote: correrMascote, estouro: estouro };
     if (auto) agendar();
+  }
+
+  /* ---------- mascote em pé acima do rodapé ---------- */
+  function montarRodape() {
+    var rod = document.querySelector("footer");
+    if (!rod || document.getElementById("abc-faixa-rodape")) return;
+    var im = new Image();
+    im.alt = "";
+    im.className = "abc-rodape-mascote";
+    im.onload = function () {
+      var f = document.createElement("div");
+      f.id = "abc-faixa-rodape";
+      f.setAttribute("aria-hidden", "true");
+      f.appendChild(im);
+      rod.parentNode.insertBefore(f, rod);
+    };
+    im.src = CONFIG.mascoteRodape;
   }
 
   /* ---------- confete caindo devagar ---------- */

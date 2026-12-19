@@ -117,3 +117,17 @@ test('o banner sumiu no meio da corrida (busca, Informações...): o mascote som
   assert.match(CARNAVAL, /var banner = document\.querySelector\("\.ab-banner-carousel"\);\n    function passo\(agora\)/);
   assert.match(CARNAVAL, /if \(!banner \|\| banner\.getBoundingClientRect\(\)\.height < 40\) t = 1;/);
 });
+
+test('rodapé: mascote fantasiado EM PÉ no canto direito de uma faixa acima do rodapé (Luciano 19/12 14h17)', () => {
+  assert.match(CARNAVAL, /mascoteRodape: "\/site\/imagens\/temas\/carnaval\/mascote-rodape\.webp"/);
+  const arq = new URL('mascote-rodape.webp', pasta);
+  assert.ok(fs.existsSync(arq), 'falta mascote-rodape.webp');
+  assert.ok(fs.statSync(arq).size < 120_000, 'mascote-rodape.webp pesado demais');
+  assert.match(CARNAVAL, /var rod = document\.querySelector\("footer"\);/);
+  assert.match(CARNAVAL, /rod\.parentNode\.insertBefore\(f, rod\);/);
+  assert.match(CARNAVAL, /\.abc-rodape-mascote\{position:absolute;right:3%;bottom:0;height:205px/);
+  assert.match(CARNAVAL, /#abc-faixa-rodape\{height:165px\}\.abc-rodape-mascote\{height:155px/);
+  assert.match(CARNAVAL, /body\.ab-info-view-active #abc-faixa-rodape\{display:none\}/);
+  // Parado: aparece também para quem pede menos movimento (montado antes da trava de movimento).
+  assert.ok(CARNAVAL.indexOf('montarRodape();') < CARNAVAL.indexOf('if (reduzMovimento ||'));
+});
