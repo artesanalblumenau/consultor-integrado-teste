@@ -95,3 +95,13 @@ test('Mães: cada enfeite obedece a caixinha da planilha e os ids batem com o sc
   assert.match(MAES, /window\.abTemas\.enfeite\("dia-das-maes", id\)/);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "natal"\];/);
 });
+
+test('Mães: a rosinha do canto dos cards é a rosa de verdade (imagem), não o desenho que parecia pirulito', () => {
+  // Luciano 19/12 19h17: "essa rosa nos cards ficou estranha" (o desenho em SVG parecia um pirulito).
+  const arq = new URL('rosa-card.webp', pasta);
+  assert.ok(fs.existsSync(arq), 'falta rosa-card.webp');
+  assert.ok(fs.statSync(arq).size < 15_000, 'rosa-card.webp pesada demais');
+  assert.match(MAES, /var rosaCard = PASTA \+ "rosa-card\.webp";/);
+  assert.doesNotMatch(MAES, /var rosaCard = "data:image\/svg\+xml/);
+  assert.match(MAES, /\.abm-cards-on #perfumesListContainer>\*::after\{content:'';position:absolute;top:-14px;right:18px;width:36px;height:36px;/);
+});
