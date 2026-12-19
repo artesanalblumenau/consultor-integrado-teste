@@ -53,3 +53,78 @@
     g.restore();
   }
 })();
+/* Elementos que passam (para a PRÉVIA ficam parados no meio da passagem). */
+window.abCarnaval = (function () {
+  var cel = innerWidth < 640;
+  var st = document.createElement("style");
+  st.textContent = [
+    ".abc-voo{position:fixed;z-index:46;pointer-events:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}",
+    ".abc-trio{position:fixed;bottom:8px;z-index:46;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}",
+    ".abc-trio .abc-masc{position:absolute;border-radius:50%}",
+    ".abc-nota{position:absolute;font:700 22px/1 Georgia,serif;color:#ffd23f;text-shadow:0 2px 4px rgba(0,0,0,.6)}",
+    ".abc-burst{position:absolute;pointer-events:none;z-index:60}"
+  ].join("");
+  document.head.appendChild(st);
+  var mascaraGrande = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 124 80' width='100%'>" +
+    "<defs><linearGradient id='o2' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#f6dc96'/><stop offset='1' stop-color='#b8893a'/></linearGradient>" +
+    "<linearGradient id='r2' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#6a1bb5'/><stop offset='1' stop-color='#c2186b'/></linearGradient></defs>" +
+    "<path d='M88 30 C92 10 104 2 118 2 C108 10 104 20 100 32Z' fill='#00c48c'/><path d='M84 32 C84 14 92 4 104 0 C98 12 96 22 94 34Z' fill='#ffd23f'/>" +
+    "<path d='M80 34 C76 18 80 6 88 0 C88 14 90 24 90 36Z' fill='#ff2e88'/>" +
+    "<path d='M8 40 C10 28 30 24 46 30 C54 33 58 36 62 36 C66 36 70 33 78 30 C94 24 114 28 116 40 C118 56 100 70 84 66 C74 64 68 56 62 56 C56 56 50 64 40 66 C24 70 6 56 8 40Z' fill='url(#r2)' stroke='url(#o2)' stroke-width='3'/>" +
+    "<path d='M24 44 C30 36 42 36 48 44 C42 50 30 50 24 44Z' fill='#160827'/><path d='M76 44 C82 36 94 36 100 44 C94 50 82 50 76 44Z' fill='#160827'/>" +
+    "<path d='M8 44 C-2 52 -2 66 6 74' stroke='#f6dc96' stroke-width='2' fill='none'/><circle cx='6' cy='74' r='3' fill='#f6dc96'/>" +
+    "<circle cx='62' cy='46' r='3' fill='#ffd23f'/></svg>";
+  function mascara(xPct, yPx) {
+    var w = cel ? 120 : 190;
+    var d = document.createElement("div"); d.className = "abc-voo";
+    d.style.cssText = "left:" + xPct + "%;top:" + yPx + "px;width:" + w + "px;transform:rotate(-8deg)";
+    d.innerHTML = mascaraGrande; document.body.appendChild(d);
+    // rastro de confete atrás
+    var cores = ["#ff2e88", "#ffd23f", "#00c48c", "#2ec4ff", "#b06bff"];
+    for (var i = 0; i < 26; i++) {
+      var s = document.createElement("div"); s.className = "abc-voo";
+      var dx = -(20 + i * (cel ? 6 : 10)), dy = (Math.random() - .3) * 40 + i * 1.5;
+      s.style.cssText = "left:calc(" + xPct + "% + " + dx + "px);top:" + (yPx + w * .3 + dy) + "px;width:" + (i % 3 ? 8 : 6) + "px;height:" + (i % 3 ? 4 : 6) + "px;" +
+        "background:" + cores[i % 5] + ";border-radius:" + (i % 3 ? "1px" : "50%") + ";opacity:" + (1 - i / 30) + ";transform:rotate(" + (i * 37) + "deg)";
+      document.body.appendChild(s);
+    }
+  }
+  function trio(xPct, mascoteSrc) {
+    var w = cel ? 230 : 340;
+    var d = document.createElement("div"); d.className = "abc-trio";
+    d.style.cssText = "left:" + xPct + "%;width:" + w + "px;height:" + (w * .78) + "px";
+    d.innerHTML =
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 160' style='position:absolute;left:0;bottom:0;width:100%'>" +
+      "<defs><linearGradient id='tb' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#4a12a0'/><stop offset='1' stop-color='#b0125e'/></linearGradient>" +
+      "<linearGradient id='tg' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#f6dc96'/><stop offset='1' stop-color='#b8893a'/></linearGradient></defs>" +
+      "<rect x='10' y='40' width='250' height='88' rx='10' fill='url(#tb)' stroke='url(#tg)' stroke-width='3'/>" +
+      "<path d='M260 70 L300 70 L326 98 L326 128 L260 128Z' fill='#7b1fa2' stroke='url(#tg)' stroke-width='3'/>" +
+      "<path d='M270 78 L296 78 L314 98 L270 98Z' fill='#bfe6ff' opacity='.85'/>" +
+      "<rect x='24' y='54' width='40' height='60' rx='6' fill='#160827'/><circle cx='44' cy='72' r='11' fill='#2b1240' stroke='#f6dc96' stroke-width='2'/><circle cx='44' cy='100' r='7' fill='#2b1240' stroke='#f6dc96' stroke-width='2'/>" +
+      "<rect x='206' y='54' width='40' height='60' rx='6' fill='#160827'/><circle cx='226' cy='72' r='11' fill='#2b1240' stroke='#f6dc96' stroke-width='2'/><circle cx='226' cy='100' r='7' fill='#2b1240' stroke='#f6dc96' stroke-width='2'/>" +
+      "<text x='135' y='96' text-anchor='middle' font-family='Cinzel,Georgia,serif' font-weight='700' font-size='30' fill='url(#tg)'>AB</text>" +
+      "<text x='135' y='116' text-anchor='middle' font-family='Georgia,serif' font-size='11' fill='#FFE9A8' letter-spacing='2'>BLOCO DA ARTESANAL</text>" +
+      "<path d='M10 44 Q40 30 70 44 T130 44 T190 44 T250 44' stroke='#ffd23f' stroke-width='3' fill='none'/>" +
+      "<circle cx='30' cy='37' r='4' fill='#ff2e88'/><circle cx='90' cy='37' r='4' fill='#00c48c'/><circle cx='150' cy='37' r='4' fill='#2ec4ff'/><circle cx='210' cy='37' r='4' fill='#ffd23f'/>" +
+      "<circle cx='70' cy='134' r='18' fill='#111' stroke='#f6dc96' stroke-width='3'/><circle cx='70' cy='134' r='6' fill='#f6dc96'/>" +
+      "<circle cx='200' cy='134' r='18' fill='#111' stroke='#f6dc96' stroke-width='3'/><circle cx='200' cy='134' r='6' fill='#f6dc96'/>" +
+      "<circle cx='296' cy='134' r='18' fill='#111' stroke='#f6dc96' stroke-width='3'/><circle cx='296' cy='134' r='6' fill='#f6dc96'/></svg>" +
+      "<img class='abc-masc' src='" + mascoteSrc + "' style='left:" + (w * .27) + "px;bottom:" + (w * .36) + "px;width:" + (w * .36) + "px'>" +
+      "<span class='abc-nota' style='left:" + (w * .08) + "px;bottom:" + (w * .62) + "px'>♪</span>" +
+      "<span class='abc-nota' style='left:" + (w * .7) + "px;bottom:" + (w * .66) + "px;font-size:28px'>♫</span>" +
+      "<span class='abc-nota' style='left:" + (w * .82) + "px;bottom:" + (w * .5) + "px;color:#ff2e88'>♪</span>";
+    document.body.appendChild(d);
+  }
+  function estouro(el) {
+    var r = el.getBoundingClientRect(), cores = ["#ff2e88", "#ffd23f", "#00c48c", "#2ec4ff", "#b06bff", "#f6dc96"];
+    var cx = r.left + r.width / 2 + scrollX, cy = r.top + r.height / 2 + scrollY;
+    for (var i = 0; i < 34; i++) {
+      var a = (i / 34) * 6.28, dist = 30 + (i % 4) * 16;
+      var s = document.createElement("div"); s.className = "abc-burst";
+      s.style.cssText = "left:" + (cx + Math.cos(a) * dist) + "px;top:" + (cy + Math.sin(a) * dist * .8) + "px;width:" + (i % 3 ? 9 : 6) + "px;height:" + (i % 3 ? 4 : 6) + "px;" +
+        "background:" + cores[i % 6] + ";border-radius:" + (i % 3 ? "1px" : "50%") + ";transform:rotate(" + (i * 29) + "deg)";
+      document.body.appendChild(s);
+    }
+  }
+  return { mascara: mascara, trio: trio, estouro: estouro };
+})();
