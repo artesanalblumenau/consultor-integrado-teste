@@ -3300,6 +3300,19 @@
       setFilter(gender);
       requestAnimationFrame(() => {
         const isDesktop = window.matchMedia && window.matchMedia('(min-width: 768px)').matches;
+        // CATÁLOGO (Luciano 20/12): para na fileira TODOS / MASCULINO / FEMININO..., com TODOS marcado,
+        // igual o Árabes mostra o submenu. O link só aparece a partir de 640 px.
+        const isCatalogoComFiltros = gender === 'todos' && window.matchMedia && window.matchMedia('(min-width: 640px)').matches;
+        if (isCatalogoComFiltros) {
+          const filtros = document.getElementById('genderFiltersToolbar');
+          if (filtros) {
+            const cabecalho = document.querySelector('header');
+            const alturaCabecalho = cabecalho ? Math.round(cabecalho.getBoundingClientRect().height) : 120;
+            filtros.style.scrollMarginTop = (alturaCabecalho + 24) + 'px';
+            filtros.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+        }
         const target = gender === 'arabes' && isDesktop
           ? document.getElementById('arabicGenderFilters')
           : document.getElementById('perfumesListContainer');
