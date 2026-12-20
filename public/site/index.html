@@ -2169,9 +2169,12 @@
         atualizarFrete();
         save();
       }
+      // Texto da opção dos Correios conforme o frete está ligado ou não.
+      function ajustarOpcaoCorreios(){ const opTransp=envioNode&&envioNode.querySelector('option[value^="Correios"]'); if(opTransp){ const v=freteLigado()?'Correios/transportadora (calcular frete)':'Correios/transportadora (consultar taxa)'; if(opTransp.value!==v){ const sel=envioNode.value===opTransp.value; opTransp.value=v; opTransp.textContent=v; if(sel) envioNode.value=v; } } }
+      // (Luciano 20/12) A resposta "frete ligado" pode chegar depois de o carrinho abrir: troca sozinho.
+      window.addEventListener('ab-frete-status',()=>{ ajustarOpcaoCorreios(); if(!overlay.hidden) atualizarFrete(); });
       function open(){
-        const opTransp=envioNode&&envioNode.querySelector('option[value^="Correios"]');
-        if(opTransp){ const v=freteLigado()?'Correios/transportadora (calcular frete)':'Correios/transportadora (consultar taxa)'; if(opTransp.value!==v){ const sel=envioNode.value===opTransp.value; opTransp.value=v; opTransp.textContent=v; if(sel) envioNode.value=v; } }
+        ajustarOpcaoCorreios();
         overlay.hidden=false; document.body.style.overflow='hidden'; render(); registrarFotografiaCarrinho();
       }
       function close(){ overlay.hidden=true; document.body.style.overflow=''; }
@@ -4128,7 +4131,10 @@
       if(b&&Array.isArray(b.frascos)){var lista=b.frascos.filter(function(n){return n===Math.floor(n)&&n>=1&&n<=10;});if(lista.length)frascos=lista;}
       window.abFreteFrascos=frascos.slice();
       if(b&&b.ativo===true)window.abFreteLigado=true;
-    }).catch(function(){});
+    }).catch(function(){}).then(function(){
+      // (Luciano 20/12) Avisa o carrinho, que pode já estar aberto com "consultar taxa".
+      try{window.dispatchEvent(new Event('ab-frete-status'));}catch(e){}
+    });
   }
 })();
 </script>
