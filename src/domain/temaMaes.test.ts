@@ -93,7 +93,7 @@ test('Mães: cada enfeite obedece a caixinha da planilha e os ids batem com o sc
   assert.deepEqual(ids, ['faixa', 'petalas', 'rosa-cards', 'petalas-adicionar', 'beijaflor', 'beijaflor-rodape', 'presente-rodape']);
   for (const id of ids) assert.ok(MAES.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(MAES, /window\.abTemas\.enfeite\("dia-das-maes", id\)/);
-  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "natal"\];/);
+  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "halloween", "natal"\];/);
 });
 
 test('Mães: a rosinha do canto dos cards é a rosa de verdade (imagem), não o desenho que parecia pirulito', () => {

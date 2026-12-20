@@ -6465,6 +6465,490 @@
 });
 </script>
 
+<script id="ab-halloween">
+/* ==========================================================
+   TEMA DO HALLOWEEN – Artesanal Blumenau (Luciano 19/12 22h)
+   Layout DIFERENTE dos outros temas: as figuras VOAM pela tela toda (na altura em que a pessoa estiver na página),
+   UMA DE CADA VEZ, a cada 10–14 s, e o clique passa através delas. Nada fica preso na linha do banner.
+   - MASCOTE AB de BRUXO num caldeirão voador (a cena escolhida, ideia B): vem voando, para no MEIO, vira de frente,
+     mexe o caldeirão, pega a POÇÃO e JOGA para quem está olhando; a poção cresce vindo para a tela e estoura em
+     fumacinha roxa com brilhos; ele pisca, vira e segue.
+   - Revezando com ele: bruxa na vassoura (atravessa em diagonal), fantasminha (surge de um lado, flutua e some) e
+     esqueleto (espia da beirada de baixo, acena e desce). O mascote passa primeiro (aos 4 s) e depois a cada 3 figuras.
+   - Fixos: faixa roxa no topo, poucos morceguinhos caindo, abobrinha no canto dos cards, morceguinhos ao clicar em
+     "Adicionar", teias nos cantos do banner, lua discreta ao lado do título, névoa leve embaixo da tela (o fundo do
+     site NÃO muda) e duas abóboras acima do rodapé.
+   Imagens (GPT, roteiro cena por cena; quadros alinhados e com a mesma caixa) em /site/imagens/temas/halloween/.
+   Cada enfeite tem a sua caixinha na linha "Halloween" da aba Temas.
+   Para testar fora da época: endereço-do-site/?tema=halloween   (desligar num teste: ?tema=off)
+   ========================================================== */
+(window.abTemas ? window.abTemas.quandoDecidir : function (f) { f(); })(function () {
+  "use strict";
+  if (!window.abTemas || window.abTemas.ligado("halloween") !== true) return;
+
+  var PASTA = "/site/imagens/temas/halloween/";
+  var CONFIG = {
+    faixa: "✦ Halloween Artesanal ✦ Perfumes de arrepiar ✦",
+    faixaCelular: "✦ Halloween Artesanal ✦",
+    morcegos: { pc: 10, celular: 6 },    // poucos, caindo devagar
+    intervaloMin: 10000,                 // tempo entre uma figura e outra (se alguém ainda está passando, espera)
+    intervaloMax: 14000,
+    velocidade: 55,                      // pixels por segundo do mascote (o mesmo no celular e no computador)
+    bruxo: { alturaPc: 110, alturaCelular: 82 },
+    bruxa: { alturaPc: 80, alturaCelular: 64 },
+    fantasma: { alturaPc: 70, alturaCelular: 56 },
+    esqueleto: { alturaPc: 110, alturaCelular: 86 },
+    trocaQuadro: 90,                     // ms entre um quadro e outro do voo do mascote
+    // tempo (ms) de cada quadro da parada: freia, vira, de frente, mexe o caldeirão, pega a poção, JOGA, pisca, vira de volta
+    parada: [160, 220, 380, 650, 550, 260, 800, 260]
+  };
+  var frases = window.abTemas.frases("halloween");
+  // Caixinhas dos enfeites (planilha MENSAGENS DO SITE, aba Temas, linha do Halloween): desmarcado = não aparece.
+  function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("halloween", id); }
+  var LIGADO = {
+    faixa: tem("faixa"), morcegos: tem("morcegos"), aboboraCards: tem("abobora-cards"),
+    morcegosAdicionar: tem("morcegos-adicionar"), decoracao: tem("decoracao"), bruxo: tem("bruxo"),
+    bruxa: tem("bruxa"), fantasma: tem("fantasma"), esqueleto: tem("esqueleto"), aboboraRodape: tem("abobora-rodape")
+  };
+  var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var qs = new URLSearchParams(window.location.search);
+  var auto = qs.get("auto") !== "0";
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function celular() { return window.innerWidth < 640; }
+
+  /* ====================== CSS ====================== */
+  var css = [
+    /* faixa do topo: roxo bem escuro com texto laranja-dourado */
+    "#ab-halloween-faixa{position:relative;z-index:41;text-align:center;padding:9px 14px;font-family:'Cinzel',Georgia,serif;font-weight:600;",
+    "font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:#FFB347;text-shadow:0 1px 2px rgba(0,0,0,.7);",
+    "border-bottom:1px solid rgba(255,140,40,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
+    "background:linear-gradient(90deg,#0d0614 0%,#2a1040 30%,#3d1758 50%,#2a1040 70%,#0d0614 100%)}",
+    "@media(max-width:639px){#ab-halloween-faixa{font-size:9.5px;letter-spacing:.14em;padding:7px 10px}}",
+    /* morceguinhos caindo */
+    "#ab-halloween-morcegos{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:54}",
+    /* abobrinha no canto de cada card (só com a caixinha marcada: classe abh-cards-on) */
+    ".abh-cards-on #perfumesListContainer>*{position:relative}",
+    ".abh-cards-on #perfumesListContainer>*::after{content:'';position:absolute;top:-14px;right:18px;width:36px;height:36px;",
+    "background:url(\"" + PASTA + "abobora-card.webp\") center/contain no-repeat;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}",
+    /* decoração nas beiradas: teias nos cantos do banner, lua ao lado do título, névoa embaixo da tela */
+    ".abh-teia{position:absolute;top:0;width:150px;height:auto;pointer-events:none;z-index:5;opacity:.55}",
+    ".abh-teia-esq{left:0}.abh-teia-dir{right:0;transform:scaleX(-1)}",
+    "@media(max-width:639px){.abh-teia{width:90px}}",
+    ".abh-lua-on #catalogHeadingRow{position:relative}",
+    ".abh-lua{position:absolute;right:0;top:-6px;width:70px;height:auto;pointer-events:none;opacity:.6;z-index:0}",
+    "@media(max-width:767px){.abh-lua{width:52px;top:-2px}}",
+    "#abh-nevoa{position:fixed;left:0;right:0;bottom:0;height:90px;pointer-events:none;z-index:38;",
+    "background:linear-gradient(to top,rgba(110,60,160,.22),rgba(110,60,160,0))}",
+    "body.ab-info-view-active #abh-nevoa{display:none}",
+    /* as figuras que voam (presas na TELA, não na página) */
+    ".abh-voa{position:fixed;left:0;top:0;pointer-events:none;z-index:39;display:block;width:auto;will-change:transform,opacity;",
+    "filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}",
+    "body.abh-passando #ab-consultor-launcher{opacity:0;pointer-events:none;transition:opacity .25s}",
+    /* faixa acima do rodapé: abóbora grande à direita, as duas pequenas à esquerda */
+    "#abh-faixa-rodape{position:relative;height:215px;width:100%;overflow:hidden;pointer-events:none;",
+    "background:linear-gradient(to top,rgba(255,140,40,.12),rgba(255,140,40,0) 30%)}",
+    ".abh-rodape-grande{position:absolute;right:3%;bottom:0;height:205px;width:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
+    ".abh-rodape-pequena{position:absolute;left:3%;bottom:0;height:150px;width:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
+    "@media(max-width:639px){#abh-faixa-rodape{height:165px}.abh-rodape-grande{height:155px;right:2%}.abh-rodape-pequena{height:108px;left:2%}}",
+    "body.ab-info-view-active #abh-faixa-rodape{display:none}",
+    /* pedacinhos (morceguinhos do Adicionar, brilhos do estouro) */
+    ".abh-pedaco{position:absolute;left:0;top:0;pointer-events:none;z-index:60;width:auto}"
+  ];
+
+  /* ====================== montar ====================== */
+  var ocupado = false, imgs = {}, morcegoImg = [], brilhoImg = [];
+
+  function montar() {
+    var estilo = document.createElement("style");
+    estilo.id = "ab-halloween-estilo";
+    estilo.textContent = css.join("");
+    document.head.appendChild(estilo);
+    document.body.classList.add("ab-halloween-on");
+    if (LIGADO.aboboraCards) document.body.classList.add("abh-cards-on");
+
+    if (LIGADO.faixa) {
+      var faixa = document.createElement("div");
+      faixa.id = "ab-halloween-faixa";
+      faixa.setAttribute("aria-hidden", "true");
+      window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
+      document.body.insertBefore(faixa, document.body.firstChild);
+    }
+    if (LIGADO.decoracao) montarDecoracao();
+    if (LIGADO.aboboraRodape) montarRodape();
+
+    if (reduzMovimento || typeof Element.prototype.animate !== "function") return;
+
+    var i, im;
+    for (i = 1; i <= 2; i++) { im = new Image(); im.src = PASTA + "morcego-" + i + ".webp"; morcegoImg.push(im); }
+    for (i = 1; i <= 3; i++) { im = new Image(); im.src = PASTA + "brilho-" + i + ".webp"; brilhoImg.push(im); }
+    if (LIGADO.morcegos) iniciarMorcegos();
+    if (LIGADO.morcegosAdicionar) {
+      document.addEventListener("click", function (ev) {
+        var botao = ev.target && ev.target.closest ? ev.target.closest("[data-cart-add]") : null;
+        if (botao && !botao.disabled) {
+          var r = botao.getBoundingClientRect();
+          espalhar(morcegoImg, r.left + r.width / 2 + (window.pageXOffset || 0), r.top + r.height / 2 + (window.pageYOffset || 0), 8, 80, [16, 24]);
+        }
+      }, true);
+    }
+    if (LIGADO.bruxo) imgs.bruxo = carregar([["bruxo-voando-", 9], ["bruxo-parada-", 8], ["pocao", 0], ["estouro", 0]]);
+    if (LIGADO.bruxa) imgs.bruxa = carregar([["bruxa-", 6]]);
+    if (LIGADO.fantasma) imgs.fantasma = carregar([["fantasma-", 4]]);
+    if (LIGADO.esqueleto) imgs.esqueleto = carregar([["esqueleto-", 5]]);
+
+    window.abHalloween = {
+      bruxo: function () { return passar("bruxo"); },
+      bruxa: function () { return passar("bruxa"); },
+      fantasma: function () { return passar("fantasma"); },
+      esqueleto: function () { return passar("esqueleto"); }
+    };
+    if (auto) agendar();
+  }
+
+  /* ---------- teias nos cantos do banner, lua ao lado do título, névoa embaixo ---------- */
+  function montarDecoracao() {
+    var banner = document.querySelector(".ab-banner-carousel");
+    if (banner) {
+      ["abh-teia abh-teia-esq", "abh-teia abh-teia-dir"].forEach(function (classe) {
+        var t = new Image();
+        t.alt = "";
+        t.className = classe;
+        t.setAttribute("aria-hidden", "true");
+        t.src = PASTA + "teia.webp";
+        banner.appendChild(t);
+      });
+    }
+    var titulo = document.getElementById("catalogHeadingRow");
+    if (titulo) {
+      document.body.classList.add("abh-lua-on");
+      var lua = new Image();
+      lua.alt = "";
+      lua.className = "abh-lua";
+      lua.setAttribute("aria-hidden", "true");
+      lua.src = PASTA + "lua.webp";
+      titulo.appendChild(lua);
+    }
+    var nevoa = document.createElement("div");
+    nevoa.id = "abh-nevoa";
+    nevoa.setAttribute("aria-hidden", "true");
+    document.body.appendChild(nevoa);
+  }
+
+  /* ---------- abóboras acima do rodapé ---------- */
+  function montarRodape() {
+    var rod = document.querySelector("footer");
+    if (!rod || document.getElementById("abh-faixa-rodape")) return;
+    var f = document.createElement("div");
+    f.id = "abh-faixa-rodape";
+    f.setAttribute("aria-hidden", "true");
+    rod.parentNode.insertBefore(f, rod);
+    function figura(src, classe) {
+      var im = new Image();
+      im.alt = "";
+      im.className = classe;
+      im.onload = function () { f.appendChild(im); };
+      im.src = src;
+    }
+    figura(PASTA + "rodape-abobora-pequena.webp", "abh-rodape-pequena"); // canto esquerdo
+    figura(PASTA + "rodape-abobora-grande.webp", "abh-rodape-grande");   // canto direito
+  }
+
+  /* ---------- morceguinhos caindo devagar ---------- */
+  function iniciarMorcegos() {
+    var canvas = document.createElement("canvas");
+    canvas.id = "ab-halloween-morcegos";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    var w = 0, h = 0, lista = [], rodando = true, ultimo = 0;
+    function novo(emQualquerAltura) {
+      return { x: rnd(0, w), y: emQualquerAltura ? rnd(0, h) : -20, vy: rnd(0.25, 0.5), fase: rnd(0, 6.28),
+               img: Math.floor(rnd(0, 2)), t: rnd(16, 24) };
+    }
+    function ajustar() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = celular() ? CONFIG.morcegos.celular : CONFIG.morcegos.pc;
+      while (lista.length < n) lista.push(novo(true));
+      lista.length = n;
+    }
+    function quadro(agora) {
+      if (!rodando) return;
+      var passo = ultimo ? Math.min((agora - ultimo) / 16.67, 3) : 1;
+      ultimo = agora;
+      ctx.clearRect(0, 0, w, h);
+      lista.forEach(function (o, i) {
+        o.y += o.vy * passo; o.fase += 0.02 * passo;
+        o.x += Math.sin(o.fase) * 0.45 * passo;
+        if (o.y > h + 24) lista[i] = novo(false);
+        var im = morcegoImg[o.img];
+        if (!im || !im.complete || !im.naturalWidth) return;
+        var alt = o.t * im.naturalHeight / im.naturalWidth;
+        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.sin(o.fase) * 0.25); ctx.globalAlpha = 0.85;
+        ctx.drawImage(im, -o.t / 2, -alt / 2, o.t, alt);
+        ctx.restore();
+      });
+      requestAnimationFrame(quadro);
+    }
+    ajustar();
+    window.addEventListener("resize", ajustar);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { rodando = false; }
+      else if (!rodando) { rodando = true; ultimo = 0; requestAnimationFrame(quadro); }
+    });
+    requestAnimationFrame(quadro);
+  }
+
+  /* ---------- imagens das figuras (todas carregadas antes de a figura passar) ---------- */
+  function carregar(grupos) {
+    var c = { faltam: 0, erro: false };
+    grupos.forEach(function (g) {
+      var lista = [], n = g[1] || 1, i;
+      for (i = 1; i <= n; i++) {
+        (function (im) {
+          c.faltam++;
+          im.onload = function () { c.faltam--; };
+          im.onerror = function () { c.erro = true; }; // imagem faltando: essa figura não passa (o resto continua)
+          im.src = PASTA + g[0] + (g[1] ? i : "") + ".webp";
+          lista.push(im);
+        })(new Image());
+      }
+      c[g[0].replace(/-$/, "")] = g[1] ? lista : lista[0];
+    });
+    return c;
+  }
+  function pronto(quem) { var c = imgs[quem]; return !!c && c.faltam === 0 && !c.erro; }
+
+  function chatAberto() {
+    return !!document.querySelector("#ab-consultor-overlay.is-open, #ab-atendimento-menu.is-open");
+  }
+  // Alguém digitando (busca, CEP, chat...): ninguém passa.
+  function digitando() {
+    var a = document.activeElement;
+    return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+  }
+  function figura(alt) {
+    var el = document.createElement("img");
+    el.alt = "";
+    el.className = "abh-voa";
+    el.setAttribute("aria-hidden", "true");
+    el.style.height = alt + "px";
+    document.body.appendChild(el);
+    return el;
+  }
+  function comecar() { ocupado = true; document.body.classList.add("abh-passando"); }
+  function terminar(el) {
+    if (el) el.remove();
+    ocupado = false;
+    setTimeout(function () { if (!ocupado) document.body.classList.remove("abh-passando"); }, 300);
+  }
+  function passar(quem) {
+    if (ocupado || chatAberto() || digitando()) return false;
+    if (!pronto(quem)) return false;
+    ({ bruxo: bruxo, bruxa: bruxa, fantasma: fantasma, esqueleto: esqueleto })[quem]();
+    return true;
+  }
+
+  /* ---------- o mascote bruxo: voa, para no meio, joga a poção, segue ---------- */
+  function bruxo() {
+    var c = imgs.bruxo, cel = celular();
+    var alt = cel ? CONFIG.bruxo.alturaCelular : CONFIG.bruxo.alturaPc;
+    var larg = Math.round(alt * c["bruxo-voando"][0].naturalWidth / c["bruxo-voando"][0].naturalHeight);
+    var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+    var topo = Math.round(vh * rnd(0.38, 0.58) - alt / 2); // na altura em que a pessoa está, no meio da tela
+    var v = CONFIG.velocidade / 1000; // px por ms
+    var inicio = -larg - 10;
+    var paraEm = (vw - larg) / 2;
+    var chegaMeio = (paraEm - inicio) / v;
+    var tempoParada = CONFIG.parada.reduce(function (a, b) { return a + b; }, 0);
+    var el = figura(alt);
+    comecar();
+    var comeco = 0, pocaoSaiu = false;
+    function passo(agora) {
+      if (!comeco) comeco = agora;
+      var s = agora - comeco, fim = false;
+      var andou = s < chegaMeio ? s : (s < chegaMeio + tempoParada ? chegaMeio : s - tempoParada);
+      var x = inicio + v * andou;
+      var y = topo + Math.round(Math.sin(s / 300) * 4); // o caldeirão balança um pouquinho no ar
+      if (s >= chegaMeio && s < chegaMeio + tempoParada) {
+        var t = s - chegaMeio, q = 0, soma = 0;
+        while (q < CONFIG.parada.length - 1 && t >= soma + CONFIG.parada[q]) { soma += CONFIG.parada[q]; q++; }
+        el.src = c["bruxo-parada"][q].src;
+        if (q === 5 && !pocaoSaiu) { pocaoSaiu = true; pocao(x + larg * 0.62, y + alt * 0.62, alt); }
+      } else {
+        el.src = c["bruxo-voando"][Math.floor(s / CONFIG.trocaQuadro) % 9].src;
+      }
+      el.style.transform = "translate(" + Math.round(x) + "px," + y + "px)";
+      if (x > vw + 10) fim = true;
+      if (chatAberto()) fim = true; // abriram o chat: some na hora
+      if (!fim) requestAnimationFrame(passo);
+      else terminar(el);
+    }
+    requestAnimationFrame(passo);
+  }
+
+  /* ---------- a poção vem para a tela e estoura (x, y = posição na TELA) ---------- */
+  function pocao(x, y, alt) {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var el = document.createElement("img");
+    el.alt = "";
+    el.className = "abh-voa";
+    el.src = imgs.bruxo.pocao.src;
+    var base = Math.round(alt * 0.3), grande = Math.round(Math.min(vw, vh) * (celular() ? 0.42 : 0.3));
+    el.style.height = base + "px";
+    el.style.zIndex = "60";
+    document.body.appendChild(el);
+    var cx = vw / 2, cy = vh * 0.48, esc = grande / base;
+    var a = el.animate([
+      { transform: "translate(" + (x - base / 2) + "px," + (y - base / 2) + "px) rotate(0deg) scale(1)", opacity: 0.6 },
+      { transform: "translate(" + (cx - base / 2) + "px," + (cy - base / 2) + "px) rotate(25deg) scale(" + esc + ")", opacity: 1 }
+    ], { duration: 750, easing: "cubic-bezier(.5,0,.9,.6)" });
+    a.onfinish = function () {
+      el.remove();
+      estouro(cx, cy, Math.round(grande * 1.5));
+    };
+  }
+  function estouro(x, y, tam) {
+    var el = document.createElement("img");
+    el.alt = "";
+    el.className = "abh-voa";
+    el.src = imgs.bruxo.estouro.src;
+    el.style.height = tam + "px";
+    el.style.zIndex = "60";
+    document.body.appendChild(el);
+    var larg = tam * imgs.bruxo.estouro.naturalWidth / imgs.bruxo.estouro.naturalHeight;
+    var p = "translate(" + (x - larg / 2) + "px," + (y - tam / 2) + "px)";
+    var a = el.animate([
+      { transform: p + " scale(.55)", opacity: 1 },
+      { transform: p + " scale(1)", opacity: 0.95, offset: 0.35 },
+      { transform: p + " scale(1.2)", opacity: 0 }
+    ], { duration: 1100, easing: "ease-out" });
+    a.onfinish = function () { el.remove(); };
+    espalhar(brilhoImg, x + (window.pageXOffset || 0), y + (window.pageYOffset || 0), 12, Math.round(tam * 0.8), [18, 30]);
+  }
+
+  /* ---------- a bruxa atravessa a tela em diagonal ---------- */
+  function bruxa() {
+    var c = imgs.bruxa, cel = celular();
+    var alt = cel ? CONFIG.bruxa.alturaCelular : CONFIG.bruxa.alturaPc;
+    var larg = Math.round(alt * c.bruxa[0].naturalWidth / c.bruxa[0].naturalHeight);
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var y0 = vh * rnd(0.72, 0.85), y1 = vh * rnd(0.12, 0.25);  // de baixo à esquerda para cima à direita
+    var dur = (vw + larg * 2) / (CONFIG.velocidade * 1.5) * 1000;
+    var el = figura(alt);
+    comecar();
+    var comeco = 0;
+    function passo(agora) {
+      if (!comeco) comeco = agora;
+      var s = agora - comeco, p = s / dur;
+      var x = -larg + (vw + larg * 2) * p, y = y0 + (y1 - y0) * p + Math.sin(s / 220) * 6;
+      el.src = c.bruxa[Math.floor(s / 100) % 6].src;
+      el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y - alt / 2) + "px)";
+      if (p < 1 && !chatAberto()) requestAnimationFrame(passo);
+      else terminar(el);
+    }
+    requestAnimationFrame(passo);
+  }
+
+  /* ---------- o fantasminha surge de um lado, flutua e some ---------- */
+  function fantasma() {
+    var c = imgs.fantasma, cel = celular();
+    var alt = cel ? CONFIG.fantasma.alturaCelular : CONFIG.fantasma.alturaPc;
+    var larg = Math.round(alt * c.fantasma[0].naturalWidth / c.fantasma[0].naturalHeight);
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var daDireita = Math.random() < 0.5;
+    var x0 = daDireita ? vw - larg - vw * rnd(0.05, 0.2) : vw * rnd(0.05, 0.2);
+    var y0 = vh * rnd(0.3, 0.65);
+    var dur = 3800;
+    var el = figura(alt);
+    comecar();
+    var comeco = 0;
+    function passo(agora) {
+      if (!comeco) comeco = agora;
+      var s = agora - comeco, p = s / dur;
+      var x = x0 + (daDireita ? -1 : 1) * 30 * p, y = y0 + Math.sin(s / 380) * 10;
+      el.src = c.fantasma[Math.floor(s / 160) % 4].src;
+      el.style.opacity = String(Math.max(0, Math.min(1, p * 4, (1 - p) * 4)));
+      el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)" + (daDireita ? "" : " scaleX(-1)");
+      if (p < 1 && !chatAberto()) requestAnimationFrame(passo);
+      else terminar(el);
+    }
+    requestAnimationFrame(passo);
+  }
+
+  /* ---------- o esqueleto espia da beirada de baixo, acena e desce ---------- */
+  function esqueleto() {
+    var c = imgs.esqueleto, cel = celular();
+    var alt = cel ? CONFIG.esqueleto.alturaCelular : CONFIG.esqueleto.alturaPc;
+    var larg = Math.round(alt * c.esqueleto[0].naturalWidth / c.esqueleto[0].naturalHeight);
+    var vw = window.innerWidth;
+    var x = Math.round(vw * rnd(0.06, 0.3));                // do lado esquerdo (a bolinha do chat fica à direita)
+    var dur = 4200;
+    var el = figura(alt);
+    comecar();
+    var comeco = 0;
+    function passo(agora) {
+      if (!comeco) comeco = agora;
+      var s = agora - comeco, p = s / dur;
+      var base = window.innerHeight;
+      var sobe = Math.max(0, Math.min(1, p / 0.18, (1 - p) / 0.18));
+      var q = p < 0.25 ? 0 : p < 0.35 ? 1 : p < 0.72 ? (Math.floor(s / 260) % 2 === 0 ? 2 : 3) : 4;
+      el.src = c.esqueleto[q].src;
+      el.style.transform = "translate(" + x + "px," + Math.round(base - alt * sobe) + "px)";
+      if (p < 1 && !chatAberto()) requestAnimationFrame(passo);
+      else terminar(el);
+    }
+    requestAnimationFrame(passo);
+  }
+
+  /* ---------- pedacinhos espalhando (morceguinhos do Adicionar, brilhos do estouro); x, y = posição na página ---------- */
+  function espalhar(lista, x, y, quantos, raio, tamanho) {
+    var i;
+    for (i = 0; i < quantos; i++) {
+      var im = lista[i % lista.length];
+      if (!im || !im.complete || !im.naturalWidth) continue;
+      var s = document.createElement("img"), ang = (i / quantos) * 6.28 + rnd(-0.2, 0.2), dist = rnd(raio * 0.45, raio);
+      s.alt = "";
+      s.src = im.src;
+      s.className = "abh-pedaco";
+      s.style.height = Math.round(rnd(tamanho[0], tamanho[1])) + "px";
+      document.body.appendChild(s);
+      var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * 0.8;
+      var b = s.animate([
+        { transform: "translate(" + x + "px," + y + "px) scale(.5)", opacity: 1 },
+        { transform: "translate(" + (x + dx) + "px," + (y + dy) + "px) scale(1)", opacity: 1, offset: 0.55 },
+        { transform: "translate(" + (x + dx * 1.15) + "px," + (y + dy - 30) + "px) scale(.8)", opacity: 0 }
+      ], { duration: rnd(1000, 1400), easing: "cubic-bezier(.2,.7,.4,1)" });
+      b.onfinish = (function (el2) { return function () { el2.remove(); }; })(s);
+    }
+  }
+
+  /* ---------- agenda: uma figura de cada vez ---------- */
+  function agendar() {
+    // Só o que está ligado nas caixinhas passa. O mascote vai primeiro e depois a cada 3 figuras.
+    var ordem = ["bruxa", "fantasma", "esqueleto", "bruxo"];
+    var lista = ordem.filter(function (q) { return LIGADO[q]; });
+    if (!lista.length) return;
+    var i = 0;
+    setTimeout(function () {
+      passar(LIGADO.bruxo ? "bruxo" : lista[0]);
+      (function ciclo() {
+        setTimeout(function () {
+          // se a figura não pôde passar (alguém digitando, chat aberto...), tenta a mesma na próxima vez
+          if (!document.hidden && passar(lista[i % lista.length])) i++;
+          ciclo();
+        }, rnd(CONFIG.intervaloMin, CONFIG.intervaloMax));
+      })();
+    }, 4000);
+  }
+
+  if (document.body) montar();
+  else document.addEventListener("DOMContentLoaded", montar);
+});
+</script>
+
 <button id="abVoltarTopo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo">
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>

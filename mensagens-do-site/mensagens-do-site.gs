@@ -401,7 +401,7 @@ function onEdit(e) {
 const ABA_TEMAS = "Temas";
 const TEMAS_DA_LISTA = ["Carnaval", "Páscoa", "Dia das Mães", "Dia dos Namorados", "Dia dos Pais",
   "Oktoberfest", "Halloween", "Black Friday", "Natal"];
-const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "natal"];
+const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "halloween", "natal"];
 const LINHA_TITULOS_TEMAS = 4;     // Tema | Início | Fim | Situação | Frase da faixa | Frase curta | Aviso
 const PRIMEIRA_LINHA_TEMAS = 6;    // a linha 5 explica cada coluna
 const COLUNA_ENFEITES = 9;         // na linha de cada tema: I nome do enfeite, J caixinha, K nome, L caixinha...
@@ -436,6 +436,16 @@ const ENFEITES_DA_LISTA = [
   ["Dia dos Namorados", "Cupido atrás do coração (flechada)", "cupido"],
   ["Dia dos Namorados", "Cupido no rodapé", "cupido-rodape"],
   ["Dia dos Namorados", "Coração no rodapé", "coracao-rodape"],
+  ["Halloween", "Faixa do topo", "faixa"],
+  ["Halloween", "Morceguinhos caindo", "morcegos"],
+  ["Halloween", "Abobrinha no canto dos cards", "abobora-cards"],
+  ["Halloween", "Morceguinhos ao clicar em Adicionar", "morcegos-adicionar"],
+  ["Halloween", "Teias, lua e névoa nas beiradas", "decoracao"],
+  ["Halloween", "Mascote bruxo jogando a poção", "bruxo"],
+  ["Halloween", "Bruxa voando na vassoura", "bruxa"],
+  ["Halloween", "Fantasminha", "fantasma"],
+  ["Halloween", "Esqueleto espiando", "esqueleto"],
+  ["Halloween", "Abóboras no rodapé", "abobora-rodape"],
   ["Natal", "Faixa do topo", "faixa"],
   ["Natal", "Luzes embaixo do menu", "luzes"],
   ["Natal", "Neve caindo", "neve"],
@@ -690,7 +700,7 @@ function conferirTemas() {
     const i = lerDataTema_(t.inicio), f = lerDataTema_(t.fim);
     let aviso;
     if (TEMAS_PRONTOS_NO_SITE.indexOf(nomeCurtoTema_(t.tema)) === -1) {
-      aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados e Natal). Pode deixar a linha.";
+      aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Halloween e Natal). Pode deixar a linha.";
     } else if (!t.inicio || !t.fim) {
       aviso = "Sem data: não liga. Preencha Início e Fim (dd/mm/aaaa).";
     } else if (!i || !f || (!i.a) !== (!f.a)) {
