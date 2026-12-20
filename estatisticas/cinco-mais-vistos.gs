@@ -467,7 +467,8 @@ function registrarCarrinho_(dadosTexto) {
 
 // CEP, FRETE e TOTAL do carrinho (Luciano 20/12/2026).
 // CEP: só com 8 números (fica 00000-000). FRETE: o que a pessoa escolheu no carrinho.
-// TOTAL: perfumes + frete escolhido (sem frete escolhido = só os perfumes).
+// TOTAL: perfumes + frete, só quando a pessoa escolheu uma opção de frete.
+// Não escolheu entrega nenhuma = tudo em branco, como antes.
 function cepFreteTotal_(dados, valorProdutos) {
   const dig = String((dados && dados.cep) || '').replace(/\D/g, '');
   const cep = dig.length === 8 ? dig.slice(0, 5) + '-' + dig.slice(5) : '';
@@ -481,14 +482,14 @@ function cepFreteTotal_(dados, valorProdutos) {
   if (temFrete) {
     frete = nomeFrete + ' - R$ ' + valorFrete.toFixed(2).replace('.', ',');
   } else if (entrega.indexOf('Correios') === 0) {
-    frete = cep ? 'Calculou, mas não escolheu o frete' : 'Correios/transportadora (sem CEP)';
+    frete = cep ? 'Calculou, mas não escolheu o frete' : 'Correios/transportadora (não calculou o frete)';
   } else if (entrega.indexOf('Motoboy') === 0) {
     frete = 'Motoboy (taxa pelo WhatsApp)';
   } else if (entrega.indexOf('Retirada') === 0) {
     frete = 'Retirada (sem frete)';
   }
 
-  const total = Math.round((valorProdutos + (temFrete ? valorFrete : 0)) * 100) / 100;
+  const total = temFrete ? Math.round((valorProdutos + valorFrete) * 100) / 100 : '';
 
   return { cep: cep, frete: frete, total: total };
 }

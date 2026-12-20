@@ -84,23 +84,23 @@ test('frete escolhido: CEP formatado, transportadora com valor e total = perfume
   assert.equal(total, 92 * 2 + 150 + 21.4);
 });
 
-test('calculou o CEP mas não escolheu: CEP aparece e o total é só dos perfumes', () => {
+test('calculou o CEP mas não escolheu: CEP aparece e o TOTAL fica em branco', () => {
   const r = rodar({ id: 'abcart_novo12345', itens, entrega: 'Correios/transportadora (calcular frete)', cep: '89042-020' }, planilhaAntiga);
-  assert.deepEqual(r.linhas[1].slice(4), ['89042-020', 'Calculou, mas não escolheu o frete', 334]);
+  assert.deepEqual(r.linhas[1].slice(4), ['89042-020', 'Calculou, mas não escolheu o frete', '']);
 });
 
-test('motoboy e retirada aparecem no FRETE, sem CEP', () => {
-  assert.deepEqual(rodar({ id: 'abcart_novo12345', itens, entrega: 'Motoboy (consultar taxa)' }, planilhaAntiga).linhas[1].slice(4), ['', 'Motoboy (taxa pelo WhatsApp)', 334]);
-  assert.deepEqual(rodar({ id: 'abcart_novo12345', itens, entrega: 'Retirada no local' }, planilhaAntiga).linhas[1].slice(4), ['', 'Retirada (sem frete)', 334]);
+test('motoboy e retirada aparecem no FRETE (intenção de entrega), sem CEP nem TOTAL', () => {
+  assert.deepEqual(rodar({ id: 'abcart_novo12345', itens, entrega: 'Motoboy (consultar taxa)' }, planilhaAntiga).linhas[1].slice(4), ['', 'Motoboy (taxa pelo WhatsApp)', '']);
+  assert.deepEqual(rodar({ id: 'abcart_novo12345', itens, entrega: 'Retirada no local' }, planilhaAntiga).linhas[1].slice(4), ['', 'Retirada (sem frete)', '']);
 });
 
-test('sem entrega escolhida (como hoje): CEP e FRETE em branco, total dos perfumes', () => {
-  assert.deepEqual(rodar({ id: 'abcart_novo12345', itens }, planilhaAntiga).linhas[1].slice(4), ['', '', 334]);
+test('não escolheu entrega nem simulou: CEP, FRETE e TOTAL em branco, como hoje', () => {
+  assert.deepEqual(rodar({ id: 'abcart_novo12345', itens }, planilhaAntiga).linhas[1].slice(4), ['', '', '']);
 });
 
 test('CEP errado não vai para a planilha; frete com valor absurdo é ignorado', () => {
   const r = rodar({ id: 'abcart_novo12345', itens, entrega: 'Correios/transportadora (calcular frete)', cep: '8904', frete: 'PAC', freteValor: 999999 }, planilhaAntiga);
-  assert.deepEqual(r.linhas[1].slice(4), ['', 'Correios/transportadora (sem CEP)', 334]);
+  assert.deepEqual(r.linhas[1].slice(4), ['', 'Correios/transportadora (não calculou o frete)', '']);
 });
 
 test('mesmo carrinho atualizado: continua uma linha só, com o mesmo código, agora com o frete', () => {
