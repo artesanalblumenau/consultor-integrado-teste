@@ -275,6 +275,9 @@ function registrarEvento_(tipo, categoria, dispositivo) {
 
 // REGISTRO DOS CARRINHOS
 // UM REGISTRO POR ID, ATUALIZADO NO TOPO DA PLANILHA.
+// (Luciano 20/12/2026) Colunas E, F e G: CEP, FRETE e TOTAL, quando a pessoa calcula o frete
+// no carrinho. A coluna D (ID INTERNO, escondida) continua no mesmo lugar: os carrinhos antigos
+// ficam como estão, só com E, F e G em branco.
 
 function registrarCarrinho_(dadosTexto) {
   let dados;
@@ -312,6 +315,11 @@ function registrarCarrinho_(dadosTexto) {
       ' | R$ ' + item.preco.toFixed(2).replace('.', ',');
   }).join('\n');
 
+  const valorProdutos = itens.reduce(function(soma, item) {
+    return soma + item.preco * item.quantidade;
+  }, 0);
+  const extra = cepFreteTotal_(dados, valorProdutos);
+
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
 
@@ -336,6 +344,9 @@ function registrarCarrinho_(dadosTexto) {
       a.clear();
       a.getRange(1, 1, 1, 4).setValues([cabecalho]);
     }
+
+    // Títulos das colunas novas (planilha antiga só tinha até a D).
+    a.getRange(1, 5, 1, 3).setValues([['CEP', 'FRETE', 'TOTAL']]);
 
     const ultimaLinha = a.getLastRow();
     const registros = ultimaLinha > 1
@@ -374,15 +385,18 @@ function registrarCarrinho_(dadosTexto) {
 
     const agora = new Date();
 
-    a.getRange(2, 1, 1, 4).setValues([[
+    a.getRange(2, 1, 1, 7).setValues([[
       agora,
       codigoCurto,
       produtos,
-      id
+      id,
+      extra.cep,
+      extra.frete,
+      extra.total
     ]]);
 
     // Cabeçalho.
-    a.getRange('A1:C1')
+    a.getRange('A1:G1')
       .setFontWeight('bold')
       .setFontSize(11)
       .setBackground('#d9ead3')
@@ -401,12 +415,26 @@ function registrarCarrinho_(dadosTexto) {
     a.getRange('A2:B' + a.getLastRow())
       .setHorizontalAlignment('center');
 
+    a.getRange('E2:G' + a.getLastRow())
+      .setVerticalAlignment('top');
+    a.getRange('E2:E' + a.getLastRow())
+      .setHorizontalAlignment('center');
+    a.getRange('F2:F' + a.getLastRow())
+      .setWrap(true)
+      .setHorizontalAlignment('left');
+    a.getRange('G2:G' + a.getLastRow())
+      .setNumberFormat('"R$ "#,##0.00')
+      .setHorizontalAlignment('center');
+
     a.setFrozenRows(1);
 
     // Larguras das colunas.
     a.setColumnWidth(1, 160);
     a.setColumnWidth(2, 110);
     a.setColumnWidth(3, 650);
+    a.setColumnWidth(5, 100);
+    a.setColumnWidth(6, 280);
+    a.setColumnWidth(7, 110);
 
     // Altura da linha conforme a quantidade de perfumes.
     const altura = Math.min(Math.max(itens.length * 28 + 12, 42), 300);
@@ -427,7 +455,7 @@ function registrarCarrinho_(dadosTexto) {
       filtro.remove();
     }
 
-    a.getRange(1, 1, Math.max(a.getLastRow(), 1), 3)
+    a.getRange(1, 1, Math.max(a.getLastRow(), 1), 7)
       .createFilter();
 
   } finally {
@@ -435,6 +463,35 @@ function registrarCarrinho_(dadosTexto) {
   }
 
   return json_({ ok: true });
+}
+
+// CEP, FRETE e TOTAL do carrinho (Luciano 20/12/2026).
+// CEP: só com 8 números (fica 00000-000). FRETE: o que a pessoa escolheu no carrinho.
+// TOTAL: perfumes + frete, só quando a pessoa escolheu uma opção de frete.
+// Não escolheu entrega nenhuma = tudo em branco, como antes.
+function cepFreteTotal_(dados, valorProdutos) {
+  const dig = String((dados && dados.cep) || '').replace(/\D/g, '');
+  const cep = dig.length === 8 ? dig.slice(0, 5) + '-' + dig.slice(5) : '';
+
+  const entrega = String((dados && dados.entrega) || '').trim().slice(0, 60);
+  const nomeFrete = String((dados && dados.frete) || '').trim().slice(0, 80);
+  const valorFrete = Number(dados && dados.freteValor);
+  const temFrete = nomeFrete !== '' && isFinite(valorFrete) && valorFrete >= 0 && valorFrete <= 10000;
+
+  let frete = '';
+  if (temFrete) {
+    frete = nomeFrete + ' - R$ ' + valorFrete.toFixed(2).replace('.', ',');
+  } else if (entrega.indexOf('Correios') === 0) {
+    frete = cep ? 'Calculou, mas não escolheu o frete' : 'Correios/transportadora (não calculou o frete)';
+  } else if (entrega.indexOf('Motoboy') === 0) {
+    frete = 'Motoboy (taxa pelo WhatsApp)';
+  } else if (entrega.indexOf('Retirada') === 0) {
+    frete = 'Retirada (sem frete)';
+  }
+
+  const total = temFrete ? Math.round((valorProdutos + valorFrete) * 100) / 100 : '';
+
+  return { cep: cep, frete: frete, total: total };
 }
 
 function converterData_(valor) {
