@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "20/12/2026 17h00",
+ "atualizado": "20/12/2026 17h25",
  "tarefas": [
   {
    "n": 135,
@@ -797,6 +797,14 @@
   {
    "n": 137,
    "tarefa": "Aba CARRINHOS (5 MAIS VISTOS): CEP, frete escolhido e total do carrinho",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "20/12/2026"
+  },
+  {
+   "n": 138,
+   "tarefa": "Carrinho: opção dos Correios muda sozinha para (calcular frete) quando o servidor responde",
    "quem": "",
    "quando": "",
    "situacao": "feito",
