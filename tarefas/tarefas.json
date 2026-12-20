@@ -1,790 +1,806 @@
 {
- "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "19/12/2026 11h25",
- "tarefas": [
-  {
-   "n": 135,
-   "tarefa": "Temas por data: aba \"Temas\" na MENSAGENS DO SITE + Carnaval (mascote correndo) + Natal pela planilha — plano em claude/temas-plano.md",
-   "quem": "Claude",
-   "quando": "Próxima conversa (antes de fevereiro)",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 22,
-   "tarefa": "Teste de carga no endereço oficial (corrigido e rodado: 50/50, 19/12 00h49)",
-   "quem": "Luciano roda / Claude",
-   "quando": "Agora",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 50,
-   "tarefa": "CLAUDE.md: regra \"nunca subir a pasta do catálogo antigo no Worker catalogo\"",
-   "quem": "Claude",
-   "quando": "Na próxima publicação",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 8,
-   "tarefa": "Script do catálogo: passou para DENTRO da planilha PEFUMES (conta da Artesanal); site usando o novo, 197 perfumes conferidos no ar",
-   "quem": "Claude",
-   "quando": "Dia calmo",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 9,
-   "tarefa": "Rotinas de Notas: colar o código com o endereço novo do catálogo (arquivo mandado 19/12)",
-   "quem": "Luciano",
-   "quando": "Agora",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 10,
-   "tarefa": "Catálogo de emergência (catalogo-reserva): Alteração 41, lê os perfumes de dentro da PEFUMES (conferido no ar)",
-   "quem": "Claude manda, Luciano sobe",
-   "quando": "Opcional, junto com o 8",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 11,
-   "tarefa": "Apagar o \"Projeto sem título\" da conta luc.bnu (nada mais usa ele desde 19/12; fica de reserva uma semana)",
-   "quem": "Luciano",
-   "quando": "A partir de 26/12",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 12,
-   "tarefa": "Planilha PEFUMES: depois do 11, tirar a conta luc.bnu (ou deixar só leitor)",
-   "quem": "Luciano",
-   "quando": "Depois do 11",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 16,
-   "tarefa": "Manual da Fidelidade com o endereço oficial (o CLAUDE.md já foi)",
-   "quem": "Claude",
-   "quando": "Na próxima publicação",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 25,
-   "tarefa": "Roteiro de 5 minutos no oficial (computador e celular, aba nova)",
-   "quem": "Juntos",
-   "quando": "Quando puder",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 27,
-   "tarefa": "Tirar o endereço de teste que sobrou no manual da Fidelidade e no registro de testes",
-   "quem": "Claude",
-   "quando": "Na próxima publicação",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 29,
-   "tarefa": "Auditoria final + 1 semana acompanhando pela aba Conversas",
-   "quem": "Juntos",
-   "quando": "Até 26/12",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 45,
-   "tarefa": "Planilha PEFUMES: proteção extra (cópia de segurança, talvez pelo menu da ADM AB, só com OK)",
-   "quem": "Juntos",
-   "quando": "Quando puder",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 32,
-   "tarefa": "Fidelidade: decidir o prazo para retirar o brinde",
-   "quem": "Luciano",
-   "quando": "Quando quiser",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 47,
-   "tarefa": "Decidir: pergunta que o consultor não soube vai direto para o Caderno (como hoje) ou passa antes pela aba Conversas",
-   "quem": "Luciano",
-   "quando": "Quando quiser",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 33,
-   "tarefa": "Revisar o entendimento do consultor com frases reais da aba Conversas",
-   "quem": "Juntos",
-   "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 34,
-   "tarefa": "Regra \"nunca supor\" (o que falta dela)",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 35,
-   "tarefa": "\"O mais doce / mais cítrico / mais amadeirado\"",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 37,
-   "tarefa": "Botão \"Perguntar ao consultor\" em cada card",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 39,
-   "tarefa": "Pequenos: busca cortada no celular, mascote mais leve, \"Os mais vistos\" no PC",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 41,
-   "tarefa": "Limite geral de pedidos ao site (proteção)",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 43,
-   "tarefa": "Manual do Luciano",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 44,
-   "tarefa": "Ajudante dos banners: conferir juntos na primeira troca",
-   "quem": "Juntos",
-   "quando": "Na 1ª troca",
-   "situacao": "falta",
-   "data": ""
-  },
-  {
-   "n": 48,
-   "tarefa": "Backup de segurança da versão no ar (LGPD + Natal + ano do rodapé), pela ADM AB",
-   "quem": "Luciano",
-   "quando": "Agora",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 19,
-   "tarefa": "Caderno: conferir se a aba Conversas B1 está ATIVADO",
-   "quem": "Luciano",
-   "quando": "Quando puder",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 26,
-   "tarefa": "Testar no oficial: frete (ligando pelo link de teste), enquete, estrelas, compartilhar, banners",
-   "quem": "Juntos",
-   "quando": "Quando puder",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 30,
-   "tarefa": "Fidelidade: data de início (B1) e ligar (B2)",
-   "quem": "Luciano",
-   "quando": "No dia de lançar",
-   "situacao": "tirada",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 31,
-   "tarefa": "Frete: medir/pesar a caixa pequena (vazia) e a caixa grande (linha \"até 10 frascos\")",
-   "quem": "Luciano",
-   "quando": "Quando puder",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 36,
-   "tarefa": "Aviso de IA na primeira mensagem do chat",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 38,
-   "tarefa": "Faixa \"Em breve\" em Novidades",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "tirada",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 40,
-   "tarefa": "Chrome mostrando versão antiga depois de publicar",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "tirada",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 42,
-   "tarefa": "Conferir quantas vezes o site é acionado na Cloudflare",
-   "quem": "Claude",
-   "quando": "Quando pedir",
-   "situacao": "tirada",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 111,
-   "tarefa": "Caderno: código do Caderno de volta no lugar (estava com a ADM AB antiga); aba Conversas grava de novo",
-   "quem": "Luciano",
-   "quando": "",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 120,
-   "tarefa": "Temas por planilha (Natal, Páscoa, Halloween...; liga/desliga de cada efeito; figuras trocáveis por você)",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "tirada",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 121,
-   "tarefa": "Filtro por estilo no catálogo",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 122,
-   "tarefa": "Mostrar o 60 ml sempre que tiver preço, mesmo sem \"Sim\"",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 123,
-   "tarefa": "Imagens mais leves (png grandes, painel do mascote)",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 124,
-   "tarefa": "Lista automática dos arquivos de imagem",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 125,
-   "tarefa": "Coluna \"Fixação\" na planilha",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 126,
-   "tarefa": "Avaliações passarem pelo servidor do site",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 127,
-   "tarefa": "Botão do mascote tampando o fim do texto (celular)",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 128,
-   "tarefa": "Modo teste por endereço especial",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 129,
-   "tarefa": "Título \"Os mais vistos\" → \"Os mais procurados\"",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 130,
-   "tarefa": "Palavra secreta na fidelidade",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 131,
-   "tarefa": "Trocar a chave do Google da conta \"Apex Kino\"",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 132,
-   "tarefa": "Alternativa OpenAI ao Gemini",
-   "quem": "Luciano decide",
-   "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
-  },
-  {
-   "n": 133,
-   "tarefa": "GitHub Desktop",
-   "quem": "Luciano",
-   "quando": "Sem data",
-   "situacao": "esperando",
-   "data": ""
-  },
-  {
-   "n": 62,
-   "tarefa": "Olhar no celular: aviso de LGPD e tema de Natal (ok)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 63,
-   "tarefa": "Consultor ligado no MENSAGENS DO SITE (frete e fidelidade desligados de propósito)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 64,
-   "tarefa": "CLAUDE.md: frase da lista de tarefas trocada",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 65,
-   "tarefa": "VIRADA: consultor no endereço oficial (catalogo); catálogo antigo virou catalogo-reserva; chaves vieram junto",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 66,
-   "tarefa": "Nome do Worker \"catalogo\" publicado; publicações vão para o oficial",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 67,
-   "tarefa": "Fidelidade, ADM AB e Vigia com o endereço oficial (Vigia testado OK)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 68,
-   "tarefa": "Backup de segurança da virada (23h08)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 69,
-   "tarefa": "5 MAIS VISTOS: CHAVE B1 = ATIVADO",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 70,
-   "tarefa": "Melhor Envio: 3 endereços do aplicativo trocados para o oficial",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 71,
-   "tarefa": "Aviso de LGPD embaixo do chat",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 72,
-   "tarefa": "Tema de Natal de volta (até 04/01/2027)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 73,
-   "tarefa": "Ano do rodapé automático",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 74,
-   "tarefa": "Frete no carrinho (resumo claro, só no carrinho, seguro automático, caixas por faixa)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 75,
-   "tarefa": "Token de verdade do Melhor Envio na Cloudflare; preços iguais ao painel",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 76,
-   "tarefa": "J&T aparece, prazo em faixa, nome da Jadlog sem o ponto",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 77,
-   "tarefa": "Pesos dos frascos de 60 e 100 ml",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 78,
-   "tarefa": "Aparência no navegador Samsung",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 79,
-   "tarefa": "Backups de segurança 10h32 e 13h59",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "18/12/2026"
-  },
-  {
-   "n": 80,
-   "tarefa": "Frete pelo Melhor Envio no site (liga/desliga na planilha)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 81,
-   "tarefa": "Central de Informações (computador e celular)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 82,
-   "tarefa": "Fidelidade sem ícone no menu de cima",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 83,
-   "tarefa": "\"API do Catálogo AB\" criada na conta da Artesanal (lista igual à antiga)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 84,
-   "tarefa": "Todos os scripts do Google guardados no GitHub",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 85,
-   "tarefa": "Enquete com caixinhas",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 86,
-   "tarefa": "Catálogo tenta de novo quando a leitura falha",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 87,
-   "tarefa": "Menu do computador sem cortar + Calone na busca de mar",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 88,
-   "tarefa": "Auditoria (sem nenhum ❌) e CLAUDE.md atualizado",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "17/12/2026"
-  },
-  {
-   "n": 89,
-   "tarefa": "Planilhas lidas ao mesmo tempo",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "16/12/2026"
-  },
-  {
-   "n": 90,
-   "tarefa": "Botão Compartilhar no card",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "16/12/2026"
-  },
-  {
-   "n": 91,
-   "tarefa": "Planilha ADM AB (backup, teste de carga, conferir site)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "16/12/2026"
-  },
-  {
-   "n": 92,
-   "tarefa": "Log na aba Conversas e chat sem Diag/Log",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "16/12/2026"
-  },
-  {
-   "n": 93,
-   "tarefa": "Bolinha do consultor no computador, sem balão",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "15/12/2026"
-  },
-  {
-   "n": 94,
-   "tarefa": "Comparação \"qual a diferença entre eles?\" pela planilha",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "15/12/2026"
-  },
-  {
-   "n": 95,
-   "tarefa": "\"Eles/esses\" = só os perfumes da última resposta",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "15/12/2026"
-  },
-  {
-   "n": 96,
-   "tarefa": "Caderno de Perguntas com respostas aprovadas",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "15/12/2026"
-  },
-  {
-   "n": 97,
-   "tarefa": "Proteção para \"onde vocês compram as essências?\"",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "15/12/2026"
-  },
-  {
-   "n": 98,
-   "tarefa": "Catálogo oficial: Alteração 40 corrigida no ar",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "15/12/2026"
-  },
-  {
-   "n": 99,
-   "tarefa": "WhatsApp no padrão (47) ao digitar no Excel",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "15/12/2026"
-  },
-  {
-   "n": 100,
-   "tarefa": "Testes de carga no pico (14/12 e 15/12, 50/50)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "14/12/2026"
-  },
-  {
-   "n": 101,
-   "tarefa": "Decisão: não pagar Google/Cloudflare por enquanto",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "14/12/2026"
-  },
-  {
-   "n": 102,
-   "tarefa": "\"Tem o sovage?\" com cards de todas as versões",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "14/12/2026"
-  },
-  {
-   "n": 103,
-   "tarefa": "Aba Conversas no Caderno",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "14/12/2026"
-  },
-  {
-   "n": 104,
-   "tarefa": "Reverter da Cloudflare conferido",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "14/12/2026"
-  },
-  {
-   "n": 105,
-   "tarefa": "Fidelidade: planilha real do Excel (v5), boas-vindas pelo WhatsApp, primeiro nome na página",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "13/12/2026"
-  },
-  {
-   "n": 106,
-   "tarefa": "Setas do banner maiores e douradas",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "12/12/2026"
-  },
-  {
-   "n": 107,
-   "tarefa": "Fidelidade \"10 perfumes em um ano\"",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "11/12/2026"
-  },
-  {
-   "n": 108,
-   "tarefa": "\"de\" não puxa mais o Bleu de Chanel",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "11/12/2026"
-  },
-  {
-   "n": 109,
-   "tarefa": "Espião (teste de falhas de propósito)",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "11/12/2026"
-  },
-  {
-   "n": 110,
-   "tarefa": "Erro 503 no pico corrigido; regra 2+1; \"tem Angel?\"",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "10/12/2026"
-  },
-  {
-   "n": 112,
-   "tarefa": "Lista de tarefas automática na ADM AB (menu 6) + cópia no GitHub",
-   "quem": "",
-   "quando": "",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  },
-  {
-   "n": 134,
-   "tarefa": "Apagar a cópia solta \"API do Catálogo AB\" (conta da Artesanal, criada 17/12): não é mais usada",
-   "quem": "Luciano",
-   "quando": "Quando puder",
-   "situacao": "feito",
-   "data": "19/12/2026"
-  }
- ]
+  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
+  "atualizado": "20/12/2026",
+  "tarefas": [
+    {
+      "n": 135,
+      "tarefa": "Temas por data: aba \"Temas\" na MENSAGENS DO SITE + Carnaval (mascote correndo) + Natal pela planilha — plano em claude/temas-plano.md",
+      "quem": "Claude",
+      "quando": "Próxima conversa (antes de fevereiro)",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 22,
+      "tarefa": "Teste de carga no endereço oficial (corrigido e rodado: 50/50, 19/12 00h49)",
+      "quem": "Luciano roda / Claude",
+      "quando": "Agora",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 50,
+      "tarefa": "CLAUDE.md: regra \"nunca subir a pasta do catálogo antigo no Worker catalogo\"",
+      "quem": "Claude",
+      "quando": "Na próxima publicação",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 8,
+      "tarefa": "Script do catálogo: passou para DENTRO da planilha PEFUMES (conta da Artesanal); site usando o novo, 197 perfumes conferidos no ar",
+      "quem": "Claude",
+      "quando": "Dia calmo",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 9,
+      "tarefa": "Rotinas de Notas: colar o código com o endereço novo do catálogo (arquivo mandado 19/12)",
+      "quem": "Luciano",
+      "quando": "Agora",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 10,
+      "tarefa": "Catálogo de emergência (catalogo-reserva): Alteração 41, lê os perfumes de dentro da PEFUMES (conferido no ar)",
+      "quem": "Claude manda, Luciano sobe",
+      "quando": "Opcional, junto com o 8",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 11,
+      "tarefa": "Apagar o \"Projeto sem título\" da conta luc.bnu (nada mais usa ele desde 19/12; fica de reserva uma semana)",
+      "quem": "Luciano",
+      "quando": "A partir de 26/12",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 12,
+      "tarefa": "Planilha PEFUMES: depois do 11, tirar a conta luc.bnu (ou deixar só leitor)",
+      "quem": "Luciano",
+      "quando": "Depois do 11",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 16,
+      "tarefa": "Manual da Fidelidade com o endereço oficial (o CLAUDE.md já foi)",
+      "quem": "Claude",
+      "quando": "Na próxima publicação",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 25,
+      "tarefa": "Roteiro de 5 minutos no oficial (computador e celular, aba nova)",
+      "quem": "Juntos",
+      "quando": "Quando puder",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 27,
+      "tarefa": "Tirar o endereço de teste que sobrou no manual da Fidelidade e no registro de testes",
+      "quem": "Claude",
+      "quando": "Na próxima publicação",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 29,
+      "tarefa": "Auditoria final + 1 semana acompanhando pela aba Conversas",
+      "quem": "Juntos",
+      "quando": "Até 26/12",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 45,
+      "tarefa": "Planilha PEFUMES: proteção extra (cópia de segurança, talvez pelo menu da ADM AB, só com OK)",
+      "quem": "Juntos",
+      "quando": "Quando puder",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 32,
+      "tarefa": "Fidelidade: decidir o prazo para retirar o brinde",
+      "quem": "Luciano",
+      "quando": "Quando quiser",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 47,
+      "tarefa": "Decidir: pergunta que o consultor não soube vai direto para o Caderno (como hoje) ou passa antes pela aba Conversas",
+      "quem": "Luciano",
+      "quando": "Quando quiser",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 33,
+      "tarefa": "Revisar o entendimento do consultor com frases reais da aba Conversas",
+      "quem": "Juntos",
+      "quando": "Quando pedir",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 34,
+      "tarefa": "Regra \"nunca supor\" (o que falta dela)",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 35,
+      "tarefa": "\"O mais doce / mais cítrico / mais amadeirado\"",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 37,
+      "tarefa": "Botão \"Perguntar ao consultor\" em cada card",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 39,
+      "tarefa": "Pequenos: busca cortada no celular, mascote mais leve, \"Os mais vistos\" no PC",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 41,
+      "tarefa": "Limite geral de pedidos ao site (proteção)",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 43,
+      "tarefa": "Manual do Luciano",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 44,
+      "tarefa": "Ajudante dos banners: conferir juntos na primeira troca",
+      "quem": "Juntos",
+      "quando": "Na 1ª troca",
+      "situacao": "falta",
+      "data": ""
+    },
+    {
+      "n": 48,
+      "tarefa": "Backup de segurança da versão no ar (LGPD + Natal + ano do rodapé), pela ADM AB",
+      "quem": "Luciano",
+      "quando": "Agora",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 19,
+      "tarefa": "Caderno: conferir se a aba Conversas B1 está ATIVADO",
+      "quem": "Luciano",
+      "quando": "Quando puder",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 26,
+      "tarefa": "Testar no oficial: frete (ligando pelo link de teste), enquete, estrelas, compartilhar, banners",
+      "quem": "Juntos",
+      "quando": "Quando puder",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 30,
+      "tarefa": "Fidelidade: data de início (B1) e ligar (B2)",
+      "quem": "Luciano",
+      "quando": "No dia de lançar",
+      "situacao": "tirada",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 31,
+      "tarefa": "Frete: medir/pesar a caixa pequena (vazia) e a caixa grande (linha \"até 10 frascos\")",
+      "quem": "Luciano",
+      "quando": "Quando puder",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 36,
+      "tarefa": "Aviso de IA na primeira mensagem do chat",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 38,
+      "tarefa": "Faixa \"Em breve\" em Novidades",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "tirada",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 40,
+      "tarefa": "Chrome mostrando versão antiga depois de publicar",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "tirada",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 42,
+      "tarefa": "Conferir quantas vezes o site é acionado na Cloudflare",
+      "quem": "Claude",
+      "quando": "Quando pedir",
+      "situacao": "tirada",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 111,
+      "tarefa": "Caderno: código do Caderno de volta no lugar (estava com a ADM AB antiga); aba Conversas grava de novo",
+      "quem": "Luciano",
+      "quando": "",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 120,
+      "tarefa": "Temas por planilha (Natal, Páscoa, Halloween...; liga/desliga de cada efeito; figuras trocáveis por você)",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "tirada",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 121,
+      "tarefa": "Filtro por estilo no catálogo",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 122,
+      "tarefa": "Mostrar o 60 ml sempre que tiver preço, mesmo sem \"Sim\"",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 123,
+      "tarefa": "Imagens mais leves (png grandes, painel do mascote)",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 124,
+      "tarefa": "Lista automática dos arquivos de imagem",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 125,
+      "tarefa": "Coluna \"Fixação\" na planilha",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 126,
+      "tarefa": "Avaliações passarem pelo servidor do site",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 127,
+      "tarefa": "Botão do mascote tampando o fim do texto (celular)",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 128,
+      "tarefa": "Modo teste por endereço especial",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 129,
+      "tarefa": "Título \"Os mais vistos\" → \"Os mais procurados\"",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 130,
+      "tarefa": "Palavra secreta na fidelidade",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 131,
+      "tarefa": "Trocar a chave do Google da conta \"Apex Kino\"",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 132,
+      "tarefa": "Alternativa OpenAI ao Gemini",
+      "quem": "Luciano decide",
+      "quando": "Se quiser",
+      "situacao": "ideia",
+      "data": ""
+    },
+    {
+      "n": 133,
+      "tarefa": "GitHub Desktop",
+      "quem": "Luciano",
+      "quando": "Sem data",
+      "situacao": "esperando",
+      "data": ""
+    },
+    {
+      "n": 62,
+      "tarefa": "Olhar no celular: aviso de LGPD e tema de Natal (ok)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 63,
+      "tarefa": "Consultor ligado no MENSAGENS DO SITE (frete e fidelidade desligados de propósito)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 64,
+      "tarefa": "CLAUDE.md: frase da lista de tarefas trocada",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 65,
+      "tarefa": "VIRADA: consultor no endereço oficial (catalogo); catálogo antigo virou catalogo-reserva; chaves vieram junto",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 66,
+      "tarefa": "Nome do Worker \"catalogo\" publicado; publicações vão para o oficial",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 67,
+      "tarefa": "Fidelidade, ADM AB e Vigia com o endereço oficial (Vigia testado OK)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 68,
+      "tarefa": "Backup de segurança da virada (23h08)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 69,
+      "tarefa": "5 MAIS VISTOS: CHAVE B1 = ATIVADO",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 70,
+      "tarefa": "Melhor Envio: 3 endereços do aplicativo trocados para o oficial",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 71,
+      "tarefa": "Aviso de LGPD embaixo do chat",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 72,
+      "tarefa": "Tema de Natal de volta (até 04/01/2027)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 73,
+      "tarefa": "Ano do rodapé automático",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 74,
+      "tarefa": "Frete no carrinho (resumo claro, só no carrinho, seguro automático, caixas por faixa)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 75,
+      "tarefa": "Token de verdade do Melhor Envio na Cloudflare; preços iguais ao painel",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 76,
+      "tarefa": "J&T aparece, prazo em faixa, nome da Jadlog sem o ponto",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 77,
+      "tarefa": "Pesos dos frascos de 60 e 100 ml",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 78,
+      "tarefa": "Aparência no navegador Samsung",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 79,
+      "tarefa": "Backups de segurança 10h32 e 13h59",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "18/12/2026"
+    },
+    {
+      "n": 80,
+      "tarefa": "Frete pelo Melhor Envio no site (liga/desliga na planilha)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 81,
+      "tarefa": "Central de Informações (computador e celular)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 82,
+      "tarefa": "Fidelidade sem ícone no menu de cima",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 83,
+      "tarefa": "\"API do Catálogo AB\" criada na conta da Artesanal (lista igual à antiga)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 84,
+      "tarefa": "Todos os scripts do Google guardados no GitHub",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 85,
+      "tarefa": "Enquete com caixinhas",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 86,
+      "tarefa": "Catálogo tenta de novo quando a leitura falha",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 87,
+      "tarefa": "Menu do computador sem cortar + Calone na busca de mar",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 88,
+      "tarefa": "Auditoria (sem nenhum ❌) e CLAUDE.md atualizado",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "17/12/2026"
+    },
+    {
+      "n": 89,
+      "tarefa": "Planilhas lidas ao mesmo tempo",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "16/12/2026"
+    },
+    {
+      "n": 90,
+      "tarefa": "Botão Compartilhar no card",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "16/12/2026"
+    },
+    {
+      "n": 91,
+      "tarefa": "Planilha ADM AB (backup, teste de carga, conferir site)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "16/12/2026"
+    },
+    {
+      "n": 92,
+      "tarefa": "Log na aba Conversas e chat sem Diag/Log",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "16/12/2026"
+    },
+    {
+      "n": 93,
+      "tarefa": "Bolinha do consultor no computador, sem balão",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "15/12/2026"
+    },
+    {
+      "n": 94,
+      "tarefa": "Comparação \"qual a diferença entre eles?\" pela planilha",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "15/12/2026"
+    },
+    {
+      "n": 95,
+      "tarefa": "\"Eles/esses\" = só os perfumes da última resposta",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "15/12/2026"
+    },
+    {
+      "n": 96,
+      "tarefa": "Caderno de Perguntas com respostas aprovadas",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "15/12/2026"
+    },
+    {
+      "n": 97,
+      "tarefa": "Proteção para \"onde vocês compram as essências?\"",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "15/12/2026"
+    },
+    {
+      "n": 98,
+      "tarefa": "Catálogo oficial: Alteração 40 corrigida no ar",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "15/12/2026"
+    },
+    {
+      "n": 99,
+      "tarefa": "WhatsApp no padrão (47) ao digitar no Excel",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "15/12/2026"
+    },
+    {
+      "n": 100,
+      "tarefa": "Testes de carga no pico (14/12 e 15/12, 50/50)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "14/12/2026"
+    },
+    {
+      "n": 101,
+      "tarefa": "Decisão: não pagar Google/Cloudflare por enquanto",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "14/12/2026"
+    },
+    {
+      "n": 102,
+      "tarefa": "\"Tem o sovage?\" com cards de todas as versões",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "14/12/2026"
+    },
+    {
+      "n": 103,
+      "tarefa": "Aba Conversas no Caderno",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "14/12/2026"
+    },
+    {
+      "n": 104,
+      "tarefa": "Reverter da Cloudflare conferido",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "14/12/2026"
+    },
+    {
+      "n": 105,
+      "tarefa": "Fidelidade: planilha real do Excel (v5), boas-vindas pelo WhatsApp, primeiro nome na página",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "13/12/2026"
+    },
+    {
+      "n": 106,
+      "tarefa": "Setas do banner maiores e douradas",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "12/12/2026"
+    },
+    {
+      "n": 107,
+      "tarefa": "Fidelidade \"10 perfumes em um ano\"",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "11/12/2026"
+    },
+    {
+      "n": 108,
+      "tarefa": "\"de\" não puxa mais o Bleu de Chanel",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "11/12/2026"
+    },
+    {
+      "n": 109,
+      "tarefa": "Espião (teste de falhas de propósito)",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "11/12/2026"
+    },
+    {
+      "n": 110,
+      "tarefa": "Erro 503 no pico corrigido; regra 2+1; \"tem Angel?\"",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "10/12/2026"
+    },
+    {
+      "n": 112,
+      "tarefa": "Lista de tarefas automática na ADM AB (menu 6) + cópia no GitHub",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 134,
+      "tarefa": "Apagar a cópia solta \"API do Catálogo AB\" (conta da Artesanal, criada 17/12): não é mais usada",
+      "quem": "Luciano",
+      "quando": "Quando puder",
+      "situacao": "feito",
+      "data": "19/12/2026"
+    },
+    {
+      "n": 136,
+      "tarefa": "CATÁLOGO do menu de cima para na fileira de botões (TODOS marcado), igual o Árabes",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "20/12/2026"
+    },
+    {
+      "n": 137,
+      "tarefa": "Aba CARRINHOS (5 MAIS VISTOS): CEP, frete escolhido e total do carrinho",
+      "quem": "",
+      "quando": "",
+      "situacao": "feito",
+      "data": "20/12/2026"
+    }
+  ]
 }
