@@ -41,7 +41,7 @@ test('frete: com a lista do Luciano, vêm exatamente os 5 serviços dele (com a 
   assert.deepEqual(o.map((x) => `${x.transportadora} · ${x.servico}`), [
     'Loggi · Express',
     'Jadlog · Package Centralizado',
-    'JeT · Standard',
+    'J&T · Standard', // Luciano 21/12: o cliente vê "J&T", não "JeT"
     'Correios · PAC',
     'Correios · SEDEX',
   ]);

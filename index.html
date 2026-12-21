@@ -2,6 +2,10 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
+    <!-- Endereço errado cai aqui: vai para a loja. Só o chat (?ab-embed=1) usa esta página. -->
+    <script id="ab-endereco-errado">
+      if (location.pathname !== '/' && new URLSearchParams(location.search).get('ab-embed') !== '1') location.replace('/' + location.search);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AB · Consultor Olfativo — Artesanal Blumenau</title>
     <meta

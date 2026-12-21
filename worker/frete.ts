@@ -78,6 +78,8 @@ export function transportadoraPermitida(nome: unknown): boolean {
 }
 
 // "J&T" (planilha) e "JeT" (Melhor Envio, 18/12) são a mesma transportadora.
+/** O cliente vê "J&T", o nome conhecido, no lugar de "JeT" (Luciano 21/12). */
+const nomeParaCliente = (empresa: unknown) => String(empresa).slice(0, 40).replace(/^\s*jet\b/i, 'J&T');
 const palavras = (s: string) => semAcento(s).replace(/\bj\s*&\s*t\b/g, 'jet').split(/[^a-z0-9&]+/).filter(Boolean);
 
 /** Planilha "Frete serviços" (ex.: "PAC, SEDEX, J&T"): vale se TODAS as palavras de um item aparecem na transportadora + serviço. */
@@ -113,7 +115,7 @@ export function opcoesSeguras(resposta: unknown, escolhidos: string[] = []): Opc
     const fMax = numero(faixa?.max);
     const prazo = fMax ?? numero(r.custom_delivery_time) ?? numero(r.delivery_time);
     const opcao: OpcaoFrete = {
-      transportadora: String(empresa).slice(0, 40),
+      transportadora: nomeParaCliente(empresa),
       // Sem o ponto da frente (".Package Centralizado" → "Package Centralizado"; Luciano 18/12, só visual).
       servico: typeof r.name === 'string' ? r.name.replace(/^[.\s]+/, '').slice(0, 40) : '',
       preco: Math.round(preco * 100) / 100,
