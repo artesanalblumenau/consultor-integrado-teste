@@ -69,7 +69,8 @@ test('planilha: o cálculo usa o peso e a caixa da planilha (A = altura, L = lar
   assert.equal(r.status, 200);
   assert.deepEqual(r.corpos[0].package, { weight: 0.45, height: 10, width: 15, length: 20 });
   resetFrete();
-  const padrao = await chamar('/api/frete?cep=88504020&frascos=1', new Error('fora do ar'));
+  // Desde 21/12 planilha fora não calcula mais (worker/fretePlanilhaLenta.test.ts); o padrão vale para a linha que falta.
+  const padrao = await chamar('/api/frete?cep=88504020&frascos=1', { statusFrete: 'ativo' });
   assert.deepEqual(padrao.corpos[0].package, CAIXAS_PADRAO[1]);
 });
 

@@ -77,9 +77,9 @@ export function transportadoraPermitida(nome: unknown): boolean {
   return TRANSPORTADORAS.some((t) => n.startsWith(t));
 }
 
-// "J&T" (planilha) e "JeT" (Melhor Envio, 18/12) são a mesma transportadora.
-/** O cliente vê "J&T", o nome conhecido, no lugar de "JeT" (Luciano 21/12). */
+/** O cliente vê "J&T", o nome conhecido, no lugar de "JeT" (Luciano 21/12; só visual, o filtro usa o nome original). */
 const nomeParaCliente = (empresa: unknown) => String(empresa).slice(0, 40).replace(/^\s*jet\b/i, 'J&T');
+// "J&T" (planilha) e "JeT" (Melhor Envio, 18/12) são a mesma transportadora.
 const palavras = (s: string) => semAcento(s).replace(/\bj\s*&\s*t\b/g, 'jet').split(/[^a-z0-9&]+/).filter(Boolean);
 
 /** Planilha "Frete serviços" (ex.: "PAC, SEDEX, J&T"): vale se TODAS as palavras de um item aparecem na transportadora + serviço. */
@@ -211,6 +211,8 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   const ambiente = real ? 'real' : 'sandbox';
 
   const config = await freteConfig(env.MENSAGENS_SITE_URL);
+  // Sem a planilha não dá para saber os serviços, o peso e a caixa do Luciano: WhatsApp (21/12).
+  if (config.semLeitura) return resposta({ ...INDISPONIVEL, motivo: 'a planilha MENSAGENS DO SITE não respondeu' }, 503);
   let caixa: Caixa | null | undefined;
   if (doCarrinho) {
     caixa = f60 !== null && f100 !== null ? caixaDoCarrinho(f60, f100, config) : null;

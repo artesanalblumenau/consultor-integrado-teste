@@ -13,7 +13,8 @@
  *   fretePesos    ← linhas "Frete peso 60 ml", "Frete peso 100 ml" e "Frete peso caixa", coluna MENSAGEM (kg, ex.: "0,15")
  *                   (Luciano 18/12: frete no carrinho; o peso é somado pelos frascos do carrinho; sem os 3 válidos → peso da linha "Frete N frascos")
  * Peso em kg; A = altura, L = largura, C = comprimento, em cm.
- * Escrito errado ou vazio → vale o padrão abaixo. Planilha fora do ar → quadro escondido, padrão no cálculo.
+ * Escrito errado ou vazio → vale o padrão abaixo. Planilha lenta ou fora (21/12): tenta 2 vezes; depois, última leitura boa;
+ * sem nenhuma leitura boa → frete desligado e o cálculo manda para o WhatsApp (nunca usa a lista padrão no lugar da do Luciano).
  * Lida no máximo 1 vez por minuto (falha: 30 s). Cada pedido faz a sua leitura (nunca espera a de outro).
  */
 
@@ -28,6 +29,8 @@ export interface FreteConfig {
   servicos: string[];
   /** Peso de 1 frasco de 60 ml, de 1 de 100 ml e da caixa vazia (kg). Só existe com os 3 válidos. */
   pesos?: { f60: number; f100: number; caixa: number };
+  /** true = a planilha não respondeu e não há leitura boa guardada: não calcular. */
+  semLeitura?: true;
 }
 
 /** Padrão (Luciano 17/12, 23h18): caixa de 9 × 14 × 18 cm; 1 frasco 0,30 kg; 2 frascos ~0,60 kg (ainda vai pesar). Só vale sem linha na planilha ou com ela escrita errado. */
@@ -42,11 +45,15 @@ export const CONFIG_PADRAO: FreteConfig = { ativo: false, caixas: CAIXAS_PADRAO,
 
 const OK_TTL_MS = 60_000;
 const FAIL_TTL_MS = 30_000;
-const TIMEOUT_MS = 3_000;
+const TIMEOUT_MS = 3_000; // já tem uma leitura boa guardada
+const TIMEOUTS_FRIO_MS = [5_000, 5_000]; // primeira leitura: o Google às vezes passa de 3 s
 let cache: { url: string; until: number; config: FreteConfig } | null = null;
+// Última leitura boa: planilha lenta não troca a lista do Luciano pela lista padrão.
+let ultimaBoa: { url: string; config: FreteConfig } | null = null;
 
 export function resetFreteConfig(): void {
   cache = null;
+  ultimaBoa = null;
 }
 
 const num = (s: string | undefined): number => Number(String(s ?? '').replace(',', '.'));
@@ -144,22 +151,29 @@ export function configDaPlanilha(data: unknown): FreteConfig {
   };
 }
 
-export async function freteConfig(url: string | undefined): Promise<FreteConfig> {
+export async function freteConfig(url: string | undefined, agora: number = Date.now()): Promise<FreteConfig> {
   const endereco = url?.trim();
   if (!endereco) return CONFIG_PADRAO;
-  const agora = Date.now();
   if (cache && cache.url === endereco && agora < cache.until) return cache.config;
-  let config = CONFIG_PADRAO;
-  let ok = false;
-  try {
-    const res = await fetch(endereco, { redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) throw new Error(`planilha respondeu ${res.status}`);
-    config = configDaPlanilha(await res.json());
-    ok = true;
-  } catch (error) {
-    console.warn('[frete] não deu para ler a planilha (quadro escondido, caixa padrão):', error instanceof Error ? error.message : String(error));
+  const reserva = ultimaBoa && ultimaBoa.url === endereco ? ultimaBoa.config : null;
+  const inicio = Date.now();
+  for (const prazo of reserva ? [TIMEOUT_MS] : TIMEOUTS_FRIO_MS) {
+    try {
+      const res = await fetch(endereco, { redirect: 'follow', signal: AbortSignal.timeout(prazo) });
+      if (!res.ok) throw new Error(`planilha respondeu ${res.status}`);
+      const config = configDaPlanilha(await res.json());
+      ultimaBoa = { url: endereco, config };
+      cache = { url: endereco, until: agora + (Date.now() - inicio) + OK_TTL_MS, config };
+      return config;
+    } catch (error) {
+      console.warn(
+        `[frete] não deu para ler a planilha (${reserva ? 'segue com a última leitura boa' : 'sem leitura boa'}):`,
+        error instanceof Error ? error.message : String(error)
+      );
+    }
   }
-  cache = { url: endereco, until: Date.now() + (ok ? OK_TTL_MS : FAIL_TTL_MS), config };
+  const config: FreteConfig = reserva ?? { ...CONFIG_PADRAO, semLeitura: true };
+  cache = { url: endereco, until: agora + (Date.now() - inicio) + (reserva ? FAIL_TTL_MS : 5_000), config };
   return config;
 }
 
