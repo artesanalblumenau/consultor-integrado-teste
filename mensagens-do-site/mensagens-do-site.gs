@@ -387,11 +387,41 @@ function conferirFrete() {
 
 function onEdit(e) {
   if (!e || !e.range) return;
+  if (e.range.getSheet().getName() === ABA_TEMAS) arrumarDatasDigitadas_(e.range);   // 08082027 vira 08/08/2027
   if (e.range.getSheet().getName() === ABA_TEMAS) { conferirTemas(); return; }
   if (e.range.getSheet().getIndex() !== 1) return;
   const linha = e.range.getRow();
   const campo = campoSemAcento_(e.range.getSheet().getRange(linha, 1).getDisplayValue());
   if (campo.indexOf("frete") === 0) conferirFrete();
+}
+
+// Data digitada só com números na aba Temas (Luciano, 22/12/2026): 08082027 ou 080827 vira 08/08/2027.
+// O Google guarda como número e tira o zero da frente; por isso os zeros são postos de volta aqui.
+// O que não for uma data que existe volta null (a célula fica como está).
+function dataSoNumeros_(v) {
+  let t = String(v == null ? "" : v).trim();
+  if (!/^\d{5,8}$/.test(t)) return null;
+  t = t.length <= 6 ? ("0" + t).slice(-6) : ("0" + t).slice(-8);
+  const d = +t.slice(0, 2), m = +t.slice(2, 4);
+  const a = t.length === 6 ? 2000 + (+t.slice(4)) : +t.slice(4);
+  if (a < 2020 || a > 2099) return null;
+  const data = new Date(a, m - 1, d, 12);   // meio-dia: não troca de dia por causa do fuso
+  return data.getMonth() === m - 1 && data.getDate() === d ? data : null;
+}
+
+// Só as colunas Início (B) e Fim (C), da primeira linha de tema para baixo.
+function arrumarDatasDigitadas_(faixa) {
+  const aba = faixa.getSheet();
+  const l1 = Math.max(faixa.getRow(), PRIMEIRA_LINHA_TEMAS), l2 = Math.min(faixa.getRow() + faixa.getNumRows() - 1, l1 + 30);
+  const c1 = Math.max(faixa.getColumn(), 2), c2 = Math.min(faixa.getColumn() + faixa.getNumColumns() - 1, 3);
+  for (let l = l1; l <= l2; l++) {
+    for (let c = c1; c <= c2; c++) {
+      const celula = aba.getRange(l, c);
+      const data = dataSoNumeros_(celula.setNumberFormat("0").getDisplayValue());   // vê o número como foi digitado
+      celula.setNumberFormat("dd/mm/yyyy");
+      if (data) celula.setValue(data);
+    }
+  }
 }
 
 // ---------------- Temas por data (Luciano, 19/12/2026) ----------------
@@ -599,7 +629,7 @@ function prepararAbaTemas() {
   // Títulos e explicação de cada coluna
   aba.getRange(LINHA_TITULOS_TEMAS, 1, 2, 7).setValues([
     ["Tema", "Início", "Fim", "Situação", "Frase da faixa (computador)", "Frase curta (celular)", "Aviso"],
-    ["Nome do tema (não mudar)", "Dia em que liga (dd/mm/aaaa)", "Último dia, inclusive (dd/mm/aaaa)",
+    ["Nome do tema (não mudar)", "Dia em que liga (dd/mm/aaaa). Pode digitar sem barra: 08082027", "Último dia, inclusive (dd/mm/aaaa). Pode digitar sem barra",
       "ATIVO = liga nas datas | DESATIVADO = não liga", "Opcional: troca a frase da faixa do topo",
       "Opcional: frase curta para caber numa linha do celular", "O script confere e avisa aqui"]
   ]);
@@ -620,7 +650,7 @@ function prepararAbaTemas() {
   const n = Math.max(aba.getLastRow() - PRIMEIRA_LINHA_TEMAS + 1, 1);
   aba.getRange(PRIMEIRA_LINHA_TEMAS, 2, n, 2).setNumberFormat("dd/mm/yyyy")
     .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(true)
-      .setHelpText("Escreva a data assim: 13/02/2027").build());
+      .setHelpText("Escreva a data assim: 13/02/2027 (ou só os números: 13022027)").build());
   aba.getRange(PRIMEIRA_LINHA_TEMAS, 4, n, 1)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).build());
 
@@ -709,8 +739,8 @@ function conferirTemas() {
       aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween e Natal). Pode deixar a linha.";
     } else if (!t.inicio || !t.fim) {
       aviso = "Sem data: não liga. Preencha Início e Fim (dd/mm/aaaa).";
-    } else if (!i || !f || (!i.a) !== (!f.a)) {
-      aviso = "Data escrita errada: use dd/mm/aaaa (ex.: 13/02/2027).";
+    } else if (!i || !f || (!i.a) !== (!f.a) || (i.a && (i.a < 2020 || f.a < 2020))) {
+      aviso = "Data escrita errada ou sem o ano: use 13/02/2027 ou só os números 13022027.";
     } else if (i.a && numData_(i.a, i.m, i.d) > numData_(f.a, f.m, f.d)) {
       aviso = "O Fim está antes do Início: confira as datas.";
     } else if (campoSemAcento_(t.situacao) !== "ativo") {
