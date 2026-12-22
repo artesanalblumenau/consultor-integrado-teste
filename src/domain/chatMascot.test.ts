@@ -44,6 +44,6 @@ test('mascote do chat: o cabeçalho não baixa mais a imagem pesada de 2,2 MB', 
 });
 
 test('mascote de fora (botão do catálogo) continua o mesmo', () => {
-  assert.match(site, /<span class="ab-mobile-avatar" aria-hidden="true"><img src="\/site\/imagens\/mascote-ab-bracos-cruzados-mobile\.png/);
+  assert.match(site, /<span class="ab-mobile-avatar" aria-hidden="true"><img src="\/site\/imagens\/mascote-ab-bracos-cruzados-mobile\.webp"/); // 21/12: mesma imagem, mais leve (.webp)
   assert.match(site, /<img src="\/site\/imagens\/mascote-ab-bracos-cruzados\.png" alt="Atendimento AB/);
 });

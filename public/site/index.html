@@ -785,6 +785,22 @@
     })();
   </script>
   <!--ab-cabecalho-celular:fim-->
+  <!--ab-busca-curta:inicio-->
+  <style>@media (max-width: 349px) { #searchInput::placeholder { font-size: 14px; } }</style>
+  <script>
+    /* Texto da busca no celular (Luciano 21/12): o texto comprido não cabia e aparecia cortado. Só a dica muda; a busca é a mesma. */
+    (function () {
+      var campo = document.getElementById('searchInput');
+      if (!campo || !window.matchMedia) return;
+      var comprido = campo.placeholder;
+      var celular = window.matchMedia('(max-width: 639px)');
+      function ajustar() { campo.placeholder = celular.matches ? 'Buscar perfume, marca ou nota' : comprido; }
+      ajustar();
+      if (celular.addEventListener) celular.addEventListener('change', ajustar);
+      else if (celular.addListener) celular.addListener(ajustar);
+    })();
+  </script>
+  <!--ab-busca-curta:fim-->
   <!--ab-teclado-busca:inicio-->
   <script>
     /* Teclado do celular na busca (07/12): a tecla "Buscar" do teclado fecha o teclado, e arrastar a tela
@@ -7078,8 +7094,8 @@
 }
 </style>
 <button id="ab-consultor-launcher" type="button" aria-label="Abrir opções de atendimento" aria-expanded="false" aria-controls="ab-atendimento-menu">
-  <img src="/site/imagens/mascote-ab-bracos-cruzados.png" alt="Atendimento AB — como podemos ajudar?">
-  <span class="ab-mobile-avatar" aria-hidden="true"><img src="/site/imagens/mascote-ab-bracos-cruzados-mobile.png?v=20261124-2358" alt=""></span>
+  <img src="/site/imagens/mascote-ab-bracos-cruzados.png" alt="Atendimento AB — como podemos ajudar?" loading="lazy">
+  <span class="ab-mobile-avatar" aria-hidden="true"><img src="/site/imagens/mascote-ab-bracos-cruzados-mobile.webp" alt=""></span>
 </button>
 <div id="ab-atendimento-menu" aria-hidden="true">
   <div class="ab-atendimento-painel">
