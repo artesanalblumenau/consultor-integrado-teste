@@ -928,15 +928,14 @@
     .ab-hero-produced-image{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#101114}
     .ab-banner-file{position:absolute;inset:0;z-index:1;opacity:0;pointer-events:none}
     .ab-banner-file.is-loaded{opacity:1}
-    /* Ampliação dos banners somente no celular; não altera a apresentação desktop. */
-    @media (max-width: 768px) {
-      .ab-banner-slide.ab-banner-tap-target { cursor: zoom-in; }
-      .ab-banner-lightbox { position: fixed; inset: 0; z-index: 2147483000; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(0,0,0,.96); box-sizing: border-box; }
-      .ab-banner-lightbox.is-open { display: flex; }
-      .ab-banner-lightbox img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; margin: auto; }
-      .ab-banner-lightbox-close { position: absolute; z-index: 2; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; background: rgba(15,15,15,.82); color: #fff; font: 32px/1 Arial, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-      body.ab-banner-lightbox-open { overflow: hidden !important; }
-    }
+    /* Ampliação dos banners somente no celular (o computador nem cria a caixa). As regras valem em qualquer largura:
+       abriu estreito e a tela girou/alargou, o × da caixa fechada ficava solto embaixo do banner (Luciano 21/12). */
+    .ab-banner-slide.ab-banner-tap-target { cursor: zoom-in; }
+    .ab-banner-lightbox { position: fixed; inset: 0; z-index: 2147483000; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(0,0,0,.96); box-sizing: border-box; }
+    .ab-banner-lightbox.is-open { display: flex; }
+    .ab-banner-lightbox img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; margin: auto; }
+    .ab-banner-lightbox-close { position: absolute; z-index: 2; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; background: rgba(15,15,15,.82); color: #fff; font: 32px/1 Arial, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    body.ab-banner-lightbox-open { overflow: hidden !important; }
 
     .ab-banner-fallback{position:relative;z-index:0;display:flex;width:100%;height:100%;align-items:center;justify-content:space-between;padding:clamp(28px,6vw,84px);gap:24px;visibility:hidden}
     .ab-banner-slide.has-image .ab-banner-fallback{visibility:hidden}
@@ -3389,6 +3388,17 @@
 
       renderFilteredPerfumes();
     }
+
+    // Árabes aberto e a tela girou/mudou de largura (Luciano 21/12): fica igual a abrir direto no tamanho novo.
+    /*ab-arabes-ao-girar:inicio*/
+    (function () {
+      if (!window.matchMedia) return;
+      const larga = window.matchMedia('(min-width: 768px)');
+      const ajustar = () => document.body.classList.toggle('ab-desktop-arabes-view', currentFilter === 'arabes' && larga.matches);
+      if (larga.addEventListener) larga.addEventListener('change', ajustar);
+      else if (larga.addListener) larga.addListener(ajustar);
+    })();
+    /*ab-arabes-ao-girar:fim*/
 
     function setArabicGender(gender) {
       currentArabicGender = gender;
