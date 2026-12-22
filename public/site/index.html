@@ -6652,15 +6652,20 @@
 /* ==========================================================
    TEMA DO HALLOWEEN – Artesanal Blumenau (Luciano 19/12 22h)
    Layout DIFERENTE dos outros temas: as figuras VOAM pela tela toda (na altura em que a pessoa estiver na página),
-   UMA DE CADA VEZ, a cada 10–14 s, e o clique passa através delas. Nada fica preso na linha do banner.
+   UMA DE CADA VEZ, a cada 10–14 s, e o clique passa através delas.
    - MASCOTE AB de BRUXO num caldeirão voador (a cena escolhida, ideia B): vem voando, para no MEIO, vira de frente,
      mexe o caldeirão, pega a POÇÃO e JOGA para quem está olhando; a poção cresce vindo para a tela e estoura em
      fumacinha roxa com brilhos; ele pisca, vira e segue.
    - Revezando com ele: bruxa na vassoura (atravessa em diagonal), fantasminha (surge de um lado, flutua e some) e
      esqueleto (espia da beirada de baixo, acena e desce). O mascote passa primeiro (aos 4 s) e depois a cada 3 figuras.
-   - Fixos: faixa roxa no topo, poucos morceguinhos caindo, abobrinha no canto dos cards, morceguinhos ao clicar em
-     "Adicionar", teias nos cantos do banner, lua discreta ao lado do título, névoa leve embaixo da tela (o fundo do
-     site NÃO muda) e duas abóboras acima do rodapé.
+   - FUNDO NOVO (Luciano 22/12 15h30: "só o fundo mexer; dos elementos voando eu não abro mão"): logo abaixo do banner, a
+     FOTO do ATELIÊ DA BRUXA PERFUMISTA (poções, velas, abóbora, janela com a lua). São duas fotos iguais, uma apagada e
+     uma acesa: as velas se ACENDEM quando a cena abre e depois a luz treme; as chamas dançam, sai fumacinha das poções,
+     uma aranha desce e sobe pelo fio e uns morceguinhos voam em volta da lua (só DENTRO da foto; antes caíam por cima
+     dos textos). O resto do site fica roxo com teias bem clarinhas, e os cards roxos com borda laranja-dourada.
+     Movimento da cena só com CSS (transform e opacity); fora da tela, para.
+   - Fixos: faixa roxa no topo, abobrinha no canto dos cards, morceguinhos ao clicar em "Adicionar" e as abóboras acima
+     do rodapé.
    Imagens (GPT, roteiro cena por cena; quadros alinhados e com a mesma caixa) em /site/imagens/temas/halloween/.
    Cada enfeite tem a sua caixinha na linha "Halloween" da aba Temas.
    Para testar fora da época: endereço-do-site/?tema=halloween   (desligar num teste: ?tema=off)
@@ -6673,7 +6678,8 @@
   var CONFIG = {
     faixa: "✦ Halloween Artesanal ✦ Perfumes de arrepiar ✦",
     faixaCelular: "✦ Halloween Artesanal ✦",
-    morcegos: { pc: 10, celular: 6 },    // poucos, caindo devagar
+    titulo: "Halloween Artesanal",
+    frase: "Perfumes de arrepiar",
     intervaloMin: 10000,                 // tempo entre uma figura e outra (se alguém ainda está passando, espera)
     intervaloMax: 14000,
     velocidade: 55,                      // pixels por segundo do mascote (o mesmo no celular e no computador)
@@ -6690,7 +6696,7 @@
   function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("halloween", id); }
   var LIGADO = {
     faixa: tem("faixa"), morcegos: tem("morcegos"), aboboraCards: tem("abobora-cards"),
-    morcegosAdicionar: tem("morcegos-adicionar"), decoracao: tem("decoracao"), bruxo: tem("bruxo"),
+    morcegosAdicionar: tem("morcegos-adicionar"), cenario: tem("cenario"), bruxo: tem("bruxo"),
     bruxa: tem("bruxa"), fantasma: tem("fantasma"), esqueleto: tem("esqueleto"), aboboraRodape: tem("abobora-rodape")
   };
   var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -6707,22 +6713,76 @@
     "border-bottom:1px solid rgba(255,140,40,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
     "background:linear-gradient(90deg,#0d0614 0%,#2a1040 30%,#3d1758 50%,#2a1040 70%,#0d0614 100%)}",
     "@media(max-width:639px){#ab-halloween-faixa{font-size:9.5px;letter-spacing:.14em;padding:7px 10px}}",
-    /* morceguinhos caindo */
-    "#ab-halloween-morcegos{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:54}",
+
+    /* ---------- cenário: fundo do site e cores em volta (só com a caixinha marcada: classe abh-cenario-on) ---------- */
+    "@font-face{font-family:'Creepster AB';font-display:swap;src:url(" + PASTA + "creepster.woff2) format('woff2')}",
+    "body.abh-cenario-on{background:#220f34 url(" + PASTA + "teias-fundo.webp) 0 0/720px!important}",
+    ".abh-cenario-on>header{background:rgba(30,12,47,.97)!important;border-color:rgba(255,160,70,.5)!important}",
+    ".abh-cenario-on>footer{background:#160822!important}",
+    ".abh-cenario-on .ab-top5-section,.abh-cenario-on .ab-poll-section{background:rgba(48,23,74,.95);border-color:rgba(255,160,70,.5)}",
+    ".abh-cenario-on .ab-top5-section button{background:#23103a!important;border-color:rgba(255,160,70,.35)}.abh-cenario-on .ab-top5-section button>:first-child{background:#150823!important}",
+    ".abh-cenario-on #catalogHeadingRow{border-color:rgba(255,160,70,.5)}",
+    ".abh-cenario-on #catalogHeadingRow h2,.abh-cenario-on #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
+    ".abh-cenario-on #catalogHeadingRow p,.abh-cenario-on #perfumeSortToolbar label{color:#f3eafa}",
+    ".abh-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(58,28,88,.98),rgba(34,15,53,.98))!important;",
+    "border-color:rgba(255,160,70,.55);box-shadow:0 10px 26px rgba(0,0,0,.45)}",
+    ".abh-cenario-on #perfumesListContainer .perfume-image-trigger{background:#150823!important}",
+    ".abh-cenario-on .filter-btn.bg-brand-surface,.abh-cenario-on #perfumeSortSelect,.abh-cenario-on .size-choice{background-color:#432068;border-color:rgba(255,160,70,.5)}",
+
+    /* ---------- a cena logo abaixo do banner ---------- */
+    /* --w = largura da foto; --l = beirada de baixo da mesa */
+    "#abh-cena{--w:max(100vw,1250px);--l:calc(var(--w)*.3850);position:relative;height:calc(var(--l) + 26px)}",
+    ".abh-titulo{position:absolute;left:5%;top:clamp(90px,10vw,190px);margin:0;color:#ffd9a0;pointer-events:none}",
+    ".abh-titulo b{display:block;font:400 clamp(48px,5vw,92px)/1.02 'Creepster AB',Georgia,serif;letter-spacing:.03em;color:#ff9d2e;text-shadow:0 3px 0 rgba(40,8,50,.9),0 0 26px rgba(255,130,30,.45)}",
+    ".abh-titulo span{display:block;margin-top:8px;font-weight:600;font-size:19px;letter-spacing:.04em;text-shadow:0 1px 4px rgba(20,4,30,.95)}",
+    /* passa por trás do que vem depois (Os mais vistos, título) e some no roxo do site */
+    ".abh-corte{position:absolute;left:0;right:0;top:0;height:calc(var(--w)*.4600);overflow:hidden;z-index:-1;pointer-events:none;",
+    "-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}",
+    ".abh-foto{position:absolute;width:var(--w);right:0;top:0;aspect-ratio:2336/1084}",
+    ".abh-foto i,.abh-foto img{position:absolute;display:block;max-width:none}",
+    ".abh-sala{inset:0;width:100%;height:100%}",
+    /* a foto acesa por cima da apagada: acende uma vez quando a cena abre e depois a luz treme de leve */
+    ".abh-luz{inset:0;width:100%;height:100%;animation:abh-acende 2.6s ease-out 1s backwards,abh-treme 3.7s linear 3.6s infinite}",
+    "@keyframes abh-acende{0%{opacity:0}12%{opacity:.35}20%{opacity:.15}45%{opacity:.7}55%{opacity:.5}100%{opacity:1}}",
+    "@keyframes abh-treme{0%,100%{opacity:1}9%{opacity:.88}16%{opacity:.97}31%{opacity:.82}38%{opacity:.94}52%{opacity:1}63%{opacity:.86}71%{opacity:.98}86%{opacity:.84}}",
+    /* chamas: presas no pavio, dançam cada uma no seu ritmo */
+    ".abh-chama{left:var(--x);top:var(--y);width:2.5685%;aspect-ratio:60/90;overflow:hidden;transform-origin:50% 86%;animation:abh-pega .7s ease-out var(--a) backwards}",
+    ".abh-chama i{inset:0;transform-origin:50% 86%;animation:abh-danca var(--t) ease-in-out infinite}",
+    ".abh-chama img{top:0;width:400%;height:100%}",
+    "@keyframes abh-pega{0%{transform:scale(.1);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}",
+    "@keyframes abh-danca{0%,100%{transform:scale(1,1) skewX(0)}18%{transform:scale(.94,1.1) skewX(3deg)}36%{transform:scale(1.05,.92) skewX(-2deg)}55%{transform:scale(.96,1.07) skewX(-4deg)}78%{transform:scale(1.04,.95) skewX(3deg)}}",
+    /* clarão da abóbora e brilho das poções respirando */
+    ".abh-brilho{border-radius:50%;mix-blend-mode:screen;animation:abh-respira var(--t) ease-in-out var(--d) infinite alternate}",
+    "@keyframes abh-respira{from{opacity:.12;transform:scale(.94)}to{opacity:.75;transform:scale(1.04)}}",
+    /* fumacinha subindo das poções */
+    ".abh-fumo{left:var(--x);top:var(--y);width:3.2%;aspect-ratio:2/3;border-radius:50%;background:radial-gradient(closest-side,var(--c),rgba(var(--r),.13) 45%,rgba(var(--r),.04) 72%,transparent);opacity:0;animation:abh-fumo 7s ease-out var(--d) infinite}",
+    "@keyframes abh-fumo{0%{transform:translate(0,0) scale(.35);opacity:0}20%{opacity:.75}55%{transform:translate(26%,-120%) scale(1.25,1.5) rotate(12deg);opacity:.45}100%{transform:translate(-30%,-230%) scale(2,2.2) rotate(-14deg);opacity:0}}",
+    /* aranha: desce pelo fio, espera, balança e sobe */
+    ".abh-aranha{left:58.6%;top:-3%;width:2.1%;aspect-ratio:40/440;transform-origin:50% 0;transform:translateY(-92%);animation:abh-desce 19s ease-in-out 5s infinite}",
+    ".abh-aranha svg{position:absolute;left:0;bottom:0;width:100%;height:auto;overflow:visible}",
+    ".abh-aranha i{left:50%;top:0;width:1px;bottom:9%;background:linear-gradient(rgba(225,205,255,.15),rgba(225,205,255,.7))}",
+    "@keyframes abh-desce{0%,100%{transform:translateY(-92%) rotate(0)}22%{transform:translateY(-6%) rotate(1.5deg)}28%{transform:translateY(-14%) rotate(-1.5deg)}36%{transform:translateY(0) rotate(2deg)}46%{transform:translateY(-3%) rotate(-2deg)}56%{transform:translateY(0) rotate(1deg)}76%{transform:translateY(-92%) rotate(0)}}",
+    /* morceguinhos em volta da lua: só dentro da foto */
+    ".abh-ronda{left:0;top:0;width:100%;height:100%;animation:abh-ronda var(--t) linear var(--d) infinite}",
+    ".abh-ronda img{left:0;top:0;width:var(--s);height:auto;animation:abh-asa .34s ease-in-out infinite alternate}",
+    "@keyframes abh-asa{from{transform:scaleY(1)}to{transform:scaleY(.45)}}",
+    "@keyframes abh-ronda{0%{transform:translate(103%,30%);opacity:1}14%{transform:translate(95%,9%)}26%{transform:translate(88%,20%)}38%{transform:translate(81%,7%)}50%{transform:translate(72%,17%)}62%{transform:translate(55%,7%);opacity:1}76%{transform:translate(38%,-8%);opacity:1}76.01%,99.99%{transform:translate(38%,-8%);opacity:0}100%{transform:translate(103%,30%);opacity:0}}",
+    /* no fundo escuro, um clarão de vela em volta das figuras que voam */
+    ".abh-cenario-on .abh-voa{filter:drop-shadow(0 0 8px rgba(255,165,80,.42)) drop-shadow(0 4px 6px rgba(0,0,0,.45))}",
+    /* cena fora da tela: tudo parado (não gasta bateria) */
+    "#abh-cena.abh-parada *{animation-play-state:paused!important}",
+    "@media(prefers-reduced-motion:reduce){#abh-cena *{animation:none!important}#abh-cena .abh-ronda,#abh-cena .abh-aranha,#abh-cena .abh-fumo{display:none}}",
+    /* tablet e celular: o título desce para baixo da mesa */
+    "@media(max-width:1099px){#abh-cena{height:calc(var(--l) + 118px)}",
+    ".abh-titulo{left:0;right:0;top:auto;bottom:8px;text-align:center}.abh-titulo b{font-size:52px}.abh-titulo span{margin-top:4px}}",
+    "@media(max-width:699px){#abh-cena{--w:max(850px,156vw);height:calc(var(--l) + 92px)}.abh-titulo b{font-size:41px}.abh-titulo span{font-size:14px}}",
+    /* some junto com o banner (busca, Informações) */
+    "body.ab-search-active #abh-cena,body.ab-info-view-active #abh-cena,#abh-cena.abh-sem-banner{display:none}",
+
     /* abobrinha no canto de cada card (só com a caixinha marcada: classe abh-cards-on) */
     ".abh-cards-on #perfumesListContainer>*{position:relative}",
     ".abh-cards-on #perfumesListContainer>*::after{content:'';position:absolute;top:-14px;right:18px;width:36px;height:36px;",
     "background:url(\"" + PASTA + "abobora-card.webp\") center/contain no-repeat;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}",
-    /* decoração nas beiradas: teias nos cantos do banner, lua ao lado do título, névoa embaixo da tela */
-    ".abh-teia{position:absolute;top:0;width:150px;height:auto;pointer-events:none;z-index:5;opacity:.55}",
-    ".abh-teia-esq{left:0}.abh-teia-dir{right:0;transform:scaleX(-1)}",
-    "@media(max-width:639px){.abh-teia{width:90px}}",
-    ".abh-lua-on #catalogHeadingRow{position:relative}",
-    ".abh-lua{position:absolute;right:0;top:-6px;width:70px;height:auto;pointer-events:none;opacity:.6;z-index:0}",
-    "@media(max-width:767px){.abh-lua{width:52px;top:-2px}}",
-    "#abh-nevoa{position:fixed;left:0;right:0;bottom:0;height:90px;pointer-events:none;z-index:38;",
-    "background:linear-gradient(to top,rgba(110,60,160,.22),rgba(110,60,160,0))}",
-    "body.ab-info-view-active #abh-nevoa{display:none}",
     /* as figuras que voam (presas na TELA, não na página) */
     ".abh-voa{position:fixed;left:0;top:0;pointer-events:none;z-index:39;display:block;width:auto;will-change:transform,opacity;",
     "filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}",
@@ -6756,7 +6816,7 @@
       window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
       document.body.insertBefore(faixa, document.body.firstChild);
     }
-    if (LIGADO.decoracao) montarDecoracao();
+    if (LIGADO.cenario) montarCena();
     if (LIGADO.aboboraRodape) montarRodape();
 
     if (reduzMovimento || typeof Element.prototype.animate !== "function") return;
@@ -6764,7 +6824,6 @@
     var i, im;
     for (i = 1; i <= 2; i++) { im = new Image(); im.src = PASTA + "morcego-" + i + ".webp"; morcegoImg.push(im); }
     for (i = 1; i <= 3; i++) { im = new Image(); im.src = PASTA + "brilho-" + i + ".webp"; brilhoImg.push(im); }
-    if (LIGADO.morcegos) iniciarMorcegos();
     if (LIGADO.morcegosAdicionar) {
       document.addEventListener("click", function (ev) {
         var botao = ev.target && ev.target.closest ? ev.target.closest("[data-cart-add]") : null;
@@ -6788,33 +6847,51 @@
     if (auto) agendar();
   }
 
-  /* ---------- teias nos cantos do banner, lua ao lado do título, névoa embaixo ---------- */
-  function montarDecoracao() {
+  /* ---------- a cena do ateliê, logo abaixo do banner ---------- */
+  // Chamas: x e y do quadradinho na foto (%), segundos de cada dança e quando acende.
+  var CHAMAS = [[67.038, 37.269, 2.3, 1.0], [72.517, 26.753, 2.9, 1.3], [77.055, 32.565, 2.6, 1.6], [83.005, 41.605, 2.1, 1.9]];
+  // Brilhos: x, y, largura, altura (%), cor, segundos, atraso.
+  var BRILHOS = [[86.6, 42.2, 12.6, 20.8, "255,140,20", 1.9, 0], [61.6, 48, 6.4, 16.6, "190,70,255", 3.4, 0.6], [67.8, 52, 6.6, 13.2, "70,255,80", 4.1, 1.8], [84.2, 59.4, 5.4, 10, "255,80,170", 3.7, 1.1]];
+  // Fumacinha: x, y (%), cor, atraso.
+  var FUMO = [[63, 34, "205,150,255", 0], [63, 34, "205,150,255", 3.4], [69.6, 39, "150,255,170", 1.6], [69.6, 39, "150,255,170", 5.1]];
+  // Morceguinhos em volta da lua: desenho, tamanho (%), segundos da volta, atraso.
+  var RONDA = [[1, 3.1, 17, 4], [2, 2.4, 23, 9], [1, 1.9, 20, 16]];
+  var ARANHA = '<svg viewBox="0 0 40 40" fill="none" stroke="#0b0410" stroke-width="2" stroke-linecap="round"><g stroke="#b98be0" stroke-width="2.6"><path d="M15 19 6 12 3 17M15 22 4 20 1 26M15 25 6 27 5 34M16 27 10 33 12 39M25 19l9-7 3 5M25 22l11-2 3 6M25 25l9 2 1 7M24 27l6 6-2 6"/></g>' +
+    '<path d="M15 19 6 12 3 17M15 22 4 20 1 26M15 25 6 27 5 34M16 27 10 33 12 39M25 19l9-7 3 5M25 22l11-2 3 6M25 25l9 2 1 7M24 27l6 6-2 6" stroke-width="1.5"/><ellipse cx="20" cy="17" rx="7.500" ry="9" fill="#1b0a2a" stroke="#b98be0" stroke-width=".9"/><circle cx="20" cy="28" r="5.200" fill="#1b0a2a" stroke="#b98be0" stroke-width=".9"/>' +
+    '<path d="M17 12q3-3 6 0" stroke="#d9b6ff" stroke-width="1"/><circle cx="18" cy="29.500" r="1.300" fill="#ff9d2e" stroke="none"/><circle cx="22" cy="29.500" r="1.300" fill="#ff9d2e" stroke="none"/></svg>';
+  function montarCena() {
     var banner = document.querySelector(".ab-banner-carousel");
-    if (banner) {
-      ["abh-teia abh-teia-esq", "abh-teia abh-teia-dir"].forEach(function (classe) {
-        var t = new Image();
-        t.alt = "";
-        t.className = classe;
-        t.setAttribute("aria-hidden", "true");
-        t.src = PASTA + "teia.webp";
-        banner.appendChild(t);
-      });
+    if (!banner || document.getElementById("abh-cena")) return;
+    function vivos() {
+      return CHAMAS.map(function (c, i) {
+        return '<i class="abh-chama" style="--x:' + c[0] + '%;--y:' + c[1] + '%;--t:' + c[2] + 's;--a:' + c[3] + 's"><i><img alt="" style="left:-' + i * 100 + '%" src="' + PASTA + 'chamas.webp"></i></i>';
+      }).join('') + BRILHOS.map(function (b) {
+        return '<i class="abh-brilho" style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%;--t:' + b[5] + 's;--d:' + b[6] + 's;background:radial-gradient(closest-side,rgba(' + b[4] + ',.42),transparent)"></i>';
+      }).join('') + FUMO.map(function (f) {
+        return '<i class="abh-fumo" style="--x:' + f[0] + '%;--y:' + f[1] + '%;--r:' + f[2] + ';--c:rgba(' + f[2] + ',.26);--d:' + f[3] + 's"></i>';
+      }).join('') + (LIGADO.morcegos ? RONDA.map(function (m) {
+        return '<i class="abh-ronda" style="--s:' + m[1] + '%;--t:' + m[2] + 's;--d:' + m[3] + 's;opacity:0"><img alt="" src="' + PASTA + 'morcego-' + m[0] + '.webp"></i>';
+      }).join('') : '') + '<i class="abh-aranha"><i></i>' + ARANHA + '</i>';
     }
-    var titulo = document.getElementById("catalogHeadingRow");
-    if (titulo) {
-      document.body.classList.add("abh-lua-on");
-      var lua = new Image();
-      lua.alt = "";
-      lua.className = "abh-lua";
-      lua.setAttribute("aria-hidden", "true");
-      lua.src = PASTA + "lua.webp";
-      titulo.appendChild(lua);
-    }
-    var nevoa = document.createElement("div");
-    nevoa.id = "abh-nevoa";
-    nevoa.setAttribute("aria-hidden", "true");
-    document.body.appendChild(nevoa);
+    var foto = new Image(), acesa = new Image(), faltam = 2;
+    // Só entra quando as duas fotos abriram: nunca fica um buraco embaixo do banner.
+    foto.onload = acesa.onload = function () {
+      if (--faltam) return;
+      document.body.classList.add("abh-cenario-on");
+      var cena = document.createElement("div");
+      cena.id = "abh-cena";
+      cena.innerHTML = '<div class="abh-corte" aria-hidden="true"><div class="abh-foto"><img class="abh-sala" alt="" src="' + PASTA + 'atelie-apagado.webp">' +
+        '<img class="abh-luz" alt="" src="' + PASTA + 'atelie-aceso.webp">' + vivos() + '</div></div>' +
+        '<p class="abh-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
+      banner.parentNode.insertBefore(cena, banner.nextSibling);
+      function semBanner() { cena.classList.toggle("abh-sem-banner", banner.getBoundingClientRect().height < 40); }
+      if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
+      if (typeof IntersectionObserver === "function") {
+        new IntersectionObserver(function (v) { cena.classList.toggle("abh-parada", !v[v.length - 1].isIntersecting); }).observe(cena);
+      }
+    };
+    foto.src = PASTA + "atelie-apagado.webp";
+    acesa.src = PASTA + "atelie-aceso.webp";
   }
 
   /* ---------- abóboras acima do rodapé ---------- */
@@ -6834,54 +6911,6 @@
     }
     figura(PASTA + "rodape-abobora-pequena.webp", "abh-rodape-pequena"); // canto esquerdo
     figura(PASTA + "rodape-abobora-grande.webp", "abh-rodape-grande");   // canto direito
-  }
-
-  /* ---------- morceguinhos caindo devagar ---------- */
-  function iniciarMorcegos() {
-    var canvas = document.createElement("canvas");
-    canvas.id = "ab-halloween-morcegos";
-    canvas.setAttribute("aria-hidden", "true");
-    document.body.appendChild(canvas);
-    var ctx = canvas.getContext("2d");
-    var w = 0, h = 0, lista = [], rodando = true, ultimo = 0;
-    function novo(emQualquerAltura) {
-      return { x: rnd(0, w), y: emQualquerAltura ? rnd(0, h) : -20, vy: rnd(0.25, 0.5), fase: rnd(0, 6.28),
-               img: Math.floor(rnd(0, 2)), t: rnd(16, 24) };
-    }
-    function ajustar() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth; h = window.innerHeight;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var n = celular() ? CONFIG.morcegos.celular : CONFIG.morcegos.pc;
-      while (lista.length < n) lista.push(novo(true));
-      lista.length = n;
-    }
-    function quadro(agora) {
-      if (!rodando) return;
-      var passo = ultimo ? Math.min((agora - ultimo) / 16.67, 3) : 1;
-      ultimo = agora;
-      ctx.clearRect(0, 0, w, h);
-      lista.forEach(function (o, i) {
-        o.y += o.vy * passo; o.fase += 0.02 * passo;
-        o.x += Math.sin(o.fase) * 0.45 * passo;
-        if (o.y > h + 24) lista[i] = novo(false);
-        var im = morcegoImg[o.img];
-        if (!im || !im.complete || !im.naturalWidth) return;
-        var alt = o.t * im.naturalHeight / im.naturalWidth;
-        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.sin(o.fase) * 0.25); ctx.globalAlpha = 0.85;
-        ctx.drawImage(im, -o.t / 2, -alt / 2, o.t, alt);
-        ctx.restore();
-      });
-      requestAnimationFrame(quadro);
-    }
-    ajustar();
-    window.addEventListener("resize", ajustar);
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) { rodando = false; }
-      else if (!rodando) { rodando = true; ultimo = 0; requestAnimationFrame(quadro); }
-    });
-    requestAnimationFrame(quadro);
   }
 
   /* ---------- imagens das figuras (todas carregadas antes de a figura passar) ---------- */
