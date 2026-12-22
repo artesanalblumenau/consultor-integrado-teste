@@ -63,7 +63,7 @@ test('Mães: pétalas e beija-flor só dentro da foto, nunca por cima dos textos
 
 test('Mães: movimento só com transform e opacity, para fora da tela e respeita "menos movimento"', () => {
   const quadros = [...MAES.replace(/",\s*"/g, '').matchAll(/@keyframes [a-z0-9-]+\{((?:[^{}]+\{[^{}]*\})+)\}/g)];
-  assert.equal(quadros.length, 5);
+  assert.equal(quadros.length, 6);
   for (const [, corpo] of quadros) for (const [, regra] of corpo.matchAll(/\{([^{}]*)\}/g))
     for (const d of regra.split(';').filter(Boolean)) assert.match(d.trim(), /^(transform|opacity):/, d);
   assert.match(MAES, /#abm-cena\.abm-parada \*\{animation-play-state:paused!important\}/);
@@ -101,4 +101,15 @@ test('Mães: a rosinha do canto dos cards é a rosa de verdade (imagem), não o 
   assert.match(MAES, /var rosaCard = PASTA \+ "rosa-card\.webp";/);
   assert.doesNotMatch(MAES, /var rosaCard = "data:image\/svg\+xml/);
   assert.match(MAES, /\.abm-cards-on #perfumesListContainer>\*::after\{content:'';position:absolute;top:-14px;right:18px;width:36px;height:36px;/);
+});
+
+test('Mães: no computador o beija-flor já entra voando de fora da tela (não aparece do nada) e sai por fora', () => {
+  // Luciano 22/12 14h20: "aparece do nada, pum... tem que já vir voando desde lá do início". No celular já estava certo.
+  const voo = MAES.match(/@keyframes abm-voo\{0%\{transform:translate\((-?[\d.]+)%,([\d.]+)%\)\}/);
+  assert.ok(voo, 'o voo do computador precisa começar no 0%');
+  const larguraDele = Number(MAES.match(/\.abm-asas\{position:absolute;left:0;top:0;width:([\d.]+)%/)![1]);
+  assert.ok(Number(voo[1]) <= -larguraDele, 'começa inteiro para fora, à esquerda');
+  assert.ok(Number(voo[2]) >= 32, 'passa por baixo do título');
+  assert.match(MAES, /100%\{transform:translate\(10[1-9]%,/);
+  assert.match(MAES, /@media\(max-width:699px\)[\s\S]*\.abm-voo\{animation:abm-voo-cel 24s ease-in-out infinite\}/);
 });

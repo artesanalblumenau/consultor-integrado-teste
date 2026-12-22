@@ -6569,9 +6569,12 @@
     ".abm-cai{width:1%;top:var(--y);left:var(--x);opacity:0;animation:abm-cai var(--t) linear var(--d) infinite}",
     "@keyframes abm-cai{0%{transform:translate(0,0) rotate(0);opacity:0}6%{opacity:.95}30%{transform:translate(-160%,var(--q1)) rotate(120deg)}",
     "55%{transform:translate(-90%,var(--q2)) rotate(200deg)}80%{transform:translate(-330%,var(--q3)) rotate(330deg);opacity:.95}100%{transform:translate(-300%,var(--q4)) rotate(400deg);opacity:0}}",
-    /* beija-flor: entra pela esquerda, para no ar olhando para elas e vai embora */
-    ".abm-voo{left:0;top:0;width:100%;height:100%;animation:abm-voo 24s ease-in-out infinite}",
-    "@keyframes abm-voo{0%,6%{transform:translate(18%,24%)}22%{transform:translate(48.500%,37%)}27%{transform:translate(48.800%,36%)}32%{transform:translate(48.300%,37.500%)}37%{transform:translate(48.700%,36.300%)}41%{transform:translate(48.500%,37%)}",
+    /* beija-flor: entra pela esquerda, para no ar olhando para elas e vai embora; começa SEMPRE fora da tela (Luciano 22/12: "aparecia do nada") */
+    ".abm-voo{left:0;top:0;width:100%;height:100%;animation:abm-voo 30s linear infinite}",
+    "@keyframes abm-voo{0%{transform:translate(-7%,41%)}8%{transform:translate(7%,37%)}16%{transform:translate(21%,41%)}24%{transform:translate(35%,36%)}33%{transform:translate(48.500%,37%)}37%{transform:translate(48.800%,36%)}41%{transform:translate(48.300%,37.500%)}45%{transform:translate(48.700%,36.300%)}49%{transform:translate(48.500%,37%)}",
+    "58%{transform:translate(62%,19%)}69%,100%{transform:translate(103%,8%)}}",
+    /* no celular a foto passa da tela dos dois lados: ele já entra voando com o caminho mais curto */
+    "@keyframes abm-voo-cel{0%,6%{transform:translate(18%,24%)}22%{transform:translate(48.500%,37%)}27%{transform:translate(48.800%,36%)}32%{transform:translate(48.300%,37.500%)}37%{transform:translate(48.700%,36.300%)}41%{transform:translate(48.500%,37%)}",
     "50%{transform:translate(62%,19%)}62%,100%{transform:translate(103%,8%)}}",
     ".abm-asas{position:absolute;left:0;top:0;width:5.200%;aspect-ratio:153/130;overflow:hidden}",
     ".abm-asas img{display:block;width:900%;height:100%;animation:abm-asas .5s steps(9) infinite;filter:drop-shadow(0 2px 2px rgba(60,10,30,.35))}",
@@ -6585,7 +6588,7 @@
     /* celular: elas no meio da tela */
     "@media(max-width:699px){#abm-cena{--w:max(850px,156vw);--c:0px;height:calc(var(--l) + 92px)}.abm-foto{right:auto;left:50%;margin-left:calc(var(--w)*-.6764)}",
     ".abm-titulo b{font-size:38px}.abm-titulo span{font-size:13px}",
-    ".abm-corte{-webkit-mask-image:linear-gradient(#000 calc(var(--l) + 20px),transparent calc(var(--l) + 116px));mask-image:linear-gradient(#000 calc(var(--l) + 20px),transparent calc(var(--l) + 116px))}.abm-cai{width:1.300%}.abm-asas{width:6.500%}}",
+    ".abm-corte{-webkit-mask-image:linear-gradient(#000 calc(var(--l) + 20px),transparent calc(var(--l) + 116px));mask-image:linear-gradient(#000 calc(var(--l) + 20px),transparent calc(var(--l) + 116px))}.abm-cai{width:1.300%}.abm-voo{animation:abm-voo-cel 24s ease-in-out infinite}.abm-asas{width:6.500%}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abm-cena,body.ab-info-view-active #abm-cena,#abm-cena.abm-sem-banner{display:none}",
 
