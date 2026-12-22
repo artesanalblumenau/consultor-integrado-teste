@@ -6237,7 +6237,8 @@
   var frases = window.abTemas.frases(NOME);
   function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("dia-dos-pais", id); }
   var LIGADO = {
-    faixa: tem("faixa"), cenario: tem("cenario"), boias: tem("boias"), gravataCards: tem("gravata-cards"),
+    faixa: tem("faixa"), cenario: tem("cenario"), boias: tem("boias"), amanhecer: tem("amanhecer"), brilho: tem("brilho"),
+    passaros: tem("passaros"), gravataCards: tem("gravata-cards"),
     coracoesAdicionar: tem("coracoes-adicionar"), presenteRodape: tem("presente-rodape")
   };
   var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -6302,9 +6303,25 @@
     "@keyframes abp-onda{0%,51%{transform:scale(.2);opacity:0}53%{opacity:.55}70%,100%{transform:scale(1.5);opacity:0}}",
     "@keyframes abp-onda2{0%,59.5%{transform:scale(.25);opacity:0}62%{opacity:.95}86%,100%{transform:scale(3);opacity:0}}",
     "@keyframes abp-onda3{0%,75%{transform:scale(.25);opacity:0}78%{opacity:.8}98%,100%{transform:scale(2.5);opacity:0}}",
+    /* o dia amanhece: a cena começa azul-escura e clareia uma vez, quando a pessoa chega nela */
+    ".abp-noite{inset:0;opacity:0;background:linear-gradient(180deg,#0b1c3d,#16294a 45%,#0a1a30);animation:abp-noite 6.5s cubic-bezier(.35,0,.3,1) both}",
+    "@keyframes abp-noite{0%,6%{opacity:.8}100%{opacity:0}}",
+    ".abp-amanhece .abp-titulo{animation:abp-titulo 2.6s ease-out 2.4s both}@keyframes abp-titulo{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}",
+    /* o sol respira e a luz dele pisca na água */
+    ".abp-sol{left:52%;top:12%;width:28%;height:33%;background:radial-gradient(closest-side,rgba(255,236,180,.75),rgba(255,196,110,.24) 45%,transparent);animation:abp-sol 5s ease-in-out infinite alternate}",
+    "@keyframes abp-sol{from{opacity:.2;transform:scale(.92)}to{opacity:1;transform:scale(1.05)}}",
+    ".abp-luz{height:.3%;border-radius:50%;background:radial-gradient(closest-side,#fffbe6,rgba(255,226,150,.9) 45%,transparent);opacity:0;animation:abp-luz var(--t) ease-in-out var(--d) infinite}",
+    "@keyframes abp-luz{0%,100%{opacity:0;transform:scaleX(.3)}45%{opacity:1;transform:scaleX(1)}60%{opacity:.75;transform:scaleX(.9)}}",
+    /* pássaros bem longe: saem de trás do morro, passam perto do sol e somem no alto (nunca por cima do título) */
+    ".abp-bando{left:0;top:0;width:100%;height:100%;opacity:0;animation:abp-bando 26s linear 5s infinite}",
+    "@keyframes abp-bando{0%{transform:translate(41%,32.500%);opacity:0}5%{transform:translate(44.500%,30.500%);opacity:.85}16%{transform:translate(52%,26%)}28%{transform:translate(60.500%,22%);opacity:.85}40%{transform:translate(70%,18%);opacity:.8}50%{transform:translate(78%,13%);opacity:0}100%{transform:translate(78%,13%);opacity:0}}",
+    "@keyframes abp-bando-cel{0%{transform:translate(9%,35%);opacity:.85}22%{transform:translate(22%,32.500%);opacity:.85}38%{transform:translate(31%,31.200%);opacity:.8}46%{transform:translate(35%,30.800%);opacity:0}100%{transform:translate(35%,30.800%);opacity:0}}",
+    ".abp-ave{position:absolute;overflow:visible}.abp-ave path{transform-box:fill-box;transform-origin:50% 72%;animation:abp-asas var(--t) ease-in-out var(--d) infinite}",
+    "@keyframes abp-asas{0%,100%{transform:scaleY(1)}30%{transform:scaleY(-.55)}55%{transform:scaleY(.9)}}",
     /* cena fora da tela: tudo parado (não gasta bateria) */
     "#abp-cena.abp-parada *{animation-play-state:paused!important}",
     "@media(prefers-reduced-motion:reduce){#abp-cena *{animation:none!important}}",
+    "@media(max-width:699px){.abp-luz{height:.45%}.abp-bando{animation-name:abp-bando-cel;animation-duration:24s}}",
     "@media(max-width:699px){#abp-cena{--l:228px;height:272px}.abp-corte{--w:660px;height:470px;-webkit-mask-image:linear-gradient(#000 285px,transparent 420px);mask-image:linear-gradient(#000 285px,transparent 420px)}",
     ".abp-titulo{left:0;right:0;top:8px;text-align:center}.abp-titulo b{font-size:38px}.abp-titulo span{font-size:13px}}",
     /* some junto com o banner (busca, Informações) */
@@ -6356,6 +6373,21 @@
       boia(505, 619, 'abp-calma', 0) + boia(1062, 640, 'abp-fisga', 1) + '</svg>';
   }
 
+  // Luzinhas do sol na água, em volta do reflexo dele na foto: x, y e largura em % da foto, duração e atraso.
+  var LUZES = [[62, 62.8, 5, 3.1, 0], [66.5, 62.6, 4, 2.6, 1.2], [59.5, 63.6, 4.5, 3.6, 2], [70, 65.2, 4, 2.9, .6], [63.5, 65.4, 6, 3.3, 1.7], [67, 66.3, 5, 2.7, 2.3],
+    [61, 67.4, 5, 3.8, .3], [65, 68.6, 5.5, 3, 1.4], [69.5, 68, 3.5, 3.4, 2.6], [63.5, 70.2, 4.5, 2.8, .9], [66.5, 71.6, 4, 3.5, 2.1], [64.5, 73.6, 3.5, 3.2, 1.6], [72, 63.8, 3, 3.7, 3], [66, 75.4, 3, 2.9, .4]];
+  function luzes() {
+    return LUZES.map(function (l) { return '<i class="abp-luz" style="left:' + l[0] + '%;top:' + l[1] + '%;width:' + l[2] + '%;--t:' + l[3] + 's;--d:-' + l[4] + 's"></i>'; }).join('');
+  }
+  // Bando em V solto: posição e tamanho em % da foto, batida das asas e atraso.
+  var BANDO = [[8.2, 0, 1.9, .95, 0], [6.1, 1.5, 1.75, 1.05, .3], [5.7, -1.7, 1.65, .9, .55], [3.7, 2.7, 1.7, 1, .15], [3, -2.6, 1.5, 1.1, .7], [.9, 3.6, 1.55, .92, .45], [0, .6, 1.4, 1.02, .8]];
+  function bando() {
+    return '<i class="abp-bando">' + BANDO.map(function (a) {
+      return '<svg class="abp-ave" viewBox="0 0 40 16" style="left:' + a[0] + '%;top:' + a[1] + '%;width:' + a[2] + '%;--t:' + a[3] + 's;--d:-' + a[4] + 's"><path fill="#2a3340" ' +
+        'd="M0 5C6 1.500 13 2.500 18.500 8.500C19 7.600 21 7.600 21.500 8.500C27 2.500 34 1.500 40 5C33 4.500 27.500 7 23 11.500C21.500 13 18.500 13 17 11.500C12.500 7 7 4.500 0 5Z"/></svg>';
+    }).join('') + '</i>';
+  }
+
   function montarCena() {
     var banner = document.querySelector(".ab-banner-carousel");
     if (!banner || document.getElementById("abp-cena")) return;
@@ -6365,10 +6397,11 @@
       document.body.classList.add("abp-cenario-on");
       var cena = document.createElement("div");
       cena.id = "abp-cena";
+      if (LIGADO.amanhecer) cena.className = "abp-amanhece";
       cena.innerHTML = '<div class="abp-corte" aria-hidden="true"><div class="abp-foto"><img class="abp-lago" alt="" src="' + PASTA + 'lago.webp">' +
-        '<i class="abp-agua"></i><i class="abp-agua abp-agua2"></i><i class="abp-nevoa"></i>' +
+        '<i class="abp-agua"></i><i class="abp-agua abp-agua2"></i><i class="abp-nevoa"></i>' + (LIGADO.brilho ? '<i class="abp-sol"></i>' + luzes() : '') + (LIGADO.passaros ? bando() : '') +
         '<img class="abp-reflexo" alt="" src="' + PASTA + 'reflexo.webp"><img class="abp-barco" alt="" src="' + PASTA + 'barco.webp">' +
-        (LIGADO.boias ? linhas() : '') + '</div></div>' +
+        (LIGADO.boias ? linhas() : '') + (LIGADO.amanhecer ? '<i class="abp-noite"></i>' : '') + '</div></div>' +
         '<p class="abp-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abp-sem-banner", banner.getBoundingClientRect().height < 40); }
