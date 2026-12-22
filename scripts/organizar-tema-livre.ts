@@ -18,7 +18,7 @@ const enviados = new Set((process.env.ARQUIVOS_ALTERADOS ?? '').split('\n').map(
 
 const grupos = new Map<PecaLivre, string[]>();
 for (const a of fs.readdirSync(pasta).sort()) {
-  if (!fs.statSync(path.join(pasta, a)).isFile() || a === 'LEIA-ME.md' || a === 'textura.webp') continue; // textura = fundo do site, não é dele
+  if (!fs.statSync(path.join(pasta, a)).isFile() || a === 'README.md' || a === 'textura.webp') continue; // textura = fundo do site, não é dele
   const p = pecaLivre(a);
   if (p) grupos.set(p, [...(grupos.get(p) ?? []), a]);
   else relato.push(`❓ ${a}: nome que o site não conhece (use fundo, fundo-mobile, enfeite ou rodape). Não mexi.`);

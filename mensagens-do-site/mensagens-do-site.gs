@@ -28,7 +28,7 @@
 //   Sem data = não liga. Dois temas na mesma data: vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
 //   O doGet manda "temaControle" e "temas"; sem a aba Temas, não manda nada (o Natal segue as datas do site).
 //   Prontos no site: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween, Natal e Tema livre (os outros ficam na lista para quando forem feitos).
-//   Tema livre (Luciano 22/12): o tema que ele monta sozinho; a cor do site é a B3 e o doGet manda "temaLivreCor".
+//   Tema livre (Luciano 22/12): o tema que ele monta sozinho; a cor do site é a B3 e o doGet manda "temaLivreCor". Medidas e passo a passo na aba "Medidas do Tema livre".
 //   Caixinhas dos enfeites (Luciano 19/12 14h45): na PRÓPRIA linha de cada tema, a partir da coluna I,
 //   o nome do enfeite e, do lado, a caixinha (I nome, J caixinha, K nome, L caixinha...). Desmarcado = aquele enfeite
 //   não aparece; enfeite fora da linha fica ligado. O doGet manda "temaEnfeites" ({ carnaval: { "mascote-rodape": false, ... } }).
@@ -646,7 +646,7 @@ function prepararAbaTemas() {
   // Linha 3: a cor do Tema livre. Só escreve se a linha estiver vazia; a cor que ele escolheu não é mexida.
   if (!String(aba.getRange(LINHA_COR_LIVRE, 1).getDisplayValue()).trim()) {
     aba.getRange(LINHA_COR_LIVRE, 1, 1, 3).setValues([[TITULO_COR_LIVRE, CORES_LIVRE[0],
-      "Só vale para a linha \"Tema livre\". As imagens ficam no GitHub, pasta public/site/imagens/temas/livre. Prévia: endereço do site + ?tema=livre"]]);
+      "Só vale para a linha \"Tema livre\". Medidas das imagens e passo a passo: aba \"Medidas do Tema livre\". Prévia: endereço do site + ?tema=livre"]]);
   }
   if (String(aba.getRange(LINHA_COR_LIVRE, 1).getDisplayValue()).trim() === TITULO_COR_LIVRE) {
     aba.getRange(LINHA_COR_LIVRE, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(CORES_LIVRE, true).build());
@@ -696,7 +696,54 @@ function prepararAbaTemas() {
   aba.setColumnWidths(5, 2, 300); aba.setColumnWidth(7, 340);
   aba.setColumnWidth(COLUNA_TEXTO_FOTO, 320);
   aba.setFrozenRows(LINHA_TITULOS_TEMAS + 1);
+  prepararAbaMedidas_();
   conferirTemas();
+}
+
+// Aba "Medidas do Tema livre" (Luciano 22/12: "onde é que eu vou ter essas medidas?"): só para consultar.
+// O site não lê esta aba; ela é reescrita inteira toda vez que se clica em "Preparar aba Temas".
+// As medidas têm de ser as mesmas do site (src/domain/temaLivre.ts e bannerNames.ts; o teste temaLivre.test.ts confere).
+const ABA_MEDIDAS = "Medidas do Tema livre";
+const PASTA_LIVRE_NO_GITHUB = "https://github.com/artesanalblumenau/consultor-integrado-teste/upload/consultor-integrado-teste/public/site/imagens/temas/livre";
+const PASTA_BANNERS_NO_GITHUB = "https://github.com/artesanalblumenau/consultor-integrado-teste/upload/consultor-integrado-teste/public/site/banners";
+const MEDIDAS_LIVRE = [
+  ["fundo", "2048 x 832", "Normal", "Foto embaixo do banner, no computador", "1536 x 1024 (o site corta em cima e embaixo)",
+    "Crie uma foto realista na horizontal, 1536 x 1024, com o tema: ESCREVA AQUI. Deixe o assunto principal no meio da altura e do lado direito. O lado esquerdo fica mais vazio e escuro, porque vou escrever ali. Sem texto, sem letras e sem logotipo."],
+  ["fundo-mobile", "1080 x 1000", "Normal", "A mesma foto, no celular", "1024 x 1024 (o site corta uma pontinha)",
+    "Faça a mesma cena em formato quadrado, 1024 x 1024. Assunto principal no meio. A parte de baixo fica mais vazia e escura, porque vou escrever ali. Sem texto e sem letras."],
+  ["enfeite", "300 x 300", "TRANSPARENTE", "Canto dos cards, caindo na foto e no Adicionar", "1024 x 1024 (o site diminui)",
+    "Crie um único objeto pequeno e simples: ESCREVA AQUI. PNG com fundo transparente de verdade, sem sombra, sem texto, centralizado."],
+  ["rodape", "600 x 600", "TRANSPARENTE", "Figura parada em cima do rodapé", "1024 x 1024 (o site diminui)",
+    "Crie uma figura para ficar parada no canto da página: ESCREVA AQUI. PNG com fundo transparente de verdade, inteira, sem cortar, sem sombra no chão e sem texto."],
+  ["livre", "2048 x 576", "Normal", "Banner só do tema, no computador (opcional; vai na pasta dos banners)", "", ""],
+  ["livre-mobile", "1080 x 1200", "Normal", "O mesmo banner, no celular (opcional; vai na pasta dos banners)", "", ""]
+];
+
+function prepararAbaMedidas_() {
+  const planilha = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = planilha.getSheetByName(ABA_MEDIDAS);
+  if (!aba) aba = planilha.insertSheet(ABA_MEDIDAS, planilha.getSheets().length); // no fim: a 1ª aba continua sendo a do site
+  const vazio = ["", "", "", "", ""];
+  const linhas = [
+    ["MEDIDAS DAS IMAGENS DO TEMA LIVRE (largura x altura)"].concat(vazio),
+    ["Nome da imagem", "Medida certa", "Fundo da imagem", "Onde aparece no site", "Se o GPT não fizer na medida, peça", "Pedido pronto para o GPT (copie e troque o ESCREVA AQUI)"]
+  ].concat(MEDIDAS_LIVRE).concat([
+    [""].concat(vazio),
+    ["PASSO A PASSO"].concat(vazio),
+    ["1. Faça as imagens e salve com o nome da primeira coluna. Pode ser PNG ou JPG. O que faltar simplesmente não aparece."].concat(vazio),
+    ["2. Suba as 4 primeiras neste endereço (arraste as imagens e clique em Commit changes):"].concat(vazio),
+    [PASTA_LIVRE_NO_GITHUB].concat(vazio),
+    ["3. O banner do tema é opcional e vai neste outro endereço:"].concat(vazio),
+    [PASTA_BANNERS_NO_GITHUB].concat(vazio),
+    ["4. Na aba Temas: escolha a cor na célula B3 e, na linha Tema livre, preencha as datas e o texto em cima da foto (coluna H: título | frase)."].concat(vazio),
+    ["5. Espere uns minutos e confira numa aba nova: https://catalogo.artesanalblumenau.workers.dev/?tema=livre (o cliente só vê nas datas)."].concat(vazio),
+    ["Para trocar uma imagem, suba outra com o mesmo nome. Esta aba é só para consulta: o que você escrever aqui some quando clicar em Preparar aba Temas."].concat(vazio)
+  ]);
+  aba.getRange(1, 1, linhas.length, 6).setValues(linhas);
+  aba.getRange(1, 1, 2, 6).setFontWeight("bold");
+  aba.getRange(MEDIDAS_LIVRE.length + 4, 1).setFontWeight("bold");
+  aba.getRange(2, 1, MEDIDAS_LIVRE.length + 1, 6).setWrap(true);
+  [130, 120, 130, 260, 230, 520].forEach(function (largura, i) { aba.setColumnWidth(i + 1, largura); });
 }
 
 // Caixinhas dos enfeites na PRÓPRIA linha de cada tema (coluna I em diante: nome, caixinha, nome, caixinha...).

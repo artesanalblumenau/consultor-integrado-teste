@@ -6,8 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
-import { avisoLivre, listaLivre, pecaLivre } from './temaLivre';
-import { bannerTargetName } from './bannerNames';
+import { avisoLivre, listaLivre, PECAS_LIVRE, pecaLivre } from './temaLivre';
+import { BANNER_STANDARD, bannerTargetName } from './bannerNames';
 
 const raiz = new URL('../../', import.meta.url);
 const ler = (f: string) => fs.readFileSync(new URL(f, raiz), 'utf8');
@@ -23,9 +23,9 @@ test('Tema livre: o nome do arquivo vale com maiúscula, acento e "celular"; nom
   assert.equal(pecaLivre('fundo-mobile.webp'), 'fundo-mobile');
   assert.equal(pecaLivre('Rodapé (1).png'), 'rodape');
   assert.equal(pecaLivre('enfeite.jpeg'), 'enfeite');
-  for (const x of ['LEIA-ME.md', 'textura.webp', 'lista.json', 'foto.png', 'fundo.gif', 'fundo enfeite.png']) assert.equal(pecaLivre(x), null, x);
-  assert.deepEqual(listaLivre(['LEIA-ME.md', 'Fundo.png', 'fundo.webp', 'enfeite.png', 'exemplo', 'textura.webp']), { fundo: 'fundo.webp', enfeite: 'enfeite.png' });
-  assert.deepEqual(listaLivre(['LEIA-ME.md', 'textura.webp']), {});
+  for (const x of ['README.md', 'textura.webp', 'lista.json', 'foto.png', 'fundo.gif', 'fundo enfeite.png']) assert.equal(pecaLivre(x), null, x);
+  assert.deepEqual(listaLivre(['README.md', 'Fundo.png', 'fundo.webp', 'enfeite.png', 'exemplo', 'textura.webp']), { fundo: 'fundo.webp', enfeite: 'enfeite.png' });
+  assert.deepEqual(listaLivre(['README.md', 'textura.webp']), {});
 });
 
 test('Tema livre: avisa tamanho fora do padrão, imagem pequena e figura sem transparência', () => {
@@ -90,6 +90,22 @@ test('Tema livre: cores e caixinhas da planilha são as mesmas da página', () =
   const ids = [...ctx.saida.e].filter((e: string[]) => e[0] === 'Tema livre').map((e: string[]) => e[2]);
   assert.deepEqual(ids, [...LIVRE.matchAll(/tem\("([^"]+)"\)/g)].map((m) => m[1]));
   assert.match(GS, /resposta\.temaLivreCor = temasDaAba\.corLivre;/);
+});
+
+test('Tema livre: a aba "Medidas do Tema livre" da planilha mostra as mesmas medidas do site', () => {
+  // Luciano 22/12 20h17: "vai ter algum lugar que vai me dizer o fundo é tanto, fundo mobile tanto?"
+  const ctx: any = {};
+  vm.runInNewContext(`${GS.match(/const MEDIDAS_LIVRE = \[[\s\S]*?\n\];/)![0]}; saida = MEDIDAS_LIVRE;`, ctx);
+  const linhas: string[][] = JSON.parse(JSON.stringify(ctx.saida));
+  const certas = [
+    ...Object.entries(PECAS_LIVRE).map(([n, p]) => [n, `${p.largura} x ${p.altura}`, p.transparente ? 'TRANSPARENTE' : 'Normal']),
+    ['livre', `${BANNER_STANDARD.desktop.width} x ${BANNER_STANDARD.desktop.height}`, 'Normal'],
+    ['livre-mobile', `${BANNER_STANDARD.mobile.width} x ${BANNER_STANDARD.mobile.height}`, 'Normal'],
+  ];
+  assert.deepEqual(linhas.map((l) => l.slice(0, 3)), certas);
+  linhas.forEach((l) => assert.equal(l.length, 6));
+  const nota = ler('public/site/imagens/temas/livre/README.md');
+  for (const p of Object.values(PECAS_LIVRE)) assert.ok(nota.includes(`${p.largura} × ${p.altura}`));
 });
 
 test('Tema livre: banner programado livre.webp entra nas datas dele, sem confundir com os outros', () => {

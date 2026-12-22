@@ -107,6 +107,15 @@ test('"Preparar aba Temas": aba no FIM, controle AUTOMÁTICO, títulos + explica
   assert.equal(t.linhas[10][0], 'Oktoberfest');
   assert.equal(t.linhas[9][0], 'Dia dos Pais');
   assert.match(t.linhas[9][6], /Sem data: não liga/);
+  // Tema livre (22/12): cor na linha 3 e a aba de medidas, criada no fim, sem mexer na 1ª aba nem virar "tema".
+  assert.deepEqual(t.linhas[2].slice(0, 2), ['Cor do Tema livre', 'Vinho']);
+  const m = abas.find((a) => a.nome === 'Medidas do Tema livre')!;
+  assert.equal(abas.indexOf(m), abas.length - 1);
+  assert.deepEqual(m.linhas[2].slice(0, 2), ['fundo', '2048 x 832']);
+  t.linhas[2][1] = 'Azul';
+  g.prepararAbaTemas();
+  assert.equal(g.doGet().temaLivreCor, 'Azul', 'preparar de novo não mexe na cor escolhida');
+  assert.equal(abas.filter((a) => a.nome === 'Medidas do Tema livre').length, 1);
 });
 
 test('o Natal entra com as datas que já estão no ar (03/11/2026 a 04/01/2027), para não sumir ao colar', () => {
