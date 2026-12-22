@@ -1,7 +1,7 @@
 // Tema do Halloween (Luciano 19/12/2026 22h): layout DIFERENTE dos outros temas — as figuras VOAM pela tela toda
 // (onde a pessoa estiver na página), uma de cada vez, e nada fica preso na linha do banner.
-// O MASCOTE AB de BRUXO, num caldeirão voador, faz a cena (ideia B): para no meio, vira de frente, mexe o caldeirão,
-// joga uma POÇÃO que vem para a tela e estoura em fumacinha roxa com brilhos, pisca e segue.
+// O MASCOTE AB de BRUXO fica na bancada do ateliê, faz a mágica (pega a poção, ela brilha, joga, some na fumaça) e atravessa
+// a tela na VASSOURA, acenando no meio (Luciano 22/12 16h27: "caldeirão não voa"; antes voava num caldeirão e jogava a poção).
 // Revezando com ele: bruxa na vassoura (diagonal), fantasminha (surge, flutua, some) e esqueleto (espia da beirada de
 // baixo, acena e desce). Fixos: faixa, abobrinha nos cards, morceguinhos no "Adicionar" e duas abóboras no rodapé.
 // 22/12/2026 (Luciano): FUNDO NOVO com a foto do ATELIÊ DA BRUXA PERFUMISTA; as figuras voando ficam ("não abro mão") e
@@ -33,10 +33,10 @@ test('Halloween: o bloco existe, espera o motor e só liga com o tema "halloween
 });
 
 test('Halloween: as imagens existem e são leves', () => {
-  const nomes: string[] = ['pocao.webp', 'estouro.webp', 'brilho-1.webp', 'brilho-2.webp', 'brilho-3.webp',
+  const nomes: string[] = ['pocao.webp', 'brilho-1.webp', 'brilho-2.webp', 'brilho-3.webp',
     'morcego-1.webp', 'morcego-2.webp', 'abobora-card.webp', 'chamas.webp', 'teias-fundo.webp', 'creepster.woff2'];
-  for (let i = 1; i <= 9; i++) nomes.push(`bruxo-voando-${i}.webp`);
-  for (let i = 1; i <= 8; i++) nomes.push(`bruxo-parada-${i}.webp`);
+  for (let i = 1; i <= 6; i++) nomes.push(`vassoura-${i}.webp`);
+  for (let i = 1; i <= 3; i++) nomes.push(`vassoura-aceno-${i}.webp`);
   for (let i = 1; i <= 6; i++) nomes.push(`bruxa-${i}.webp`);
   for (let i = 1; i <= 4; i++) nomes.push(`fantasma-${i}.webp`);
   for (let i = 1; i <= 5; i++) nomes.push(`esqueleto-${i}.webp`);
@@ -45,8 +45,9 @@ test('Halloween: as imagens existem e são leves', () => {
     assert.ok(fs.existsSync(arq), `falta ${nome}`);
     assert.ok(fs.statSync(arq).size < 60_000, `${nome} pesado demais`);
   }
-  for (const nome of ['atelie-apagado.webp', 'atelie-aceso.webp', 'bruxo-balcao.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 150_000, nome);
-  for (const nome of ['teia.webp', 'lua.webp']) assert.ok(!fs.existsSync(new URL(nome, pasta)), `${nome} não é mais usada`);
+  for (const nome of ['atelie-apagado.webp', 'atelie-aceso.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 150_000, nome);
+  assert.ok(fs.statSync(new URL('bruxo-balcao.webp', pasta)).size < 240_000, '7 poses numa imagem só');
+  for (const nome of ['teia.webp', 'lua.webp', 'estouro.webp', 'bruxo-voando-1.webp', 'bruxo-parada-1.webp']) assert.ok(!fs.existsSync(new URL(nome, pasta)), `${nome} não é mais usada`);
   for (const nome of ['rodape-abobora-grande.webp', 'rodape-abobora-pequena.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 120_000);
   assert.match(HW, /var PASTA = "\/site\/imagens\/temas\/halloween\/";/);
 });
@@ -55,7 +56,7 @@ test('Halloween: as figuras voam pela tela toda sem atrapalhar (clique passa, n�
   assert.match(HW, /\.abh-voa\{position:fixed;left:0;top:0;pointer-events:none;z-index:39;/);
   assert.match(HW, /if \(ocupado \|\| chatAberto\(\) \|\| digitando\(\)\) return false;/);
   assert.match(HW, /body\.abh-passando #ab-consultor-launcher\{opacity:0/);
-  assert.match(HW, /velocidade: 55,/);
+  assert.match(HW, /velocidade: \{ pc: 78, celular: 62 \}/);
   assert.match(HW, /intervaloMin: 10000,/);
   assert.match(HW, /intervaloMax: 14000,/);
   // uma figura de cada vez: o mascote na 1ª passagem (4 s) e depois a cada 3 figuras
@@ -65,16 +66,27 @@ test('Halloween: as figuras voam pela tela toda sem atrapalhar (clique passa, n�
   assert.doesNotMatch(HW, /topoNaLinha/);
 });
 
-test('Halloween: o mascote bruxo para no meio, joga a poção para a tela, ela estoura e ele segue', () => {
-  assert.match(HW, /bruxo: \{ alturaPc: 155, alturaCelular: 82 \}/);
-  assert.match(HW, /var paraEm = \(vw - larg\) \/ 2;/);
-  // 8 quadros da parada: freia, vira, de frente, mexe o caldeirão, pega a poção, JOGA, pisca, vira de volta.
-  assert.match(HW, /parada: \[160, 220, 380, 650, 550, 260, 800, 260\]/);
-  assert.match(HW, /if \(q === 5 && !pocaoSaiu\) \{ pocaoSaiu = true; pocao\(/);
-  assert.match(HW, /function pocao\(x, y, alt\)/);
-  assert.match(HW, /function estouro\(x, y, tam\)/);
-  assert.match(HW, /var andou = s < chegaMeio \? s : \(s < chegaMeio \+ tempoParada \? chegaMeio : s - tempoParada\);/);
-  assert.match(HW, /if \(x > vw \+ 10\) fim = true;/);
+test('Halloween: o mascote atravessa a tela na VASSOURA, no meio acena para quem vê, sem poção e sem caldeirão', () => {
+  assert.match(HW, /bruxo: \{ alturaPc: 158, alturaCelular: 88 \}/);
+  assert.match(HW, /carregar\(\[\["vassoura-", 6\], \["vassoura-aceno-", 3\]\]\)/);
+  assert.match(HW, /aceno: \[\[1, 320\], \[2, 300\], \[3, 300\]/);
+  assert.match(HW, /v \* 0\.35 \* t/); // acenando vai mais devagar, mas nunca para no ar
+  assert.match(HW, /if \(x < vw \+ 10 && !chatAberto\(\)\) requestAnimationFrame\(passo\);/);
+  assert.match(HW, /function rastro\(x, y, alt\)/);
+  assert.doesNotMatch(HW, /function pocao\(|function estouro\(|bruxo-voando-"|bruxo-parada-"/);
+});
+
+test('Halloween: na bancada ele nunca fica parado; a mágica tem começo, meio e fim antes do voo', () => {
+  // esperando: 3 poses se revezando, com o corpo acompanhando
+  assert.match(HW, /\.abh-corpo\{[^}]*animation:abh-espera 13s ease-in-out infinite\}/);
+  assert.match(HW, /\.abh-balcao img\{[^}]*animation:abh-poses-espera 13s step-end infinite\}/);
+  // olha → pega → encanta (chacoalha e brilha) → arma o braço → joga
+  const magia = HW.match(/@keyframes abh-poses-magia\{((?:[^{}]+\{[^{}]*\})+)\}/)![1];
+  assert.equal([...magia.matchAll(/translateX/g)].length, 5);
+  assert.match(HW, /abh-poses-magia 5\.2s step-end both/);
+  assert.match(HW, /magia: 5250/);
+  assert.match(HW, /var espera = bancadaNaTela\(\) \? CONFIG\.magia : 0;/); // bancada fora da tela: já sai voando
+  assert.match(HW, /if \(chatAberto\(\)\) terminar\(null\);/);
 });
 
 test('Halloween: bruxa em diagonal, fantasminha que surge e some, esqueleto que espia de baixo', () => {
@@ -156,7 +168,7 @@ test('Halloween: os quadros de cada personagem têm a MESMA caixa (a troca de qu
     return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)].join('x');
   };
   const grupos: Record<string, string[]> = {
-    bruxo: [...Array.from({ length: 9 }, (_, i) => `bruxo-voando-${i + 1}.webp`), ...Array.from({ length: 8 }, (_, i) => `bruxo-parada-${i + 1}.webp`)],
+    vassoura: [...Array.from({ length: 6 }, (_, i) => `vassoura-${i + 1}.webp`), ...Array.from({ length: 3 }, (_, i) => `vassoura-aceno-${i + 1}.webp`)],
     bruxa: Array.from({ length: 6 }, (_, i) => `bruxa-${i + 1}.webp`),
     fantasma: Array.from({ length: 4 }, (_, i) => `fantasma-${i + 1}.webp`),
     esqueleto: Array.from({ length: 5 }, (_, i) => `esqueleto-${i + 1}.webp`),
