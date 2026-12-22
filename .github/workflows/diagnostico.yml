@@ -13,12 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Previa do tema de Carnaval (so fotos, nao publica)"
-        run: |
-          npm i --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium
-          node scripts/previa-carnaval.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: previa-carnaval
-          path: previa/
+      - name: "Ler a lista de perfumes (so leitura, nao publica)"
+        run: node scripts/ler-pefumes.mjs
