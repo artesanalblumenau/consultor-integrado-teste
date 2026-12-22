@@ -62,15 +62,14 @@ test('frete: 2 frascos → caixa de 2 frascos com 0,60 kg (padrão; Luciano 23h1
   assert.deepEqual(corpo.package, CAIXAS[2]);
 });
 
-test('frete: só Correios, Jadlog, J&T Express e Loggi (Azul fora); sem as que deram erro; do mais barato para o mais caro', async () => {
+// 21/12 (Luciano): sem lista na planilha valem os 5 dele; .Package simples e Loggi Ponto deixaram de aparecer.
+test('frete: só os serviços do Luciano (Azul, .Package e Loggi Ponto fora); sem as que deram erro; do mais barato para o mais caro', async () => {
   resetFrete();
   const r = await pedir('cep=01310100', sandbox, async () => Response.json(RESPOSTA_ME));
   assert.deepEqual(r.body, {
     estimado: true,
     opcoes: [
       { transportadora: 'J&T Express', servico: 'Standard', preco: 18.75, prazo: 7 },
-      { transportadora: 'Jadlog', servico: 'Package', preco: 19, prazo: 5 },
-      { transportadora: 'Loggi', servico: 'Loggi Ponto', preco: 20.1, prazo: 4 },
       { transportadora: 'Correios', servico: 'PAC', preco: 23.4, prazo: 6 },
       { transportadora: 'Correios', servico: 'SEDEX', preco: 41.1, prazo: 2 },
     ],

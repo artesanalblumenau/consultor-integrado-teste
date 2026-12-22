@@ -18,7 +18,13 @@ export const CEP_ORIGEM = '89042020';
 
 // Caixa (peso e medidas) e serviços vêm da planilha MENSAGENS DO SITE (worker/freteConfig.ts).
 
-/** Sem a linha "Frete serviços" na planilha: estas transportadoras (todas as modalidades). */
+/** Os 5 serviços do Luciano (ponto comercial perto dele). Valem quando a planilha vem sem a linha "Frete serviços" (21/12). */
+export const SERVICOS_PADRAO = ['PAC', 'SEDEX', 'Package Centralizado', 'Loggi Express', 'J&T Standard'];
+
+/** Nunca aparecem, diga o que disser a planilha (Luciano 21/12): Loggi Coleta (buscam na loja) e Buslog (entrega longe). */
+const NUNCA = ['coleta', 'buslog'];
+
+/** Filtro antigo por transportadora (só para lista vazia em opcoesSeguras; o site sempre manda uma lista). */
 export const TRANSPORTADORAS = ['correios', 'jadlog', 'j&t', 'jet', 'loggi']; // o Melhor Envio chama a J&T de "JeT" (18/12)
 
 const ENDERECO = {
@@ -107,6 +113,7 @@ export function opcoesSeguras(resposta: unknown, escolhidos: string[] = []): Opc
     if (r.error) continue;
     const empresa = (r.company as Record<string, unknown> | undefined)?.name;
     if (typeof empresa !== 'string' || !servicoEscolhido(empresa, typeof r.name === 'string' ? r.name : '', escolhidos)) continue;
+    if (palavras(`${empresa} ${String(r.name ?? '')}`).some((p) => NUNCA.includes(p))) continue;
     const preco = numero(r.custom_price) ?? numero(r.price);
     if (preco === null || preco <= 0) continue;
     // Faixa de prazo (Luciano 18/12, opção A): "4 a 7 dias úteis"; o painel mostra o começo da faixa.
@@ -250,7 +257,7 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
     if (!me.ok) throw new Error(`Melhor Envio respondeu ${me.status}`);
     const lista = await me.json();
     if (!Array.isArray(lista)) throw new Error('resposta não é json de lista');
-    const opcoes = opcoesSeguras(lista, config.servicos);
+    const opcoes = opcoesSeguras(lista, config.servicos.length ? config.servicos : SERVICOS_PADRAO);
     if (diagnostico) return resposta({ opcoes, estimado: true, diagnostico: diagnosticoCru(lista) });
     if (opcoes.length === 0) {
       return resposta({ code: 'FRETE_SEM_OPCAO', error: 'Não encontramos opção de envio para esse CEP. Consulte o frete pelo WhatsApp.' }, 404);

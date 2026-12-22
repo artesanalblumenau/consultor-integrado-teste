@@ -25,7 +25,7 @@ export interface FreteConfig {
   ativo: boolean;
   /** Quantidade de frascos (1 a 10) → caixa. */
   caixas: Record<number, Caixa>;
-  /** Vazio = Correios, Jadlog, J&T Express e Loggi (todas as modalidades delas). */
+  /** Vazio = os 5 do Luciano (SERVICOS_PADRAO em frete.ts). */
   servicos: string[];
   /** Peso de 1 frasco de 60 ml, de 1 de 100 ml e da caixa vazia (kg). Só existe com os 3 válidos. */
   pesos?: { f60: number; f100: number; caixa: number };
