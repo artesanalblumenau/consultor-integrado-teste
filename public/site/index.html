@@ -6702,7 +6702,8 @@
     trocaQuadro: 110,                    // ms entre um quadro e outro da capa ao vento
     // o aceno no meio da tela: [quadro (1 vira o rosto, 2 acena, 3 acena de olho fechado), ms]
     aceno: [[1, 320], [2, 300], [3, 300], [2, 300], [3, 520], [2, 260], [1, 300]],
-    magia: 5250                          // ms da cena na bancada antes de ele sair voando
+    olhaReto: 7140,                      // na espera de 13 s, quando ele já voltou a olhar para a frente
+    magia: 5080                          // ms da cena na bancada antes de ele sair voando
   };
   var frases = window.abTemas.frases("halloween");
   // Caixinhas dos enfeites (planilha MENSAGENS DO SITE, aba Temas, linha do Halloween): desmarcado = não aparece.
@@ -6774,32 +6775,31 @@
     ".abh-balcao{left:34.9%;bottom:31.9%;width:26.2%;aspect-ratio:1}",
     ".abh-balcao .abh-gente{overflow:visible;transition:opacity .25s .42s}",
     /* sai: joga a poção na bancada, sobe a fumaça e ele some dentro dela; volta: outra fumaça e ele aparece */
-    "body.abh-bruxo-voando .abh-gente{opacity:0;transition:opacity .22s 5.22s}",
+    "body.abh-bruxo-voando .abh-gente{opacity:0;transition:opacity .22s 5.05s}",
     ".abh-balcao .abh-frasco{inset:auto;left:27%;top:60%;width:16%;height:auto;overflow:visible;opacity:0;animation:none}",
     ".abh-balcao .abh-frasco img{position:static;width:100%;height:auto;animation:none!important;transform:none!important}",
-    "body.abh-bruxo-voando .abh-frasco{animation:abh-joga .62s cubic-bezier(.4,0,.8,.6) 4.22s both}",
+    "body.abh-bruxo-voando .abh-frasco{animation:abh-joga .62s cubic-bezier(.4,0,.8,.6) 4.05s both}",
     "@keyframes abh-joga{0%{transform:translate(0,0) rotate(0);opacity:0}4%{opacity:1}35%{transform:translate(45%,-70%) rotate(130deg);opacity:1}92%{transform:translate(110%,165%) rotate(330deg);opacity:1}100%{transform:translate(110%,175%) rotate(340deg);opacity:0}}",
     ".abh-balcao .abh-puf{inset:auto;left:var(--px);bottom:var(--py);width:var(--ps);aspect-ratio:1;overflow:visible;border-radius:50%;opacity:0;animation:none;",
     "background:radial-gradient(closest-side,rgba(var(--pc),.95),rgba(var(--pc),.7) 45%,rgba(var(--pc),.25) 74%,transparent)}",
-    "body.abh-bruxo-voando .abh-puf{animation:abh-puf 2.1s ease-out calc(4.76s + var(--pd)) both}body.abh-bruxo-voltou .abh-puf{animation:abh-puf-volta 2.1s ease-out var(--pd) both}",
+    "body.abh-bruxo-voando .abh-puf{animation:abh-puf 2.1s ease-out calc(4.59s + var(--pd)) both}body.abh-bruxo-voltou .abh-puf{animation:abh-puf-volta 2.1s ease-out var(--pd) both}",
     "@keyframes abh-puf{0%{transform:translate(0,60%) scale(.15);opacity:0}16%{transform:translate(0,10%) scale(.9);opacity:1}45%{transform:translate(var(--pv),-12%) scale(1.15);opacity:.9}100%{transform:translate(calc(var(--pv)*2),-70%) scale(1.6);opacity:0}}",
     "@keyframes abh-puf-volta{0%{transform:translate(0,60%) scale(.15);opacity:0}16%{transform:translate(0,10%) scale(.9);opacity:1}45%{transform:translate(var(--pv),-12%) scale(1.15);opacity:.9}100%{transform:translate(calc(var(--pv)*2),-70%) scale(1.6);opacity:0}}",
     ".abh-balcao i{inset:0;overflow:hidden}",
     ".abh-balcao .abh-corpo{overflow:visible;transform-origin:50% 96.700%;animation:abh-espera 13s ease-in-out infinite}",
-    /* esperando: respira, olha para os vidrinhos, volta, pisca (o corpo acompanha; nunca fica parado) */
-    "@keyframes abh-espera{0%,100%{transform:rotate(0) scale(1)}8%{transform:rotate(-1.2deg) scale(1.004,1.016)}16%{transform:rotate(.8deg) scale(1)}25%{transform:rotate(-1deg) scale(1.004,1.016)}32%{transform:rotate(0) scale(1.01,.978)}36%{transform:rotate(2deg) scale(1,1.015)}46%{transform:rotate(1.4deg) scale(1)}54%{transform:rotate(2.2deg) scale(1.003,1.014)}58%{transform:rotate(.6deg) scale(1.01,.98)}63%{transform:rotate(-.6deg) scale(1,1.014)}72%{transform:rotate(.8deg) scale(1)}77%{transform:rotate(0) scale(1.012,.975)}81%{transform:rotate(-1.6deg) scale(1,1.02)}90%{transform:rotate(-1deg) scale(1)}94%{transform:rotate(0) scale(1.01,.98)}}",
-    ".abh-balcao img{left:0;top:0;width:700%;height:100%;animation:abh-poses-espera 13s step-end infinite}",
-    "@keyframes abh-poses-espera{0%{transform:translateX(0)}33%{transform:translateX(-14.2857%)}58%{transform:translateX(0)}78%{transform:translateX(-28.5714%)}94%{transform:translateX(0)}}",
+    /* esperando: respira, pisca, vira a cabeça aos poucos para os vidrinhos e volta (quadros 1 a 6 da folha) */
+    "@keyframes abh-espera{0%,24%,48%,72%,100%{transform:rotate(0) scale(1)}12%{transform:rotate(-.5deg) scale(1.003,1.012)}36%{transform:rotate(.6deg) scale(1.003,1.012)}60%{transform:rotate(-.4deg) scale(1.003,1.012)}86%{transform:rotate(.4deg) scale(1.003,1.012)}}",
+    ".abh-balcao img{left:0;top:0;width:500%;height:400%;animation:abh-poses-espera 13s step-end infinite}",
+    "@keyframes abh-poses-espera{0%{transform:translate(-0%,-0%)}15.38%{transform:translate(-20%,-0%)}15.92%{transform:translate(-40%,-0%)}16.77%{transform:translate(-20%,-0%)}17.31%{transform:translate(-0%,-0%)}33.08%{transform:translate(-60%,-0%)}34.54%{transform:translate(-80%,-0%)}35.85%{transform:translate(-0%,-25%)}52%{transform:translate(-80%,-0%)}53.15%{transform:translate(-60%,-0%)}54.46%{transform:translate(-0%,-0%)}67.54%{transform:translate(-20%,-0%)}68.08%{transform:translate(-40%,-0%)}68.92%{transform:translate(-20%,-0%)}69.46%{transform:translate(-0%,-0%)}70.69%{transform:translate(-20%,-0%)}71.23%{transform:translate(-40%,-0%)}72.08%{transform:translate(-20%,-0%)}72.62%{transform:translate(-0%,-0%)}}",
     ".abh-balcao .abh-escuro{filter:brightness(.42) saturate(.8)}",
     ".abh-balcao .abh-claro{animation:abh-acende 2.6s ease-out 1s backwards,abh-treme 3.7s linear 3.6s infinite}",
-    /* a mágica (5,2 s): olha, pega a poção, ela brilha e ele chacoalha encantado, arma o braço e joga */
-    "body.abh-bruxo-voando .abh-balcao img{animation:abh-poses-magia 5.2s step-end both}",
-    "@keyframes abh-poses-magia{0%{transform:translateX(-14.2857%)}14%{transform:translateX(-42.8571%)}34%{transform:translateX(-57.1429%)}66%{transform:translateX(-71.4286%)}81%,100%{transform:translateX(-85.7143%)}}",
-    "body.abh-bruxo-voando .abh-corpo{animation:abh-corpo-magia 5.2s ease-in-out both}",
-    "@keyframes abh-corpo-magia{0%{transform:rotate(0) scale(1)}6%{transform:rotate(1.8deg) scale(1,1.012)}12%{transform:rotate(1deg) scale(1.015,.965)}16%{transform:rotate(0) scale(.995,1.02)}24%{transform:rotate(-1deg) scale(1)}31%{transform:rotate(-.5deg) scale(1.02,.96)}36%{transform:rotate(1deg) scale(.99,1.03)}",
-    "40%{transform:rotate(-1.6deg)}43%{transform:rotate(1.8deg)}46%{transform:rotate(-1.8deg)}49%{transform:rotate(2deg)}52%{transform:rotate(-1.8deg)}55%{transform:rotate(1.6deg)}59%{transform:rotate(0) scale(1.005,1.012)}64%{transform:rotate(1deg) scale(1.02,.955)}69%{transform:rotate(-3.5deg) scale(.99,1.03)}77%{transform:rotate(-5deg) scale(1,1.01)}82%{transform:rotate(3deg) scale(1.02,.96)}88%,100%{transform:rotate(1deg) scale(1)}}",
-    ".abh-balcao .abh-poder{inset:auto;left:44%;top:36%;width:46%;height:46%;border-radius:50%;opacity:0;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(235,150,255,.85),rgba(170,60,255,.4) 45%,transparent)}",
-    "body.abh-bruxo-voando .abh-poder{animation:abh-poder 1.75s ease-in-out 1.75s both}",
+    /* a mágica (5,2 s, quadro a quadro): olha para baixo, pega o frasco atrás da bancada, traz com as duas mãos, ele brilha, chacoalha, arma o braço e joga */
+    "body.abh-bruxo-voando .abh-balcao img{animation:abh-poses-magia 5.25s step-end both}",
+    "@keyframes abh-poses-magia{0%{transform:translate(-0%,-0%)}3.05%{transform:translate(-20%,-25%)}6.67%{transform:translate(-40%,-25%)}11.62%{transform:translate(-60%,-25%)}15.24%{transform:translate(-80%,-25%)}20%{transform:translate(-0%,-50%)}25.33%{transform:translate(-20%,-50%)}30.29%{transform:translate(-40%,-50%)}36.38%{transform:translate(-60%,-50%)}39.24%{transform:translate(-80%,-50%)}42.1%{transform:translate(-60%,-50%)}44.95%{transform:translate(-80%,-50%)}47.81%{transform:translate(-60%,-50%)}50.67%{transform:translate(-80%,-50%)}53.52%{transform:translate(-40%,-50%)}57.71%{transform:translate(-0%,-75%)}66.86%{transform:translate(-20%,-75%)}74.86%{transform:translate(-40%,-75%)}77.14%{transform:translate(-60%,-75%)}}",
+    "body.abh-bruxo-voando .abh-corpo{animation:abh-corpo-magia 5.25s ease-in-out both}",
+    "@keyframes abh-corpo-magia{0%,3.05%{transform:rotate(0) scale(1)}9.52%{transform:rotate(.8deg) scale(1.006,.99)}19.05%{transform:rotate(0) scale(1)}36.38%{transform:rotate(0) scale(1,1.01)}53.52%{transform:rotate(0) scale(1)}63.05%{transform:rotate(-.6deg) scale(1.003,.994)}74.48%{transform:rotate(-1.8deg) scale(1,1.008)}78.86%{transform:rotate(1.6deg) scale(1.006,.988)}84.76%,100%{transform:rotate(.6deg) scale(1)}}",
+    ".abh-balcao .abh-poder{inset:auto;left:33%;top:46%;width:50%;height:50%;border-radius:50%;opacity:0;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(235,150,255,.85),rgba(170,60,255,.4) 45%,transparent)}",
+    "body.abh-bruxo-voando .abh-poder{animation:abh-poder 1.5s ease-in-out 1.49s both}",
     "@keyframes abh-poder{0%{opacity:0;transform:scale(.4)}20%{opacity:.6;transform:scale(.8)}35%{opacity:.35;transform:scale(.7)}55%{opacity:.85;transform:scale(1.05)}70%{opacity:.55;transform:scale(.9)}90%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1.4)}}",
     /* bancada fora da tela: ele já está voando, sem cena atrasada */
     "body.abh-bruxo-longe.abh-bruxo-voando .abh-gente{transition:none}body.abh-bruxo-longe .abh-frasco,body.abh-bruxo-longe .abh-puf,body.abh-bruxo-longe .abh-poder{display:none}",
@@ -6821,7 +6821,7 @@
     /* tablet e celular: o título desce para baixo da mesa */
     "@media(max-width:1099px){#abh-cena{height:calc(var(--l) + 118px)}",
     ".abh-titulo{left:0;right:0;top:auto;bottom:8px;max-width:none;text-align:center}.abh-titulo b{font-size:52px}.abh-titulo span{margin-top:4px}}",
-    "@media(max-width:699px){#abh-cena{--w:max(700px,180vw);height:calc(var(--l) + 92px)}.abh-titulo b{font-size:min(41px,10.4vw)}.abh-titulo span{font-size:14px}.abh-balcao{left:39.9%;bottom:32.05%;width:23.6%}.abh-aranha{left:51%;width:2.6%;animation-name:abh-desce-cel}body.abh-bruxo-voando .abh-balcao img{animation-name:abh-poses-magia-cel}@keyframes abh-poses-magia-cel{0%{transform:translateX(-14.2857%)}14%{transform:translateX(-42.8571%)}34%{transform:translateX(-57.1429%)}66%{transform:translateX(-69.6500%)}81%,100%{transform:translateX(-85.7143%)}}@keyframes abh-desce-cel{0%,60%,100%{transform:translateY(-94%)}25%,40%{transform:translateY(-62%)}}}",
+    "@media(max-width:699px){#abh-cena{--w:max(700px,180vw);height:calc(var(--l) + 92px)}.abh-titulo b{font-size:min(41px,10.4vw)}.abh-titulo span{font-size:14px}.abh-balcao{left:42%;bottom:32.05%;width:23.6%}.abh-aranha{left:51%;width:2.6%;animation-name:abh-desce-cel}@keyframes abh-desce-cel{0%,60%,100%{transform:translateY(-94%)}25%,40%{transform:translateY(-62%)}}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abh-cena,body.ab-info-view-active #abh-cena,#abh-cena.abh-sem-banner{display:none}",
 
@@ -7028,12 +7028,21 @@
   function bruxo() {
     var espera = bancadaNaTela() ? CONFIG.magia : 0;
     comecar();
-    document.body.classList.toggle("abh-bruxo-longe", !espera);
-    document.body.classList.add("abh-bruxo-voando"); // o da bancada faz a mágica e sai para voar
     setTimeout(function () {
-      if (chatAberto()) terminar(null); // abriram o chat durante a mágica: ele volta para a bancada
-      else voar();
-    }, espera);
+      document.body.classList.toggle("abh-bruxo-longe", !espera);
+      document.body.classList.add("abh-bruxo-voando"); // o da bancada faz a mágica e sai para voar
+      setTimeout(function () {
+        if (chatAberto()) terminar(null); // abriram o chat durante a mágica: ele volta para a bancada
+        else voar();
+      }, espera);
+    }, espera ? faltaOlharReto() : 0);
+  }
+  // Se ele está com a cabeça virada para os vidrinhos, a mágica espera ele olhar para a frente (nunca corta de um lado para o outro).
+  function faltaOlharReto() {
+    var im = document.querySelector("#abh-cena .abh-claro img");
+    var a = im && im.getAnimations ? im.getAnimations()[0] : null;
+    var t = a && a.currentTime ? a.currentTime % 13000 : 0;
+    return t > 1900 && t < CONFIG.olhaReto ? CONFIG.olhaReto - t : 0;
   }
   function voar() {
     var c = imgs.bruxo, cel = celular(), voa = c.vassoura, acena = c["vassoura-aceno"];

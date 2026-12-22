@@ -46,7 +46,7 @@ test('Halloween: as imagens existem e são leves', () => {
     assert.ok(fs.statSync(arq).size < 60_000, `${nome} pesado demais`);
   }
   for (const nome of ['atelie-apagado.webp', 'atelie-aceso.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 150_000, nome);
-  assert.ok(fs.statSync(new URL('bruxo-balcao.webp', pasta)).size < 240_000, '7 poses numa imagem só');
+  assert.ok(fs.statSync(new URL('bruxo-balcao.webp', pasta)).size < 240_000, '19 poses numa imagem só');
   for (const nome of ['teia.webp', 'lua.webp', 'estouro.webp', 'bruxo-voando-1.webp', 'bruxo-parada-1.webp']) assert.ok(!fs.existsSync(new URL(nome, pasta)), `${nome} não é mais usada`);
   for (const nome of ['rodape-abobora-grande.webp', 'rodape-abobora-pequena.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 120_000);
   assert.match(HW, /var PASTA = "\/site\/imagens\/temas\/halloween\/";/);
@@ -77,14 +77,21 @@ test('Halloween: o mascote atravessa a tela na VASSOURA, no meio acena para quem
 });
 
 test('Halloween: na bancada ele nunca fica parado; a mágica tem começo, meio e fim antes do voo', () => {
-  // esperando: 3 poses se revezando, com o corpo acompanhando
+  // Luciano 22/12 16h55: "ele corta muito, do nada aparece com um frasco" → 19 quadros em sequência (folha de 5 por linha)
+  const quadros = (nome: string) => {
+    const corpo = HW.match(new RegExp(`@keyframes ${nome}\\{((?:[^{}]+\\{[^{}]*\\})+)\\}`))![1];
+    return [...corpo.matchAll(/translate\(-(\d+)%,-(\d+)%\)/g)].map((m) => Number(m[1]) / 20 + (Number(m[2]) / 25) * 5 + 1);
+  };
   assert.match(HW, /\.abh-corpo\{[^}]*animation:abh-espera 13s ease-in-out infinite\}/);
-  assert.match(HW, /\.abh-balcao img\{[^}]*animation:abh-poses-espera 13s step-end infinite\}/);
-  // olha → pega → encanta (chacoalha e brilha) → arma o braço → joga
-  const magia = HW.match(/@keyframes abh-poses-magia\{((?:[^{}]+\{[^{}]*\})+)\}/)![1];
-  assert.equal([...magia.matchAll(/translateX/g)].length, 5);
-  assert.match(HW, /abh-poses-magia 5\.2s step-end both/);
-  assert.match(HW, /magia: 5250/);
+  assert.match(HW, /\.abh-balcao img\{[^}]*width:500%;height:400%;animation:abh-poses-espera 13s step-end infinite\}/);
+  // esperando: pisca (2, 3, 2) e vira a cabeça aos poucos (4, 5, 6, 5, 4)
+  assert.deepEqual(quadros('abh-poses-espera'), [1, 2, 3, 2, 1, 4, 5, 6, 5, 4, 1, 2, 3, 2, 1, 2, 3, 2, 1]);
+  // mágica: abaixa a mão, pega o frasco atrás da bancada, traz com as duas mãos, chacoalha, arma o braço e joga, sem pular quadro
+  assert.deepEqual(quadros('abh-poses-magia'), [1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 14, 15, 14, 15, 13, 16, 17, 18, 19]);
+  assert.match(HW, /abh-poses-magia 5\.25s step-end both/);
+  assert.match(HW, /magia: 5080/);
+  // com a cabeça virada, a mágica espera ele olhar para a frente
+  assert.match(HW, /espera \? faltaOlharReto\(\) : 0/);
   assert.match(HW, /var espera = bancadaNaTela\(\) \? CONFIG\.magia : 0;/); // bancada fora da tela: já sai voando
   assert.match(HW, /if \(chatAberto\(\)\) terminar\(null\);/);
 });
