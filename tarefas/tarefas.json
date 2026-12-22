@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "20/12/2026 17h25",
+ "atualizado": "21/12/2026 22h06",
  "tarefas": [
   {
    "n": 135,
@@ -68,7 +68,7 @@
   },
   {
    "n": 16,
-   "tarefa": "Manual da Fidelidade com o endereço oficial (o CLAUDE.md já foi)",
+   "tarefa": "Trocar o endereço de teste pelo oficial no manual da Fidelidade e no registro de testes (juntou com a 27)",
    "quem": "Claude",
    "quando": "Na próxima publicação",
    "situacao": "falta",
@@ -76,8 +76,8 @@
   },
   {
    "n": 25,
-   "tarefa": "Roteiro de 5 minutos no oficial (computador e celular, aba nova)",
-   "quem": "Juntos",
+   "tarefa": "Roteiro de 5 minutos no oficial: Claude fez em 21/12, tudo certo; falta só o Luciano olhar no celular dele",
+   "quem": "Luciano",
    "quando": "Quando puder",
    "situacao": "falta",
    "data": ""
@@ -87,12 +87,12 @@
    "tarefa": "Tirar o endereço de teste que sobrou no manual da Fidelidade e no registro de testes",
    "quem": "Claude",
    "quando": "Na próxima publicação",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "tirada",
+   "data": "21/12/2026"
   },
   {
    "n": 29,
-   "tarefa": "Auditoria final + 1 semana acompanhando pela aba Conversas",
+   "tarefa": "Acompanhar 1 semana pela aba Conversas (a auditoria final foi feita em 21/12)",
    "quem": "Juntos",
    "quando": "Até 26/12",
    "situacao": "falta",
@@ -156,7 +156,7 @@
   },
   {
    "n": 39,
-   "tarefa": "Pequenos: busca cortada no celular, mascote mais leve, \"Os mais vistos\" no PC",
+   "tarefa": "Pequenos: texto da busca cortado no celular e mascote mais leve (\"Os mais vistos\" no PC já está certo)",
    "quem": "Claude",
    "quando": "Quando pedir",
    "situacao": "falta",
@@ -183,8 +183,8 @@
    "tarefa": "Ajudante dos banners: conferir juntos na primeira troca",
    "quem": "Juntos",
    "quando": "Na 1ª troca",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "feito",
+   "data": "07/12/2026"
   },
   {
    "n": 48,
