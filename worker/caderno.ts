@@ -4,7 +4,8 @@ import type { CadernoResposta } from '../server/caderno.ts';
  * Planilha "Caderno de Perguntas AB" (Apps Script, CADERNO_URL no wrangler.jsonc). Luciano, 13/12/2026.
  * - loadCadernoRespostas: as respostas APROVADAS. Guarda por 10 minutos. Falha, demora (5 s na 1ª leitura, 3 s
  *   depois) ou resposta estranha → segue com a última lista boa (ou sem Caderno) e tenta de novo em 30 s.
- * - registrarNoCaderno: manda a pergunta que o consultor não soube responder. Nunca atrasa nem quebra o chat.
+ * - registrarNoCaderno: grava direto na aba Caderno. NÃO é mais usada pelo site desde 21/12 (Luciano, tarefa 47):
+ *   a pergunta vai só para a aba Conversas e ele decide pela caixinha.
  */
 const OK_TTL_MS = 10 * 60_000;
 // Luciano 15/12 21h33: a planilha leva de 1,2 a 3,3 s; esperar só 3 s deixava o site sem Caderno.

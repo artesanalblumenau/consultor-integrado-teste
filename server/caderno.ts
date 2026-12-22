@@ -142,9 +142,17 @@ const RESPOSTAS_PRONTAS: Record<string, string> = {
 /**
  * Quem respondeu a pergunta, em palavras simples, para a aba "Conversas" — com o detalhe que antes só o botão Log
  * mostrava (qual IA, qual resposta pronta, qual erro). Sempre até 40 letras e começando como antes ("IA", "Resposta
- * pronta", "Plano C", "Caderno", "Erro"): o script do Caderno corta em 40 e pinta pelas primeiras palavras.
+ * pronta", "Plano C", "Caderno", "Erro" e, desde 21/12, "Não soube"): o script do Caderno corta em 40 e pinta pelas primeiras palavras.
  */
-export function quemRespondeu(body: { model?: unknown; code?: unknown }): string {
+export function quemRespondeu(body: { model?: unknown; code?: unknown; replyText?: unknown }): string {
+  // 21/12 (Luciano, tarefa 47): o que ele não soube não vai mais sozinho para o Caderno; fica marcado aqui para achar fácil.
+  const tipo = classificarParaCaderno(body);
+  if (tipo === 'Mandado ao WhatsApp') return 'Não soube (mandou ao WhatsApp)';
+  if (tipo === 'Consultor não sabia') return `Não soube (${quemFoi(body).replace(/[()]/g, '').slice(0, 28)})`;
+  return quemFoi(body);
+}
+
+function quemFoi(body: { model?: unknown; code?: unknown }): string {
   const model = typeof body.model === 'string' ? body.model : '';
   const code = typeof body.code === 'string' ? body.code.trim() : '';
   if (!model) return code ? `Erro (${code})`.slice(0, 39).replace(/\)?$/, ')') : 'Erro (sem resposta)';

@@ -33,7 +33,7 @@ function rodar(sessao: string, extra: Record<string, string> = {}) {
       const url = String(input);
       if (url.includes('generativelanguage.googleapis.com')) return new Response(NAO_SABE, { status: 200 });
       if (url.startsWith(CADERNO)) {
-        if (url.includes('acao=registrar')) anotacoes.push(url);
+        if (url.includes('acao=')) anotacoes.push(url); // 21/12: a anotação agora é só na aba Conversas; aqui conta qualquer uma
         return new Response(JSON.stringify({ respostas: [] }), { status: 200 });
       }
       if (url.includes('script.google')) return new Response(JSON.stringify(ROWS), { status: 200 });
@@ -56,7 +56,7 @@ function rodar(sessao: string, extra: Record<string, string> = {}) {
   };
 }
 
-test('cliente de verdade (sessão do site) continua anotando no caderno', async () => {
+test('cliente de verdade (sessão do site) continua anotando na planilha (aba Conversas)', async () => {
   assert.equal(await rodar('3f9c2a7be1d04c58a6b2e9f17c3d5a80')(), 1);
 });
 

@@ -68,10 +68,25 @@ test('pergunta que o consultor SOUBE responder também vai para a aba Conversas,
   assert.ok(!(p.get('conversa') ?? '').toLowerCase().includes(SESSAO.slice(0, 6)), 'o código da sessão não vai inteiro para a planilha');
 });
 
-test('pergunta que o consultor NÃO soube vai para as duas: Conversas e Caderno (como antes)', async () => {
+// 21/12 (Luciano, tarefa 47): antes ia sozinha para as duas; agora só Conversas, e ele decide pela caixinha.
+test('pergunta que o consultor NÃO soube vai SÓ para Conversas, marcada "Não soube"; o Luciano decide se vai para o Caderno', async () => {
   const { conversas, registros } = await conversar('o dono torce para qual time?', { resposta: 'Não tenho essa informação no momento. Fale com a gente no WhatsApp.' });
   assert.equal(conversas.length, 1);
-  assert.equal(registros.length, 1);
+  assert.equal(registros.length, 0, 'nada vai sozinho para o Caderno');
+  assert.equal(conversas[0].searchParams.get('quem'), 'Não soube (IA Gemini 3.1)');
+});
+
+test('"Não soube" aparece quando a IA não tem a informação ou só manda para o WhatsApp; plano C e erro continuam com a cor deles', () => {
+  const sem = 'Não tenho essa informação no momento.';
+  assert.equal(quemRespondeu({ model: 'gemini-3.5-flash-lite', replyText: sem }), 'Não soube (IA Gemini 3.5)');
+  assert.equal(quemRespondeu({ model: '@cf/google/gemma-4-26b-a4b-it', replyText: sem }), 'Não soube (IA Gemma)');
+  assert.equal(quemRespondeu({ model: 'backend-commercial-handoff', replyText: 'Para tratar disso, entre em contato com nosso atendimento.' }), 'Não soube (mandou ao WhatsApp)');
+  assert.equal(quemRespondeu({ model: 'backend-commercial-handoff', replyText: 'Entregamos em Blumenau.' }), 'Resposta pronta (WhatsApp comercial)');
+  assert.equal(quemRespondeu({ model: 'gemini-3.1-flash-lite', replyText: 'Dura bastante.' }), 'IA (Gemini 3.1)');
+  assert.equal(quemRespondeu({ model: 'backend-caderno', replyText: sem }), 'Caderno (resposta aprovada)');
+  assert.equal(quemRespondeu({ model: 'backend-plano-c', replyText: 'Separei 3 opções' }), 'Plano C (IA lenta)');
+  assert.equal(quemRespondeu({ code: 'RATE_LIMITED' }), 'Erro (RATE_LIMITED)');
+  assert.ok(quemRespondeu({ model: 'um-modelo-com-nome-tecnico-bem-comprido-demais', replyText: sem }).length <= 40);
 });
 
 test('telefone e e-mail digitados pelo cliente não chegam à planilha', async () => {

@@ -10,8 +10,8 @@ import { generateABConsultantReply, tryFastBackendReply } from '../server/gemini
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
 import { fidelidadeStatus, handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
 import { buildLoyaltyReply, isLoyaltyQuestion } from '../server/fidelidadeChat.ts';
-import { buildCadernoReply, classificarParaCaderno, codigoDaConversa, ehConversaDeTeste, limparPergunta, quemRespondeu } from '../server/caderno.ts';
-import { loadCadernoRespostas, registrarConversa, registrarNoCaderno } from './caderno.ts';
+import { buildCadernoReply, codigoDaConversa, ehConversaDeTeste, limparPergunta, quemRespondeu } from '../server/caderno.ts';
+import { loadCadernoRespostas, registrarConversa } from './caderno.ts';
 import { createGeminiRestCall } from './gemini.ts';
 import { CircuitBreaker } from '../server/circuitBreaker.ts';
 import {
@@ -361,13 +361,12 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   }
 }
 
-async function anotarNoCaderno(pedido: Request, resposta: Response, url: string | undefined, tempoMs = 0): Promise<void> {
+async function anotarConversa(pedido: Request, resposta: Response, url: string | undefined, tempoMs = 0): Promise<void> {
   try {
     // Testes (carga, roteiro, vigias, diagnóstico, Espião) não sujam o caderno.
     if (ehConversaDeTeste(pedido.headers)) return;
     const entrada = (await pedido.json()) as { message?: unknown; history?: unknown };
     const corpo = (await resposta.json()) as { model?: unknown; replyText?: unknown; code?: unknown; message?: unknown; recommendations?: unknown };
-    const tipo = classificarParaCaderno(corpo);
     const pergunta = typeof entrada?.message === 'string' ? limparPergunta(entrada.message) : '';
     if (!pergunta) return;
     const texto = typeof corpo.replyText === 'string' ? corpo.replyText : typeof corpo.message === 'string' ? corpo.message : '';
@@ -376,15 +375,13 @@ async function anotarNoCaderno(pedido: Request, resposta: Response, url: string 
       ? corpo.recommendations.map((p) => String((p as { code?: unknown; id?: unknown })?.code ?? (p as { id?: unknown })?.id ?? '')).filter(Boolean).join(', ')
       : '';
     const conversa = codigoDaConversa(pedido.headers.get('x-ab-session-id') ?? '');
-    await Promise.all([
-      registrarConversa(url, {
-        conversa, pergunta, resposta: texto.replace(/\s+/g, ' ').trim(), perfumes, quem: quemRespondeu(corpo),
-        // O que antes só o botão Log mostrava (Luciano 16/12): quanto esperou e a posição da pergunta na conversa.
-        tempo: (Math.max(0, tempoMs) / 1000).toFixed(1).replace('.', ','),
-        mensagem: String(mensagemNaConversa(entrada?.history)),
-      }),
-      tipo ? registrarNoCaderno(url, { pergunta, resposta: texto, tipo }) : Promise.resolve(),
-    ]);
+    // 21/12 (Luciano, tarefa 47): nada vai sozinho para a aba Caderno; ele escolhe pela caixinha "Mandar para o Caderno".
+    await registrarConversa(url, {
+      conversa, pergunta, resposta: texto.replace(/\s+/g, ' ').trim(), perfumes, quem: quemRespondeu(corpo),
+      // O que antes só o botão Log mostrava (Luciano 16/12): quanto esperou e a posição da pergunta na conversa.
+      tempo: (Math.max(0, tempoMs) / 1000).toFixed(1).replace('.', ','),
+      mensagem: String(mensagemNaConversa(entrada?.history)),
+    });
   } catch (error) {
     console.warn('[caderno] não anotou:', error instanceof Error ? error.message : String(error));
   }
@@ -421,9 +418,9 @@ export default {
         const inicio = Date.now();
         const resposta = await handleChat(request, env);
         const tempoMs = Date.now() - inicio;
-        // Caderno de perguntas: o que o consultor não soube responder vai para a planilha, depois da resposta.
+        // Aba Conversas: a pergunta vai para a planilha depois da resposta, sem atrasar o cliente.
         if (copia) {
-          const anotar = anotarNoCaderno(copia, resposta.clone(), env.CADERNO_URL, tempoMs);
+          const anotar = anotarConversa(copia, resposta.clone(), env.CADERNO_URL, tempoMs);
           if (ctx) ctx.waitUntil(anotar); else void anotar;
         }
         return resposta;
