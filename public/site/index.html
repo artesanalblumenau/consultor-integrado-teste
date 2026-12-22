@@ -6770,24 +6770,24 @@
     ".abh-fumo{left:var(--x);top:var(--y);width:3.2%;aspect-ratio:2/3;border-radius:50%;background:radial-gradient(closest-side,var(--c),rgba(var(--r),.13) 45%,rgba(var(--r),.04) 72%,transparent);opacity:0;animation:abh-fumo 7s ease-out var(--d) infinite}",
     "@keyframes abh-fumo{0%{transform:translate(0,0) scale(.35);opacity:0}20%{opacity:.75}55%{transform:translate(26%,-120%) scale(1.25,1.5) rotate(12deg);opacity:.45}100%{transform:translate(-30%,-230%) scale(2,2.2) rotate(-14deg);opacity:0}}",
     /* o mascote bruxo atrás da bancada (some enquanto ele mesmo está voando pelo site): mostra a poção e dá uma piscada */
-    ".abh-balcao{left:33.2%;bottom:33.75%;width:30%;aspect-ratio:436/256}",
-    ".abh-balcao .abh-gente{inset:0;overflow:visible;animation:none;transition:opacity .25s .3s}",
+    ".abh-balcao{left:35%;bottom:31.95%;width:24.8%;aspect-ratio:1}",
+    ".abh-balcao .abh-gente{inset:0;overflow:visible;animation:none;transition:opacity .25s .42s}",
     /* sai: joga a poção na bancada, sobe a fumaça e ele some dentro dela; volta: outra fumaça e ele aparece */
-    "body.abh-bruxo-voando .abh-gente{opacity:0;transition:opacity .22s .95s}",
-    "body.abh-bruxo-voando .abh-balcao img{animation:none;transform:translateX(-50%)}",
-    ".abh-balcao .abh-frasco{inset:auto;left:80%;top:22%;width:15%;height:auto;overflow:visible;opacity:0;animation:none}",
+    "body.abh-bruxo-voando .abh-gente{opacity:0;transition:opacity .22s 1.08s}",
+    "body.abh-bruxo-voando .abh-balcao img{animation:none;transform:translateX(-66.6667%)}",
+    ".abh-balcao .abh-frasco{inset:auto;left:27%;top:60%;width:16%;height:auto;overflow:visible;opacity:0;animation:none}",
     ".abh-balcao .abh-frasco img{position:static;width:100%;height:auto;animation:none!important;transform:none!important}",
     "body.abh-bruxo-voando .abh-frasco{animation:abh-joga .7s cubic-bezier(.4,0,.8,.6) both}",
-    "@keyframes abh-joga{0%{transform:translate(0,0) rotate(0);opacity:1}35%{transform:translate(-90%,-75%) rotate(-130deg);opacity:1}92%{transform:translate(-205%,235%) rotate(-330deg);opacity:1}100%{transform:translate(-205%,250%) rotate(-340deg);opacity:0}}",
+    "@keyframes abh-joga{0%{transform:translate(0,0) rotate(0);opacity:1}35%{transform:translate(45%,-70%) rotate(130deg);opacity:1}92%{transform:translate(110%,165%) rotate(330deg);opacity:1}100%{transform:translate(110%,175%) rotate(340deg);opacity:0}}",
     ".abh-balcao .abh-puf{inset:auto;left:var(--px);bottom:var(--py);width:var(--ps);aspect-ratio:1;overflow:visible;border-radius:50%;opacity:0;animation:none;",
     "background:radial-gradient(closest-side,rgba(var(--pc),.95),rgba(var(--pc),.7) 45%,rgba(var(--pc),.25) 74%,transparent)}",
     "body.abh-bruxo-voando .abh-puf{animation:abh-puf 2.1s ease-out calc(.62s + var(--pd)) both}body.abh-bruxo-voltou .abh-puf{animation:abh-puf-volta 2.1s ease-out var(--pd) both}",
     "@keyframes abh-puf{0%{transform:translate(0,60%) scale(.15);opacity:0}16%{transform:translate(0,10%) scale(.9);opacity:1}45%{transform:translate(var(--pv),-12%) scale(1.15);opacity:.9}100%{transform:translate(calc(var(--pv)*2),-70%) scale(1.6);opacity:0}}",
     "@keyframes abh-puf-volta{0%{transform:translate(0,60%) scale(.15);opacity:0}16%{transform:translate(0,10%) scale(.9);opacity:1}45%{transform:translate(var(--pv),-12%) scale(1.15);opacity:.9}100%{transform:translate(calc(var(--pv)*2),-70%) scale(1.6);opacity:0}}",
-    ".abh-balcao i{inset:0;overflow:hidden;transform-origin:50% 100%;animation:abh-folego 3.8s ease-in-out infinite alternate}",
+    ".abh-balcao i{inset:0;overflow:hidden;transform-origin:50% 96.500%;animation:abh-folego 3.8s ease-in-out infinite alternate}",
     "@keyframes abh-folego{from{transform:scale(1)}to{transform:scale(1.012,1.028)}}",
-    ".abh-balcao img{left:0;top:0;width:200%;height:100%;animation:abh-pisca 9s step-end infinite}",
-    "@keyframes abh-pisca{0%,100%{transform:translateX(0)}62%{transform:translateX(-50%)}82%{transform:translateX(0)}}",
+    ".abh-balcao img{left:0;top:0;width:300%;height:100%;animation:abh-pisca 9s step-end infinite}",
+    "@keyframes abh-pisca{0%,100%{transform:translateX(0)}62%{transform:translateX(-33.3333%)}82%{transform:translateX(0)}}",
     ".abh-balcao .abh-escuro{filter:brightness(.42) saturate(.8)}",
     ".abh-balcao .abh-claro{animation:abh-folego 3.8s ease-in-out infinite alternate,abh-acende 2.6s ease-out 1s backwards,abh-treme 3.7s linear 3.6s infinite}",
     /* aranha: desce pelo fio, espera, balança e sobe */
@@ -6808,7 +6808,7 @@
     /* tablet e celular: o título desce para baixo da mesa */
     "@media(max-width:1099px){#abh-cena{height:calc(var(--l) + 118px)}",
     ".abh-titulo{left:0;right:0;top:auto;bottom:8px;max-width:none;text-align:center}.abh-titulo b{font-size:52px}.abh-titulo span{margin-top:4px}}",
-    "@media(max-width:699px){#abh-cena{--w:max(700px,180vw);height:calc(var(--l) + 92px)}.abh-titulo b{font-size:min(41px,10.4vw)}.abh-titulo span{font-size:14px}.abh-balcao{left:37.6%;width:25.5%}.abh-aranha{left:51%;width:2.6%;animation-name:abh-desce-cel}@keyframes abh-desce-cel{0%,60%,100%{transform:translateY(-94%)}25%,40%{transform:translateY(-62%)}}}",
+    "@media(max-width:699px){#abh-cena{--w:max(700px,180vw);height:calc(var(--l) + 92px)}.abh-titulo b{font-size:min(41px,10.4vw)}.abh-titulo span{font-size:14px}.abh-balcao{left:40.4%;bottom:32.1%;width:22.4%}.abh-aranha{left:51%;width:2.6%;animation-name:abh-desce-cel}@keyframes abh-desce-cel{0%,60%,100%{transform:translateY(-94%)}25%,40%{transform:translateY(-62%)}}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abh-cena,body.ab-info-view-active #abh-cena,#abh-cena.abh-sem-banner{display:none}",
 
@@ -6888,7 +6888,7 @@
   // Fumacinha: x, y (%), cor, atraso.
   var FUMO = [[63, 34, "205,150,255", 0], [63, 34, "205,150,255", 3.4], [69.6, 39, "150,255,170", 1.6], [69.6, 39, "150,255,170", 5.1]];
   // Fumaça em que o mascote da bancada some (e volta): x, y, tamanho (%), cor, para onde abre, atraso.
-  var PUFS = [[26, -8, 46, "126,62,190", -14, 0.06], [48, -10, 48, "150,84,214", 14, 0], [36, 22, 44, "170,108,232", -6, 0.1], [54, 32, 38, "138,74,204", 12, 0.16], [30, 48, 36, "186,130,240", -10, 0.2], [44, 62, 32, "160,98,224", 4, 0.24], [18, 8, 34, "110,50,172", -20, 0.12], [64, 4, 34, "118,58,182", 22, 0.12]];
+  var PUFS = [[24, -6, 52, "126,62,190", -14, 0.06], [44, -8, 54, "150,84,214", 14, 0], [30, 18, 52, "170,108,232", -6, 0.1], [48, 24, 46, "138,74,204", 12, 0.14], [16, 34, 46, "186,130,240", -10, 0.18], [36, 42, 46, "160,98,224", 4, 0.2], [2, 4, 44, "110,50,172", -20, 0.1], [66, 6, 42, "118,58,182", 22, 0.1], [22, 56, 42, "176,116,234", -6, 0.24], [44, 56, 36, "146,86,212", 8, 0.26]];
   // Morceguinhos em volta da lua: desenho, tamanho (%), segundos da volta, atraso.
   var RONDA = [[1, 3.1, 17, 4], [2, 2.4, 23, 9], [1, 1.9, 20, 16]];
   var ARANHA = '<svg viewBox="0 0 40 40" fill="none" stroke="#0b0410" stroke-width="2" stroke-linecap="round"><g stroke="#b98be0" stroke-width="2.6"><path d="M15 19 6 12 3 17M15 22 4 20 1 26M15 25 6 27 5 34M16 27 10 33 12 39M25 19l9-7 3 5M25 22l11-2 3 6M25 25l9 2 1 7M24 27l6 6-2 6"/></g>' +

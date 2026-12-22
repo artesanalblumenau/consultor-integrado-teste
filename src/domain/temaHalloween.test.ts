@@ -34,7 +34,7 @@ test('Halloween: o bloco existe, espera o motor e só liga com o tema "halloween
 
 test('Halloween: as imagens existem e são leves', () => {
   const nomes: string[] = ['pocao.webp', 'estouro.webp', 'brilho-1.webp', 'brilho-2.webp', 'brilho-3.webp',
-    'morcego-1.webp', 'morcego-2.webp', 'abobora-card.webp', 'chamas.webp', 'teias-fundo.webp', 'bruxo-balcao.webp', 'creepster.woff2'];
+    'morcego-1.webp', 'morcego-2.webp', 'abobora-card.webp', 'chamas.webp', 'teias-fundo.webp', 'creepster.woff2'];
   for (let i = 1; i <= 9; i++) nomes.push(`bruxo-voando-${i}.webp`);
   for (let i = 1; i <= 8; i++) nomes.push(`bruxo-parada-${i}.webp`);
   for (let i = 1; i <= 6; i++) nomes.push(`bruxa-${i}.webp`);
@@ -45,7 +45,7 @@ test('Halloween: as imagens existem e são leves', () => {
     assert.ok(fs.existsSync(arq), `falta ${nome}`);
     assert.ok(fs.statSync(arq).size < 60_000, `${nome} pesado demais`);
   }
-  for (const nome of ['atelie-apagado.webp', 'atelie-aceso.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 150_000, nome);
+  for (const nome of ['atelie-apagado.webp', 'atelie-aceso.webp', 'bruxo-balcao.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 150_000, nome);
   for (const nome of ['teia.webp', 'lua.webp']) assert.ok(!fs.existsSync(new URL(nome, pasta)), `${nome} não é mais usada`);
   for (const nome of ['rodape-abobora-grande.webp', 'rodape-abobora-pequena.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 120_000);
   assert.match(HW, /var PASTA = "\/site\/imagens\/temas\/halloween\/";/);
