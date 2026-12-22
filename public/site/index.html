@@ -3244,6 +3244,8 @@
         if (cartAddButton) { cartAddButton.disabled = false; cartAddButton.title = 'Adicionar o tamanho selecionado ao carrinho'; }
         orderButton.disabled = false;
         orderButton.classList.remove('opacity-60','cursor-not-allowed','bg-emerald-800/50','text-white/60');
+        // Verde cheio ao escolher o tamanho: antes ficava transparente (Luciano 22/12).
+        orderButton.classList.add('bg-emerald-700','hover:bg-emerald-600','text-white');
         orderButton.title = 'Continuar pelo WhatsApp';
         if (hint) { hint.textContent = `Tamanho selecionado: ${sizeButton.dataset.size} ml`; hint.classList.remove('text-red-400'); }
         return;
