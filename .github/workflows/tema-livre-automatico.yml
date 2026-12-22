@@ -1,0 +1,54 @@
+name: Tema livre automático (converte as imagens)
+
+# Quando o Luciano sobe uma imagem em public/site/imagens/temas/livre pelo site do GitHub, este ajudante transforma em
+# fundo.webp, fundo-mobile.webp, enfeite.webp ou rodape.webp, deixa leve e apaga o original. Irmão do "Banners automáticos".
+# O commit feito por ele não dispara este ajudante de novo (GITHUB_TOKEN não dispara workflows).
+on:
+  push:
+    branches: [consultor-integrado-teste]
+    paths: ['public/site/imagens/temas/livre/*']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: tema-livre-automatico
+  cancel-in-progress: false
+
+jobs:
+  organizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          # histórico completo: com fetch-depth 2, um envio com mais de um commit não achava a imagem nova.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund sharp
+      - name: Organizar as imagens do Tema livre
+        run: |
+          export ARQUIVOS_ALTERADOS="$(git -c core.quotepath=false diff --name-only --diff-filter=AM ${{ github.event.before }} ${{ github.sha }} -- public/site/imagens/temas/livre 2>/dev/null || true)"
+          npx tsx scripts/organizar-tema-livre.ts
+      - name: Gravar (se mudou algo) e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$(git status --porcelain public/site/imagens/temas/livre)" ]; then
+            git config user.name "ajudante-do-tema-livre"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A public/site/imagens/temas/livre
+            git commit -m "tema livre: ajudante automático converteu as imagens"
+            # npm install mexe no package-lock; --autostash guarda isso de lado para conseguir sincronizar.
+            git pull --rebase --autostash origin ${{ github.ref_name }}
+            git push origin HEAD:${{ github.ref_name }}
+            # O commit do ajudante não publica sozinho; chama a publicação para a imagem nova entrar no ar.
+            if [ "${{ github.ref_name }}" = "consultor-integrado-teste" ]; then
+              gh api -X POST repos/${{ github.repository }}/actions/workflows/deploy-cloudflare-test.yml/dispatches -f ref=consultor-integrado-teste
+            fi
+          else
+            echo "Nada para gravar."
+          fi

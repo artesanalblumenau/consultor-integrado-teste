@@ -93,7 +93,7 @@ test('"Preparar aba Temas": aba no FIM, controle AUTOMÁTICO, títulos + explica
   assert.deepEqual(t.linhas[3].slice(0, 7), ['Tema', 'Início', 'Fim', 'Situação', 'Frase da faixa (computador)', 'Frase curta (celular)', 'Aviso']);
   assert.match(String(t.linhas[4][1]), /dd\/mm\/aaaa/);
   const nomes = t.linhas.slice(5).map((l) => l[0]).filter(Boolean);
-  assert.deepEqual(nomes, ['Carnaval', 'Páscoa', 'Dia das Mães', 'Dia dos Namorados', 'Dia dos Pais', 'Oktoberfest', 'Halloween', 'Black Friday', 'Natal']);
+  assert.deepEqual(nomes, ['Carnaval', 'Páscoa', 'Dia das Mães', 'Dia dos Namorados', 'Dia dos Pais', 'Oktoberfest', 'Halloween', 'Black Friday', 'Natal', 'Tema livre']);
   t.linhas.slice(5, 13).forEach((l) => { assert.equal(l[1], ''); assert.equal(l[2], ''); assert.equal(l[3], 'ATIVO'); });
   // Caixinhas: controle com AUTOMÁTICO/DESLIGADO/temas; Situação ATIVO/DESATIVADO em todas as linhas; datas como data.
   assert.deepEqual(JSON.parse(JSON.stringify((t.validacoes['1,2'] as any).lista.slice(0, 3))), ['AUTOMÁTICO', 'DESLIGADO', 'Carnaval']);

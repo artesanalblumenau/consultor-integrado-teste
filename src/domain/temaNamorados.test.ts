@@ -100,5 +100,5 @@ test('Namorados: cada enfeite obedece a caixinha da planilha e os ids batem com 
   assert.deepEqual(ids, ['faixa', 'coracoes', 'coracao-cards', 'coracoes-adicionar', 'cupido', 'cupido-rodape', 'coracao-rodape']);
   for (const id of ids) assert.ok(NAM.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(NAM, /window\.abTemas\.enfeite\("dia-dos-namorados", id\)/);
-  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"\];/);
+  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal", "tema-livre"\];/);
 });

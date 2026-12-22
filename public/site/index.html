@@ -4222,6 +4222,9 @@
     return semAcento(v).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
 
+  // ?tema=livre é a linha "Tema livre" da planilha.
+  function temaDoLink(v) { var n = nomeCurto(v); return n === "livre" ? "tema-livre" : n; }
+
   // "13/02/2027", "13/2/27", "13/02" (todo ano) ou "2027-02-13" → { d, m, a } (a = 0 quando é todo ano).
   function lerData(v) {
     var t = String(v == null ? "" : v).trim(), r, d, m, a;
@@ -4269,7 +4272,7 @@
       var n = nomeCurto(t && (t.tema || t.nome));
       if (n && !temaDaLinha[n]) temaDaLinha[n] = t;
     });
-    var link = nomeCurto(pedidoLink);
+    var link = temaDoLink(pedidoLink);
     if (link) {
       if (link === "off" || link === "desligado") return { tema: "", fonte: "link", frases: frasesDe(null) };
       return { tema: link, fonte: "link", frases: frasesDe(temaDaLinha[link]) };
@@ -4297,7 +4300,7 @@
      (Black Friday dentro do Natal); a que começou antes vem primeiro. Sem planilha e sem nada guardado = nenhuma
      (banner de data nunca aparece por engano). */
   function noPeriodo(dados, hoje, pedidoLink) {
-    var link = nomeCurto(pedidoLink);
+    var link = temaDoLink(pedidoLink);
     if (link) return link === "off" || link === "desligado" ? [] : [link];
     var lista = dados && Array.isArray(dados.temas) ? dados.temas : null;
     if (!lista) return [];
@@ -4316,7 +4319,7 @@
     try {
       if (dados && Array.isArray(dados.temas)) {
         window.localStorage.setItem(CHAVE_GUARDADA, JSON.stringify({ temaControle: dados.temaControle || "", temas: dados.temas,
-          temaEnfeites: dados.temaEnfeites || {} }));
+          temaEnfeites: dados.temaEnfeites || {}, temaLivreCor: dados.temaLivreCor || "" }));
       } else {
         window.localStorage.removeItem(CHAVE_GUARDADA); // planilha sem a aba Temas: esquece o que tinha
       }
@@ -4330,11 +4333,12 @@
   }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], temasLidos = [];
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], temasLidos = [], corDoLivre = "";
   function fechar(dados) {
     if (resultado) return;
     temasLidos = dados && Array.isArray(dados.temas) ? dados.temas : [];
     enfeitesLidos = dados && dados.temaEnfeites && typeof dados.temaEnfeites === "object" ? dados.temaEnfeites : {};
+    corDoLivre = nomeCurto(dados && dados.temaLivreCor);
     var pedido = "";
     try { pedido = new URLSearchParams(window.location.search).get("tema") || ""; } catch (e) { pedido = ""; }
     resultado = decidir(dados, new Date(), pedido);
@@ -4393,6 +4397,7 @@
     enfeite: enfeite,
     frases: frases,
     textoDaFoto: textoDaFoto,
+    corLivre: function () { return corDoLivre; },   // cor escolhida para o Tema livre ("vinho", "azul"...)
     escreverFaixa: escreverFaixa,
     resultado: function () { return resultado; }
   };
@@ -4400,7 +4405,8 @@
   /* ---------- leitura da planilha ---------- */
   var pedidoNoLink = "";
   try { pedidoNoLink = new URLSearchParams(window.location.search).get("tema") || ""; } catch (e) { pedidoNoLink = ""; }
-  if (pedidoNoLink) fechar(guardado()); // o link manda: decide na hora (usa as frases guardadas, se houver)
+  // (menos no Tema livre: a prévia espera a planilha, para mostrar o texto e a cor que o Luciano acabou de escrever)
+  if (pedidoNoLink && temaDoLink(pedidoNoLink) !== "tema-livre") fechar(guardado()); // o link manda: decide na hora (usa as frases guardadas, se houver)
 
   var relogio = setTimeout(function () { fechar(guardado()); }, ESPERA_MS);
   if (typeof fetch !== "function") { clearTimeout(relogio); fechar(guardado()); return; }
@@ -4426,13 +4432,13 @@
   /*ab-banners-escolher:inicio*/
   function escolher(lista, datas) {
     var nomes = { carnaval: "Carnaval", pascoa: "Páscoa", maes: "Dia das Mães", namorados: "Dia dos Namorados", pais: "Dia dos Pais",
-      oktoberfest: "Oktoberfest", halloween: "Halloween", blackfriday: "Black Friday", natal: "Natal" };
+      oktoberfest: "Oktoberfest", halloween: "Halloween", blackfriday: "Black Friday", natal: "Natal", livre: "Tema livre" };
     var saida = [], normais = (lista && lista.normais) || {}, deData = (lista && lista.datas) || {};
     Object.keys(normais).forEach(function (n) {
       saida.push({ ordem: Number(n), pc: normais[n].pc, celular: normais[n].celular, alt: "Banner " + n + " da Artesanal Blumenau" });
     });
     datas.forEach(function (d, i) {
-      var chave = d.replace(/^dia-d(?:as|os|e|a|o)-/, "").replace(/-/g, "");
+      var chave = d.replace(/^dia-d(?:as|os|e|a|o)-|^tema-/, "").replace(/-/g, "");
       if (!nomes[chave] || !deData[chave]) return;
       saida.push({ ordem: 100 + i, pc: deData[chave].pc, celular: deData[chave].celular, alt: "Banner de " + nomes[chave] + " da Artesanal Blumenau" });
     });
@@ -7209,6 +7215,215 @@
 
   if (document.body) montar();
   else document.addEventListener("DOMContentLoaded", montar);
+});
+</script>
+
+<!-- ===== TEMA LIVRE (Luciano 22/12/2026): ele monta sozinho, trocando imagens (pasta temas/livre) e textos (planilha) ===== -->
+<script id="ab-livre">
+/* ==========================================================
+   TEMA LIVRE – Artesanal Blumenau
+   Um tema que o Luciano monta sozinho, no padrão dos temas de 22/12: foto embaixo do banner e o site na cor escolhida.
+   - Imagens: ele sobe em public/site/imagens/temas/livre com os nomes fundo, fundo-mobile, enfeite e rodape. A publicação
+     grava a lista do que existe (lista.json); o que falta simplesmente não aparece.
+   - Datas, faixa, texto da foto e caixinhas: linha "Tema livre" da aba Temas. Cor: linha 3 da mesma aba.
+   - Prévia: ?tema=livre. Sem nenhuma imagem na pasta, a prévia mostra um EXEMPLO (o cliente nunca vê o exemplo).
+   Movimento só com CSS (transform e opacity); fora da tela, tudo para. Regras dos nomes: src/domain/temaLivre.ts.
+   ========================================================== */
+(window.abTemas ? window.abTemas.quandoDecidir : function (f) { f(); })(function () {
+  "use strict";
+  if (!window.abTemas || window.abTemas.ligado("tema-livre") !== true) return;
+
+  var PASTA = "/site/imagens/temas/livre/";
+  var PREVIA = window.abTemas.resultado().fonte === "link";
+  var EXEMPLO = {
+    imagens: { fundo: PASTA + "exemplo/fundo.webp", "fundo-mobile": PASTA + "exemplo/fundo-mobile.webp", enfeite: PASTA + "exemplo/enfeite.webp",
+      rodape: "/site/imagens/temas/dia-das-maes/presente-rodape.webp" },
+    titulo: "Dia do Cliente", frase: "Obrigado por escolher a gente"
+  };
+  // Cor do site: [matiz, força] dos tons escuros (os cards continuam escuros, para os perfumes ficarem legíveis).
+  var CORES = { vinho: [336, 58], vermelho: [356, 66], rosa: [322, 52], roxo: [276, 56], azul: [212, 62], verde: [152, 52],
+    marrom: [22, 44], laranja: [16, 72], preto: [220, 14] };
+  function tem(id) { return window.abTemas.enfeite("tema-livre", id); }
+  var LIGADO = { faixa: tem("faixa"), cenario: tem("cenario"), movimento: tem("movimento"), caindo: tem("caindo"),
+    enfeiteCards: tem("enfeite-cards"), enfeiteAdicionar: tem("enfeite-adicionar"), rodape: tem("rodape") };
+  var frases = window.abTemas.frases("tema-livre");
+  var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* ====================== CSS ====================== */
+  function estilos(enfeite) {
+    var c = CORES[window.abTemas.corLivre()] || CORES.vinho;
+    function tom(luz, transp) { return "hsla(" + c[0] + "," + c[1] + "%," + luz + "%," + (transp == null ? 1 : transp) + ")"; }
+    var borda = "rgba(226,190,120,.45)", on = ".abl-cenario-on";
+    return [
+      "#ab-livre-faixa{position:relative;z-index:41;text-align:center;padding:9px 14px;font-family:'Cinzel',Georgia,serif;font-weight:600;",
+      "font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:#FFE9A8;text-shadow:0 1px 2px rgba(0,0,0,.6);",
+      "border-bottom:1px solid rgba(197,160,89,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
+      "background:linear-gradient(90deg," + tom(8) + " 0%," + tom(22) + " 30%," + tom(29) + " 50%," + tom(22) + " 70%," + tom(8) + " 100%)}",
+      "@media(max-width:639px){#ab-livre-faixa{font-size:9.5px;letter-spacing:.14em;padding:7px 10px}}",
+
+      /* fundo do site e cores em volta */
+      "@font-face{font-family:'Yellowtail AB';font-display:swap;src:url(/site/imagens/temas/dia-dos-pais/yellowtail.woff2) format('woff2')}",
+      "body" + on + "{background:" + tom(10) + " url(" + PASTA + "textura.webp) 0 0/720px!important}",
+      on + ">header{background:" + tom(13, .96) + "!important;border-color:" + borda + "!important}",
+      on + ">footer{background:" + tom(7) + "!important}",
+      on + " .ab-top5-section," + on + " .ab-poll-section{background:" + tom(13, .95) + ";border-color:" + borda + "}",
+      on + " .ab-top5-section button{background:" + tom(9) + "!important;border-color:rgba(226,190,120,.3)}" + on + " .ab-top5-section button>:first-child{background:" + tom(6) + "!important}",
+      on + " #catalogHeadingRow{border-color:" + borda + "}",
+      on + " #catalogHeadingRow h2," + on + " #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
+      on + " #catalogHeadingRow p," + on + " #perfumeSortToolbar label{color:#f6eeee}",
+      on + " #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg," + tom(14, .97) + "," + tom(8.5, .97) + ")!important;",
+      "border-color:" + borda + ";box-shadow:0 10px 26px rgba(0,0,0,.4)}",
+      on + " #perfumesListContainer .perfume-image-trigger{background:" + tom(6) + "!important}",
+      on + " .filter-btn.bg-brand-surface," + on + " #perfumeSortSelect," + on + " .size-choice{background-color:" + tom(18) + ";border-color:" + borda + "}",
+
+      /* a foto embaixo do banner: a sobra é cortada (o importante fica no meio) e a beirada de baixo some na cor do site */
+      "#abl-cena{--h:max(340px,40.625vw);position:relative;height:calc(var(--h) - 30px)}",
+      ".abl-corte{position:absolute;left:0;right:0;top:0;height:var(--h);overflow:hidden;z-index:-1;pointer-events:none;",
+      "-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}",
+      ".abl-corte picture,.abl-foto{position:absolute;inset:0;width:100%;height:100%;max-width:none}",
+      ".abl-foto{object-fit:cover;object-position:50% 50%}",
+      ".abl-mexe .abl-foto{animation:abl-zoom 22s ease-in-out infinite alternate}",
+      "@keyframes abl-zoom{from{transform:scale(1)}to{transform:scale(1.06)}}",
+      /* sombra só atrás do texto, para ele ser lido em cima de qualquer foto */
+      ".abl-sombra{position:absolute;left:0;top:0;width:58%;height:100%;background:linear-gradient(90deg," + tom(7, .78) + "," + tom(7, .5) + " 45%," + tom(7, 0) + ")}",
+      ".abl-titulo{position:absolute;left:6%;top:46%;width:44%;margin:0;transform:translateY(-50%);color:#fff3dc;pointer-events:none}",
+      ".abl-titulo b{display:block;font:400 clamp(44px,5vw,82px)/1.08 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 5px rgba(0,0,0,.75),0 0 22px rgba(0,0,0,.45);overflow-wrap:break-word}",
+      ".abl-titulo span{display:block;margin-top:10px;font-weight:600;font-size:clamp(15px,1.35vw,20px);letter-spacing:.03em;text-shadow:0 1px 4px rgba(0,0,0,.85)}",
+      /* enfeite caindo, só dentro da foto */
+      ".abl-cai{position:absolute;top:0;left:var(--x);height:100%;opacity:0;animation:abl-cai var(--t) linear var(--d) infinite}",
+      ".abl-cai img{display:block;width:var(--s);height:var(--s);object-fit:contain;animation:abl-gira var(--g) ease-in-out infinite alternate}",
+      "@keyframes abl-cai{0%{transform:translate(0,-12%);opacity:0}10%{opacity:.95}35%{transform:translate(22px,26%)}65%{transform:translate(-14px,56%);opacity:.95}88%{opacity:0}100%{transform:translate(12px,92%);opacity:0}}",
+      "@keyframes abl-gira{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}",
+      "#abl-cena.abl-parada *{animation-play-state:paused!important}",
+      "@media(prefers-reduced-motion:reduce){#abl-cena *{animation:none!important}#abl-cena .abl-cai{display:none}}",
+      /* celular: a foto do celular, texto no meio embaixo */
+      "@media(max-width:699px){#abl-cena{--h:92.6vw;height:calc(var(--h) + 6px)}.abl-sombra{width:100%;top:auto;bottom:0;height:62%;background:linear-gradient(" + tom(7, 0) + "," + tom(7, .72) + " 62%)}",
+      ".abl-titulo{left:5%;right:5%;width:auto;top:auto;bottom:16px;transform:none;text-align:center}.abl-titulo b{font-size:min(42px,11vw)}.abl-titulo span{font-size:14px;margin-top:4px}}",
+      "body.ab-search-active #abl-cena,body.ab-info-view-active #abl-cena,#abl-cena.abl-sem-banner{display:none}",
+
+      ".abl-cards-on #perfumesListContainer>*{position:relative}",
+      ".abl-cards-on #perfumesListContainer>*::after{content:'';position:absolute;top:-14px;right:18px;width:38px;height:38px;",
+      "background:url(\"" + (enfeite || "") + "\") center/contain no-repeat;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}",
+      "#abl-faixa-rodape{position:relative;height:190px;width:100%;overflow:hidden;pointer-events:none}",
+      ".abl-rodape{position:absolute;right:4%;bottom:0;max-height:176px;max-width:300px;width:auto;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}",
+      "@media(max-width:639px){#abl-faixa-rodape{height:145px}.abl-rodape{max-height:132px;max-width:200px;right:5%}}",
+      "body.ab-info-view-active #abl-faixa-rodape{display:none}",
+      ".abl-solto{position:absolute;left:0;top:0;pointer-events:none;z-index:60;object-fit:contain}"
+    ].join("");
+  }
+
+  /* ====================== a foto ====================== */
+  // Enfeites caindo: onde (%), tamanho (px no computador), segundos da queda, atraso. Nenhum em cima do texto, no computador.
+  var CAEM = [[52, 34, 15, 0], [60, 24, 18, 7], [67, 40, 14, 11], [74, 28, 17, 3], [81, 36, 15, 9], [88, 24, 19, 5], [95, 32, 16, 13]];
+  function montarCena(img, titulo, frase) {
+    var banner = document.querySelector(".ab-banner-carousel");
+    var pc = img.fundo || img["fundo-mobile"], cel = img["fundo-mobile"] || img.fundo;
+    if (!banner || document.getElementById("abl-cena")) return;
+    document.body.classList.add("abl-cenario-on");
+    if (!pc) return; // sem foto: fica só a cor do site
+    var celular = window.matchMedia && window.matchMedia("(max-width: 699px)").matches;
+    var foto = new Image();
+    // Só entra quando a foto abriu: nunca fica um buraco embaixo do banner.
+    foto.onload = function () {
+      var texto = window.abTemas.textoDaFoto("tema-livre", "abl-titulo", titulo, frase);
+      var temTexto = !/<b><\/b><span><\/span>/.test(texto);
+      var cena = document.createElement("div");
+      cena.id = "abl-cena";
+      if (LIGADO.movimento) cena.className = "abl-mexe";
+      cena.innerHTML = '<div class="abl-corte" aria-hidden="true"><picture><source media="(max-width: 699px)" srcset="' + cel + '"><img class="abl-foto" alt="" src="' + pc + '"></picture>' +
+        (temTexto ? '<i class="abl-sombra"></i>' : '') +
+        (LIGADO.caindo && img.enfeite ? CAEM.map(function (q, i) {
+          return '<i class="abl-cai" style="--x:' + (celular ? 4 + i * 14 : q[0]) + '%;--s:' + Math.round(q[1] * (celular ? 0.72 : 1)) + 'px;--t:' + q[2] + 's;--d:-' + q[3] + 's;--g:' + (2 + i % 3 * 0.6) + 's"><img alt="" src="' + img.enfeite + '"></i>';
+        }).join("") : '') + '</div>' + (temTexto ? texto : '');
+      banner.parentNode.insertBefore(cena, banner.nextSibling);
+      function semBanner() { cena.classList.toggle("abl-sem-banner", banner.getBoundingClientRect().height < 40); }
+      if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
+      if (typeof IntersectionObserver === "function") {
+        new IntersectionObserver(function (v) { cena.classList.toggle("abl-parada", !v[v.length - 1].isIntersecting); }).observe(cena);
+      }
+    };
+    foto.src = celular ? cel : pc;
+  }
+
+  function montarRodape(src) {
+    var rod = document.querySelector("footer");
+    if (!rod || !src || document.getElementById("abl-faixa-rodape")) return;
+    var im = new Image();
+    im.alt = "";
+    im.className = "abl-rodape";
+    im.onload = function () {
+      var f = document.createElement("div");
+      f.id = "abl-faixa-rodape";
+      f.setAttribute("aria-hidden", "true");
+      f.appendChild(im);
+      rod.parentNode.insertBefore(f, rod);
+    };
+    im.src = src;
+  }
+
+  /* ---------- enfeites espalhando ("Adicionar"); x, y = posição na página ---------- */
+  function espalhar(src, x, y) {
+    for (var i = 0; i < 9; i++) {
+      var s = document.createElement("img"), ang = (i / 9) * 6.28 + rnd(-0.2, 0.2), dist = rnd(40, 84), lado = Math.round(rnd(15, 24));
+      s.alt = "";
+      s.src = src;
+      s.className = "abl-solto";
+      s.style.width = s.style.height = lado + "px";
+      document.body.appendChild(s);
+      var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * 0.8, giro = rnd(-160, 160);
+      s.animate([
+        { transform: "translate(" + x + "px," + y + "px) rotate(0deg) scale(.6)", opacity: 1 },
+        { transform: "translate(" + (x + dx) + "px," + (y + dy) + "px) rotate(" + giro / 2 + "deg) scale(1)", opacity: 1, offset: 0.5 },
+        { transform: "translate(" + (x + dx * 1.15) + "px," + (y + dy + 50) + "px) rotate(" + giro + "deg) scale(.9)", opacity: 0 }
+      ], { duration: rnd(1000, 1400), easing: "cubic-bezier(.2,.7,.4,1)" }).onfinish = (function (el) { return function () { el.remove(); }; })(s);
+    }
+  }
+
+  /* ====================== montar ====================== */
+  function montar(lista) {
+    var img = {}, titulo = "", frase = "";
+    ["fundo", "fundo-mobile", "enfeite", "rodape"].forEach(function (p) { if (lista && lista[p]) img[p] = PASTA + encodeURIComponent(lista[p]); });
+    if (PREVIA && !Object.keys(img).length) { img = EXEMPLO.imagens; titulo = EXEMPLO.titulo; frase = EXEMPLO.frase; }
+    var estilo = document.createElement("style");
+    estilo.id = "ab-livre-estilo";
+    estilo.textContent = estilos(img.enfeite);
+    document.head.appendChild(estilo);
+    if (LIGADO.faixa) {
+      // Faixa em branco na planilha = o título da foto; sem título também, não tem faixa.
+      var caixa = document.createElement("div");
+      caixa.innerHTML = window.abTemas.textoDaFoto("tema-livre", "", titulo, "");
+      var nome = caixa.querySelector("b").textContent;
+      if (frases.faixa || nome) {
+        var faixa = document.createElement("div");
+        faixa.id = "ab-livre-faixa";
+        faixa.setAttribute("aria-hidden", "true");
+        window.abTemas.escreverFaixa(faixa, frases.faixa || "✦ " + nome + " ✦", frases.faixaCelular || (nome ? "✦ " + nome + " ✦" : ""));
+        document.body.insertBefore(faixa, document.body.firstChild);
+      }
+    }
+    if (LIGADO.cenario) montarCena(img, titulo, frase);
+    if (LIGADO.rodape) montarRodape(img.rodape);
+    if (img.enfeite && LIGADO.enfeiteCards) document.body.classList.add("abl-cards-on");
+    if (img.enfeite && LIGADO.enfeiteAdicionar && !reduzMovimento && typeof Element.prototype.animate === "function") {
+      document.addEventListener("click", function (ev) {
+        var botao = ev.target && ev.target.closest ? ev.target.closest("[data-cart-add]") : null;
+        if (botao && !botao.disabled) {
+          var r = botao.getBoundingClientRect();
+          espalhar(img.enfeite, r.left + r.width / 2 + (window.pageXOffset || 0), r.top + r.height / 2 + (window.pageYOffset || 0));
+        }
+      }, true);
+    }
+  }
+  function comecar() {
+    if (typeof fetch !== "function") { montar(null); return; }
+    fetch(PASTA + "lista.json", { cache: "no-cache" })
+      .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); })
+      .catch(function () { return null; })
+      .then(montar);
+  }
+  if (document.body) comecar();
+  else document.addEventListener("DOMContentLoaded", comecar);
 });
 </script>
 

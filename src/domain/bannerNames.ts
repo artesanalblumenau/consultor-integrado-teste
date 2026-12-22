@@ -25,6 +25,7 @@ export const BANNER_DATAS: Record<string, readonly string[]> = {
   halloween: ['halloween', 'bruxas'],
   blackfriday: ['blackfriday'],
   natal: ['natal'],
+  livre: ['livre'], // Tema livre (22/12): livre.webp / livre-mobile.webp, nas datas da linha "Tema livre"
 };
 export const BANNER_IMAGE_EXTENSIONS = ['webp', 'png', 'jpg', 'jpeg'] as const;
 export const BANNER_STANDARD = {

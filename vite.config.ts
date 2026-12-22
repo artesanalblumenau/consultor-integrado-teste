@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {bannerList} from './src/domain/bannerNames';
+import {listaLivre} from './src/domain/temaLivre';
 
 export default defineConfig(() => {
   return {
@@ -37,6 +38,16 @@ export default defineConfig(() => {
           const pasta = path.resolve(__dirname, 'dist/site/banners');
           if (error || !fs.existsSync(pasta)) return;
           fs.writeFileSync(path.join(pasta, 'lista.json'), JSON.stringify(bannerList(fs.readdirSync(pasta))));
+        },
+      },
+      // O que existe na pasta do Tema livre (imagens que o Luciano sobe), lido pelo bloco ab-livre da página.
+      {
+        name: 'lista-do-tema-livre',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          const pasta = path.resolve(__dirname, 'dist/site/imagens/temas/livre');
+          if (error || !fs.existsSync(pasta)) return;
+          fs.writeFileSync(path.join(pasta, 'lista.json'), JSON.stringify(listaLivre(fs.readdirSync(pasta))));
         },
       },
     ],

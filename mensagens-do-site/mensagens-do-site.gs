@@ -27,7 +27,8 @@
 //   Uma linha por tema: Tema | Início | Fim | Situação (ATIVO/DESATIVADO) | Frase da faixa (computador) | Frase curta (celular) | Aviso.
 //   Sem data = não liga. Dois temas na mesma data: vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
 //   O doGet manda "temaControle" e "temas"; sem a aba Temas, não manda nada (o Natal segue as datas do site).
-//   Prontos no site: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween e Natal (os outros ficam na lista para quando forem feitos).
+//   Prontos no site: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween, Natal e Tema livre (os outros ficam na lista para quando forem feitos).
+//   Tema livre (Luciano 22/12): o tema que ele monta sozinho; a cor do site é a B3 e o doGet manda "temaLivreCor".
 //   Caixinhas dos enfeites (Luciano 19/12 14h45): na PRÓPRIA linha de cada tema, a partir da coluna I,
 //   o nome do enfeite e, do lado, a caixinha (I nome, J caixinha, K nome, L caixinha...). Desmarcado = aquele enfeite
 //   não aparece; enfeite fora da linha fica ligado. O doGet manda "temaEnfeites" ({ carnaval: { "mascote-rodape": false, ... } }).
@@ -237,6 +238,7 @@ function doGet() {
     resposta.temaControle = temasDaAba.controle;
     resposta.temas = temasDaAba.temas;
     resposta.temaEnfeites = temasDaAba.enfeites;
+    resposta.temaLivreCor = temasDaAba.corLivre;
   }
 
   return ContentService
@@ -430,8 +432,12 @@ function arrumarDatasDigitadas_(faixa) {
 
 const ABA_TEMAS = "Temas";
 const TEMAS_DA_LISTA = ["Carnaval", "Páscoa", "Dia das Mães", "Dia dos Namorados", "Dia dos Pais",
-  "Oktoberfest", "Halloween", "Black Friday", "Natal"];
-const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"];
+  "Oktoberfest", "Halloween", "Black Friday", "Natal", "Tema livre"];
+const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal", "tema-livre"];
+// Tema livre (Luciano 22/12): o tema que ele monta sozinho. A cor do site fica na linha 3 da aba (A3 o nome, B3 a listinha).
+const LINHA_COR_LIVRE = 3;
+const TITULO_COR_LIVRE = "Cor do Tema livre";
+const CORES_LIVRE = ["Vinho", "Vermelho", "Rosa", "Roxo", "Azul", "Verde", "Marrom", "Laranja", "Preto"];
 const LINHA_TITULOS_TEMAS = 4;     // Tema | Início | Fim | Situação | Frase da faixa | Frase curta | Aviso
 const PRIMEIRA_LINHA_TEMAS = 6;    // a linha 5 explica cada coluna
 const COLUNA_TEXTO_FOTO = 8;       // H: texto escrito em cima da foto do tema ("Título | frase"; em branco = o do site)
@@ -492,7 +498,14 @@ const ENFEITES_DA_LISTA = [
   ["Natal", "Laço no canto dos cards", "lacos"],
   ["Natal", "Trenó com renas passando", "treno"],
   ["Natal", "Papai Noel na chaminé e subindo", "papai-noel"],
-  ["Natal", "Presentes no título e cenário do rodapé", "rodape"]
+  ["Natal", "Presentes no título e cenário do rodapé", "rodape"],
+  ["Tema livre", "Faixa do topo", "faixa"],
+  ["Tema livre", "Foto embaixo do banner e cor do site", "cenario"],
+  ["Tema livre", "Foto se aproximando devagar", "movimento"],
+  ["Tema livre", "Enfeite caindo na foto", "caindo"],
+  ["Tema livre", "Enfeite no canto dos cards", "enfeite-cards"],
+  ["Tema livre", "Enfeites ao clicar em Adicionar", "enfeite-adicionar"],
+  ["Tema livre", "Figura no rodapé", "rodape"]
 ];
 
 function idDoEnfeite_(tema, nome) {
@@ -613,7 +626,9 @@ function lerAbaTemas_() {
       });
     });
   }
-  return { controle: controle || "AUTOMÁTICO", temas: temas, enfeites: lerEnfeites_(aba) };
+  const temCor = String(aba.getRange(LINHA_COR_LIVRE, 1).getDisplayValue()).trim() === TITULO_COR_LIVRE;
+  const corLivre = temCor ? String(aba.getRange(LINHA_COR_LIVRE, 2).getDisplayValue() || "").trim() : "";
+  return { controle: controle || "AUTOMÁTICO", temas: temas, enfeites: lerEnfeites_(aba), corLivre: corLivre };
 }
 
 function prepararAbaTemas() {
@@ -627,6 +642,14 @@ function prepararAbaTemas() {
       ["Controle dos temas", "AUTOMÁTICO", "AUTOMÁTICO = segue as datas e a Situação de cada linha  |  um tema = fica ligado agora, sem olhar as datas  |  DESLIGADO = nenhum tema"],
       ["Hoje no site", "", "O site confere sozinho. Para ver uma prévia sem os clientes verem: endereço do site + ?tema=carnaval (ou ?tema=natal)"]
     ]);
+  }
+  // Linha 3: a cor do Tema livre. Só escreve se a linha estiver vazia; a cor que ele escolheu não é mexida.
+  if (!String(aba.getRange(LINHA_COR_LIVRE, 1).getDisplayValue()).trim()) {
+    aba.getRange(LINHA_COR_LIVRE, 1, 1, 3).setValues([[TITULO_COR_LIVRE, CORES_LIVRE[0],
+      "Só vale para a linha \"Tema livre\". As imagens ficam no GitHub, pasta public/site/imagens/temas/livre. Prévia: endereço do site + ?tema=livre"]]);
+  }
+  if (String(aba.getRange(LINHA_COR_LIVRE, 1).getDisplayValue()).trim() === TITULO_COR_LIVRE) {
+    aba.getRange(LINHA_COR_LIVRE, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(CORES_LIVRE, true).build());
   }
   const opcoesControle = ["AUTOMÁTICO", "DESLIGADO"].concat(TEMAS_DA_LISTA);
   aba.getRange(1, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(opcoesControle, true).build());
@@ -642,7 +665,7 @@ function prepararAbaTemas() {
   // Coluna H (Luciano 22/12): o texto que fica em cima da foto. O que ele já escreveu nas linhas não é mexido.
   aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_TEXTO_FOTO, 2, 1).setValues([
     ["Texto em cima da foto (título | frase)"],
-    ["Opcional. Ex.: Halloween Artesanal | Perfumes de arrepiar. Em branco = o texto padrão. Vale para Páscoa, Mães, Pais e Halloween"]
+    ["Opcional. Ex.: Halloween Artesanal | Perfumes de arrepiar. Em branco = o texto padrão. Vale para Páscoa, Mães, Pais, Halloween e Tema livre"]
   ]);
 
   // Uma linha por tema (só cria o que falta; datas EM BRANCO, quem preenche é o Luciano)
@@ -666,7 +689,7 @@ function prepararAbaTemas() {
     .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).build());
 
   // Aparência: títulos normais (letra preta, sem fundo), explicação em cinza
-  aba.getRange(1, 1, 2, 1).setFontWeight("bold");
+  aba.getRange(1, 1, 3, 1).setFontWeight("bold");
   aba.getRange(LINHA_TITULOS_TEMAS, 1, 1, COLUNA_TEXTO_FOTO).setFontWeight("bold").setBackground(null).setFontColor("#000000");
   aba.getRange(LINHA_TITULOS_TEMAS + 1, 1, 1, COLUNA_TEXTO_FOTO).setFontStyle("italic").setFontColor("#777777").setWrap(true);
   aba.setColumnWidth(1, 150); aba.setColumnWidths(2, 2, 110); aba.setColumnWidth(4, 120);
@@ -747,7 +770,7 @@ function conferirTemas() {
     const i = lerDataTema_(t.inicio), f = lerDataTema_(t.fim);
     let aviso;
     if (TEMAS_PRONTOS_NO_SITE.indexOf(nomeCurtoTema_(t.tema)) === -1) {
-      aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween e Natal). Pode deixar a linha.";
+      aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween, Natal e Tema livre). Pode deixar a linha.";
     } else if (!t.inicio || !t.fim) {
       aviso = "Sem data: não liga. Preencha Início e Fim (dd/mm/aaaa).";
     } else if (!i || !f || (!i.a) !== (!f.a) || (i.a && (i.a < 2020 || f.a < 2020))) {

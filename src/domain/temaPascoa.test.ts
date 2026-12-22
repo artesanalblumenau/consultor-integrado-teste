@@ -89,7 +89,7 @@ test('Páscoa: cada enfeite obedece a caixinha da planilha e os ids batem com o 
   const ids = [...GS.matchAll(/\["Páscoa", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
   assert.deepEqual(ids, ['faixa', 'cenario', 'ovos', 'perseguicao', 'ovinho-cards', 'ovinhos-adicionar', 'mascote-rodape']);
   for (const id of ids) assert.ok(PASCOA.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
-  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"\];/);
+  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal", "tema-livre"\];/);
 });
 
 test('Páscoa: entre celular e tablet a foto cobre a tela até a beirada direita (22/12: sobrava uma tirinha escura)', () => {
