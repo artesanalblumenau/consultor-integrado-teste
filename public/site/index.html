@@ -44,8 +44,6 @@
     })();
   </script>
   
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
   
   <!-- Google Fonts: Cinzel & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,33 +53,6 @@
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              black: '#080A0E',
-              dark: '#0E1219',
-              surface: '#151922',
-              card: '#1A202C',
-              border: '#2A3241',
-              borderGold: '#4A3E1E',
-              gold: '#C5A059',
-              goldLight: '#DFC083',
-              goldMuted: '#92763A',
-              emerald: '#25D366',
-              emeraldDark: '#128C7E'
-            }
-          },
-          fontFamily: {
-            serif: ['Cinzel', 'serif'],
-            sans: ['Plus Jakarta Sans', 'sans-serif']
-          }
-        }
-      }
-    }
-  </script>
 
   <style>
     /* Oculta os controles técnicos da planilha para os visitantes, mantendo a sincronização ativa. */
@@ -686,6 +657,9 @@
   @media(max-width:639px){#abVoltarTopo{left:50%;right:auto;bottom:82px;width:46px;height:46px}}
   @media(prefers-reduced-motion:reduce){#abVoltarTopo{transition:none}}
 </style>
+<!-- Visual da loja (Tailwind guardado aqui dentro desde 21/12; antes vinha de cdn.tailwindcss.com). Tem de ser o ÚLTIMO do head.
+     Mudou alguma classe nesta página? Rodar: npm run estilo-loja -->
+<link rel="stylesheet" href="/site/loja.css">
 </head>
 <body class="bg-brand-black text-stone-200 font-sans antialiased selection:bg-brand-gold selection:text-black min-h-screen flex flex-col">
 
