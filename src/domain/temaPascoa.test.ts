@@ -91,3 +91,9 @@ test('Páscoa: cada enfeite obedece a caixinha da planilha e os ids batem com o 
   for (const id of ids) assert.ok(PASCOA.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"\];/);
 });
+
+test('Páscoa: entre celular e tablet a foto cobre a tela até a beirada direita (22/12: sobrava uma tirinha escura)', () => {
+  const m = PASCOA.match(/max-width:699px\)\{#abo-cena\{--w:max\(850px,(\d+)vw\)[^"]*margin-left:calc\(var\(--w\)\*-(\.\d+)\)/)!;
+  // A parte da foto à direita do meio da tela tem de ter pelo menos meia tela.
+  assert.ok((1 - Number(m[2])) * Number(m[1]) >= 50, `direita cobre só ${(1 - Number(m[2])) * Number(m[1])}vw de 50vw`);
+});
