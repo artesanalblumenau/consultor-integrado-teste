@@ -5572,15 +5572,15 @@
     "body.abo-cenario-on{background:#122614 url(" + PASTA + "gramado.webp) 0 0/700px!important}",
     ".abo-cenario-on>header{background:rgba(20,42,22,.96)!important;border-color:rgba(222,186,110,.5)!important}",
     ".abo-cenario-on>footer{background:#0d1c0f!important}",
-    ".abo-cenario-on .ab-top5-section,.abo-cenario-on .ab-poll-section{background:rgba(54,30,17,.95);border-color:rgba(222,186,110,.5)}",
-    ".abo-cenario-on .ab-top5-section button{background:#2a160b!important;border-color:rgba(222,186,110,.35)}.abo-cenario-on .ab-top5-section button>:first-child{background:#1c0e07!important}",
+    ".abo-cenario-on .ab-top5-section,.abo-cenario-on .ab-poll-section{background:rgba(16,44,28,.95);border-color:rgba(222,186,110,.5)}",
+    ".abo-cenario-on .ab-top5-section button{background:#0d2a19!important;border-color:rgba(222,186,110,.35)}.abo-cenario-on .ab-top5-section button>:first-child{background:#081c10!important}",
     ".abo-cenario-on #catalogHeadingRow{border-color:rgba(222,186,110,.5)}",
     ".abo-cenario-on #catalogHeadingRow h2,.abo-cenario-on #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
     ".abo-cenario-on #catalogHeadingRow p,.abo-cenario-on #perfumeSortToolbar label{color:#f3efe2}",
-    ".abo-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(56,31,18,.98),rgba(36,19,10,.98))!important;",
+    ".abo-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(24,62,40,.98),rgba(13,40,25,.98))!important;",
     "border-color:rgba(222,186,110,.55);box-shadow:0 10px 26px rgba(0,0,0,.4)}",
-    ".abo-cenario-on #perfumesListContainer .perfume-image-trigger{background:#1c0e07!important}",
-    ".abo-cenario-on .filter-btn.bg-brand-surface,.abo-cenario-on #perfumeSortSelect,.abo-cenario-on .size-choice{background-color:#3a2012;border-color:rgba(222,186,110,.5)}",
+    ".abo-cenario-on #perfumesListContainer .perfume-image-trigger{background:#081c10!important}",
+    ".abo-cenario-on .filter-btn.bg-brand-surface,.abo-cenario-on #perfumeSortSelect,.abo-cenario-on .size-choice{background-color:#1b4a30;border-color:rgba(222,186,110,.5)}",
 
     /* ---------- a cena logo abaixo do banner ---------- */
     /* --w = largura da foto; --c = quanto corta em cima; --l = linha do gramado onde eles correm */
@@ -5599,13 +5599,27 @@
     ".abo-ovo{left:var(--x);top:var(--y);width:4.452%;aspect-ratio:104/400;overflow:hidden;transform-origin:50% .5%;animation:abo-ovo var(--t) ease-in-out var(--d) infinite alternate}",
     ".abo-ovo img{display:block;width:800%}",
     "@keyframes abo-ovo{from{transform:rotate(var(--g))}to{transform:rotate(calc(var(--g)*-1))}}",
-    /* mascote correndo atrás do coelhinho: pés no gramado, começa e termina fora da tela */
-    ".abo-corrida{--h:calc(var(--w)*.0800);position:absolute;left:0;top:calc(var(--l) - var(--h));height:var(--h);aspect-ratio:400/254;transform:translateX(-110%);animation:abo-corrida 38s linear 1.5s infinite}",
-    "@keyframes abo-corrida{0%{transform:translateX(-110%)}74%,100%{transform:translateX(102vw)}}",
-    ".abo-corrida::before{content:'';position:absolute;left:4%;right:2%;bottom:-5%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,20,4,.6),transparent)}",
-    ".abo-passos{position:absolute;inset:0;overflow:hidden}",
-    ".abo-passos img{display:block;max-width:none;width:900%;height:100%;animation:abo-passos .99s steps(9) infinite}",
+    /* mascote correndo atrás do coelhinho: pés no gramado, começa e termina fora da tela; cada um com o seu movimento */
+    ".abo-corrida{--h:calc(var(--w)*.0800);position:absolute;left:0;top:calc(var(--l) - var(--h));width:calc(var(--h)*1.8);height:var(--h);transform:translateX(-110%);animation:abo-corrida 27s linear 1.5s infinite}",
+    "@keyframes abo-corrida{0%{transform:translateX(-110%)}63%,100%{transform:translateX(102vw)}}",
+    ".abo-corrida i{position:absolute;display:block}",
+    ".abo-sombra{bottom:-4%;height:11%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,20,4,.6),transparent)}",
+    ".abo-folha{left:0;right:0;top:0;bottom:0;overflow:hidden}",
+    ".abo-folha img{display:block;max-width:none;width:400%;height:100%}",
+    /* mascote: passada, pousa, passa a perna, joelho sobe */
+    ".abo-mascote{left:0;bottom:-3.3%;width:var(--h);height:calc(var(--h)*1.0667);animation:abo-corpo .5s ease-in-out infinite}",
+    ".abo-mascote img{animation:abo-passos .5s steps(4) infinite}",
+    "@keyframes abo-corpo{0%,100%{transform:translateY(-2.5%) rotate(1deg)}38%{transform:translateY(0) rotate(-.5deg)}}",
     "@keyframes abo-passos{to{transform:translateX(-100%)}}",
+    /* coelho: agacha, decola, estica no ar e pousa; no chão fica um pouco para trás, no ar avança (como coelho de verdade) */
+    ".abo-coelho{left:calc(var(--h)*1.06);bottom:-3.3%;width:calc(var(--h)*.7333);height:calc(var(--h)*.8333);transform-origin:45% 96%;animation:abo-pulo .78s linear infinite}",
+    "@keyframes abo-pulo{0%{transform:translate(6%,0) rotate(3deg) scale(1.02,.97);animation-timing-function:ease-out}14%{transform:translate(-1%,0) rotate(0) scale(1.05,.92);animation-timing-function:ease-in}",
+    "27%{transform:translate(-7%,0) rotate(-9deg) scale(.98,1.03);animation-timing-function:cubic-bezier(.2,.6,.5,1)}60%{transform:translate(2%,-26%) rotate(-1deg) scale(1);animation-timing-function:cubic-bezier(.5,0,.8,.5)}",
+    "100%{transform:translate(6%,0) rotate(3deg) scale(1.02,.97)}}",
+    ".abo-coelho img{animation:abo-poses .78s step-end infinite}",
+    "@keyframes abo-poses{0%{transform:translateX(0)}25%{transform:translateX(-25%)}50%{transform:translateX(-50%)}82%{transform:translateX(-75%)}}",
+    ".abo-corrida .abo-sombra-c{left:calc(var(--h)*1.1);width:calc(var(--h)*.6);animation:abo-sombra .78s ease-in-out infinite}",
+    "@keyframes abo-sombra{0%,25%,100%{transform:scale(1);opacity:1}60%{transform:scale(.72);opacity:.55}}",
     /* cena fora da tela: tudo parado (não gasta bateria) */
     "#abo-cena.abo-parada *{animation-play-state:paused!important}",
     "@media(prefers-reduced-motion:reduce){#abo-cena *{animation:none!important}#abo-cena .abo-corrida{display:none}}",
@@ -5614,7 +5628,7 @@
     ".abo-titulo{left:0;right:0;top:auto;bottom:4px;text-align:center;color:#ffedb8}.abo-titulo b{font-size:48px;text-shadow:0 2px 6px rgba(5,18,6,.95),0 0 18px rgba(5,18,6,.9)}.abo-titulo span{text-shadow:0 1px 4px rgba(5,18,6,.95)}}",
     /* celular: ovos e casa no meio da tela */
     "@media(max-width:699px){#abo-cena{--w:max(850px,156vw);--c:0px;height:calc(var(--l) + 92px)}.abo-foto{right:auto;left:50%;margin-left:calc(var(--w)*-.7220)}",
-    ".abo-titulo b{font-size:42px}.abo-titulo span{font-size:13px}.abo-corrida{--h:calc(var(--w)*.0900);animation-duration:21s}@keyframes abo-corrida{0%{transform:translateX(-110%)}48%,100%{transform:translateX(102vw)}}",
+    ".abo-titulo b{font-size:42px}.abo-titulo span{font-size:13px}.abo-corrida{--h:calc(var(--w)*.0900);animation-duration:17s}@keyframes abo-corrida{0%{transform:translateX(-110%)}46%,100%{transform:translateX(102vw)}}",
     ".abo-corte{-webkit-mask-image:linear-gradient(#000 calc(var(--l) + 14px),transparent calc(var(--l) + 104px));mask-image:linear-gradient(#000 calc(var(--l) + 14px),transparent calc(var(--l) + 104px))}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abo-cena,body.ab-info-view-active #abo-cena,#abo-cena.abo-sem-banner{display:none}",
@@ -5652,7 +5666,9 @@
       cena.id = "abo-cena";
       cena.innerHTML = '<div class="abo-corte" aria-hidden="true"><div class="abo-foto"><img class="abo-arvore" alt="" src="' + PASTA + 'osterbaum.webp">' +
         (LIGADO.ovos ? ovos() : '') + '</div>' +
-        (LIGADO.perseguicao ? '<i class="abo-corrida"><i class="abo-passos"><img alt="" src="' + PASTA + 'corrida.webp"></i></i>' : '') + '</div>' +
+        (LIGADO.perseguicao ? '<i class="abo-corrida"><i class="abo-sombra" style="left:3%;width:46%"></i><i class="abo-sombra abo-sombra-c"></i>' +
+          '<i class="abo-mascote"><i class="abo-folha"><img alt="" src="' + PASTA + 'corre-mascote.webp"></i></i>' +
+          '<i class="abo-coelho"><i class="abo-folha"><img alt="" src="' + PASTA + 'corre-coelho.webp"></i></i></i>' : '') + '</div>' +
         '<p class="abo-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abo-sem-banner", banner.getBoundingClientRect().height < 40); }
