@@ -28,7 +28,9 @@
 //   Sem data = não liga. Dois temas na mesma data: vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
 //   O doGet manda "temaControle" e "temas"; sem a aba Temas, não manda nada (o Natal segue as datas do site).
 //   Prontos no site: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween, Natal e Tema livre (os outros ficam na lista para quando forem feitos).
-//   Tema livre (Luciano 22/12): o tema que ele monta sozinho; a cor do site é a B3 e o doGet manda "temaLivreCor". Medidas e passo a passo na aba "Medidas do Tema livre".
+//   Tema livre (Luciano 22/12): o tema que ele monta sozinho; a cor é a da B3. Medidas e passo a passo na aba "Medidas do Tema livre".
+//   B3 = "Cor atual do site" (Luciano 22/12): vale sozinha, sem data, quando não tem tema no ar; Preto = o site de sempre.
+//   A mesma cor serve para o Tema livre. O doGet manda "corDoSite" (e "temaLivreCor", nome antigo do mesmo valor).
 //   Caixinhas dos enfeites (Luciano 19/12 14h45): na PRÓPRIA linha de cada tema, a partir da coluna I,
 //   o nome do enfeite e, do lado, a caixinha (I nome, J caixinha, K nome, L caixinha...). Desmarcado = aquele enfeite
 //   não aparece; enfeite fora da linha fica ligado. O doGet manda "temaEnfeites" ({ carnaval: { "mascote-rodape": false, ... } }).
@@ -239,6 +241,7 @@ function doGet() {
     resposta.temas = temasDaAba.temas;
     resposta.temaEnfeites = temasDaAba.enfeites;
     resposta.temaLivreCor = temasDaAba.corLivre;
+    resposta.corDoSite = temasDaAba.corLivre;
   }
 
   return ContentService
@@ -434,10 +437,11 @@ const ABA_TEMAS = "Temas";
 const TEMAS_DA_LISTA = ["Carnaval", "Páscoa", "Dia das Mães", "Dia dos Namorados", "Dia dos Pais",
   "Oktoberfest", "Halloween", "Black Friday", "Natal", "Tema livre"];
 const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal", "tema-livre"];
-// Tema livre (Luciano 22/12): o tema que ele monta sozinho. A cor do site fica na linha 3 da aba (A3 o nome, B3 a listinha).
+// Tema livre (Luciano 22/12): o tema que ele monta sozinho. A cor atual do site fica na linha 3 da aba (A3 o nome, B3 a listinha).
 const LINHA_COR_LIVRE = 3;
-const TITULO_COR_LIVRE = "Cor do Tema livre";
-const CORES_LIVRE = ["Vinho", "Vermelho", "Rosa", "Roxo", "Azul", "Verde", "Marrom", "Laranja", "Preto"];
+const TITULO_COR_LIVRE = "Cor atual do site";
+const TITULO_COR_ANTIGO = "Cor do Tema livre";   // nome de 22/12 à tarde: "Preparar" troca pelo novo e volta a cor para Preto
+const CORES_LIVRE = ["Preto", "Azul petróleo", "Azul marinho", "Vinho", "Vermelho", "Rosa", "Roxo", "Verde", "Marrom", "Laranja"];
 const LINHA_TITULOS_TEMAS = 4;     // Tema | Início | Fim | Situação | Frase da faixa | Frase curta | Aviso
 const PRIMEIRA_LINHA_TEMAS = 6;    // a linha 5 explica cada coluna
 const COLUNA_TEXTO_FOTO = 8;       // H: texto escrito em cima da foto do tema ("Título | frase"; em branco = o do site)
@@ -643,10 +647,12 @@ function prepararAbaTemas() {
       ["Hoje no site", "", "O site confere sozinho. Para ver uma prévia sem os clientes verem: endereço do site + ?tema=carnaval (ou ?tema=natal)"]
     ]);
   }
-  // Linha 3: a cor do Tema livre. Só escreve se a linha estiver vazia; a cor que ele escolheu não é mexida.
-  if (!String(aba.getRange(LINHA_COR_LIVRE, 1).getDisplayValue()).trim()) {
+  // Linha 3: a cor atual do site. Só escreve se a linha estiver vazia (ou com o nome antigo); a cor que ele escolheu não é mexida.
+  const tituloCor = String(aba.getRange(LINHA_COR_LIVRE, 1).getDisplayValue()).trim();
+  if (!tituloCor || tituloCor === TITULO_COR_ANTIGO) {
+    aba.getRange(LINHA_COR_LIVRE, 2).clearDataValidations();
     aba.getRange(LINHA_COR_LIVRE, 1, 1, 3).setValues([[TITULO_COR_LIVRE, CORES_LIVRE[0],
-      "Só vale para a linha \"Tema livre\". Medidas das imagens e passo a passo: aba \"Medidas do Tema livre\". Prévia: endereço do site + ?tema=livre"]]);
+      "Escolha e pronto, não precisa de data. Preto = o site de sempre. Com tema no ar (linha de cima), vale o tema; quando ele acaba, volta esta cor"]]);
   }
   if (String(aba.getRange(LINHA_COR_LIVRE, 1).getDisplayValue()).trim() === TITULO_COR_LIVRE) {
     aba.getRange(LINHA_COR_LIVRE, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(CORES_LIVRE, true).build());
@@ -735,7 +741,7 @@ function prepararAbaMedidas_() {
     [PASTA_LIVRE_NO_GITHUB].concat(vazio),
     ["3. O banner do tema é opcional e vai neste outro endereço:"].concat(vazio),
     [PASTA_BANNERS_NO_GITHUB].concat(vazio),
-    ["4. Na aba Temas: escolha a cor na célula B3 e, na linha Tema livre, preencha as datas e o texto em cima da foto (coluna H: título | frase)."].concat(vazio),
+    ["4. Na aba Temas: escolha a cor na célula B3 (Cor atual do site) e, na linha Tema livre, preencha as datas e o texto em cima da foto (coluna H: título | frase)."].concat(vazio),
     ["5. Espere uns minutos e confira numa aba nova: https://catalogo.artesanalblumenau.workers.dev/?tema=livre (o cliente só vê nas datas)."].concat(vazio),
     ["Para trocar uma imagem, suba outra com o mesmo nome. Esta aba é só para consulta: o que você escrever aqui some quando clicar em Preparar aba Temas."].concat(vazio)
   ]);

@@ -4319,7 +4319,7 @@
     try {
       if (dados && Array.isArray(dados.temas)) {
         window.localStorage.setItem(CHAVE_GUARDADA, JSON.stringify({ temaControle: dados.temaControle || "", temas: dados.temas,
-          temaEnfeites: dados.temaEnfeites || {}, temaLivreCor: dados.temaLivreCor || "" }));
+          temaEnfeites: dados.temaEnfeites || {}, temaLivreCor: dados.temaLivreCor || "", corDoSite: dados.corDoSite || "" }));
       } else {
         window.localStorage.removeItem(CHAVE_GUARDADA); // planilha sem a aba Temas: esquece o que tinha
       }
@@ -4332,15 +4332,53 @@
     } catch (e) { return null; }
   }
 
+  /* ---------- cor do site (célula B3 da aba Temas; Luciano 22/12) ----------
+     [matiz, força] dos tons escuros; os cards continuam escuros, para os perfumes ficarem legíveis.
+     A mesma lista serve para a "Cor atual do site" (bloco ab-cor-do-site) e para o Tema livre. */
+  var CORES = { preto: [220, 14], "azul-petroleo": [195, 74], "azul-marinho": [220, 62], vinho: [336, 58], vermelho: [356, 66], rosa: [322, 52],
+    roxo: [276, 56], verde: [152, 52], marrom: [22, 44], laranja: [16, 72] };
+  // "Azul petróleo" → "azul-petroleo"; "petroleo" e "marinho" sozinhos também valem; cor desconhecida = "".
+  function nomeDaCor(v) {
+    var n = nomeCurto(v);
+    if (n === "petroleo") n = "azul-petroleo";
+    if (n === "azul" || n === "marinho") n = "azul-marinho";
+    return Object.prototype.hasOwnProperty.call(CORES, n) ? n : "";
+  }
+  function tons(cor) {
+    var c = CORES[cor];
+    return function (luz, transp) { return "hsla(" + c[0] + "," + c[1] + "%," + luz + "%," + (transp == null ? 1 : transp) + ")"; };
+  }
+  function cssDaCor(cor, on) {
+    var tom = tons(cor), borda = "rgba(226,190,120,.45)";
+    return [
+      "body" + on + "{background:" + tom(10) + " url(/site/imagens/temas/livre/textura.webp) 0 0/720px!important}",
+      on + ">header{background:" + tom(13, .96) + "!important;border-color:" + borda + "!important}",
+      on + ">footer{background:" + tom(7) + "!important}",
+      on + " .ab-top5-section," + on + " .ab-poll-section{background:" + tom(13, .95) + ";border-color:" + borda + "}",
+      on + " .ab-top5-section button{background:" + tom(9) + "!important;border-color:rgba(226,190,120,.3)}" + on + " .ab-top5-section button>:first-child{background:" + tom(6) + "!important}",
+      on + " #catalogHeadingRow{border-color:" + borda + "}",
+      on + " #catalogHeadingRow h2," + on + " #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
+      on + " #catalogHeadingRow p," + on + " #perfumeSortToolbar label{color:#f6eeee}",
+      on + " #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg," + tom(14, .97) + "," + tom(8.5, .97) + ")!important;",
+      "border-color:" + borda + ";box-shadow:0 10px 26px rgba(0,0,0,.4)}",
+      on + " #perfumesListContainer .perfume-image-trigger{background:" + tom(6) + "!important}",
+      on + " .filter-btn.bg-brand-surface," + on + " #perfumeSortSelect," + on + " .size-choice{background-color:" + tom(18) + ";border-color:" + borda + "}"
+    ].join("");
+  }
+  var corNoLink = "";
+  try { corNoLink = nomeDaCor(new URLSearchParams(window.location.search).get("cor")); } catch (e) { corNoLink = ""; }
+
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], temasLidos = [], corDoLivre = "";
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], temasLidos = [], corDoLivre = "", corEscolhida = "";
   function fechar(dados) {
     if (resultado) return;
     temasLidos = dados && Array.isArray(dados.temas) ? dados.temas : [];
     enfeitesLidos = dados && dados.temaEnfeites && typeof dados.temaEnfeites === "object" ? dados.temaEnfeites : {};
-    corDoLivre = nomeCurto(dados && dados.temaLivreCor);
+    corDoLivre = nomeDaCor(dados && (dados.corDoSite || dados.temaLivreCor));
+    corEscolhida = corNoLink || nomeDaCor(dados && dados.corDoSite);
     var pedido = "";
     try { pedido = new URLSearchParams(window.location.search).get("tema") || ""; } catch (e) { pedido = ""; }
+    if (!pedido && corNoLink) pedido = "off"; // prévia da cor: sem nenhum tema por cima
     resultado = decidir(dados, new Date(), pedido);
     datasDeHoje = noPeriodo(dados, new Date(), pedido);
     var fila = esperando; esperando = [];
@@ -4397,7 +4435,19 @@
     enfeite: enfeite,
     frases: frases,
     textoDaFoto: textoDaFoto,
-    corLivre: function () { return corDoLivre; },   // cor escolhida para o Tema livre ("vinho", "azul"...)
+    corLivre: function () { return corDoLivre; },   // cor escolhida, para o Tema livre ("vinho", "azul-petroleo"...)
+    // Cor do site quando NÃO tem tema no ar; "" = o preto de sempre. Antes de a planilha responder, vale a última lida neste aparelho.
+    corDoSite: function () {
+      var g = resultado ? null : guardado(), pedido = "";
+      try { pedido = new URLSearchParams(window.location.search).get("tema") || ""; } catch (e) { pedido = ""; }
+      var tema = resultado ? resultado.tema : corNoLink && !pedido ? "" : decidir(g, new Date(), pedido).tema;
+      var cor = resultado ? corEscolhida : corNoLink || nomeDaCor(g && g.corDoSite);
+      return tema === "" && cor !== "preto" ? cor : "";
+    },
+    nomeDaCor: nomeDaCor,
+    cores: function () { return Object.keys(CORES); },
+    tons: tons,
+    cssDaCor: cssDaCor,
     escreverFaixa: escreverFaixa,
     resultado: function () { return resultado; }
   };
@@ -7218,6 +7268,27 @@
 });
 </script>
 
+<!-- ===== COR ATUAL DO SITE (Luciano 22/12/2026): célula B3 da aba Temas; vale quando não tem tema no ar ===== -->
+<script id="ab-cor-do-site">
+/* Preto = o site de sempre (não mexe em nada). Com qualquer tema no ar, esta cor sai e o tema fica como é.
+   Pinta na hora com a última cor lida neste aparelho e confere de novo quando a planilha responde.
+   Prévia, sem mexer na planilha: endereço do site + ?cor=azul-petroleo */
+(function () {
+  "use strict";
+  if (!window.abTemas) return;
+  function pintar() {
+    var cor = window.abTemas.corDoSite();
+    if (!cor) { document.body.classList.remove("ab-cor-on"); return; }
+    var st = document.getElementById("ab-cor-do-site-estilo");
+    if (!st) { st = document.createElement("style"); st.id = "ab-cor-do-site-estilo"; document.head.appendChild(st); }
+    st.textContent = window.abTemas.cssDaCor(cor, ".ab-cor-on");
+    document.body.classList.add("ab-cor-on");
+  }
+  pintar();
+  window.abTemas.quandoDecidir(pintar);
+})();
+</script>
+
 <!-- ===== TEMA LIVRE (Luciano 22/12/2026): ele monta sozinho, trocando imagens (pasta temas/livre) e textos (planilha) ===== -->
 <script id="ab-livre">
 /* ==========================================================
@@ -7240,9 +7311,6 @@
       rodape: "/site/imagens/temas/dia-das-maes/presente-rodape.webp" },
     titulo: "Dia do Cliente", frase: "Obrigado por escolher a gente"
   };
-  // Cor do site: [matiz, força] dos tons escuros (os cards continuam escuros, para os perfumes ficarem legíveis).
-  var CORES = { vinho: [336, 58], vermelho: [356, 66], rosa: [322, 52], roxo: [276, 56], azul: [212, 62], verde: [152, 52],
-    marrom: [22, 44], laranja: [16, 72], preto: [220, 14] };
   function tem(id) { return window.abTemas.enfeite("tema-livre", id); }
   var LIGADO = { faixa: tem("faixa"), cenario: tem("cenario"), movimento: tem("movimento"), caindo: tem("caindo"),
     enfeiteCards: tem("enfeite-cards"), enfeiteAdicionar: tem("enfeite-adicionar"), rodape: tem("rodape") };
@@ -7252,9 +7320,8 @@
 
   /* ====================== CSS ====================== */
   function estilos(enfeite) {
-    var c = CORES[window.abTemas.corLivre()] || CORES.vinho;
-    function tom(luz, transp) { return "hsla(" + c[0] + "," + c[1] + "%," + luz + "%," + (transp == null ? 1 : transp) + ")"; }
-    var borda = "rgba(226,190,120,.45)", on = ".abl-cenario-on";
+    var tom = window.abTemas.tons(window.abTemas.corLivre() || "vinho");
+    var on = ".abl-cenario-on";
     return [
       "#ab-livre-faixa{position:relative;z-index:41;text-align:center;padding:9px 14px;font-family:'Cinzel',Georgia,serif;font-weight:600;",
       "font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:#FFE9A8;text-shadow:0 1px 2px rgba(0,0,0,.6);",
@@ -7264,18 +7331,7 @@
 
       /* fundo do site e cores em volta */
       "@font-face{font-family:'Yellowtail AB';font-display:swap;src:url(/site/imagens/temas/dia-dos-pais/yellowtail.woff2) format('woff2')}",
-      "body" + on + "{background:" + tom(10) + " url(" + PASTA + "textura.webp) 0 0/720px!important}",
-      on + ">header{background:" + tom(13, .96) + "!important;border-color:" + borda + "!important}",
-      on + ">footer{background:" + tom(7) + "!important}",
-      on + " .ab-top5-section," + on + " .ab-poll-section{background:" + tom(13, .95) + ";border-color:" + borda + "}",
-      on + " .ab-top5-section button{background:" + tom(9) + "!important;border-color:rgba(226,190,120,.3)}" + on + " .ab-top5-section button>:first-child{background:" + tom(6) + "!important}",
-      on + " #catalogHeadingRow{border-color:" + borda + "}",
-      on + " #catalogHeadingRow h2," + on + " #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
-      on + " #catalogHeadingRow p," + on + " #perfumeSortToolbar label{color:#f6eeee}",
-      on + " #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg," + tom(14, .97) + "," + tom(8.5, .97) + ")!important;",
-      "border-color:" + borda + ";box-shadow:0 10px 26px rgba(0,0,0,.4)}",
-      on + " #perfumesListContainer .perfume-image-trigger{background:" + tom(6) + "!important}",
-      on + " .filter-btn.bg-brand-surface," + on + " #perfumeSortSelect," + on + " .size-choice{background-color:" + tom(18) + ";border-color:" + borda + "}",
+      window.abTemas.cssDaCor(window.abTemas.corLivre() || "vinho", on),
 
       /* a foto embaixo do banner: a sobra é cortada (o importante fica no meio) e a beirada de baixo some na cor do site */
       "#abl-cena{--h:max(340px,40.625vw);position:relative;height:calc(var(--h) - 30px)}",

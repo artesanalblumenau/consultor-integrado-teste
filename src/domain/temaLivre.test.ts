@@ -48,7 +48,7 @@ const LINHA = { tema: 'Tema livre', inicio: '01/01/2020', fim: '31/12/2090', sit
 test('Tema livre: liga nas datas da linha "Tema livre" e leva a cor, o texto e a faixa da planilha', async () => {
   const t = await comando({}, { temaControle: 'AUTOMÁTICO', temas: [LINHA], temaLivreCor: 'Azul' });
   assert.equal(t.ligado('tema-livre'), true);
-  assert.equal(t.corLivre(), 'azul');
+  assert.equal(t.corLivre(), 'azul-marinho');
   assert.equal(t.frases('tema-livre').faixa, 'Minha faixa');
   assert.equal(t.textoDaFoto('tema-livre', 'x', '', ''), '<p class="x"><b>Aniversário da loja</b><span>5 anos</span></p>');
   const fora = await comando({}, { temaControle: 'AUTOMÁTICO', temas: [{ ...LINHA, situacao: 'DESATIVADO' }] });
@@ -85,8 +85,8 @@ test('Tema livre: foto só entra depois de abrir, para fora da tela, respeita "m
 test('Tema livre: cores e caixinhas da planilha são as mesmas da página', () => {
   const ctx: any = {};
   vm.runInNewContext(`${GS.match(/const CORES_LIVRE = [^;]+;/)![0]}${GS.match(/const ENFEITES_DA_LISTA = \[[\s\S]*?\n\];/)![0]}; saida = { c: CORES_LIVRE, e: ENFEITES_DA_LISTA };`, ctx);
-  const cores = [...LIVRE.match(/var CORES = \{([\s\S]*?)\};/)![1].matchAll(/(\w+): \[/g)].map((m) => m[1]);
-  assert.deepEqual([...ctx.saida.c].map((x: string) => x.toLowerCase()).sort(), cores.sort());
+  const cores = [...MOTOR.match(/var CORES = \{([\s\S]*?)\};/)![1].matchAll(/([\w-]+)"?: \[/g)].map((m) => m[1]);
+  assert.deepEqual([...ctx.saida.c].map((x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '-')).sort(), cores.sort());
   const ids = [...ctx.saida.e].filter((e: string[]) => e[0] === 'Tema livre').map((e: string[]) => e[2]);
   assert.deepEqual(ids, [...LIVRE.matchAll(/tem\("([^"]+)"\)/g)].map((m) => m[1]));
   assert.match(GS, /resposta\.temaLivreCor = temasDaAba\.corLivre;/);

@@ -108,13 +108,18 @@ test('"Preparar aba Temas": aba no FIM, controle AUTOMÁTICO, títulos + explica
   assert.equal(t.linhas[9][0], 'Dia dos Pais');
   assert.match(t.linhas[9][6], /Sem data: não liga/);
   // Tema livre (22/12): cor na linha 3 e a aba de medidas, criada no fim, sem mexer na 1ª aba nem virar "tema".
-  assert.deepEqual(t.linhas[2].slice(0, 2), ['Cor do Tema livre', 'Vinho']);
+  assert.deepEqual(t.linhas[2].slice(0, 2), ['Cor atual do site', 'Preto']);
   const m = abas.find((a) => a.nome === 'Medidas do Tema livre')!;
   assert.equal(abas.indexOf(m), abas.length - 1);
   assert.deepEqual(m.linhas[2].slice(0, 2), ['fundo', '2048 x 832']);
-  t.linhas[2][1] = 'Azul';
+  t.linhas[2][1] = 'Azul petróleo';
   g.prepararAbaTemas();
-  assert.equal(g.doGet().temaLivreCor, 'Azul', 'preparar de novo não mexe na cor escolhida');
+  assert.equal(g.doGet().temaLivreCor, 'Azul petróleo', 'preparar de novo não mexe na cor escolhida');
+  assert.equal(g.doGet().corDoSite, 'Azul petróleo');
+  // Planilha preparada em 22/12 à tarde ("Cor do Tema livre" / "Vinho"): ganha o nome novo e volta para Preto, para o site não mudar de cor sozinho.
+  t.linhas[2][0] = 'Cor do Tema livre'; t.linhas[2][1] = 'Vinho';
+  g.prepararAbaTemas();
+  assert.deepEqual(t.linhas[2].slice(0, 2), ['Cor atual do site', 'Preto']);
   assert.equal(abas.filter((a) => a.nome === 'Medidas do Tema livre').length, 1);
 });
 
