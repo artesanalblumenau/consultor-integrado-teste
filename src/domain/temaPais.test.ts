@@ -74,8 +74,27 @@ test('Pais: pouca coisa e nada de pescaria fora da cena (Luciano: "menos, não t
 
 test('Pais: cada item obedece a caixinha da planilha e os ids batem com o script', () => {
   const ids = [...GS.matchAll(/\["Dia dos Pais", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['faixa', 'cenario', 'boias', 'gravata-cards', 'coracoes-adicionar', 'presente-rodape']);
+  assert.deepEqual(ids, ['faixa', 'cenario', 'boias', 'amanhecer', 'brilho', 'passaros', 'gravata-cards', 'coracoes-adicionar', 'presente-rodape']);
   for (const id of ids) assert.ok(PAIS.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(PAIS, /window\.abTemas\.enfeite\("dia-dos-pais", id\)/);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \[[^\]]*"dia-dos-pais"/);
+});
+
+// Efeitos pedidos pelo Luciano em 22/12 14h17 ("assim como o Dia das Mães"), todos DENTRO da foto.
+test('Pais: o dia amanhece uma vez só e, com "menos movimento", a foto já começa clara com o título', () => {
+  assert.match(PAIS, /\.abp-noite\{inset:0;opacity:0;[^}]*animation:abp-noite 6\.5s cubic-bezier\([^)]*\) both\}/); // sem "infinite"
+  assert.match(PAIS, /@keyframes abp-noite\{0%,6%\{opacity:\.8\}100%\{opacity:0\}\}/);
+  assert.match(PAIS, /\.abp-amanhece \.abp-titulo\{animation:abp-titulo/);
+  assert.match(PAIS, /if \(LIGADO\.amanhecer\) cena\.className = "abp-amanhece";/); // caixinha desmarcada: título normal
+  assert.match(PAIS, /@media\(prefers-reduced-motion:reduce\)\{#abp-cena \*\{animation:none!important\}\}/);
+});
+
+test('Pais: sol, luz na água e pássaros ficam dentro da foto; pássaros começam e terminam invisíveis ou fora da tela', () => {
+  const montagem = PAIS.slice(PAIS.indexOf('class="abp-foto"'), PAIS.indexOf('<p class="abp-titulo">'));
+  for (const parte of ['abp-sol', 'luzes()', 'bando()', 'abp-noite']) assert.ok(montagem.includes(parte), parte);
+  const pc = PAIS.match(/@keyframes abp-bando\{0%\{transform:translate\(([\d.]+)%,[\d.]+%\);opacity:0\}/);
+  assert.ok(pc && Number(pc[1]) >= 40, 'no computador saem de trás do morro, à direita do título');
+  assert.match(PAIS, /@keyframes abp-bando-cel\{/);
+  assert.equal([...PAIS.matchAll(/@keyframes abp-bando(?:-cel)?\{.*100%\{[^}]*opacity:0\}\}/g)].length, 2);
+  assert.match(PAIS, /\.abp-bando\{animation-name:abp-bando-cel;/);
 });

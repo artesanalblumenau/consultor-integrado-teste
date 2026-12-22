@@ -206,7 +206,7 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   const g = carregar(abas);
   g.prepararAbaTemas();
   const t = abas[1];
-  // 19/12 18h44: o Dia das Mães ficou pronto (7 caixinhas); o Dia dos Pais em 22/12 (6 caixinhas); o exemplo de tema sem enfeites passou a ser a Oktoberfest.
+  // 19/12 18h44: o Dia das Mães ficou pronto (7 caixinhas); o Dia dos Pais em 22/12 (6 caixinhas; 9 com amanhecer, brilho e pássaros); o exemplo de tema sem enfeites passou a ser a Oktoberfest.
   const carnaval = t.linhas[5], natal = t.linhas[13], maes = t.linhas[7], pais = t.linhas[9];
   assert.equal(carnaval[0], 'Carnaval');
   assert.deepEqual(JSON.parse(JSON.stringify(pares(carnaval))), [
@@ -217,7 +217,7 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   assert.equal(pares(natal).length, 7);
   assert.ok(pares(natal).every((p) => p[1] === true));
   assert.equal(pais[0], 'Dia dos Pais');
-  assert.equal(pares(pais).length, 6, 'Dia dos Pais (pronto em 22/12): 6 caixinhas');
+  assert.equal(pares(pais).length, 9, 'Dia dos Pais (pronto em 22/12; efeitos novos no mesmo dia): 9 caixinhas');
   assert.equal(t.linhas[10][0], 'Oktoberfest');
   assert.equal(pares(t.linhas[10]).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
   assert.equal(maes[0], 'Dia das Mães');
