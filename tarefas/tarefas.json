@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "21/12/2026 22h23",
+ "atualizado": "21/12/2026 23h10",
  "tarefas": [
   {
    "n": 135,
@@ -116,11 +116,11 @@
   },
   {
    "n": 47,
-   "tarefa": "Decidir: pergunta que o consultor não soube vai direto para o Caderno (como hoje) ou passa antes pela aba Conversas",
+   "tarefa": "Pergunta que o consultor não soube vai só para a aba Conversas (\"Não soube\"); o Luciano decide o que vai para o Caderno",
    "quem": "Luciano",
    "quando": "Quando quiser",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "feito",
+   "data": "21/12/2026"
   },
   {
    "n": 33,
