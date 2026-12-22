@@ -1,10 +1,10 @@
 // Ajudante automático dos banners. Roda no GitHub (workflow "Banners automáticos") quando o dono
-// sobe uma imagem em public/site/banners. Converte para N.webp / N-mobile.webp, apaga o original e
+// sobe uma imagem em public/site/banners. Converte para N.webp / N-mobile.webp (ou pais.webp / pais-mobile.webp...), apaga o original e
 // as versões antigas do mesmo banner, e avisa se o formato foge do padrão.
 // Uso: ARQUIVOS_ALTERADOS="<lista>" npx tsx scripts/organizar-banners.ts [pasta]
 import fs from 'node:fs';
 import path from 'node:path';
-import { BANNER_SLOTS, BANNER_STANDARD, bannerShapeWarning, bannerTargetName } from '../src/domain/bannerNames';
+import { BANNER_DATAS, BANNER_SLOTS, BANNER_STANDARD, bannerShapeWarning, bannerTargetName } from '../src/domain/bannerNames';
 
 // sharp só é instalado no GitHub pelo workflow (não é dependência do site); por isso o import dinâmico.
 const sharpModule: string = 'sharp';
@@ -61,13 +61,11 @@ for (const [target, list] of groups) {
   );
 }
 
-for (let n = 1; n <= BANNER_SLOTS; n++) {
-  for (const t of [`${n}.webp`, `${n}-mobile.webp`]) {
-    if (!fs.existsSync(path.join(dir, t))) {
-      const other = t.includes('mobile') ? 'do computador' : 'do celular';
-      report.push(`ℹ️ Falta ${t}: o site usa a imagem ${other}; sem nenhuma das duas, o banner ${n} é pulado.`);
-    }
-  }
+for (const nome of [...Array.from({ length: BANNER_SLOTS }, (_, i) => String(i + 1)), ...Object.keys(BANNER_DATAS)]) {
+  const temPc = fs.existsSync(path.join(dir, `${nome}.webp`));
+  const temCelular = fs.existsSync(path.join(dir, `${nome}-mobile.webp`));
+  if (temPc === temCelular) continue; // tem os dois, ou não tem nenhum (espaço vazio: não aparece no site)
+  report.push(`ℹ️ Banner ${nome}: falta a imagem do ${temPc ? 'celular' : 'computador'}; o site usa a do ${temPc ? 'computador' : 'celular'}.`);
 }
 
 const text = report.length ? report.join('\n') : 'Banners já estavam certos; nada a fazer.';

@@ -901,9 +901,8 @@
       <div class="ab-banner-slide" data-slide="2" aria-hidden="true">
         <picture><source media="(max-width: 768px)" srcset="/site/banners/3-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" data-banner-slot="3" src="/site/banners/3.webp" alt="Terceiro banner da Artesanal Blumenau" loading="eager"></picture>
       </div>
-      <div class="ab-banner-slide ab-tip-slide ab-tip-novidades" data-slide="3" aria-hidden="true">
+      <div class="ab-banner-slide" data-slide="3" aria-hidden="true">
         <picture><source media="(max-width: 768px)" srcset="/site/banners/4-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" data-banner-slot="4" src="/site/banners/4.webp" alt="Banner com novidades do catálogo Artesanal Blumenau" loading="eager"></picture>
-        <div class="ab-banner-fallback"><div class="ab-tip-copy"><span class="ab-tip-kicker">ARTESANAL BLUMENAU</span><h2>NOVIDADES NO CATÁLOGO</h2><p>Conheça as fragrâncias disponíveis e encontre sua próxima inspiração olfativa. Use a busca ou filtre por feminino, masculino e unissex.</p><a class="ab-tip-link" href="#catalogo">EXPLORAR FRAGRÂNCIAS <span aria-hidden="true">→</span></a></div><div class="ab-tip-art ab-bottle-art" aria-hidden="true"><span>AB</span><span>✦</span><span>AB</span></div></div>
       </div>
       <div class="ab-banner-slide" data-slide="4" aria-hidden="true">
         <picture><source media="(max-width: 768px)" srcset="/site/banners/5-mobile.webp"><img class="ab-hero-produced-image ab-banner-file" data-banner-slot="5" src="/site/banners/5.webp" alt="Novo perfume ABU034 da Artesanal Blumenau" loading="eager"></picture>
@@ -937,25 +936,6 @@
     .ab-banner-lightbox-close { position: absolute; z-index: 2; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; background: rgba(15,15,15,.82); color: #fff; font: 32px/1 Arial, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     body.ab-banner-lightbox-open { overflow: hidden !important; }
 
-    .ab-banner-fallback{position:relative;z-index:0;display:flex;width:100%;height:100%;align-items:center;justify-content:space-between;padding:clamp(28px,6vw,84px);gap:24px;visibility:hidden}
-    .ab-banner-slide.has-image .ab-banner-fallback{visibility:hidden}
-    /* Correção: o layout antigo (texto e fundo do projeto sem imagem) só aparece se a imagem do banner falhar. */
-    .ab-banner-slide.image-failed .ab-banner-fallback{visibility:visible}
-    .ab-tip-slide{height:100%;min-height:0;align-items:center;justify-content:space-between;padding:clamp(28px,6vw,84px);gap:24px;color:#fff}
-    .ab-tip-clima{background:radial-gradient(circle at 80% 50%,#d9e8f2 0,#7ba8bd 25%,transparent 48%),linear-gradient(110deg,#0c2738,#25546a 58%,#b3d3de)}
-    .ab-tip-notas{background:radial-gradient(circle at 82% 52%,#f7d4d5 0,#d68d9e 25%,transparent 49%),linear-gradient(110deg,#382126,#754452 58%,#d9aeb4)}
-    .ab-tip-novidades{background:radial-gradient(circle at 82% 50%,#d4b16c 0,#886537 24%,transparent 48%),linear-gradient(110deg,#171b21,#303b3e 60%,#6e624b)}
-    .ab-tip-novidades:not(.image-failed){background:#101114}
-    .ab-tip-copy{position:relative;z-index:2;max-width:620px}
-    .ab-tip-kicker{display:block;font-size:clamp(11px,1.2vw,15px);font-weight:700;letter-spacing:.18em;margin-bottom:12px;color:#e6c77d}
-    .ab-tip-slide h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(28px,4.6vw,62px);line-height:.98;font-weight:700;letter-spacing:.015em;margin:0 0 14px;color:#fff}
-    .ab-tip-slide p{font-size:clamp(14px,1.55vw,20px);line-height:1.5;max-width:570px;margin:0;color:#f7f4ee}
-    .ab-tip-link{display:inline-flex;gap:12px;align-items:center;margin-top:20px;color:#171717;background:#d0ad65;padding:12px 18px;border-radius:7px;font-size:12px;font-weight:800;letter-spacing:.06em;text-decoration:none}
-    .ab-tip-art{flex:0 0 clamp(100px,20vw,260px);height:clamp(100px,20vw,260px);display:flex;align-items:center;justify-content:center;gap:8px;color:rgba(255,255,255,.8);font-size:clamp(38px,8vw,100px);filter:drop-shadow(0 10px 22px rgba(0,0,0,.18));user-select:none}
-    .ab-tip-art span:nth-child(2){font-size:.6em;align-self:flex-start;margin-top:18%}
-    .ab-flower-art{color:#fff0ee}
-    .ab-bottle-art{gap:10px}
-    .ab-bottle-art span{display:flex;align-items:center;justify-content:center;width:31%;height:65%;border:2px solid rgba(255,255,255,.65);border-radius:16px 16px 22px 22px;background:linear-gradient(90deg,rgba(255,255,255,.22),rgba(255,255,255,.02),rgba(255,255,255,.18));font-family:Georgia,serif;font-size:clamp(18px,3vw,32px);font-weight:bold}
     .ab-carousel-arrow{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:42px;height:42px;border:1px solid rgba(255,255,255,.65);border-radius:50%;background:rgba(10,14,20,.65);color:#fff;font-size:30px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
     .ab-carousel-prev{left:18px} .ab-carousel-next{right:18px}
     .ab-carousel-dots{position:absolute;z-index:4;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:9px;padding:8px 12px;border-radius:30px;background:rgba(8,10,14,.42)}
@@ -965,13 +945,7 @@
     @media(max-width:600px){
       .ab-banner-slides{min-height:0}
       .ab-banner-slide{min-height:0}
-      .ab-tip-slide{min-height:0;padding:12px 38px 30px 20px;gap:8px}
       .ab-hero-produced-image{height:100%;object-position:center}
-      .ab-tip-copy{max-width:100%}
-      .ab-tip-slide h2{font-size:clamp(24px,7vw,36px);margin-bottom:10px}
-      .ab-tip-slide p{font-size:13px;line-height:1.4}
-      .ab-tip-kicker{font-size:10px;letter-spacing:.1em;margin-bottom:8px}
-      .ab-tip-art{display:none}
       .ab-carousel-arrow{width:30px;height:30px;font-size:23px}
       .ab-carousel-prev{left:7px} .ab-carousel-next{right:7px}
       .ab-carousel-dots{bottom:8px;gap:7px}
@@ -989,13 +963,6 @@
       .ab-banner-slide{height:100%;min-height:0 !important}
       .ab-hero-produced-image{width:100%;height:100% !important;max-height:none;object-fit:contain !important;object-position:center;background:#101114}
       .ab-banner-file{object-fit:contain !important;object-position:center}
-      .ab-tip-slide{height:100%;min-height:0;padding:30px 30px 48px;gap:12px;align-items:flex-start;justify-content:center;flex-direction:column}
-      .ab-tip-copy{max-width:100%;width:100%}
-      .ab-tip-slide h2{font-size:clamp(28px,8vw,42px);line-height:1.05;margin-bottom:14px}
-      .ab-tip-slide p{font-size:clamp(16px,4.4vw,19px);line-height:1.5}
-      .ab-tip-kicker{font-size:11px;letter-spacing:.12em;margin-bottom:12px}
-      .ab-tip-art{display:flex;align-self:center;flex:0 0 auto;height:100px;width:100%;font-size:72px;opacity:.85}
-      .ab-bottle-art span{height:90px;width:22%;max-width:76px}
       .ab-carousel-arrow{width:34px;height:34px;font-size:24px}
       .ab-carousel-prev{left:8px} .ab-carousel-next{right:8px}
       .ab-carousel-dots{bottom:8px;gap:8px}
@@ -1098,7 +1065,7 @@
       }
       /* Banners à prova de erro: se o .webp do banner não existir, procura .png/.jpg/.jpeg e, se ainda
          faltar, usa a imagem do outro tamanho (celular <-> computador). Sem imagem nenhuma, o banner sai
-         do carrossel; o 4º mantém o layout de reserva. */
+         do carrossel, com a bolinha (os 10 iguais; o 4º não tem mais texto de reserva, Luciano 22/12). */
       /*ab-banner-candidates:inicio*/
       function abBannerCandidates(base, slot, mobile){
         const exts = ['webp','png','jpg','jpeg'];
@@ -1126,8 +1093,7 @@
         const slide = img.closest('.ab-banner-slide');
         img.classList.remove('is-loaded');
         slide.classList.remove('has-image');
-        if (slide.querySelector('.ab-banner-fallback')) { slide.classList.add('image-failed'); }
-        else abBannerRemove(slide);
+        abBannerRemove(slide);
       }
       async function abBannerSearch(img){
         if (img.dataset.bannerSearching === '1') return;
@@ -1145,7 +1111,7 @@
         img.src = found;
       }
       root.querySelectorAll('.ab-banner-file').forEach(img => {
-        const loaded = () => { img.classList.add('is-loaded'); img.closest('.ab-banner-slide').classList.add('has-image'); img.closest('.ab-banner-slide').classList.remove('image-failed'); };
+        const loaded = () => { img.classList.add('is-loaded'); img.closest('.ab-banner-slide').classList.add('has-image'); };
         if (img.complete && img.naturalWidth > 0) loaded();
         else if (img.complete && img.dataset.bannerSlot) abBannerSearch(img);
         img.addEventListener('load', loaded);
@@ -1153,8 +1119,7 @@
           img.classList.remove('is-loaded');
           if (img.dataset.bannerSlot && img.dataset.bannerFallback !== '1') { abBannerSearch(img); return; }
           img.closest('.ab-banner-slide').classList.remove('has-image');
-          if (img.closest('.ab-banner-slide').querySelector('.ab-banner-fallback')) { img.closest('.ab-banner-slide').classList.add('image-failed'); }
-          else abBannerRemove(img.closest('.ab-banner-slide'));
+          abBannerRemove(img.closest('.ab-banner-slide'));
         });
       });
       let active = 0, timer = null;
@@ -1171,6 +1136,7 @@
       let lightbox = null;
       let lightboxImage = null;
       let closeLightbox = null;
+      let prepararToque = function(){};
       if (mobileBannerZoom) {
         lightbox = document.createElement('div');
         lightbox.className = 'ab-banner-lightbox';
@@ -1198,7 +1164,7 @@
         closeButton.addEventListener('click', closeLightbox);
         lightbox.addEventListener('click', function(event){ if(event.target === lightbox) closeLightbox(); });
         document.addEventListener('keydown', function(event){ if(event.key === 'Escape') closeLightbox(); });
-        slides.forEach(function(slide){
+        prepararToque = function(slide){
           slide.classList.add('ab-banner-tap-target');
           slide.addEventListener('click', function(event){
             if (!slide.classList.contains('is-active') || event.target.closest('button, a')) return;
@@ -1214,11 +1180,49 @@
             lightbox.classList.add('is-open');
             document.body.classList.add('ab-banner-lightbox-open');
           });
-        });
+        };
+        slides.forEach(prepararToque);
       }
       root.querySelector('.ab-carousel-prev').addEventListener('click',()=>{show(active-1);start();});
       root.querySelector('.ab-carousel-next').addEventListener('click',()=>{show(active+1);start();});
-      dots.forEach(dot=>dot.addEventListener('click',()=>{show(dots.indexOf(dot));start();}));
+      const prepararBolinha = dot=>dot.addEventListener('click',()=>{show(dots.indexOf(dot));start();});
+      dots.forEach(prepararBolinha);
+      /* Banner a mais (6º a 10º ou de uma data): só entra depois que a imagem abriu, então nunca fica em branco.
+         Quem chama é o bloco ab-banners-programados. b = { ordem, pc, celular, alt }. */
+      const ordemDe = slide => Number(slide.dataset.ordem || Number(slide.dataset.slide) + 1);
+      window.abBannerAdicionar = async function(b){
+        const pasta = '/site/banners/';
+        if (!(await abBannerProbe(pasta + encodeURIComponent(bannerMobileQuery.matches ? b.celular : b.pc)))) return false;
+        const slide = document.createElement('div');
+        slide.className = 'ab-banner-slide has-image';
+        slide.dataset.ordem = String(b.ordem);
+        slide.setAttribute('aria-hidden','true');
+        const picture = document.createElement('picture');
+        const source = document.createElement('source');
+        source.media = '(max-width: 768px)';
+        source.srcset = pasta + encodeURIComponent(b.celular);
+        const img = document.createElement('img');
+        img.className = 'ab-hero-produced-image ab-banner-file is-loaded';
+        img.alt = b.alt;
+        img.addEventListener('error', () => abBannerRemove(slide));
+        img.src = pasta + encodeURIComponent(b.pc);
+        picture.append(source, img);
+        slide.append(picture);
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.setAttribute('aria-label', b.alt);
+        let i = slides.findIndex(s => ordemDe(s) > b.ordem);
+        if (i < 0) i = slides.length;
+        const atual = slides[active];
+        slides[0].parentElement.insertBefore(slide, slides[i] || null);
+        dots[0].parentElement.insertBefore(dot, dots[i] || null);
+        slides.splice(i, 0, slide);
+        dots.splice(i, 0, dot);
+        prepararToque(slide);
+        prepararBolinha(dot);
+        show(slides.indexOf(atual));
+        return true;
+      };
       root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
       root.addEventListener('focusin',stop);root.addEventListener('focusout',start);
       document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
@@ -4287,6 +4291,24 @@
       : { tema: "", fonte: "planilha", frases: frasesDe(null) };
   }
 
+  /* Datas que estão valendo hoje, para os BANNERS programados (Luciano 22/12): aqui podem ser duas ao mesmo tempo
+     (Black Friday dentro do Natal); a que começou antes vem primeiro. Sem planilha e sem nada guardado = nenhuma
+     (banner de data nunca aparece por engano). */
+  function noPeriodo(dados, hoje, pedidoLink) {
+    var link = nomeCurto(pedidoLink);
+    if (link) return link === "off" || link === "desligado" ? [] : [link];
+    var lista = dados && Array.isArray(dados.temas) ? dados.temas : null;
+    if (!lista) return [];
+    var controle = nomeCurto(dados.temaControle);
+    if (controle === "desligado" || controle === "desativado") return [];
+    if (controle && controle !== "automatico") return [controle];
+    return lista.map(function (t) {
+      return { n: nomeCurto(t && (t.tema || t.nome)), c: t && semAcento(t.situacao) === "ativo" ? comecoSeDentro(t, hoje) : null };
+    }).filter(function (x) { return x.n && x.c !== null; })
+      .sort(function (a, b) { return a.c - b.c; })
+      .map(function (x) { return x.n; });
+  }
+
   /* ---------- leitura guardada neste aparelho ---------- */
   function guardar(dados) {
     try {
@@ -4306,13 +4328,14 @@
   }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {};
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [];
   function fechar(dados) {
     if (resultado) return;
     enfeitesLidos = dados && dados.temaEnfeites && typeof dados.temaEnfeites === "object" ? dados.temaEnfeites : {};
     var pedido = "";
     try { pedido = new URLSearchParams(window.location.search).get("tema") || ""; } catch (e) { pedido = ""; }
     resultado = decidir(dados, new Date(), pedido);
+    datasDeHoje = noPeriodo(dados, new Date(), pedido);
     var fila = esperando; esperando = [];
     fila.forEach(function (cb) { try { cb(); } catch (e) { /* um tema com erro não derruba o outro */ } });
   }
@@ -4350,6 +4373,8 @@
 
   window.abTemas = {
     decidir: decidir,
+    noPeriodo: noPeriodo,
+    datasDeHoje: function () { return datasDeHoje.slice(); },
     quandoDecidir: quandoDecidir,
     ligado: ligado,
     enfeite: enfeite,
@@ -4373,6 +4398,40 @@
       fechar(dados && Array.isArray(dados.temas) ? dados : null);
     })
     .catch(function () { clearTimeout(relogio); fechar(guardado()); });
+})();
+</script>
+
+<!-- ===== BANNERS PROGRAMADOS (Luciano 22/12/2026) =====
+     Banners 6 a 10 (sempre) e um banner para cada data comemorativa (pais.webp, maes.webp, natal.webp...), que só
+     aparece dentro das datas da aba "Temas" da planilha, depois dos normais. A lista do que existe na pasta é gravada
+     na publicação (/site/banners/lista.json, vite.config.ts). Fora da data a imagem nem é baixada.
+     Prévia: ?tema=pais. Testes: src/domain/bannersProgramados.test.ts. ===== -->
+<script id="ab-banners-programados">
+(function () {
+  "use strict";
+  /*ab-banners-escolher:inicio*/
+  function escolher(lista, datas) {
+    var nomes = { carnaval: "Carnaval", pascoa: "Páscoa", maes: "Dia das Mães", namorados: "Dia dos Namorados", pais: "Dia dos Pais",
+      oktoberfest: "Oktoberfest", halloween: "Halloween", blackfriday: "Black Friday", natal: "Natal" };
+    var saida = [], normais = (lista && lista.normais) || {}, deData = (lista && lista.datas) || {};
+    Object.keys(normais).forEach(function (n) {
+      saida.push({ ordem: Number(n), pc: normais[n].pc, celular: normais[n].celular, alt: "Banner " + n + " da Artesanal Blumenau" });
+    });
+    datas.forEach(function (d, i) {
+      var chave = d.replace(/^dia-d(?:as|os|e|a|o)-/, "").replace(/-/g, "");
+      if (!nomes[chave] || !deData[chave]) return;
+      saida.push({ ordem: 100 + i, pc: deData[chave].pc, celular: deData[chave].celular, alt: "Banner de " + nomes[chave] + " da Artesanal Blumenau" });
+    });
+    return saida;
+  }
+  /*ab-banners-escolher:fim*/
+  if (!window.abBannerAdicionar || !window.abTemas || typeof fetch !== "function") return;
+  window.abTemas.quandoDecidir(function () {
+    fetch("/site/banners/lista.json", { cache: "no-cache" })
+      .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); })
+      .then(function (lista) { escolher(lista, window.abTemas.datasDeHoje()).forEach(function (b) { window.abBannerAdicionar(b); }); })
+      .catch(function () { /* sem a lista: ficam só os banners de sempre */ });
+  });
 })();
 </script>
 
@@ -4470,7 +4529,6 @@
     /* detalhes de cor */
     ".ab-natal-on .filter-btn.bg-brand-gold{box-shadow:0 0 0 1px rgba(223,192,131,.6),0 4px 20px rgba(200,16,46,.55)}",
     ".ab-natal-on ::-webkit-scrollbar-thumb:hover{background:#c8102e}",
-    ".ab-natal-on .ab-banner-fallback h2{text-shadow:0 0 22px rgba(197,160,89,.4)}",
 
     /* neve */
     "#ab-natal-neve{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:54}",

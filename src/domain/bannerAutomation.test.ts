@@ -14,7 +14,7 @@ function candidatesFn(): (base: string, slot: number, mobile: boolean) => string
   return new Function(`${m[1]}; return abBannerCandidates;`)();
 }
 
-test('banners: cada um dos 5 sabe o seu número (data-banner-slot 1 a 5, em ordem)', () => {
+test('banners: cada um dos 5 da página sabe o seu número (data-banner-slot 1 a 5, em ordem)', () => {
   const slots = [...html.matchAll(/<img[^>]*class="[^"]*ab-banner-file[^"]*"[^>]*data-banner-slot="(\d)"/g)].map((m) => m[1]);
   assert.deepEqual(slots, ['1', '2', '3', '4', '5']);
 });
@@ -33,11 +33,11 @@ test('banners: computador procura .webp, .png, .jpg, .jpeg e depois usa a imagem
   ]);
 });
 
-test('banners: sem imagem nenhuma, o banner sai do carrossel (com a bolinha); o 4º mantém o layout de reserva', () => {
+test('banners: sem imagem nenhuma, o banner sai do carrossel com a bolinha (o 4º também, desde 22/12)', () => {
   assert.match(html, /function abBannerRemove\(/);
   assert.match(html, /slides\.splice\(/);
   assert.match(html, /dots\.splice\(/);
-  assert.match(html, /\.ab-banner-fallback'\)\) \{[^}]*classList\.add\('image-failed'\)/);
+  assert.match(html, /function abBannerFailed\(img\)\{[^}]*abBannerRemove\(slide\);\s*\}/);
   // A bolinha clicada leva ao banner certo mesmo depois de algum sair.
   assert.match(html, /show\(dots\.indexOf\(dot\)\)/);
 });
@@ -57,9 +57,9 @@ test('ajudante dos banners: nomes que o dono pode subir viram o nome certo em .w
   assert.deepEqual(bannerTargetName('5.webp'), { slot: 5, mobile: false, target: '5.webp' });
 });
 
-test('ajudante dos banners: ignora o que não é banner de 1 a 5', () => {
+test('ajudante dos banners: ignora o que não é banner (número de 1 a 10 ou data)', () => {
   assert.equal(bannerTargetName('LEIA-ME.txt'), null);
-  assert.equal(bannerTargetName('6.png'), null);
+  assert.equal(bannerTargetName('11.png'), null);
   assert.equal(bannerTargetName('12.png'), null);
   assert.equal(bannerTargetName('foto.png'), null);
 });

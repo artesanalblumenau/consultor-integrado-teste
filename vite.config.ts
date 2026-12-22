@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {bannerList} from './src/domain/bannerNames';
 
 export default defineConfig(() => {
   return {
@@ -25,6 +26,17 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+        },
+      },
+      // Lista dos banners que existem na pasta (6 a 10 e os das datas comemorativas), lida pela página
+      // (bloco ab-banners-programados): sem ela a página teria de adivinhar arquivos que não existem.
+      {
+        name: 'lista-de-banners',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          const pasta = path.resolve(__dirname, 'dist/site/banners');
+          if (error || !fs.existsSync(pasta)) return;
+          fs.writeFileSync(path.join(pasta, 'lista.json'), JSON.stringify(bannerList(fs.readdirSync(pasta))));
         },
       },
     ],

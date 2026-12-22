@@ -12,9 +12,7 @@ test('os 5 banners existem e todos carregam logo que a página abre (nenhum "só
   for (const img of bannerImgs) assert.doesNotMatch(img, /loading="lazy"/, img);
 });
 
-test('o layout antigo de reserva fica escondido por padrão e só aparece se a imagem falhar', () => {
-  assert.match(html, /\.ab-banner-fallback\{[^}]*visibility:hidden/);
-  assert.match(html, /\.ab-banner-slide\.image-failed \.ab-banner-fallback\{visibility:visible\}/);
-  assert.match(html, /\.ab-tip-novidades:not\(\.image-failed\)\{background:#101114\}/);
-  assert.match(html, /closest\('\.ab-banner-slide'\)\.classList\.add\('image-failed'\)/);
+test('não existe mais layout antigo de reserva: banner sem imagem sai do carrossel (Luciano 22/12)', () => {
+  assert.doesNotMatch(html, /ab-banner-fallback|image-failed|ab-tip-/);
+  assert.match(html, /function abBannerFailed\(img\)\{[^}]*abBannerRemove\(slide\);\s*\}/);
 });
