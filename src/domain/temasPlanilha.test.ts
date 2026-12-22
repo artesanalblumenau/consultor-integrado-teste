@@ -102,9 +102,11 @@ test('"Preparar aba Temas": aba no FIM, controle AUTOMÁTICO, títulos + explica
   // Avisos na coluna G
   assert.match(t.linhas[5][6], /Sem data: não liga/);
   // Páscoa ficou pronta em 19/12 15h10 e o Dia das Mães em 19/12 18h44: o aviso de "não existe" vale para os temas
-  // ainda não feitos (Dia dos Pais, linha 10 da aba).
-  assert.match(t.linhas[9][6], /Ainda não existe no site/);
+  // ainda não feitos (desde 22/12, com o Dia dos Pais pronto, o exemplo é a Oktoberfest, linha 11 da aba).
+  assert.match(t.linhas[10][6], /Ainda não existe no site/);
+  assert.equal(t.linhas[10][0], 'Oktoberfest');
   assert.equal(t.linhas[9][0], 'Dia dos Pais');
+  assert.match(t.linhas[9][6], /Sem data: não liga/);
 });
 
 test('o Natal entra com as datas que já estão no ar (03/11/2026 a 04/01/2027), para não sumir ao colar', () => {
@@ -159,10 +161,10 @@ test('avisos: data errada, fim antes do início, DESATIVADO, e "Hoje no site" co
   t.linhas[0][1] = 'DESLIGADO';
   g.conferirTemas();
   assert.equal(t.linhas[1][1], 'Nenhum tema');
-  // 19/12 18h44: o Dia das Mães ficou pronto; o exemplo de tema que ainda não existe passou a ser o Dia dos Pais.
-  t.linhas[0][1] = 'Dia dos Pais';
+  // 19/12 18h44: o Dia das Mães ficou pronto; o exemplo de tema que ainda não existe passou a ser a Oktoberfest (22/12).
+  t.linhas[0][1] = 'Oktoberfest';
   g.conferirTemas();
-  assert.match(t.linhas[1][1], /Dia dos Pais \(ainda não existe no site/);
+  assert.match(t.linhas[1][1], /Oktoberfest \(ainda não existe no site/);
 });
 
 test('mesma regra do site: o "tema do dia" da planilha é igual ao do motor da página', () => {
@@ -204,7 +206,7 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   const g = carregar(abas);
   g.prepararAbaTemas();
   const t = abas[1];
-  // 19/12 18h44: o Dia das Mães ficou pronto (7 caixinhas); o exemplo de tema sem enfeites passou a ser o Dia dos Pais.
+  // 19/12 18h44: o Dia das Mães ficou pronto (7 caixinhas); o Dia dos Pais em 22/12 (6 caixinhas); o exemplo de tema sem enfeites passou a ser a Oktoberfest.
   const carnaval = t.linhas[5], natal = t.linhas[13], maes = t.linhas[7], pais = t.linhas[9];
   assert.equal(carnaval[0], 'Carnaval');
   assert.deepEqual(JSON.parse(JSON.stringify(pares(carnaval))), [
@@ -215,7 +217,9 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   assert.equal(pares(natal).length, 7);
   assert.ok(pares(natal).every((p) => p[1] === true));
   assert.equal(pais[0], 'Dia dos Pais');
-  assert.equal(pares(pais).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
+  assert.equal(pares(pais).length, 6, 'Dia dos Pais (pronto em 22/12): 6 caixinhas');
+  assert.equal(t.linhas[10][0], 'Oktoberfest');
+  assert.equal(pares(t.linhas[10]).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
   assert.equal(maes[0], 'Dia das Mães');
   assert.equal(pares(maes).length, 7, 'Dia das Mães (pronto em 19/12): 7 caixinhas');
   assert.equal(pares(t.linhas[6]).length, 7, 'Páscoa (pronta em 19/12; perseguição + coelhinho no rodapé): 7 caixinhas');

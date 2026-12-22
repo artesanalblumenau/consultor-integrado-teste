@@ -6203,6 +6203,250 @@
 });
 </script>
 
+<!-- ===== TEMA DO DIA DOS PAIS (Luciano 22/12/2026): o site muda de cara =====
+     Liga pelo MOTOR DE TEMAS (planilha MENSAGENS DO SITE, aba Temas, linha "Dia dos Pais")
+     ou pelo link ?tema=pais. Testes: src/domain/temaPais.test.ts. ===== -->
+<script id="ab-pais">
+/* ==========================================================
+   TEMA DO DIA DOS PAIS – Artesanal Blumenau
+   Primeiro tema que muda o FUNDO do site (Luciano 22/12: "eu queria mudar um pouco a cara do site"):
+   logo abaixo do banner, a FOTO do pai e do filho pescando ao amanhecer; o resto do site vira a água do lago e os
+   cards continuam escuros (os perfumes ficam legíveis). A pescaria fica SÓ na cena; os outros elementos são do Dia dos
+   Pais: faixa, gravatinha nos cards, coraçõezinhos dourados no "Adicionar" e um presente com gravata no rodapé.
+   Nada cai e nada corre pela tela. Movimento só com CSS (transform e opacity): barco e reflexo balançam, água e névoa
+   se mexem, a boia do pai fica calma e a do filho afunda (ele fisgou) a cada 8 s. Fora da tela, tudo para.
+   Imagens (fotos do GPT; barco recortado da 1ª foto comparando com a foto sem barco) em /site/imagens/temas/dia-dos-pais/.
+   Cada item tem a sua caixinha na linha "Dia dos Pais" da aba Temas.
+   Para testar fora da época: endereço-do-site/?tema=pais   (desligar num teste: ?tema=off)
+   ========================================================== */
+(window.abTemas ? window.abTemas.quandoDecidir : function (f) { f(); })(function () {
+  "use strict";
+  var NOME = window.abTemas && (window.abTemas.ligado("dia-dos-pais") === true || window.abTemas.ligado("pais") === true)
+    ? (window.abTemas.ligado("pais") === true ? "pais" : "dia-dos-pais") : "";
+  if (!NOME) return;
+
+  var PASTA = "/site/imagens/temas/dia-dos-pais/";
+  var CONFIG = {
+    faixa: "✦ Feliz Dia dos Pais ✦ Os melhores momentos são ao lado dele ✦",
+    faixaCelular: "✦ Feliz Dia dos Pais ✦",
+    titulo: "Feliz Dia dos Pais",
+    frase: "Os melhores momentos são ao lado dele"
+  };
+  var frases = window.abTemas.frases(NOME);
+  function tem(id) { return !window.abTemas.enfeite || window.abTemas.enfeite("dia-dos-pais", id); }
+  var LIGADO = {
+    faixa: tem("faixa"), cenario: tem("cenario"), boias: tem("boias"), gravataCards: tem("gravata-cards"),
+    coracoesAdicionar: tem("coracoes-adicionar"), presenteRodape: tem("presente-rodape")
+  };
+  var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* ====================== CSS ====================== */
+  var css = [
+    "#ab-pais-faixa{position:relative;z-index:41;text-align:center;padding:9px 14px;font-family:'Cinzel',Georgia,serif;font-weight:600;",
+    "font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:#FFE9A8;text-shadow:0 1px 2px rgba(0,0,0,.6);",
+    "border-bottom:1px solid rgba(197,160,89,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
+    "background:linear-gradient(90deg,#071a28 0%,#12344a 30%,#1b4a66 50%,#12344a 70%,#071a28 100%)}",
+    "@media(max-width:639px){#ab-pais-faixa{font-size:9.5px;letter-spacing:.14em;padding:7px 10px}}",
+
+    /* ---------- cenário: fundo do site e cores em volta (só com a caixinha marcada: classe abp-cenario-on) ---------- */
+    "@font-face{font-family:'Yellowtail AB';font-display:swap;src:url(" + PASTA + "yellowtail.woff2) format('woff2')}",
+    "body.abp-cenario-on{background:#102936 url(" + PASTA + "agua.webp) 0 0/760px!important}",
+    ".abp-cenario-on>header{background:rgba(10,34,51,.96)!important;border-color:rgba(240,197,128,.45)!important}",
+    ".abp-cenario-on>footer{background:#071a28!important}",
+    ".abp-cenario-on .ab-top5-section,.abp-cenario-on .ab-poll-section{background:rgba(10,34,51,.95);border-color:rgba(240,197,128,.45)}",
+    ".abp-cenario-on #catalogHeadingRow{border-color:rgba(240,197,128,.5)}",
+    ".abp-cenario-on #catalogHeadingRow h2,.abp-cenario-on #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
+    ".abp-cenario-on #catalogHeadingRow p,.abp-cenario-on #perfumeSortToolbar label{color:#eef4f7}",
+    ".abp-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(10,34,51,.97),rgba(7,26,40,.97))!important;",
+    "border-color:rgba(240,197,128,.5);box-shadow:0 10px 26px rgba(0,0,0,.4)}",
+    ".abp-cenario-on #perfumesListContainer .perfume-image-trigger{background:#05141f!important}",
+    ".abp-cenario-on .filter-btn.bg-brand-surface,.abp-cenario-on #perfumeSortSelect,.abp-cenario-on .size-choice{background-color:#0a2233;border-color:rgba(240,197,128,.5)}",
+
+    /* ---------- a cena logo abaixo do banner ---------- */
+    /* --l = onde fica a linha da água do barco; em tela muito larga desce um pouco, para o título continuar no céu */
+    "#abp-cena{--l:clamp(400px,58px + 25vw,560px);position:relative;height:calc(var(--l) + 70px)}",
+    ".abp-titulo{position:absolute;left:6%;top:40px;margin:0;color:#12334a;pointer-events:none}",
+    ".abp-titulo b{display:block;font:400 clamp(44px,5.2vw,72px)/1.1 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 12px rgba(255,255,255,.4)}",
+    ".abp-titulo span{font-weight:600;font-size:17px;letter-spacing:.04em}",
+    /* passa por trás do que vem depois (Os mais vistos, título) e some na água escura */
+    ".abp-corte{--w:max(100vw,1160px);position:absolute;left:0;right:0;top:0;height:calc(var(--l) + 400px);overflow:hidden;z-index:-1;pointer-events:none;",
+    "-webkit-mask-image:linear-gradient(#000 calc(var(--l) + 80px),transparent calc(var(--l) + 330px));mask-image:linear-gradient(#000 calc(var(--l) + 80px),transparent calc(var(--l) + 330px))}",
+    ".abp-foto{position:absolute;width:var(--w);left:50%;margin-left:calc(var(--w)/-2);aspect-ratio:1536/1024;top:calc(var(--l) - var(--w)*.4232)}",
+    ".abp-foto>*{position:absolute}",
+    ".abp-foto img{max-width:none;height:auto}",
+    ".abp-lago{inset:0;width:100%;height:100%!important}",
+    ".abp-agua{left:-1%;width:102%;top:51.5%;bottom:0;background:url(" + PASTA + "lago.webp) 50% 100%/100% auto;",
+    "-webkit-mask-image:repeating-linear-gradient(transparent 0 .5%,#000 1.1% 1.7%,transparent 2.3%);mask-image:repeating-linear-gradient(transparent 0 .5%,#000 1.1% 1.7%,transparent 2.3%);",
+    "animation:abp-agua 4s ease-in-out infinite alternate}",
+    ".abp-agua2{-webkit-mask-image:repeating-linear-gradient(#000 0 .4%,transparent 1% 2.2%,#000 2.8%);mask-image:repeating-linear-gradient(#000 0 .4%,transparent 1% 2.2%,#000 2.8%);animation-name:abp-agua2}",
+    "@keyframes abp-agua{from{transform:translate(-.45%,-.12%)}to{transform:translate(.45%,.12%)}}",
+    "@keyframes abp-agua2{from{transform:translate(.4%,.1%)}to{transform:translate(-.4%,-.1%)}}",
+    ".abp-nevoa{left:-10%;width:120%;top:43%;height:9%;animation:abp-nevoa 8s ease-in-out infinite alternate;",
+    "background:radial-gradient(ellipse 22% 50% at 22% 55%,rgba(255,227,189,.6),transparent),radial-gradient(ellipse 26% 45% at 60% 60%,rgba(255,223,181,.53),transparent),radial-gradient(ellipse 18% 45% at 88% 55%,rgba(255,230,196,.53),transparent)}",
+    "@keyframes abp-nevoa{from{transform:translateX(-3%)}to{transform:translateX(3%)}}",
+    ".abp-barco{left:34.896%;top:36.328%;width:30.469%;transform-origin:52% 96%;animation:abp-barco 4s ease-in-out infinite alternate}",
+    "@keyframes abp-barco{from{transform:translateY(-.9%) rotate(-.75deg)}to{transform:translateY(.9%) rotate(.75deg)}}",
+    ".abp-reflexo{left:38.411%;top:62.109%;width:24.74%;transform-origin:50% 0;animation:abp-reflexo 4s ease-in-out infinite alternate}",
+    "@keyframes abp-reflexo{from{transform:skewX(.9deg) scaleY(.985)}to{transform:skewX(-.9deg) scaleY(1.02)}}",
+    ".abp-linhas{inset:0;width:100%;height:100%}",
+    ".abp-calma,.abp-calma-r{animation:abp-calma 4s ease-in-out infinite alternate}.abp-calma-r{animation-name:abp-calma-r}",
+    "@keyframes abp-calma{from{transform:translateY(-.7px)}to{transform:translateY(1.1px)}}@keyframes abp-calma-r{from{transform:translateY(.7px)}to{transform:translateY(-1.1px)}}",
+    ".abp-fisga{animation:abp-fisga 8s ease-in-out infinite}.abp-fisga-r{animation:abp-fisga-r 8s ease-in-out infinite}.abp-fisga-l{animation:abp-fisga-l 8s linear infinite}",
+    "@keyframes abp-fisga{0%,100%{transform:translateY(0px)}14%{transform:translateY(1px)}28%{transform:translateY(-0.7px)}42%{transform:translateY(0.8px)}50%{transform:translateY(0px)}52%{transform:translateY(5px)}55%{transform:translateY(0.5px)}58%{transform:translateY(0px)}61%{transform:translateY(21px)}73%{transform:translateY(21px)}78%{transform:translateY(-2px)}84%{transform:translateY(1.6px)}91%{transform:translateY(-0.6px)}}",
+    "@keyframes abp-fisga-r{0%,100%{transform:translateY(0px)}14%{transform:translateY(-1px)}28%{transform:translateY(0.7px)}42%{transform:translateY(-0.8px)}50%{transform:translateY(0px)}52%{transform:translateY(-5px)}55%{transform:translateY(-0.5px)}58%{transform:translateY(0px)}61%{transform:translateY(-21px)}73%{transform:translateY(-21px)}78%{transform:translateY(2px)}84%{transform:translateY(-1.6px)}91%{transform:translateY(0.6px)}}",
+    "@keyframes abp-fisga-l{0%,59%{opacity:1}61%,74%{opacity:0}77%,100%{opacity:1}}",
+    ".abp-onda{transform-origin:1062px 640px;opacity:0;animation:abp-onda 8s cubic-bezier(.2,.6,.4,1) infinite}.abp-onda2{animation-name:abp-onda2}.abp-onda3{animation-name:abp-onda3}",
+    "@keyframes abp-onda{0%,51%{transform:scale(.2);opacity:0}53%{opacity:.55}70%,100%{transform:scale(1.5);opacity:0}}",
+    "@keyframes abp-onda2{0%,59.5%{transform:scale(.25);opacity:0}62%{opacity:.95}86%,100%{transform:scale(3);opacity:0}}",
+    "@keyframes abp-onda3{0%,75%{transform:scale(.25);opacity:0}78%{opacity:.8}98%,100%{transform:scale(2.5);opacity:0}}",
+    /* cena fora da tela: tudo parado (não gasta bateria) */
+    "#abp-cena.abp-parada *{animation-play-state:paused!important}",
+    "@media(prefers-reduced-motion:reduce){#abp-cena *{animation:none!important}}",
+    "@media(max-width:699px){#abp-cena{--l:228px;height:272px}.abp-corte{--w:660px;height:470px;-webkit-mask-image:linear-gradient(#000 285px,transparent 420px);mask-image:linear-gradient(#000 285px,transparent 420px)}",
+    ".abp-titulo{left:0;right:0;top:8px;text-align:center}.abp-titulo b{font-size:38px}.abp-titulo span{font-size:13px}}",
+    /* some junto com o banner (busca, Informações) */
+    "body.ab-search-active #abp-cena,body.ab-info-view-active #abp-cena,#abp-cena.abp-sem-banner{display:none}",
+
+    /* ---------- gravatinha no alto de cada card, como se ele estivesse arrumado ---------- */
+    ".abp-cards-on #perfumesListContainer>*{position:relative}",
+    ".abp-cards-on #perfumesListContainer>*::after{content:'';position:absolute;top:-13px;left:50%;margin-left:-26px;width:52px;height:27px;",
+    "background:url(" + PASTA + "gravata.webp) center/contain no-repeat;pointer-events:none;z-index:3;filter:drop-shadow(0 0 1px rgba(255,226,160,.75)) drop-shadow(0 3px 3px rgba(0,0,0,.5))}",
+    "@media(max-width:1023px){.abp-cards-on #perfumesListContainer>*::after{left:auto;right:16px;margin-left:0}}",
+
+    /* ---------- presente com gravata acima do rodapé ---------- */
+    "#abp-faixa-rodape{position:relative;height:200px;width:100%;overflow:hidden;pointer-events:none}",
+    "#abp-faixa-rodape img{position:absolute;right:4%;bottom:0;height:185px;width:auto;filter:drop-shadow(0 0 1px rgba(255,226,160,.5)) drop-shadow(0 6px 10px rgba(0,0,0,.55))}",
+    "@media(max-width:639px){#abp-faixa-rodape{height:150px}#abp-faixa-rodape img{height:138px;right:5%}}",
+    "body.ab-info-view-active #abp-faixa-rodape{display:none}",
+    ".abp-coracao{position:absolute;left:0;top:0;pointer-events:none;z-index:60}"
+  ];
+
+  /* ====================== a cena ====================== */
+  function boia(x, y, c, i) {
+    var corpo = '<path d="M' + x + ' ' + (y - 17) + 'v7" stroke="#2b1a14" stroke-width="1.1"/>' +
+      '<path d="M' + x + ' ' + (y - 11.5) + 'c2.6 1 4 3.4 4 6.2l-.2 2.3h-7.6l-.2-2.3c0-2.8 1.4-5.2 4-6.2Z" fill="url(#abp-v)"/>' +
+      '<path d="M' + (x - 3.8) + ' ' + (y - 3) + 'h7.6c-.2 3.4-1.6 6-3.8 8.6c-2.2-2.6-3.6-5.2-3.8-8.6Z" fill="url(#abp-b)"/>' +
+      '<path d="M' + (x - 3.9) + ' ' + (y - 3) + 'h7.8" stroke="#3a241b" stroke-width=".7" opacity=".7"/>';
+    return '<mask id="abp-m' + i + '"><rect x="' + (x - 20) + '" y="' + y + '" width="40" height="20" fill="url(#abp-rf)"/></mask>' +
+      '<g mask="url(#abp-m' + i + ')"><g class="' + c + '-r"><g transform="translate(0 ' + 2 * y + ') scale(1 -1)" filter="url(#abp-s2)" opacity=".85">' + corpo + '</g></g></g>' +
+      '<clipPath id="abp-c' + i + '"><path d="M' + (x - 20) + ' ' + (y - 40) + 'h40v39.6q-20 1.6-40 0Z"/></clipPath>' +
+      '<g clip-path="url(#abp-c' + i + ')"><g class="' + c + '" filter="url(#abp-s1)">' + corpo + '</g></g>' +
+      '<path class="' + c + '-l" d="M' + (x - 7) + ' ' + (y + 0.4) + 'q7 1.5 14 0" fill="none" stroke="#ffe0ae" stroke-opacity=".6" stroke-width=".9" filter="url(#abp-s1)"/>';
+  }
+  function linhas() {
+    function g(id, eixo, paradas) {
+      return '<linearGradient id="abp-' + id + '" ' + eixo + '>' + paradas.map(function (p) {
+        return '<stop offset="' + p[0] + '" stop-color="' + p[1] + '"' + (p[2] === undefined ? '' : ' stop-opacity="' + p[2] + '"') + '/>';
+      }).join('') + '</linearGradient>';
+    }
+    var deitado = 'x1="0" x2="1"', empe = 'x1="0" x2="0" y1="0" y2="1"', onda = '"><ellipse cx="1062" cy="640" rx="24" ry="4.6" fill="none" stroke="url(#abp-o)" stroke-width="1.5" filter="url(#abp-s2)"/></g>';
+    return '<svg class="abp-linhas" viewBox="0 0 1536 1024"><defs>' +
+      g('v', deitado, [[0, '#5a1c12'], [.38, '#a83a22'], [.72, '#c8593a'], [.9, '#f0a873'], [1, '#a5502f']]) +
+      g('b', deitado, [[0, '#6f6a63'], [.45, '#b9ae9d'], [.85, '#f3dcb8'], [1, '#a89880']]) +
+      g('f', 'gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="386" y2="630"', [[0, '#2a2a2c', .5], [.35, '#f7dfbb', .34], [1, '#f7e6cc', .16]]) +
+      g('o', empe, [[0, '#22323c', .55], [.5, '#ffdca6', .12], [1, '#ffe3b4', .8]]) +
+      g('rf', empe, [[0, '#fff', .62], [1, '#fff', 0]]) +
+      '<filter id="abp-s1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".38"/></filter>' +
+      '<filter id="abp-s2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".9 .5"/></filter></defs>' +
+      '<g fill="none" stroke="url(#abp-f)"><path d="M551 410Q530 520 505 604"/><path d="M991 386Q1036 515 1062 638"/></g>' +
+      '<g class="abp-onda' + onda + '<g class="abp-onda abp-onda2' + onda + '<g class="abp-onda abp-onda3' + onda +
+      boia(505, 619, 'abp-calma', 0) + boia(1062, 640, 'abp-fisga', 1) + '</svg>';
+  }
+
+  function montarCena() {
+    var banner = document.querySelector(".ab-banner-carousel");
+    if (!banner || document.getElementById("abp-cena")) return;
+    var foto = new Image();
+    // Só entra quando a foto do lago abriu: nunca fica um buraco embaixo do banner.
+    foto.onload = function () {
+      document.body.classList.add("abp-cenario-on");
+      var cena = document.createElement("div");
+      cena.id = "abp-cena";
+      cena.innerHTML = '<div class="abp-corte" aria-hidden="true"><div class="abp-foto"><img class="abp-lago" alt="" src="' + PASTA + 'lago.webp">' +
+        '<i class="abp-agua"></i><i class="abp-agua abp-agua2"></i><i class="abp-nevoa"></i>' +
+        '<img class="abp-reflexo" alt="" src="' + PASTA + 'reflexo.webp"><img class="abp-barco" alt="" src="' + PASTA + 'barco.webp">' +
+        (LIGADO.boias ? linhas() : '') + '</div></div>' +
+        '<p class="abp-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
+      banner.parentNode.insertBefore(cena, banner.nextSibling);
+      function semBanner() { cena.classList.toggle("abp-sem-banner", banner.getBoundingClientRect().height < 40); }
+      if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
+      if (typeof IntersectionObserver === "function") {
+        new IntersectionObserver(function (v) { cena.classList.toggle("abp-parada", !v[v.length - 1].isIntersecting); }).observe(cena);
+      }
+    };
+    foto.src = PASTA + "lago.webp";
+  }
+
+  /* ---------- presente acima do rodapé ---------- */
+  function montarRodape() {
+    var rod = document.querySelector("footer");
+    if (!rod || document.getElementById("abp-faixa-rodape")) return;
+    var f = document.createElement("div");
+    f.id = "abp-faixa-rodape";
+    f.setAttribute("aria-hidden", "true");
+    rod.parentNode.insertBefore(f, rod);
+    var im = new Image();
+    im.alt = "";
+    im.onload = function () { f.appendChild(im); };
+    im.src = PASTA + "presente.webp";
+  }
+
+  /* ---------- coraçõezinhos dourados no "Adicionar"; x, y = posição na página ---------- */
+  var coracao = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#fff2c4"/><stop offset=".45" stop-color="#e5bd67"/><stop offset="1" stop-color="#a97a2c"/></linearGradient></defs>' +
+    '<path d="M16 28C5 19 1 14 1 8.500A7.500 7.500 0 0 1 16 6a7.500 7.500 0 0 1 15 2.500C31 14 27 19 16 28Z" fill="url(#a)" stroke="#7d571c" stroke-width=".8"/></svg>');
+  function coracoesEm(x, y) {
+    for (var i = 0; i < 10; i++) {
+      var s = document.createElement("img"), ang = (i / 10) * 6.28 + rnd(-0.2, 0.2), dist = rnd(38, 80);
+      s.alt = "";
+      s.src = coracao;
+      s.className = "abp-coracao";
+      s.style.width = Math.round(rnd(10, 17)) + "px";
+      document.body.appendChild(s);
+      var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * 0.8 - 14, giro = rnd(-40, 40);
+      s.animate([
+        { transform: "translate(" + x + "px," + y + "px) scale(.5)", opacity: 1 },
+        { transform: "translate(" + (x + dx) + "px," + (y + dy) + "px) rotate(" + giro + "deg) scale(1)", opacity: 1, offset: 0.5 },
+        { transform: "translate(" + (x + dx * 1.1) + "px," + (y + dy - 26) + "px) rotate(" + giro + "deg) scale(.9)", opacity: 0 }
+      ], { duration: rnd(1000, 1400), easing: "cubic-bezier(.2,.7,.4,1)" }).onfinish = (function (el) { return function () { el.remove(); }; })(s);
+    }
+  }
+
+  /* ====================== montar ====================== */
+  function montar() {
+    var estilo = document.createElement("style");
+    estilo.id = "ab-pais-estilo";
+    estilo.textContent = css.join("");
+    document.head.appendChild(estilo);
+    document.body.classList.add("ab-pais-on");
+    if (LIGADO.gravataCards) document.body.classList.add("abp-cards-on");
+    if (LIGADO.faixa) {
+      var faixa = document.createElement("div");
+      faixa.id = "ab-pais-faixa";
+      faixa.setAttribute("aria-hidden", "true");
+      window.abTemas.escreverFaixa(faixa, frases.faixa || CONFIG.faixa, frases.faixaCelular || CONFIG.faixaCelular);
+      document.body.insertBefore(faixa, document.body.firstChild);
+    }
+    if (LIGADO.cenario) montarCena();
+    if (LIGADO.presenteRodape) montarRodape();
+    if (reduzMovimento || typeof Element.prototype.animate !== "function") return;
+    if (LIGADO.coracoesAdicionar) {
+      document.addEventListener("click", function (ev) {
+        var botao = ev.target && ev.target.closest ? ev.target.closest("[data-cart-add]") : null;
+        if (botao && !botao.disabled) {
+          var r = botao.getBoundingClientRect();
+          coracoesEm(r.left + r.width / 2 + (window.pageXOffset || 0), r.top + r.height / 2 + (window.pageYOffset || 0));
+        }
+      }, true);
+    }
+  }
+
+  if (document.body) montar();
+  else document.addEventListener("DOMContentLoaded", montar);
+});
+</script>
+
 <!-- ===== TEMA DO DIA DAS MÃES (Luciano 19/12/2026, mesmo layout dos outros temas, sem o mascote) =====
      Liga pelo MOTOR DE TEMAS (planilha MENSAGENS DO SITE, aba Temas, linha "Dia das Mães")
      ou pelo link ?tema=maes. Testes: src/domain/temaMaes.test.ts. ===== -->

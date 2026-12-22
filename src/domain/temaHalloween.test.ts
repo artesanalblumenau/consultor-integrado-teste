@@ -114,7 +114,7 @@ test('Halloween: cada enfeite obedece a caixinha da planilha e os ids batem com 
   assert.deepEqual(ids, ['faixa', 'morcegos', 'abobora-cards', 'morcegos-adicionar', 'decoracao', 'bruxo', 'bruxa', 'fantasma', 'esqueleto', 'abobora-rodape']);
   for (const id of ids) assert.ok(HW.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(HW, /window\.abTemas\.enfeite\("halloween", id\)/);
-  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "halloween", "natal"\];/);
+  assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"\];/);
 });
 
 test('Halloween: os quadros de cada personagem têm a MESMA caixa (a troca de quadro não pula)', () => {

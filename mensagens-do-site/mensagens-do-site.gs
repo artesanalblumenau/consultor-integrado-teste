@@ -27,7 +27,7 @@
 //   Uma linha por tema: Tema | Início | Fim | Situação (ATIVO/DESATIVADO) | Frase da faixa (computador) | Frase curta (celular) | Aviso.
 //   Sem data = não liga. Dois temas na mesma data: vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
 //   O doGet manda "temaControle" e "temas"; sem a aba Temas, não manda nada (o Natal segue as datas do site).
-//   Prontos no site: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados e Natal (os outros ficam na lista para quando forem feitos).
+//   Prontos no site: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween e Natal (os outros ficam na lista para quando forem feitos).
 //   Caixinhas dos enfeites (Luciano 19/12 14h45): na PRÓPRIA linha de cada tema, a partir da coluna I,
 //   o nome do enfeite e, do lado, a caixinha (I nome, J caixinha, K nome, L caixinha...). Desmarcado = aquele enfeite
 //   não aparece; enfeite fora da linha fica ligado. O doGet manda "temaEnfeites" ({ carnaval: { "mascote-rodape": false, ... } }).
@@ -401,7 +401,7 @@ function onEdit(e) {
 const ABA_TEMAS = "Temas";
 const TEMAS_DA_LISTA = ["Carnaval", "Páscoa", "Dia das Mães", "Dia dos Namorados", "Dia dos Pais",
   "Oktoberfest", "Halloween", "Black Friday", "Natal"];
-const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "halloween", "natal"];
+const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"];
 const LINHA_TITULOS_TEMAS = 4;     // Tema | Início | Fim | Situação | Frase da faixa | Frase curta | Aviso
 const PRIMEIRA_LINHA_TEMAS = 6;    // a linha 5 explica cada coluna
 const COLUNA_ENFEITES = 9;         // na linha de cada tema: I nome do enfeite, J caixinha, K nome, L caixinha...
@@ -436,6 +436,12 @@ const ENFEITES_DA_LISTA = [
   ["Dia dos Namorados", "Cupido atrás do coração (flechada)", "cupido"],
   ["Dia dos Namorados", "Cupido no rodapé", "cupido-rodape"],
   ["Dia dos Namorados", "Coração no rodapé", "coracao-rodape"],
+  ["Dia dos Pais", "Faixa do topo", "faixa"],
+  ["Dia dos Pais", "Cenário: foto da pescaria e fundo do site", "cenario"],
+  ["Dia dos Pais", "Linhas de pesca e boias", "boias"],
+  ["Dia dos Pais", "Gravatinha nos cards", "gravata-cards"],
+  ["Dia dos Pais", "Corações dourados ao clicar em Adicionar", "coracoes-adicionar"],
+  ["Dia dos Pais", "Presente com gravata no rodapé", "presente-rodape"],
   ["Halloween", "Faixa do topo", "faixa"],
   ["Halloween", "Morceguinhos caindo", "morcegos"],
   ["Halloween", "Abobrinha no canto dos cards", "abobora-cards"],
@@ -700,7 +706,7 @@ function conferirTemas() {
     const i = lerDataTema_(t.inicio), f = lerDataTema_(t.fim);
     let aviso;
     if (TEMAS_PRONTOS_NO_SITE.indexOf(nomeCurtoTema_(t.tema)) === -1) {
-      aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Halloween e Natal). Pode deixar a linha.";
+      aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Halloween e Natal). Pode deixar a linha.";
     } else if (!t.inicio || !t.fim) {
       aviso = "Sem data: não liga. Preencha Início e Fim (dd/mm/aaaa).";
     } else if (!i || !f || (!i.a) !== (!f.a)) {
