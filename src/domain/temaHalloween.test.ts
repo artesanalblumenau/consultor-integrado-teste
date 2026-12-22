@@ -101,7 +101,11 @@ test('Halloween: ateliê da bruxa logo abaixo do banner, só depois que as DUAS 
 });
 
 test('Halloween: o mascote bruxo fica atrás da bancada e some de lá enquanto está voando (nunca dois ao mesmo tempo)', () => {
-  assert.match(HW, /body\.abh-bruxo-voando \.abh-balcao\{opacity:0\}/);
+  assert.match(HW, /body\.abh-bruxo-voando \.abh-gente\{opacity:0;/);
+  // Luciano 22/12 16h02: "ele some do nada" → joga a poção na bancada, sobe a fumaça e ele some DENTRO dela; na volta, outra fumaça.
+  assert.match(HW, /body\.abh-bruxo-voando \.abh-frasco\{animation:abh-joga/);
+  assert.match(HW, /body\.abh-bruxo-voando \.abh-puf\{animation:abh-puf /);
+  assert.match(HW, /body\.abh-bruxo-voltou \.abh-puf\{animation:abh-puf-volta/);
   assert.match(HW, /classList\.add\("abh-bruxo-voando"\)/);
   const fim = HW.slice(HW.indexOf('function terminar(el)'), HW.indexOf('function passar(quem)'));
   assert.match(fim, /classList\.remove\("abh-bruxo-voando"\)/);
