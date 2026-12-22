@@ -434,6 +434,7 @@ const TEMAS_DA_LISTA = ["Carnaval", "Páscoa", "Dia das Mães", "Dia dos Namorad
 const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"];
 const LINHA_TITULOS_TEMAS = 4;     // Tema | Início | Fim | Situação | Frase da faixa | Frase curta | Aviso
 const PRIMEIRA_LINHA_TEMAS = 6;    // a linha 5 explica cada coluna
+const COLUNA_TEXTO_FOTO = 8;       // H: texto escrito em cima da foto do tema ("Título | frase"; em branco = o do site)
 const COLUNA_ENFEITES = 9;         // na linha de cada tema: I nome do enfeite, J caixinha, K nome, L caixinha...
 const MAX_ENFEITES_POR_TEMA = 10;
 // Enfeites de cada tema (o "id" é o nome que a página do site usa; não mudar).
@@ -476,10 +477,10 @@ const ENFEITES_DA_LISTA = [
   ["Dia dos Pais", "Corações dourados ao clicar em Adicionar", "coracoes-adicionar"],
   ["Dia dos Pais", "Presente com gravata no rodapé", "presente-rodape"],
   ["Halloween", "Faixa do topo", "faixa"],
-  ["Halloween", "Morceguinhos caindo", "morcegos"],
+  ["Halloween", "Morceguinhos em volta da lua", "morcegos"],
   ["Halloween", "Abobrinha no canto dos cards", "abobora-cards"],
   ["Halloween", "Morceguinhos ao clicar em Adicionar", "morcegos-adicionar"],
-  ["Halloween", "Teias, lua e névoa nas beiradas", "decoracao"],
+  ["Halloween", "Ateliê da bruxa (foto de fundo)", "cenario"],
   ["Halloween", "Mascote bruxo jogando a poção", "bruxo"],
   ["Halloween", "Bruxa voando na vassoura", "bruxa"],
   ["Halloween", "Fantasminha", "fantasma"],
@@ -596,7 +597,7 @@ function lerAbaTemas_() {
   const controle = String(aba.getRange(1, 2).getDisplayValue() || "").trim();
   const temas = [];
   if (ultima >= PRIMEIRA_LINHA_TEMAS) {
-    const valores = aba.getRange(PRIMEIRA_LINHA_TEMAS, 1, ultima - PRIMEIRA_LINHA_TEMAS + 1, 6).getValues();
+    const valores = aba.getRange(PRIMEIRA_LINHA_TEMAS, 1, ultima - PRIMEIRA_LINHA_TEMAS + 1, COLUNA_TEXTO_FOTO).getValues();
     valores.forEach(function (l, i) {
       const nome = String(l[0] || "").trim();
       if (!nome) return;
@@ -607,6 +608,7 @@ function lerAbaTemas_() {
         situacao: String(l[3] || "").trim().toUpperCase(),
         faixa: String(l[4] || "").trim().slice(0, 140),
         faixaCelular: String(l[5] || "").trim().slice(0, 80),
+        textoFoto: String(l[COLUNA_TEXTO_FOTO - 1] || "").trim().slice(0, 120),
         linha: PRIMEIRA_LINHA_TEMAS + i
       });
     });
@@ -637,6 +639,12 @@ function prepararAbaTemas() {
       "Opcional: frase curta para caber numa linha do celular", "O script confere e avisa aqui"]
   ]);
 
+  // Coluna H (Luciano 22/12): o texto que fica em cima da foto. O que ele já escreveu nas linhas não é mexido.
+  aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_TEXTO_FOTO, 2, 1).setValues([
+    ["Texto em cima da foto (título | frase)"],
+    ["Opcional. Ex.: Halloween Artesanal | Perfumes de arrepiar. Em branco = o texto padrão. Vale para Páscoa, Mães, Pais e Halloween"]
+  ]);
+
   // Uma linha por tema (só cria o que falta; datas EM BRANCO, quem preenche é o Luciano)
   const existentes = lerAbaTemas_().temas.map(function (t) { return nomeCurtoTema_(t.tema); });
   TEMAS_DA_LISTA.forEach(function (nome) {
@@ -659,11 +667,11 @@ function prepararAbaTemas() {
 
   // Aparência: títulos normais (letra preta, sem fundo), explicação em cinza
   aba.getRange(1, 1, 2, 1).setFontWeight("bold");
-  aba.getRange(LINHA_TITULOS_TEMAS, 1, 1, 7).setFontWeight("bold").setBackground(null).setFontColor("#000000");
-  aba.getRange(LINHA_TITULOS_TEMAS + 1, 1, 1, 7).setFontStyle("italic").setFontColor("#777777").setWrap(true);
+  aba.getRange(LINHA_TITULOS_TEMAS, 1, 1, COLUNA_TEXTO_FOTO).setFontWeight("bold").setBackground(null).setFontColor("#000000");
+  aba.getRange(LINHA_TITULOS_TEMAS + 1, 1, 1, COLUNA_TEXTO_FOTO).setFontStyle("italic").setFontColor("#777777").setWrap(true);
   aba.setColumnWidth(1, 150); aba.setColumnWidths(2, 2, 110); aba.setColumnWidth(4, 120);
   aba.setColumnWidths(5, 2, 300); aba.setColumnWidth(7, 340);
-  aba.setColumnWidth(8, 30);
+  aba.setColumnWidth(COLUNA_TEXTO_FOTO, 320);
   aba.setFrozenRows(LINHA_TITULOS_TEMAS + 1);
   conferirTemas();
 }

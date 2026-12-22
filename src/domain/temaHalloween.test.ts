@@ -3,8 +3,9 @@
 // O MASCOTE AB de BRUXO, num caldeirão voador, faz a cena (ideia B): para no meio, vira de frente, mexe o caldeirão,
 // joga uma POÇÃO que vem para a tela e estoura em fumacinha roxa com brilhos, pisca e segue.
 // Revezando com ele: bruxa na vassoura (diagonal), fantasminha (surge, flutua, some) e esqueleto (espia da beirada de
-// baixo, acena e desce). Fixos: faixa, morceguinhos caindo, abobrinha nos cards, morceguinhos no "Adicionar",
-// teias/lua/névoa nas beiradas (sem trocar o fundo) e duas abóboras acima do rodapé.
+// baixo, acena e desce). Fixos: faixa, abobrinha nos cards, morceguinhos no "Adicionar" e duas abóboras no rodapé.
+// 22/12/2026 (Luciano): FUNDO NOVO com a foto do ATELIÊ DA BRUXA PERFUMISTA; as figuras voando ficam ("não abro mão") e
+// ficaram maiores no computador. Mudou de propósito: teias do banner, lua do título, névoa e morceguinhos caindo saíram.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,7 +34,7 @@ test('Halloween: o bloco existe, espera o motor e só liga com o tema "halloween
 
 test('Halloween: as imagens existem e são leves', () => {
   const nomes: string[] = ['pocao.webp', 'estouro.webp', 'brilho-1.webp', 'brilho-2.webp', 'brilho-3.webp',
-    'morcego-1.webp', 'morcego-2.webp', 'abobora-card.webp', 'teia.webp', 'lua.webp'];
+    'morcego-1.webp', 'morcego-2.webp', 'abobora-card.webp', 'chamas.webp', 'teias-fundo.webp', 'bruxo-balcao.webp', 'creepster.woff2'];
   for (let i = 1; i <= 9; i++) nomes.push(`bruxo-voando-${i}.webp`);
   for (let i = 1; i <= 8; i++) nomes.push(`bruxo-parada-${i}.webp`);
   for (let i = 1; i <= 6; i++) nomes.push(`bruxa-${i}.webp`);
@@ -44,6 +45,8 @@ test('Halloween: as imagens existem e são leves', () => {
     assert.ok(fs.existsSync(arq), `falta ${nome}`);
     assert.ok(fs.statSync(arq).size < 60_000, `${nome} pesado demais`);
   }
+  for (const nome of ['atelie-apagado.webp', 'atelie-aceso.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 150_000, nome);
+  for (const nome of ['teia.webp', 'lua.webp']) assert.ok(!fs.existsSync(new URL(nome, pasta)), `${nome} não é mais usada`);
   for (const nome of ['rodape-abobora-grande.webp', 'rodape-abobora-pequena.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 120_000);
   assert.match(HW, /var PASTA = "\/site\/imagens\/temas\/halloween\/";/);
 });
@@ -63,7 +66,7 @@ test('Halloween: as figuras voam pela tela toda sem atrapalhar (clique passa, n�
 });
 
 test('Halloween: o mascote bruxo para no meio, joga a poção para a tela, ela estoura e ele segue', () => {
-  assert.match(HW, /bruxo: \{ alturaPc: 110, alturaCelular: 82 \}/);
+  assert.match(HW, /bruxo: \{ alturaPc: 155, alturaCelular: 82 \}/);
   assert.match(HW, /var paraEm = \(vw - larg\) \/ 2;/);
   // 8 quadros da parada: freia, vira, de frente, mexe o caldeirão, pega a poção, JOGA, pisca, vira de volta.
   assert.match(HW, /parada: \[160, 220, 380, 650, 550, 260, 800, 260\]/);
@@ -78,17 +81,42 @@ test('Halloween: bruxa em diagonal, fantasminha que surge e some, esqueleto que 
   assert.match(HW, /function bruxa\(\)/);
   assert.match(HW, /function fantasma\(\)/);
   assert.match(HW, /function esqueleto\(\)/);
-  assert.match(HW, /bruxa: \{ alturaPc: 80, alturaCelular: 64 \}/);
-  assert.match(HW, /fantasma: \{ alturaPc: 70, alturaCelular: 56 \}/);
-  assert.match(HW, /esqueleto: \{ alturaPc: 110, alturaCelular: 86 \}/);
+  assert.match(HW, /bruxa: \{ alturaPc: 118, alturaCelular: 64 \}/);
+  assert.match(HW, /fantasma: \{ alturaPc: 104, alturaCelular: 56 \}/);
+  assert.match(HW, /esqueleto: \{ alturaPc: 155, alturaCelular: 86 \}/);
   // o esqueleto sobe da beirada de baixo da tela
   assert.match(HW, /var base = window\.innerHeight;/);
 });
 
-test('Halloween: decoração só nas beiradas (teias no banner, lua no título, névoa embaixo) e abóboras no rodapé', () => {
-  assert.match(HW, /document\.querySelector\("\.ab-banner-carousel"\)/);
-  assert.match(HW, /document\.getElementById\("catalogHeadingRow"\)/);
-  assert.match(HW, /#abh-nevoa\{position:fixed;left:0;right:0;bottom:0;height:90px;pointer-events:none;/);
+test('Halloween: ateliê da bruxa logo abaixo do banner, só depois que as DUAS fotos abriram; some junto com o banner', () => {
+  assert.match(HW, /foto\.onload = acesa\.onload = function \(\) \{\s*if \(--faltam\) return;\s*document\.body\.classList\.add\("abh-cenario-on"\);/);
+  assert.match(HW, /banner\.parentNode\.insertBefore\(cena, banner\.nextSibling\);/);
+  assert.match(HW, /body\.ab-search-active #abh-cena,body\.ab-info-view-active #abh-cena,#abh-cena\.abh-sem-banner\{display:none\}/);
+  assert.match(HW, /body\.abh-cenario-on\{background:#220f34 url/);
+  assert.match(HW, /\.abh-corte\{[^}]*overflow:hidden;z-index:-1;pointer-events:none/);
+  // as velas acendem uma vez e depois a luz treme
+  assert.match(HW, /\.abh-luz\{[^}]*animation:abh-acende 2\.6s ease-out 1s backwards,abh-treme 3\.7s linear 3\.6s infinite\}/);
+  // nada mais cai por cima dos textos
+  assert.doesNotMatch(HW, /iniciarMorcegos|createElement\("canvas"\)|abh-nevoa|abh-teia/);
+});
+
+test('Halloween: o mascote bruxo fica atrás da bancada e some de lá enquanto está voando (nunca dois ao mesmo tempo)', () => {
+  assert.match(HW, /body\.abh-bruxo-voando \.abh-balcao\{opacity:0\}/);
+  assert.match(HW, /classList\.add\("abh-bruxo-voando"\)/);
+  const fim = HW.slice(HW.indexOf('function terminar(el)'), HW.indexOf('function passar(quem)'));
+  assert.match(fim, /classList\.remove\("abh-bruxo-voando"\)/);
+});
+
+test('Halloween: na cena só se mexem transform e opacity; fora da tela para; menos movimento = parado e aceso', () => {
+  const quadros = [...HW.matchAll(/@keyframes abh-[a-z-]+\{((?:[^{}]+\{[^{}]*\})+)\}/g)];
+  assert.ok(quadros.length >= 10);
+  for (const [, corpo] of quadros) for (const [, regra] of corpo.matchAll(/\{([^{}]*)\}/g))
+    for (const d of regra.split(';').filter(Boolean)) assert.match(d.trim(), /^(transform|opacity):/, d);
+  assert.match(HW, /#abh-cena\.abh-parada \*\{animation-play-state:paused!important\}/);
+  assert.match(HW, /prefers-reduced-motion:reduce\)\{#abh-cena \*\{animation:none!important\}/);
+});
+
+test('Halloween: abóboras no rodapé e abobrinha nos cards', () => {
   assert.match(HW, /\.abh-rodape-grande\{position:absolute;right:3%;bottom:0;height:205px/);
   assert.match(HW, /\.abh-rodape-pequena\{position:absolute;left:3%;bottom:0;height:150px/);
   assert.match(HW, /\.abh-rodape-grande\{height:155px;right:2%\}\.abh-rodape-pequena\{height:108px;left:2%\}/);
@@ -103,15 +131,14 @@ test('Halloween: faixa e frases; menos movimento = só o que fica parado; morceg
   const iReduz = HW.indexOf('if (reduzMovimento ||');
   assert.ok(iReduz > 0);
   assert.ok(HW.indexOf('montarRodape();') < iReduz);
-  assert.ok(HW.indexOf('montarDecoracao();') < iReduz);
-  assert.ok(iReduz < HW.indexOf('iniciarMorcegos();'));
+  assert.ok(HW.indexOf('montarCena();') < iReduz);
   assert.ok(iReduz < HW.indexOf('if (auto) agendar();'));
   assert.match(HW, /closest\("\[data-cart-add\]"\)/);
 });
 
 test('Halloween: cada enfeite obedece a caixinha da planilha e os ids batem com o script', () => {
   const ids = [...GS.matchAll(/\["Halloween", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['faixa', 'morcegos', 'abobora-cards', 'morcegos-adicionar', 'decoracao', 'bruxo', 'bruxa', 'fantasma', 'esqueleto', 'abobora-rodape']);
+  assert.deepEqual(ids, ['faixa', 'morcegos', 'abobora-cards', 'morcegos-adicionar', 'cenario', 'bruxo', 'bruxa', 'fantasma', 'esqueleto', 'abobora-rodape']);
   for (const id of ids) assert.ok(HW.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(HW, /window\.abTemas\.enfeite\("halloween", id\)/);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"\];/);

@@ -4330,9 +4330,10 @@
   }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [];
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], temasLidos = [];
   function fechar(dados) {
     if (resultado) return;
+    temasLidos = dados && Array.isArray(dados.temas) ? dados.temas : [];
     enfeitesLidos = dados && dados.temaEnfeites && typeof dados.temaEnfeites === "object" ? dados.temaEnfeites : {};
     var pedido = "";
     try { pedido = new URLSearchParams(window.location.search).get("tema") || ""; } catch (e) { pedido = ""; }
@@ -4358,6 +4359,16 @@
   function frases(nome) {
     return resultado && resultado.tema === nome ? resultado.frases : { faixa: "", faixaCelular: "" };
   }
+  // Texto escrito em cima da foto do tema (coluna H da aba Temas: "Título | frase"; Luciano 22/12). Em branco = o padrão do tema.
+  // Só o título (sem o "|") = a frase continua a padrão; "Título |" = sem frase. O texto sai escapado (nunca vira código).
+  function textoDaFoto(nome, classe, titulo, frase) {
+    var linha = (temasLidos || []).filter(function (t) { return nomeCurto(t && (t.tema || t.nome)) === nome; })[0];
+    var escrito = String((linha && linha.textoFoto) || "").trim(), p = escrito.split("|");
+    if (p[0].trim()) titulo = p[0].trim().slice(0, 40);
+    if (p.length > 1) frase = p[1].trim().slice(0, 70);
+    function limpo(v) { return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    return '<p class="' + classe + '"><b>' + limpo(titulo) + '</b><span>' + limpo(frase) + '</span></p>';
+  }
   // Escreve a faixa do tema com a frase do computador e, se houver, a frase curta do celular.
   function escreverFaixa(el, textoPc, textoCelular) {
     el.textContent = "";
@@ -4381,6 +4392,7 @@
     ligado: ligado,
     enfeite: enfeite,
     frases: frases,
+    textoDaFoto: textoDaFoto,
     escreverFaixa: escreverFaixa,
     resultado: function () { return resultado; }
   };
@@ -5682,7 +5694,7 @@
         (LIGADO.perseguicao ? '<i class="abo-corrida"><i class="abo-sombra" style="left:3%;width:46%"></i><i class="abo-sombra abo-sombra-c"></i>' +
           '<i class="abo-mascote"><i class="abo-folha"><img alt="" src="' + PASTA + 'corre-mascote.webp"></i></i>' +
           '<i class="abo-coelho"><i class="abo-folha"><img alt="" src="' + PASTA + 'corre-coelho.webp"></i></i></i>' : '') + '</div>' +
-        '<p class="abo-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
+        window.abTemas.textoDaFoto("pascoa", "abo-titulo", CONFIG.titulo, CONFIG.frase);
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abo-sem-banner", banner.getBoundingClientRect().height < 40); }
       if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
@@ -6339,7 +6351,7 @@
         '<i class="abp-agua"></i><i class="abp-agua abp-agua2"></i><i class="abp-nevoa"></i>' + (LIGADO.brilho ? '<i class="abp-sol"></i>' + luzes() : '') + (LIGADO.passaros ? bando() : '') +
         '<img class="abp-reflexo" alt="" src="' + PASTA + 'reflexo.webp"><img class="abp-barco" alt="" src="' + PASTA + 'barco.webp">' +
         (LIGADO.boias ? linhas() : '') + (LIGADO.amanhecer ? '<i class="abp-noite"></i>' : '') + '</div></div>' +
-        '<p class="abp-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
+        window.abTemas.textoDaFoto("dia-dos-pais", "abp-titulo", CONFIG.titulo, CONFIG.frase);
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abp-sem-banner", banner.getBoundingClientRect().height < 40); }
       if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
@@ -6565,7 +6577,7 @@
       cena.innerHTML = '<div class="abm-corte" aria-hidden="true"><div class="abm-foto"><img class="abm-jardim" alt="" src="' + PASTA + 'jardim.webp"><i class="abm-sol"></i>' +
         '<img class="abm-balanco" alt="" src="' + PASTA + 'balanco.webp">' + (LIGADO.petalas ? petalas() : '') +
         (LIGADO.beijaflor ? '<i class="abm-voo"><i class="abm-asas"><img alt="" src="' + PASTA + 'beijaflor-voo.webp"></i></i>' : '') + '</div></div>' +
-        '<p class="abm-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
+        window.abTemas.textoDaFoto("dia-das-maes", "abm-titulo", CONFIG.titulo, CONFIG.frase);
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abm-sem-banner", banner.getBoundingClientRect().height < 40); }
       if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
@@ -6683,10 +6695,10 @@
     intervaloMin: 10000,                 // tempo entre uma figura e outra (se alguém ainda está passando, espera)
     intervaloMax: 14000,
     velocidade: 55,                      // pixels por segundo do mascote (o mesmo no celular e no computador)
-    bruxo: { alturaPc: 110, alturaCelular: 82 },
-    bruxa: { alturaPc: 80, alturaCelular: 64 },
-    fantasma: { alturaPc: 70, alturaCelular: 56 },
-    esqueleto: { alturaPc: 110, alturaCelular: 86 },
+    bruxo: { alturaPc: 155, alturaCelular: 82 },
+    bruxa: { alturaPc: 118, alturaCelular: 64 },
+    fantasma: { alturaPc: 104, alturaCelular: 56 },
+    esqueleto: { alturaPc: 155, alturaCelular: 86 },
     trocaQuadro: 90,                     // ms entre um quadro e outro do voo do mascote
     // tempo (ms) de cada quadro da parada: freia, vira, de frente, mexe o caldeirão, pega a poção, JOGA, pisca, vira de volta
     parada: [160, 220, 380, 650, 550, 260, 800, 260]
@@ -6732,8 +6744,8 @@
     /* ---------- a cena logo abaixo do banner ---------- */
     /* --w = largura da foto; --l = beirada de baixo da mesa */
     "#abh-cena{--w:max(100vw,1250px);--l:calc(var(--w)*.3850);position:relative;height:calc(var(--l) + 26px)}",
-    ".abh-titulo{position:absolute;left:5%;top:clamp(90px,10vw,190px);margin:0;color:#ffd9a0;pointer-events:none}",
-    ".abh-titulo b{display:block;font:400 clamp(48px,5vw,92px)/1.02 'Creepster AB',Georgia,serif;letter-spacing:.03em;color:#ff9d2e;text-shadow:0 3px 0 rgba(40,8,50,.9),0 0 26px rgba(255,130,30,.45)}",
+    ".abh-titulo{position:absolute;left:6%;top:clamp(56px,6.4vw,124px);max-width:37%;margin:0;color:#ffd9a0;pointer-events:none}",
+    ".abh-titulo b{display:block;font:400 clamp(52px,6vw,112px)/1.02 'Creepster AB',Georgia,serif;letter-spacing:.03em;color:#ff9d2e;text-shadow:0 3px 0 rgba(40,8,50,.9),0 0 26px rgba(255,130,30,.45)}",
     ".abh-titulo span{display:block;margin-top:8px;font-weight:600;font-size:19px;letter-spacing:.04em;text-shadow:0 1px 4px rgba(20,4,30,.95)}",
     /* passa por trás do que vem depois (Os mais vistos, título) e some no roxo do site */
     ".abh-corte{position:absolute;left:0;right:0;top:0;height:calc(var(--w)*.4600);overflow:hidden;z-index:-1;pointer-events:none;",
@@ -6757,6 +6769,15 @@
     /* fumacinha subindo das poções */
     ".abh-fumo{left:var(--x);top:var(--y);width:3.2%;aspect-ratio:2/3;border-radius:50%;background:radial-gradient(closest-side,var(--c),rgba(var(--r),.13) 45%,rgba(var(--r),.04) 72%,transparent);opacity:0;animation:abh-fumo 7s ease-out var(--d) infinite}",
     "@keyframes abh-fumo{0%{transform:translate(0,0) scale(.35);opacity:0}20%{opacity:.75}55%{transform:translate(26%,-120%) scale(1.25,1.5) rotate(12deg);opacity:.45}100%{transform:translate(-30%,-230%) scale(2,2.2) rotate(-14deg);opacity:0}}",
+    /* o mascote bruxo atrás da bancada (some enquanto ele mesmo está voando pelo site): mostra a poção e dá uma piscada */
+    ".abh-balcao{left:38.4%;bottom:33.75%;width:20.6%;aspect-ratio:436/256;transition:opacity .5s}",
+    "body.abh-bruxo-voando .abh-balcao{opacity:0}",
+    ".abh-balcao i{inset:0;overflow:hidden;transform-origin:50% 100%;animation:abh-folego 3.8s ease-in-out infinite alternate}",
+    "@keyframes abh-folego{from{transform:scale(1)}to{transform:scale(1.012,1.028)}}",
+    ".abh-balcao img{left:0;top:0;width:200%;height:100%;animation:abh-pisca 9s step-end infinite}",
+    "@keyframes abh-pisca{0%,100%{transform:translateX(0)}62%{transform:translateX(-50%)}82%{transform:translateX(0)}}",
+    ".abh-balcao .abh-escuro{filter:brightness(.42) saturate(.8)}",
+    ".abh-balcao .abh-claro{animation:abh-folego 3.8s ease-in-out infinite alternate,abh-acende 2.6s ease-out 1s backwards,abh-treme 3.7s linear 3.6s infinite}",
     /* aranha: desce pelo fio, espera, balança e sobe */
     ".abh-aranha{left:58.6%;top:-3%;width:2.1%;aspect-ratio:40/440;transform-origin:50% 0;transform:translateY(-92%);animation:abh-desce 19s ease-in-out 5s infinite}",
     ".abh-aranha svg{position:absolute;left:0;bottom:0;width:100%;height:auto;overflow:visible}",
@@ -6774,8 +6795,8 @@
     "@media(prefers-reduced-motion:reduce){#abh-cena *{animation:none!important}#abh-cena .abh-ronda,#abh-cena .abh-aranha,#abh-cena .abh-fumo{display:none}}",
     /* tablet e celular: o título desce para baixo da mesa */
     "@media(max-width:1099px){#abh-cena{height:calc(var(--l) + 118px)}",
-    ".abh-titulo{left:0;right:0;top:auto;bottom:8px;text-align:center}.abh-titulo b{font-size:52px}.abh-titulo span{margin-top:4px}}",
-    "@media(max-width:699px){#abh-cena{--w:max(850px,156vw);height:calc(var(--l) + 92px)}.abh-titulo b{font-size:min(41px,10.4vw)}.abh-titulo span{font-size:14px}}",
+    ".abh-titulo{left:0;right:0;top:auto;bottom:8px;max-width:none;text-align:center}.abh-titulo b{font-size:52px}.abh-titulo span{margin-top:4px}}",
+    "@media(max-width:699px){#abh-cena{--w:max(745px,191vw);height:calc(var(--l) + 92px)}.abh-titulo b{font-size:min(41px,10.4vw)}.abh-titulo span{font-size:14px}.abh-balcao{left:46.3%;width:16.6%}.abh-aranha{left:51%;width:2.6%;animation-name:abh-desce-cel}@keyframes abh-desce-cel{0%,60%,100%{transform:translateY(-94%)}25%,40%{transform:translateY(-62%)}}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abh-cena,body.ab-info-view-active #abh-cena,#abh-cena.abh-sem-banner{display:none}",
 
@@ -6881,8 +6902,9 @@
       var cena = document.createElement("div");
       cena.id = "abh-cena";
       cena.innerHTML = '<div class="abh-corte" aria-hidden="true"><div class="abh-foto"><img class="abh-sala" alt="" src="' + PASTA + 'atelie-apagado.webp">' +
-        '<img class="abh-luz" alt="" src="' + PASTA + 'atelie-aceso.webp">' + vivos() + '</div></div>' +
-        '<p class="abh-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
+        '<img class="abh-luz" alt="" src="' + PASTA + 'atelie-aceso.webp"><i class="abh-balcao">' +
+        ["abh-escuro", "abh-claro"].map(function (c) { return '<i class="' + c + '"><img alt="" src="' + PASTA + 'bruxo-balcao.webp"></i>'; }).join('') + '</i>' + vivos() + '</div></div>' +
+        window.abTemas.textoDaFoto("halloween", "abh-titulo", CONFIG.titulo, CONFIG.frase);
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abh-sem-banner", banner.getBoundingClientRect().height < 40); }
       if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
@@ -6954,6 +6976,7 @@
   function terminar(el) {
     if (el) el.remove();
     ocupado = false;
+    document.body.classList.remove("abh-bruxo-voando");
     setTimeout(function () { if (!ocupado) document.body.classList.remove("abh-passando"); }, 300);
   }
   function passar(quem) {
@@ -6977,6 +7000,7 @@
     var tempoParada = CONFIG.parada.reduce(function (a, b) { return a + b; }, 0);
     var el = figura(alt);
     comecar();
+    document.body.classList.add("abh-bruxo-voando"); // o da bancada saiu para voar
     var comeco = 0, pocaoSaiu = false;
     function passo(agora) {
       if (!comeco) comeco = agora;
