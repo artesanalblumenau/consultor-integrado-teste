@@ -1,6 +1,7 @@
-// Tema de Páscoa (Luciano 19/12/2026 15h10, "mais ou menos a mesma posição" do Carnaval): faixa no topo, ovinhos caindo,
-// ovinho nos cards, ovinhos no "Adicionar", mascote ANDANDO com a cesta e COELHINHO pulando na LINHA DE BAIXO DO BANNER
-// (padrão de todos os temas), mascote parado acima do rodapé; cada enfeite com a sua caixinha na planilha.
+// Tema de Páscoa, refeito em 22/12/2026 com FOTO DE FUNDO (Luciano: "para tirar o preto"): Osterbaum (árvore com ovos
+// pintados) embaixo do banner, ovos balançando, mascote correndo atrás do coelhinho NO GRAMADO da foto, fundo e cards
+// verdes, ovinho nos cards, ovinhos no "Adicionar", mascote com a cesta no rodapé; cada item com a sua caixinha.
+// Mudou de propósito: antes eles corriam na linha do banner, caíam ovinhos pelo site todo e havia um coelho no rodapé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,65 +28,66 @@ test('Páscoa: o bloco existe, espera o motor e só liga com ligado("pascoa") ==
   assert.ok(ini > html.indexOf('<script id="ab-temas-motor">'));
 });
 
-test('Páscoa: imagens do Luciano (9 quadros do mascote correndo atrás do coelhinho, rodapé) existem e são leves', () => {
-  // 19/12 15h38: o mascote andando e o coelhinho separados saíram; agora é uma sequência só, os dois juntos.
-  assert.ok(!fs.existsSync(new URL('mascote-andando-1.webp', pasta)));
-  assert.ok(!fs.existsSync(new URL('coelho-1.webp', pasta)));
-  for (let i = 1; i <= 9; i++) {
-    for (const nome of [`perseguicao-${i}.webp`]) {
-      const arq = new URL(nome, pasta);
-      assert.ok(fs.existsSync(arq), `falta ${nome}`);
-      assert.ok(fs.statSync(arq).size < 60_000, `${nome} pesado demais`);
-    }
+test('Páscoa: imagens existem, são leves e as antigas (sem uso) saíram', () => {
+  const max: Record<string, number> = { 'osterbaum.webp': 260_000, 'ovos.webp': 60_000, 'gramado.webp': 30_000, 'corre-mascote.webp': 70_000, 'corre-coelho.webp': 60_000, 'mascote-rodape.webp': 120_000, 'yellowtail.woff2': 60_000 };
+  for (const [nome, limite] of Object.entries(max)) {
+    const arq = new URL(nome, pasta);
+    assert.ok(fs.existsSync(arq), `falta ${nome}`);
+    assert.ok(fs.statSync(arq).size < limite, `${nome} pesado demais`);
+    assert.ok(PASCOA.includes(nome), `a página não usa ${nome}`);
   }
-  assert.ok(fs.statSync(new URL('mascote-rodape.webp', pasta)).size < 120_000);
+  assert.deepEqual(fs.readdirSync(pasta).sort(), Object.keys(max).sort());
   assert.match(PASCOA, /var PASTA = "\/site\/imagens\/temas\/pascoa\/";/);
 });
 
-test('Páscoa: mascote e coelhinho andam EM PÉ NA LINHA DE BAIXO DO BANNER, sem atrapalhar a busca', () => {
-  assert.match(PASCOA, /\.abp-pista\{position:absolute;left:0;top:0;width:100%;overflow:hidden;[^}]*z-index:39;pointer-events:none/);
-  assert.match(PASCOA, /document\.querySelector\("\.ab-banner-carousel"\)/);
-  assert.match(PASCOA, /return Math\.round\(r\.bottom \+ \(window\.pageYOffset \|\| 0\) - alt \+ 2\);/);
-  assert.match(PASCOA, /if \(!banner \|\| banner\.getBoundingClientRect\(\)\.height < 40\) t = 1;/);
-  assert.match(PASCOA, /if \(!c \|\| ocupado \|\| !c\.prontos \|\| chatAberto\(\) \|\| digitando\(\)\) return;/);
-  assert.match(PASCOA, /perseguicao: \{ quadros: PASTA \+ "perseguicao-", alturaPc: 95, alturaCelular: 68, velocidade: 55/);
-  // Velocidade fixa (px por segundo): tela mais larga = mais tempo atravessando, sem ficar borrado no computador.
-  assert.match(PASCOA, /var duracao = Math\.round\(\(vw \+ larg \+ 20\) \/ m\.velocidade \* 1000\);/);
-  assert.match(PASCOA, /var t = Math\.min\(\(agora - comeco\) \/ duracao, 1\);/);
-  assert.match(PASCOA, /body\.abp-passando #ab-consultor-launcher\{opacity:0/);
-  assert.match(PASCOA, /intervaloMin: 10000,/);
-  assert.match(PASCOA, /\}\)\(0\);\n    \}, 4000\);/);
+test('Páscoa: a foto entra logo abaixo do banner só depois de abrir, e some junto com ele', () => {
+  const i = PASCOA.indexOf('foto.onload = function');
+  assert.ok(i > 0 && i < PASCOA.indexOf('classList.add("abo-cenario-on")'));
+  assert.match(PASCOA, /banner\.parentNode\.insertBefore\(cena, banner\.nextSibling\);/);
+  assert.match(PASCOA, /body\.ab-search-active #abo-cena,body\.ab-info-view-active #abo-cena,#abo-cena\.abo-sem-banner\{display:none\}/);
+  assert.match(PASCOA, /body\.abo-cenario-on\{background:#122614 url/);
+  // Nada pela tela toda: tudo dentro da foto, e o clique passa através.
+  assert.match(PASCOA, /\.abo-corte\{[^}]*overflow:hidden;z-index:-1;pointer-events:none/);
+  assert.doesNotMatch(PASCOA, /iniciarOvinhos|<canvas|createElement\("canvas"\)/);
 });
 
-test('Páscoa: mascote parado acima do rodapé, canto direito (como o Carnaval)', () => {
-  assert.match(PASCOA, /\.abp-rodape-mascote\{position:absolute;right:3%;bottom:0;height:205px/);
-  assert.match(PASCOA, /rod\.parentNode\.insertBefore\(f, rod\);/);
-  // Coelhinho parado no canto ESQUERDO (Luciano 19/12 16h03): um de cada lado, no computador e no celular.
-  assert.match(PASCOA, /\.abp-rodape-coelho\{position:absolute;left:3%;bottom:0;height:150px/);
-  assert.match(PASCOA, /\.abp-rodape-coelho\{height:108px;left:2%\}/);
-  assert.match(PASCOA, /if \(LIGADO\.coelhoRodape\) figura\(CONFIG\.coelhoRodape, "abp-rodape-coelho"\);/);
-  assert.match(PASCOA, /if \(LIGADO\.mascoteRodape\) figura\(CONFIG\.mascoteRodape, "abp-rodape-mascote"\);/);
-  assert.ok(fs.statSync(new URL('coelho-rodape.webp', pasta)).size < 120_000);
-  assert.match(PASCOA, /body\.ab-info-view-active #abp-faixa-rodape\{display:none\}/);
+test('Páscoa: Osterbaum bem enfeitada: 8 ovos grandes + 16 menores nos outros galhos, presos pelo nó da fita', () => {
+  const lista = (nome: string) => JSON.parse(PASCOA.match(new RegExp(`var ${nome} = (\\[[\\s\\S]*?\\]);`))![1]) as number[][];
+  assert.equal(lista('OVOS').length, 8);
+  assert.equal(lista('MAIS_OVOS').length, 16);
+  for (const o of lista('MAIS_OVOS')) assert.ok(o[4] >= 0 && o[4] <= 7 && o[5] < 0.7 && o[7] <= 0, String(o));
+  assert.match(PASCOA, /\.abo-ovo\{[^}]*transform-origin:50% \.5%;animation:abo-ovo/);
+});
+
+test('Páscoa: mascote corre atrás do coelhinho NO GRAMADO, começa e termina fora da tela; o coelho pula de verdade', () => {
+  assert.match(PASCOA, /@keyframes abo-corrida\{0%\{transform:translateX\(-110%\)\}63%,100%\{transform:translateX\(102vw\)\}\}/);
+  assert.match(PASCOA, /\.abo-corrida\{--h:calc\(var\(--w\)\*\.0800\);position:absolute;left:0;top:calc\(var\(--l\) - var\(--h\)\)/);
+  assert.match(PASCOA, /@keyframes abo-pulo\{/);
+  assert.match(PASCOA, /60%\{transform:translate\(2%,-26%\)/);
+  assert.match(PASCOA, /abo-passos \.5s steps\(4\) infinite/);
+  assert.match(PASCOA, /LIGADO\.perseguicao \?/);
+});
+
+test('Páscoa: fora da tela tudo para; menos movimento = parado e sem corrida', () => {
+  assert.match(PASCOA, /#abo-cena\.abo-parada \*\{animation-play-state:paused!important\}/);
+  assert.match(PASCOA, /new IntersectionObserver/);
+  assert.match(PASCOA, /prefers-reduced-motion:reduce\)\{#abo-cena \*\{animation:none!important\}#abo-cena \.abo-corrida\{display:none\}\}/);
   assert.ok(PASCOA.indexOf('montarRodape();') < PASCOA.indexOf('if (reduzMovimento ||'));
+  assert.ok(PASCOA.indexOf('if (reduzMovimento ||') < PASCOA.indexOf('closest("[data-cart-add]")'));
 });
 
-test('Páscoa: faixa e frases; menos movimento = só o que fica parado', () => {
+test('Páscoa: faixa, frases e mascote com a cesta no canto direito do rodapé', () => {
   assert.match(PASCOA, /faixa: "✦ Feliz Páscoa ✦ Perfumes para presentear com carinho ✦"/);
   assert.match(PASCOA, /faixaCelular: "✦ Feliz Páscoa ✦"/);
   assert.match(PASCOA, /escreverFaixa\(faixa, frases\.faixa \|\| CONFIG\.faixa, frases\.faixaCelular \|\| CONFIG\.faixaCelular\)/);
-  const iReduz = PASCOA.indexOf('if (reduzMovimento ||');
-  assert.ok(iReduz < PASCOA.indexOf('iniciarOvinhos();'));
-  assert.ok(iReduz < PASCOA.indexOf('if (auto) agendar();'));
-  assert.match(PASCOA, /closest\("\[data-cart-add\]"\)/);
+  assert.match(PASCOA, /\.abo-rodape-mascote\{position:absolute;right:3%;bottom:0;height:205px/);
+  assert.match(PASCOA, /rod\.parentNode\.insertBefore\(f, rod\);/);
+  assert.match(PASCOA, /body\.ab-info-view-active #abo-faixa-rodape\{display:none\}/);
 });
 
 test('Páscoa: cada enfeite obedece a caixinha da planilha e os ids batem com o script', () => {
   const ids = [...GS.matchAll(/\["Páscoa", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['faixa', 'ovinhos', 'ovinho-cards', 'ovinhos-adicionar', 'perseguicao', 'mascote-rodape', 'coelho-rodape']);
+  assert.deepEqual(ids, ['faixa', 'cenario', 'ovos', 'perseguicao', 'ovinho-cards', 'ovinhos-adicionar', 'mascote-rodape']);
   for (const id of ids) assert.ok(PASCOA.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
-    // 19/12 16h50: o Dia dos Namorados ficou pronto e entrou na lista (a Páscoa continua nela).
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"\];/);
-  assert.match(PASCOA, /if \(LIGADO\.perseguicao\) corredores\.perseguicao = criarCorredor/);
-  assert.match(PASCOA, /if \(!passagens\.length\) return;/);
 });

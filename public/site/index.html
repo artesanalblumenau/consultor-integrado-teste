@@ -5568,7 +5568,7 @@
     "@media(max-width:639px){#ab-pascoa-faixa{font-size:9.5px;letter-spacing:.14em;padding:7px 10px}}",
 
     /* ---------- cenário: fundo do site e cores em volta (só com a caixinha marcada: classe abo-cenario-on) ---------- */
-    "@font-face{font-family:'Yellowtail AB';font-display:swap;src:url(/site/imagens/temas/dia-dos-pais/yellowtail.woff2) format('woff2')}",
+    "@font-face{font-family:'Yellowtail AB';font-display:swap;src:url(" + PASTA + "yellowtail.woff2) format('woff2')}",
     "body.abo-cenario-on{background:#122614 url(" + PASTA + "gramado.webp) 0 0/700px!important}",
     ".abo-cenario-on>header{background:rgba(20,42,22,.96)!important;border-color:rgba(222,186,110,.5)!important}",
     ".abo-cenario-on>footer{background:#0d1c0f!important}",
@@ -5598,6 +5598,7 @@
     /* cada ovo balança preso no nó da fita, cada um no seu ritmo */
     ".abo-ovo{left:var(--x);top:var(--y);width:4.452%;aspect-ratio:104/400;overflow:hidden;transform-origin:50% .5%;animation:abo-ovo var(--t) ease-in-out var(--d) infinite alternate}",
     ".abo-ovo img{display:block;width:800%}",
+    ".abo-longe img{filter:brightness(.88)}",
     "@keyframes abo-ovo{from{transform:rotate(var(--g))}to{transform:rotate(calc(var(--g)*-1))}}",
     /* mascote correndo atrás do coelhinho: pés no gramado, começa e termina fora da tela; cada um com o seu movimento */
     ".abo-corrida{--h:calc(var(--w)*.0800);position:absolute;left:0;top:calc(var(--l) - var(--h));width:calc(var(--h)*1.8);height:var(--h);transform:translateX(-110%);animation:abo-corrida 27s linear 1.5s infinite}",
@@ -5649,8 +5650,20 @@
   /* ====================== a cena ====================== */
   // Cada ovo: onde o nó da fita fica na foto (x e y em %), quantos graus balança e em quantos segundos.
   var OVOS = [[53.467, 3.778, 4, 3.1], [57.791, 7.717, 3.6, 3.7], [61.815, 10.370, 2.8, 4.2], [67.509, 14.228, 3.6, 3.4], [71.747, 14.630, 2.4, 4.5], [76.841, 14.068, 2.8, 3.9], [81.079, 14.871, 2.2, 4.7], [85.360, 16.238, 3.4, 3.3]];
+  // Os menores, espalhados pelos outros galhos (Luciano 22/12 15h08: a Osterbaum é bem enfeitada). Além dos quatro acima:
+  // qual dos 8 desenhos, tamanho, altura do pedaço usado e quanto da fita fica escondido.
+  var MAIS_OVOS = [[49.583, 1.768, 4.0, 2.5, 2, 0.62, 159, -172.1], [56.746, 6.109, 4.8, 3.1, 4, 0.55, 159, -196.2], [60.960, 9.003, 5.6, 3.7, 6, 0.52, 159, -218.3], [65.778, 12.701, 4.0, 2.8, 5, 0.55, 174, -138.5],
+    [64.901, 2.251, 4.8, 3.4, 7, 0.5, 144, -132.7], [70.778, 4.662, 5.6, 2.5, 0, 0.52, 144, -111.5], [70.513, 15.595, 4.0, 3.1, 2, 0.6, 189, -143.3], [74.913, 15.756, 4.8, 3.7, 6, 0.6, 194, -184.6],
+    [76.208, 9.003, 5.6, 2.8, 4, 0.5, 142, -212.5], [79.769, 16.077, 4.0, 3.4, 3, 0.62, 174, -79.8], [81.561, 4.662, 4.8, 2.5, 1, 0.5, 144, -149.0], [84.253, 15.756, 5.6, 3.1, 4, 0.58, 182, -174.0],
+    [86.319, 11.093, 4.0, 3.7, 0, 0.5, 139, -116.3], [89.615, 24.116, 4.8, 2.8, 3, 0.62, 174, -79.8], [90.638, 9.646, 5.6, 3.4, 5, 0.5, 142, -169.2], [90.288, 35.370, 4.0, 2.5, 6, 0.6, 152, -225.0]];
+  function maisOvos() {
+    return MAIS_OVOS.map(function (o, i) {
+      return '<i class="abo-ovo abo-longe" style="--x:' + o[0] + '%;--y:' + o[1] + '%;--g:' + o[2] + 'deg;--t:' + o[3] + 's;--d:-' + (i * 1.3).toFixed(1) + 's;width:' + (o[5] * 4.452).toFixed(3) + '%;aspect-ratio:104/' + o[6] + '">' +
+        '<img alt="" style="margin:' + o[7] + '% 0 0 -' + o[4] * 100 + '%" src="' + PASTA + 'ovos.webp"></i>';
+    }).join('');
+  }
   function ovos() {
-    return OVOS.map(function (o, i) {
+    return maisOvos() + OVOS.map(function (o, i) {
       return '<i class="abo-ovo" style="--x:' + o[0] + '%;--y:' + o[1] + '%;--g:' + o[2] + 'deg;--t:' + o[3] + 's;--d:-' + (i * 1.7).toFixed(1) + 's">' +
         '<img alt="" style="margin-left:-' + i * 100 + '%" src="' + PASTA + 'ovos.webp"></i>';
     }).join('');
