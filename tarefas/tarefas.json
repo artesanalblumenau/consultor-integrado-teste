@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "21/12/2026 22h06",
+ "atualizado": "21/12/2026 22h23",
  "tarefas": [
   {
    "n": 135,
@@ -156,11 +156,11 @@
   },
   {
    "n": 39,
-   "tarefa": "Pequenos: texto da busca cortado no celular e mascote mais leve (\"Os mais vistos\" no PC já está certo)",
+   "tarefa": "Pequenos: texto da busca inteiro no celular, mascote mais leve, \"Os mais vistos\" no PC",
    "quem": "Claude",
    "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "feito",
+   "data": "21/12/2026"
   },
   {
    "n": 41,
