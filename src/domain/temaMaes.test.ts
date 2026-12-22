@@ -1,8 +1,7 @@
-// Tema do Dia das Mães (Luciano 19/12/2026 18h44, mesmo layout dos outros temas, SEM o mascote): faixa rosé no topo,
-// pétalas caindo, rosinha no canto dos cards, pétalas no "Adicionar" e, NA LINHA DO BANNER, a cena: o BEIJA-FLOR vem
-// voando com uma rosa no bico; no MEIO da tela para no ar, vira de frente e OFERECE a rosa a quem está olhando (a rosa
-// cresce vindo para a tela e se abre em pétalas), pisca e segue o voo. Rodapé: beija-flor pousado no galho florido à
-// direita, caixinha de presente à esquerda.
+// Tema do Dia das Mães, refeito em 22/12/2026 com FOTO DE FUNDO, como o Dia dos Pais (Luciano: "ficou mais clean"): mãe e
+// filha no balanço embaixo do ipê-rosa; o fundo do site vira um chão vinho com pétalas; cards escuros. Pétalas e beija-flor
+// SÓ dentro da foto (antes passavam por cima dos textos). Fora dela: faixa, rosinha nos cards, pétalas no "Adicionar" e
+// um presente no rodapé. A cena antiga (beija-flor na linha do banner oferecendo a rosa) saiu de propósito.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,67 +29,65 @@ test('Mães: o bloco existe, espera o motor e só liga com o tema "dia-das-maes"
   }
 });
 
-test('Mães: as imagens existem e são leves (9 voando + 7 oferecendo, rosa, 3 pétalas, rodapé)', () => {
-  const nomes: string[] = ['rosa.webp', 'petala-1.webp', 'petala-2.webp', 'petala-3.webp'];
-  for (let i = 1; i <= 9; i++) nomes.push(`beijaflor-voando-${i}.webp`);
-  for (let i = 1; i <= 7; i++) nomes.push(`beijaflor-oferecendo-${i}.webp`);
-  for (const nome of nomes) {
-    const arq = new URL(nome, pasta);
-    assert.ok(fs.existsSync(arq), `falta ${nome}`);
-    assert.ok(fs.statSync(arq).size < 60_000, `${nome} pesado demais`);
-  }
-  for (const nome of ['beijaflor-rodape.webp', 'presente-rodape.webp']) assert.ok(fs.statSync(new URL(nome, pasta)).size < 120_000);
+test('Mães: as imagens existem e são leves; as da cena antiga não ficam sobrando', () => {
+  const tamanho = (n: string) => fs.statSync(new URL(n, pasta)).size;
+  assert.ok(tamanho('jardim.webp') < 220_000);
+  assert.ok(tamanho('balanco.webp') < 60_000);
+  assert.ok(tamanho('beijaflor-voo.webp') < 80_000);
+  assert.ok(tamanho('petalas-chao.webp') < 30_000);
+  assert.ok(tamanho('presente-rodape.webp') < 120_000);
   assert.match(MAES, /var PASTA = "\/site\/imagens\/temas\/dia-das-maes\/";/);
+  for (const n of fs.readdirSync(pasta)) assert.ok(MAES.includes(n) || /^petala-[123]\.webp$/.test(n), `${n} não é usada`);
+  assert.ok(fs.existsSync(new URL('../dia-dos-pais/yellowtail.woff2', pasta)));
 });
 
-test('Mães: o beija-flor voa um pouco acima da LINHA DO BANNER, com velocidade fixa, sem atrapalhar a busca', () => {
-  assert.match(MAES, /\.abm-pista\{position:absolute;left:0;top:0;width:100%;overflow:hidden;[^}]*z-index:39;pointer-events:none/);
-  assert.match(MAES, /document\.querySelector\("\.ab-banner-carousel"\)/);
-  assert.match(MAES, /return Math\.round\(r\.bottom \+ \(window\.pageYOffset \|\| 0\) - alt \+ 2\);/);
-  assert.match(MAES, /if \(!banner \|\| banner\.getBoundingClientRect\(\)\.height < 40\) fim = true;/);
-  assert.match(MAES, /if \(ocupado \|\| !pronto\(\) \|\| chatAberto\(\) \|\| digitando\(\)\) return;/);
-  assert.match(MAES, /beijaflor: \{ alturaPc: 100, alturaCelular: 72, acimaDaLinha: 10 \}/);
-  assert.match(MAES, /velocidade: 55,/);
-  assert.match(MAES, /body\.abm-passando #ab-consultor-launcher\{opacity:0/);
-  assert.match(MAES, /intervaloMin: 10000,/);
-  assert.match(MAES, /\}\)\(0\);\n    \}, 4000\);/);
+test('Mães: o fundo e as cores só mudam com o tema ligado; cards continuam escuros', () => {
+  assert.match(MAES, /body\.abm-cenario-on\{background:/);
+  assert.match(MAES, /\.abm-cenario-on #perfumesListContainer \.bg-brand-surface\{background:linear-gradient/);
+  for (const alvo of ['>header{', '>footer{', ' .filter-btn.bg-brand-surface', ' #perfumeSortSelect', ' .ab-top5-section'])
+    assert.ok(MAES.includes(`.abm-cenario-on${alvo}`), `${alvo} precisa estar preso à classe do tema`);
+  assert.equal(html.slice(0, ini).includes('dia-das-maes/'), false, 'nenhuma imagem do tema fora do bloco');
 });
 
-test('Mães: no meio da tela o beija-flor para no ar, oferece a rosa a quem olha e segue o voo', () => {
-  assert.match(MAES, /var paraEm = \(vw - larg\) \/ 2;/);
-  // 7 quadros da entrega: freia, vira, de frente, ESTENDE A ROSA, solta, pisca, vira de volta.
-  assert.match(MAES, /entrega: \[220, 260, 400, 650, 350, 900, 260\]/);
-  // A rosa sai quando ele solta (quadro 5), cresce vindo para a tela e se abre em pétalas.
-  assert.match(MAES, /if \(q === 4 && !rosaSaiu\) \{ rosaSaiu = true; rosa\(/);
-  assert.match(MAES, /function rosa\(x, y, alt\)/);
-  assert.match(MAES, /petalasEm\(/);
-  assert.match(MAES, /var andou = s < chegaMeio \? s : \(s < chegaMeio \+ tempoEntrega \? chegaMeio : s - tempoEntrega\);/);
-  assert.match(MAES, /if \(x > vw \+ 10\) fim = true;/);
+test('Mães: a cena entra logo abaixo do banner, só depois que a foto abriu, e some junto com o banner', () => {
+  assert.match(MAES, /foto\.onload = function \(\) \{\s*document\.body\.classList\.add\("abm-cenario-on"\);/);
+  assert.match(MAES, /banner\.parentNode\.insertBefore\(cena, banner\.nextSibling\);/);
+  assert.match(MAES, /body\.ab-search-active #abm-cena,body\.ab-info-view-active #abm-cena,#abm-cena\.abm-sem-banner\{display:none\}/);
+  assert.match(MAES, /overflow:hidden;z-index:-1;pointer-events:none/);
 });
 
-test('Mães: rodapé com o beija-flor pousado à direita e o presente à esquerda; some nas Informações', () => {
-  assert.match(MAES, /\.abm-rodape-beijaflor\{position:absolute;right:3%;bottom:0;height:205px/);
-  assert.match(MAES, /\.abm-rodape-presente\{position:absolute;left:3%;bottom:0;height:150px/);
-  assert.match(MAES, /\.abm-rodape-beijaflor\{height:155px;right:2%\}\.abm-rodape-presente\{height:108px;left:2%\}/);
+test('Mães: pétalas e beija-flor só dentro da foto, nunca por cima dos textos do site', () => {
+  assert.doesNotMatch(MAES, /position:fixed|createElement\("canvas"\)|setInterval|abm-pista/);
+  assert.match(MAES, /class="abm-foto">[\s\S]*petalas\(\)[\s\S]*class="abm-voo"[\s\S]*<\/div><\/div>/);
+});
+
+test('Mães: movimento só com transform e opacity, para fora da tela e respeita "menos movimento"', () => {
+  const quadros = [...MAES.replace(/",\s*"/g, '').matchAll(/@keyframes [a-z0-9-]+\{((?:[^{}]+\{[^{}]*\})+)\}/g)];
+  assert.equal(quadros.length, 5);
+  for (const [, corpo] of quadros) for (const [, regra] of corpo.matchAll(/\{([^{}]*)\}/g))
+    for (const d of regra.split(';').filter(Boolean)) assert.match(d.trim(), /^(transform|opacity):/, d);
+  assert.match(MAES, /#abm-cena\.abm-parada \*\{animation-play-state:paused!important\}/);
+  assert.match(MAES, /@media\(prefers-reduced-motion:reduce\)\{#abm-cena \*\{animation:none!important\}#abm-cena \.abm-cai,#abm-cena \.abm-voo\{display:none\}\}/);
+  assert.ok(MAES.indexOf('if (reduzMovimento ||') < MAES.indexOf('closest("[data-cart-add]")'));
+});
+
+test('Mães: rodapé só com o presente, à direita; some nas Informações', () => {
+  assert.match(MAES, /\.abm-rodape-presente\{position:absolute;right:4%;bottom:0/);
   assert.match(MAES, /rod\.parentNode\.insertBefore\(f, rod\);/);
   assert.match(MAES, /body\.ab-info-view-active #abm-faixa-rodape\{display:none\}/);
   assert.ok(MAES.indexOf('montarRodape();') < MAES.indexOf('if (reduzMovimento ||'));
 });
 
-test('Mães: faixa e frases; menos movimento = só o que fica parado; pétalas no Adicionar', () => {
+test('Mães: faixa e frases', () => {
   assert.match(MAES, /faixa: "✦ Feliz Dia das Mães ✦ Perfume é carinho que fica ✦"/);
   assert.match(MAES, /faixaCelular: "✦ Feliz Dia das Mães ✦"/);
+  assert.match(MAES, /titulo: "Feliz Dia das Mães"/);
   assert.match(MAES, /escreverFaixa\(faixa, frases\.faixa \|\| CONFIG\.faixa, frases\.faixaCelular \|\| CONFIG\.faixaCelular\)/);
-  const iReduz = MAES.indexOf('if (reduzMovimento ||');
-  assert.ok(iReduz > 0);
-  assert.ok(iReduz < MAES.indexOf('iniciarPetalas();'));
-  assert.ok(iReduz < MAES.indexOf('if (auto) agendar();'));
-  assert.match(MAES, /closest\("\[data-cart-add\]"\)/);
 });
 
 test('Mães: cada enfeite obedece a caixinha da planilha e os ids batem com o script', () => {
   const ids = [...GS.matchAll(/\["Dia das Mães", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['faixa', 'petalas', 'rosa-cards', 'petalas-adicionar', 'beijaflor', 'beijaflor-rodape', 'presente-rodape']);
+  assert.deepEqual(ids, ['faixa', 'cenario', 'petalas', 'beijaflor', 'rosa-cards', 'petalas-adicionar', 'presente-rodape']);
   for (const id of ids) assert.ok(MAES.includes(`tem("${id}")`), `a página não usa a caixinha ${id}`);
   assert.match(MAES, /window\.abTemas\.enfeite\("dia-das-maes", id\)/);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "halloween", "natal"\];/);

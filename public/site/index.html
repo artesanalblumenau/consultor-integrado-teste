@@ -6486,7 +6486,7 @@
   };
   var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function rnd(a, b) { return a + Math.random() * (b - a); }
-  var rosaCard = PASTA + "rosa-card.webp"; // a mesma rosa da cena, pequena (Luciano 19/12 19h17: o desenho parecia pirulito)
+  var rosaCard = PASTA + "rosa-card.webp"; // a rosa do GPT, pequena (Luciano 19/12 19h17: o desenho parecia pirulito)
   var petalasImg = [];
 
   /* ====================== CSS ====================== */
@@ -6540,8 +6540,9 @@
     ".abm-voo{left:0;top:0;width:100%;height:100%;animation:abm-voo 24s ease-in-out infinite}",
     "@keyframes abm-voo{0%,6%{transform:translate(18%,24%)}22%{transform:translate(48.500%,37%)}27%{transform:translate(48.800%,36%)}32%{transform:translate(48.300%,37.500%)}37%{transform:translate(48.700%,36.300%)}41%{transform:translate(48.500%,37%)}",
     "50%{transform:translate(62%,19%)}62%,100%{transform:translate(103%,8%)}}",
-    ".abm-asas{position:absolute;left:0;top:0;width:3.900%;aspect-ratio:153/130;background:url(" + PASTA + "beijaflor-voo.webp) 0 0/900% 100%;animation:abm-asas .5s steps(9) infinite;filter:saturate(.8) sepia(.18) drop-shadow(0 2px 2px rgba(60,10,30,.35))}",
-    "@keyframes abm-asas{to{background-position:112.500% 0}}",
+    ".abm-asas{position:absolute;left:0;top:0;width:5.200%;aspect-ratio:153/130;overflow:hidden}",
+    ".abm-asas img{display:block;width:900%;height:100%;animation:abm-asas .5s steps(9) infinite;filter:drop-shadow(0 2px 2px rgba(60,10,30,.35))}",
+    "@keyframes abm-asas{to{transform:translateX(-100%)}}",
     /* cena fora da tela: tudo parado (não gasta bateria) */
     "#abm-cena.abm-parada *{animation-play-state:paused!important}",
     "@media(prefers-reduced-motion:reduce){#abm-cena *{animation:none!important}#abm-cena .abm-cai,#abm-cena .abm-voo{display:none}}",
@@ -6551,7 +6552,7 @@
     /* celular: elas no meio da tela */
     "@media(max-width:699px){#abm-cena{--w:max(850px,156vw);--c:0px;height:calc(var(--l) + 92px)}.abm-foto{right:auto;left:50%;margin-left:calc(var(--w)*-.6764)}",
     ".abm-titulo b{font-size:38px}.abm-titulo span{font-size:13px}",
-    ".abm-corte{-webkit-mask-image:linear-gradient(#000 calc(var(--l) + 20px),transparent calc(var(--l) + 116px));mask-image:linear-gradient(#000 calc(var(--l) + 20px),transparent calc(var(--l) + 116px))}.abm-cai{width:1.300%}.abm-asas{width:6%}}",
+    ".abm-corte{-webkit-mask-image:linear-gradient(#000 calc(var(--l) + 20px),transparent calc(var(--l) + 116px));mask-image:linear-gradient(#000 calc(var(--l) + 20px),transparent calc(var(--l) + 116px))}.abm-cai{width:1.300%}.abm-asas{width:6.500%}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abm-cena,body.ab-info-view-active #abm-cena,#abm-cena.abm-sem-banner{display:none}",
 
@@ -6590,7 +6591,7 @@
       cena.id = "abm-cena";
       cena.innerHTML = '<div class="abm-corte" aria-hidden="true"><div class="abm-foto"><img class="abm-jardim" alt="" src="' + PASTA + 'jardim.webp"><i class="abm-sol"></i>' +
         '<img class="abm-balanco" alt="" src="' + PASTA + 'balanco.webp">' + (LIGADO.petalas ? petalas() : '') +
-        (LIGADO.beijaflor ? '<i class="abm-voo"><i class="abm-asas"></i></i>' : '') + '</div></div>' +
+        (LIGADO.beijaflor ? '<i class="abm-voo"><i class="abm-asas"><img alt="" src="' + PASTA + 'beijaflor-voo.webp"></i></i>' : '') + '</div></div>' +
         '<p class="abm-titulo"><b>' + CONFIG.titulo + '</b><span>' + CONFIG.frase + '</span></p>';
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abm-sem-banner", banner.getBoundingClientRect().height < 40); }
