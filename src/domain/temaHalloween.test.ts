@@ -34,7 +34,7 @@ test('Halloween: o bloco existe, espera o motor e só liga com o tema "halloween
 
 test('Halloween: as imagens existem e são leves', () => {
   const nomes: string[] = ['pocao.webp', 'brilho-1.webp', 'brilho-2.webp', 'brilho-3.webp',
-    'morcego-1.webp', 'morcego-2.webp', 'abobora-card.webp', 'chamas.webp', 'teias-fundo.webp', 'creepster.woff2'];
+    'morcego-1.webp', 'morcego-2.webp', 'morcego-voo.webp', 'abobora-card.webp', 'chamas.webp', 'teias-fundo.webp', 'creepster.woff2'];
   for (let i = 1; i <= 6; i++) nomes.push(`vassoura-${i}.webp`);
   for (let i = 1; i <= 3; i++) nomes.push(`vassoura-aceno-${i}.webp`);
   for (let i = 1; i <= 6; i++) nomes.push(`bruxa-${i}.webp`);
@@ -184,4 +184,12 @@ test('Halloween: os quadros de cada personagem têm a MESMA caixa (a troca de qu
     const tamanhos = new Set(nomes.map(tam));
     assert.equal(tamanhos.size, 1, `${quem}: quadros com tamanhos diferentes (${[...tamanhos].join(', ')})`);
   }
+});
+
+test('Halloween: os morceguinhos em volta da lua batem asa de verdade (10 desenhos), não achatam a imagem inteira', () => {
+  // Luciano 22/12 17h54: "eles não estão batendo asa, está meio que virando e voltando"
+  assert.match(HW, /\.abh-ronda img\{[^}]*width:1000%;height:100%;animation:abh-asa var\(--b\) steps\(10\) infinite\}/);
+  assert.match(HW, /@keyframes abh-asa\{to\{transform:translateX\(-100%\)\}\}/);
+  assert.match(HW, /class="abh-bate"><img alt="" src="' \+ PASTA \+ 'morcego-voo\.webp"/);
+  assert.doesNotMatch(HW, /abh-asa\{[^}]*scaleY/);
 });
