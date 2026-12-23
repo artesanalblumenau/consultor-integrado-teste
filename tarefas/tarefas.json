@@ -172,11 +172,11 @@
   },
   {
    "n": 43,
-   "tarefa": "Manual do Luciano (menu 8 da ADM AB): pronto; falta colar o código na ADM AB e baixar a primeira vez",
+   "tarefa": "Manual do Luciano (menu 8 da ADM AB): pronto e baixado",
    "quem": "Luciano",
    "quando": "Quando puder",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "feito",
+   "data": "23/12/2026"
   },
   {
    "n": 44,
