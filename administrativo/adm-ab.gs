@@ -7,6 +7,7 @@
  *   Nunca numa célula, nunca em mensagem.
  * - Este código NÃO muda o site: só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup.
  *   Ele recusa qualquer outra branch e qualquer outro nome de backup.
+ * - A cópia da PEFUMES só LÊ a planilha original; nunca escreve nela.
  */
 
 const REPO = 'artesanalblumenau/consultor-integrado-teste';
@@ -18,6 +19,11 @@ const BRANCHES_PERMITIDAS = [BRANCH_SITE, BRANCH_CARGA];
 // Lista de tarefas (Luciano 19/12): arquivo próprio num ramo que NÃO publica o site.
 const BRANCH_TAREFAS = 'tarefas';
 const ARQUIVO_TAREFAS = 'tarefas/tarefas.json';
+// Cópia de segurança da planilha dos perfumes (Luciano 23/12, tarefa 45). O site lê a PEFUMES por este ID.
+const PEFUMES_ID = '1ju4dgAVoEcqjLhkr345CR-2NxXu1zD1RCzfRPxVGgmo';
+const PEFUMES_ABA = 43334183;
+const PASTA_COPIAS = 'Copias de seguranca PEFUMES';
+const COPIAS_GUARDADAS = 12;
 
 // ---------------------------------------------------------------- menu
 function onOpen() {
@@ -28,11 +34,13 @@ function onOpen() {
     .addItem('4. Ver resultado do último teste de carga', 'verResultadoTesteCarga')
     .addItem('5. Conferir se o site está no ar', 'conferirSite')
     .addItem('6. Atualizar lista de tarefas', 'atualizarTarefas')
+    .addItem('7. Fazer cópia de segurança da PEFUMES', 'copiarPefumes')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
     .addItem('Preparar a planilha (1ª vez)', 'prepararPlanilha')
     .addItem('Conferir a chave do GitHub', 'conferirChave')
+    .addItem('Ligar ou desligar a cópia automática da PEFUMES', 'copiaAutomaticaPefumes')
     .addToUi();
 }
 
@@ -93,6 +101,7 @@ const DESCRICOES = [
   ['Planilha Caderno de Perguntas AB', 'Aba Caderno: perguntas que o consultor não soube. Status APROVADO + "Resposta aprovada" + "Palavras que o cliente usa" = o consultor responde sozinho (vale em até 10 min). IGNORAR/EXCLUIR para limpar. Aba Conversas: tudo o que os clientes perguntam (B1 = ATIVADO/DESATIVADO); caixinha "Mandar para o Caderno".'],
   ['Planilha 5 MAIS VISTOS', 'Estatísticas (visitas, fotos, carrinhos) e "Os mais vistos". Aba CHAVE, B1: ATIVADO = o site do consultor conta; DESATIVADO = não conta (para os testes não bagunçarem). O catálogo oficial conta sempre. Deixe ATIVADO (o consultor é o site oficial desde 18/12/2026).'],
   ['Planilha do catálogo (perfumes)', 'Lista dos perfumes que o site e o consultor mostram (preço, volumes, notas, disponibilidade). Perfume que ainda não chegou: Disponibilidade = "Em breve". Coluna "Imagem" é opcional.'],
+  ['Cópias de segurança da PEFUMES', 'Pasta "Copias de seguranca PEFUMES" no seu Google Drive (menu 7). Guarda as 12 mais novas. Para recuperar: abrir a cópia, copiar o que se perdeu e colar na PEFUMES de verdade. Nunca apagar a PEFUMES nem pôr a cópia no lugar dela: o site só lê a original.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
 ];
@@ -493,6 +502,81 @@ function jsonDaLinha_(texto, marca) {
 }
 
 // ---------------------------------------------------------------- ajudantes
+// ---------------------------------------------------------------- 7. cópia de segurança da PEFUMES
+function copiarPefumes() {
+  const ui = SpreadsheetApp.getUi();
+  const props = PropertiesService.getScriptProperties();
+  const agora = contarPerfumes_(), antes = Number(props.getProperty('PEFUMES_QTD') || 0);
+  if (perdeuPerfumes_(agora, antes)) {
+    const resp = ui.alert('Atenção: a PEFUMES encolheu',
+      'Na última cópia havia ' + antes + ' perfumes. Agora há ' + agora + '.\n\nSe você não tirou esses perfumes de propósito, responda NÃO e confira a planilha.\n\nFazer a cópia mesmo assim?', ui.ButtonSet.YES_NO);
+    if (resp !== ui.Button.YES) { historico_('Cópia da PEFUMES', 'Cancelada', 'havia ' + antes + ' perfumes, agora ' + agora); return; }
+  }
+  const c = fazerCopiaPefumes_(agora, true);
+  historico_('Cópia da PEFUMES', 'Feita', c.nome + ' (' + agora + ' perfumes)');
+  avisar_('Cópia de segurança da PEFUMES feita!\n\n' + c.nome + '\n' + agora + ' perfumes\n\nEstá no seu Google Drive, pasta "' + PASTA_COPIAS + '".\n' + c.link);
+  if (!gatilhosDaCopia_().length) copiaAutomaticaPefumes();
+}
+
+/** Roda sozinha toda segunda de madrugada. Se a planilha encolheu, copia, avisa no Histórico e NÃO apaga nenhuma cópia antiga. */
+function copiaSemanalPefumes() {
+  const agora = contarPerfumes_(), antes = Number(PropertiesService.getScriptProperties().getProperty('PEFUMES_QTD') || 0);
+  const encolheu = perdeuPerfumes_(agora, antes);
+  const c = fazerCopiaPefumes_(agora, !encolheu);
+  historico_('Cópia da PEFUMES (automática)', encolheu ? 'ATENÇÃO: encolheu' : 'Feita', c.nome + (encolheu ? ' — havia ' + antes + ' perfumes, agora ' + agora + '. Confira a planilha.' : ' (' + agora + ' perfumes)'));
+}
+
+function copiaAutomaticaPefumes() {
+  const ui = SpreadsheetApp.getUi(), gatilhos = gatilhosDaCopia_();
+  const ligada = gatilhos.length > 0;
+  const resp = ui.alert('Cópia automática da PEFUMES', ligada
+    ? 'A cópia automática está LIGADA (toda segunda-feira de madrugada).\n\nQuer DESLIGAR?'
+    : 'A cópia automática está DESLIGADA.\n\nQuer LIGAR? O Google faz uma cópia sozinho toda segunda-feira de madrugada.', ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) return;
+  if (ligada) gatilhos.forEach(function (g) { ScriptApp.deleteTrigger(g); });
+  else ScriptApp.newTrigger('copiaSemanalPefumes').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).inTimezone(FUSO).create();
+  historico_('Cópia automática da PEFUMES', ligada ? 'Desligada' : 'Ligada', ligada ? '' : 'toda segunda-feira de madrugada');
+  avisar_(ligada ? 'Cópia automática desligada.' : 'Cópia automática ligada: toda segunda-feira de madrugada.');
+}
+
+function gatilhosDaCopia_() {
+  return ScriptApp.getProjectTriggers().filter(function (g) { return g.getHandlerFunction() === 'copiaSemanalPefumes'; });
+}
+
+/** Quantos perfumes a PEFUMES tem (linhas com código ABM, ABF, ABU ou TESTE). Sem nenhum, para tudo: nunca guarda cópia vazia. */
+function contarPerfumes_() {
+  const aba = SpreadsheetApp.openById(PEFUMES_ID).getSheetById(PEFUMES_ABA);
+  if (!aba) throw new Error('A aba dos perfumes não foi achada na PEFUMES. Chame o Claude.');
+  const n = aba.getDataRange().getDisplayValues().filter(function (l) {
+    return l.some(function (v) { return /^(AB[MFU]|TESTE)\s*\d+$/i.test(String(v).trim()); });
+  }).length;
+  if (!n) throw new Error('Não achei nenhum perfume na PEFUMES. Nenhuma cópia foi feita nem apagada. Chame o Claude.');
+  return n;
+}
+
+function perdeuPerfumes_(agora, antes) { return antes > 0 && agora < antes * 0.9; }
+
+function fazerCopiaPefumes_(quantos, limpar) {
+  const pastas = DriveApp.getFoldersByName(PASTA_COPIAS);
+  const pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA_COPIAS);
+  const nome = 'COPIA PEFUMES ' + Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd HH'h'mm");
+  const copia = DriveApp.getFileById(PEFUMES_ID).makeCopy(nome, pasta);
+  PropertiesService.getScriptProperties().setProperty('PEFUMES_QTD', String(quantos));
+  if (limpar) {
+    const lista = [], arquivos = pasta.getFiles();
+    while (arquivos.hasNext()) lista.push(arquivos.next());
+    copiasParaApagar_(lista.map(function (a) { return a.getName(); })).forEach(function (n) {
+      lista.filter(function (a) { return a.getName() === n && a.getId() !== PEFUMES_ID; }).forEach(function (a) { a.setTrashed(true); }); // lixeira: dá para recuperar por 30 dias
+    });
+  }
+  return { nome: nome, link: copia.getUrl() };
+}
+
+/** Só as cópias com o nome padrão, passando das 12 mais novas. Qualquer outro arquivo da pasta fica quieto. */
+function copiasParaApagar_(nomes) {
+  return nomes.filter(function (n) { return /^COPIA PEFUMES \d{4}-\d\d-\d\d \d\dh\d\d$/.test(n); }).sort().reverse().slice(COPIAS_GUARDADAS);
+}
+
 function aba_(nome) {
   const ss = SpreadsheetApp.getActive();
   return ss.getSheetByName(nome) || ss.insertSheet(nome);
