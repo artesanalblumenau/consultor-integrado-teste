@@ -492,6 +492,7 @@ const ENFEITES_DA_LISTA = [
   ["Oktoberfest", "Mascote Fritz brindando", "fritz"],
   ["Oktoberfest", "Chapeuzinho nos cards", "chapeu-cards"],
   ["Oktoberfest", "Canequinhas ao clicar em Adicionar", "canecas-adicionar"],
+  ["Oktoberfest", "Barris no rodapé", "barris-rodape"],
   ["Halloween", "Faixa do topo", "faixa"],
   ["Halloween", "Morceguinhos em volta da lua", "morcegos"],
   ["Halloween", "Abobrinha no canto dos cards", "abobora-cards"],
