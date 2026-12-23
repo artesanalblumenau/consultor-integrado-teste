@@ -24,6 +24,10 @@ const PEFUMES_ID = '1ju4dgAVoEcqjLhkr345CR-2NxXu1zD1RCzfRPxVGgmo';
 const PEFUMES_ABA = 43334183;
 const PASTA_COPIAS = 'Copias de seguranca PEFUMES';
 const COPIAS_GUARDADAS = 12;
+// Manual do Luciano (23/12, tarefa 43): fica no mesmo ramo da lista de tarefas, que não publica o site. O Claude atualiza lá.
+const ARQUIVO_MANUAL = 'manual/manual.html';
+const NOME_MANUAL = 'Manual do site - Artesanal Blumenau.pdf';
+const PASTA_MANUAL = 'Manual do site AB';
 
 // ---------------------------------------------------------------- menu
 function onOpen() {
@@ -35,6 +39,7 @@ function onOpen() {
     .addItem('5. Conferir se o site está no ar', 'conferirSite')
     .addItem('6. Atualizar lista de tarefas', 'atualizarTarefas')
     .addItem('7. Fazer cópia de segurança da PEFUMES', 'copiarPefumes')
+    .addItem('8. Baixar o manual', 'baixarManual')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -102,6 +107,7 @@ const DESCRICOES = [
   ['Planilha 5 MAIS VISTOS', 'Estatísticas (visitas, fotos, carrinhos) e "Os mais vistos". Aba CHAVE, B1: ATIVADO = o site do consultor conta; DESATIVADO = não conta (para os testes não bagunçarem). O catálogo oficial conta sempre. Deixe ATIVADO (o consultor é o site oficial desde 18/12/2026).'],
   ['Planilha do catálogo (perfumes)', 'Lista dos perfumes que o site e o consultor mostram (preço, volumes, notas, disponibilidade). Perfume que ainda não chegou: Disponibilidade = "Em breve". Coluna "Imagem" é opcional.'],
   ['Cópias de segurança da PEFUMES', 'Pasta "Copias de seguranca PEFUMES" no seu Google Drive (menu 7). Guarda as 12 mais novas. Para recuperar: abrir a cópia, copiar o que se perdeu e colar na PEFUMES de verdade. Nunca apagar a PEFUMES nem pôr a cópia no lugar dela: o site só lê a original.'],
+  ['Manual do site', 'Menu 8 (Baixar o manual): explica cada planilha, o GitHub, os temas, a fidelidade e o que fazer se der problema. O menu sempre pega a versão mais nova.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
 ];
@@ -575,6 +581,38 @@ function fazerCopiaPefumes_(quantos, limpar) {
 /** Só as cópias com o nome padrão, passando das 12 mais novas. Qualquer outro arquivo da pasta fica quieto. */
 function copiasParaApagar_(nomes) {
   return nomes.filter(function (n) { return /^COPIA PEFUMES \d{4}-\d\d-\d\d \d\dh\d\d$/.test(n); }).sort().reverse().slice(COPIAS_GUARDADAS);
+}
+
+// ---------------------------------------------------------------- 8. manual
+function baixarManual() {
+  const pdf = manualEmPdf_(lerManual_());
+  const pastas = DriveApp.getFoldersByName(PASTA_MANUAL);
+  const pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA_MANUAL);
+  const antigos = pasta.getFilesByName(NOME_MANUAL), velhos = [];
+  while (antigos.hasNext()) velhos.push(antigos.next());
+  const novo = pasta.createFile(pdf);
+  velhos.forEach(function (a) { a.setTrashed(true); }); // só depois de o novo existir; fica um manual só na pasta
+  historico_('Manual', 'Baixado', NOME_MANUAL);
+  const id = novo.getId();
+  const tela = HtmlService.createHtmlOutput(
+    '<div style="font-family:Arial;font-size:14px;line-height:1.5"><p>O manual mais novo está pronto.</p>' +
+    '<p><a href="https://drive.google.com/uc?export=download&id=' + id + '" target="_blank"><b>Baixar no computador</b></a></p>' +
+    '<p><a href="https://drive.google.com/file/d/' + id + '/view" target="_blank">Abrir para ler</a></p>' +
+    '<p style="color:#666">Também fica no seu Google Drive, pasta "' + PASTA_MANUAL + '".</p></div>'
+  ).setWidth(380).setHeight(210);
+  SpreadsheetApp.getUi().showModalDialog(tela, 'Manual do site');
+}
+
+/** O manual como está no GitHub agora. Nunca entrega um manual vazio ou cortado. */
+function lerManual_() {
+  const r = gh_('GET', '/contents/' + ARQUIVO_MANUAL + '?ref=' + BRANCH_TAREFAS);
+  const html = Utilities.newBlob(Utilities.base64Decode(String(r.content || '').replace(/\s/g, ''))).getDataAsString('UTF-8');
+  if (html.indexOf('</html>') < 0) throw new Error('O manual veio vazio ou cortado. Tente de novo; se continuar, chame o Claude.');
+  return html;
+}
+
+function manualEmPdf_(html) {
+  return Utilities.newBlob(html, 'text/html', 'manual.html').getAs('application/pdf').setName(NOME_MANUAL);
 }
 
 function aba_(nome) {
