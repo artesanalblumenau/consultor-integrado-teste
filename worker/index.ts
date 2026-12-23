@@ -390,7 +390,11 @@ async function anotarConversa(pedido: Request, resposta: Response, url: string |
 /** Nº da pergunta na conversa: perguntas do cliente já feitas (no histórico) + esta. */
 function mensagemNaConversa(history: unknown): number {
   if (!Array.isArray(history)) return 1;
-  return history.filter((m) => (m as { role?: unknown })?.role === 'user').length + 1;
+  // A página manda { sender: 'visitor' } (23/12: só olhava "role" e a planilha mostrava sempre 1).
+  return history.filter((m) => {
+    const turno = m as { role?: unknown; sender?: unknown } | null;
+    return turno?.sender === 'visitor' || turno?.role === 'user';
+  }).length + 1;
 }
 
 export default {

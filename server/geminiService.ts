@@ -1,3 +1,4 @@
+import { arrumarFraseCurta } from './fraseCurta.ts';
 import { buildQualOMaisReply } from './qualOMais.ts';
 import { aplicarTravaDoEstilo } from './travaEstilo.ts';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
@@ -834,6 +835,8 @@ export async function generateABConsultantReply(
   catalog: RealCatalogSnapshot,
   options: GenerateConsultantOptions = {}
 ): Promise<ChatApiResponse> {
+  // "docs" = "doce"; "Mais" logo depois dos cards = "mais opções" (conversa real de 17/12).
+  req = arrumarFraseCurta(req);
   const escolhida = await generateABConsultantReplyCore(req, catalog, options);
   // Pediu cítrico, doce ou amadeirado: card que não tem nada disso é trocado (Luciano 23/12, tarefa 35).
   return applyGenderSafetyNet(req, aplicarTravaDoEstilo(req, escolhida, catalog, buildProtectedOlfactorySummary), catalog);

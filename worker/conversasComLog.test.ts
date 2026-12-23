@@ -104,6 +104,15 @@ test('a aba Conversas recebe o tempo de espera e o nº da mensagem na conversa',
   assert.equal(terceira[0].searchParams.get('mensagem'), '3');
 });
 
+// 23/12: na planilha saía sempre 1. A página manda { sender: 'visitor' }, não { role: 'user' } como o teste de cima.
+test('o nº da mensagem conta do jeito que a página manda a conversa (sender: visitor)', async () => {
+  const terceira = await conversar('e o de 100 ml?', [
+    { sender: 'ab', text: 'Olá!' }, { sender: 'visitor', text: 'oi' }, { sender: 'ab', text: 'Oi!' },
+    { sender: 'visitor', text: 'quanto custa o ABM060?' }, { sender: 'ab', text: 'R$ 92,00' },
+  ]);
+  assert.equal(terceira[0].searchParams.get('mensagem'), '3');
+});
+
 test('script do Caderno: aba Conversas ganha "Tempo (s)" e "Mensagem nº" NO FIM (a caixinha continua na coluna G)', () => {
   const gs = fs.readFileSync(new URL('../caderno/caderno-perguntas.gs', import.meta.url), 'utf8');
   const titulos = gs.match(/var TITULOS_CONVERSAS = \[([^\]]*)\]/);
