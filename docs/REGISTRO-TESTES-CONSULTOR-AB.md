@@ -5,7 +5,7 @@ Este arquivo mantém o histórico dos testes executados no Worker de integraçã
 ## Execução 2026-12-01 — Espião da cadeia de modelos
 
 - Data/hora informada no registro: 01/12/2026, aproximadamente 01:48 (horário exibido na captura do PowerShell).
-- Ambiente: Worker de teste `https://consultor-integrado-teste.artesanalblumenau.workers.dev`
+- Ambiente: antigo Worker de teste, que virou o site oficial em 18/12/2026: `https://catalogo.artesanalblumenau.workers.dev`
 - Branch: `consultor-integrado-teste`
 - Versão ativa mostrada pelo Cloudflare antes da execução: `3d99e803` (deploy Ready).
 - Script: `espiao-cadeia.mjs` (cópia local do Espião; executado com URL do Worker).

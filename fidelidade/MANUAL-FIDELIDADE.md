@@ -70,7 +70,7 @@ Mudou alguma coisa na Config? **Salve o Excel uma vez** para a Saldos se atualiz
 - No menu **Informações → Fidelidade**, o cliente digita o WhatsApp e vê: **"Maria, você tem 3 de 10 perfumes."**, com os frasquinhos e o prazo.
 - Ele vê só o **primeiro nome** e a contagem. Nunca sobrenome, telefone ou o que comprou.
 - Com brinde: "Parabéns, Maria! Você tem 1 perfume de 60 ml por nossa conta."
-- Por enquanto só no site de teste (consultor-integrado-teste.artesanalblumenau.workers.dev). Vai para o endereço oficial junto com o consultor.
+- Está no site oficial: **https://catalogo.artesanalblumenau.workers.dev/#informacoes-fidelidade**. No computador é o botão **Fidelidade** do topo; no celular fica em **Informações**. Com o programa desligado (Config B2), ela não aparece.
 
 ## 6. E-mail
 - Quando um cliente chega a 10, você recebe um e-mail com o **nome e o WhatsApp** dele.
