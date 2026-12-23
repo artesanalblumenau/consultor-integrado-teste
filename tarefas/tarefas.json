@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "23/12/2026 16h00",
+ "atualizado": "23/12/2026 16h05",
  "tarefas": [
   {
    "n": 135,
@@ -295,8 +295,8 @@
    "tarefa": "Imagens mais leves (png grandes, painel do mascote)",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "feito",
+   "data": "23/12/2026"
   },
   {
    "n": 124,
@@ -327,8 +327,8 @@
    "tarefa": "Botão do mascote tampando o fim do texto (celular)",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "feito",
+   "data": "23/12/2026"
   },
   {
    "n": 128,
