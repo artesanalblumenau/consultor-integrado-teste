@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "23/12/2026 16h50",
+ "atualizado": "23/12/2026 17h15",
  "tarefas": [
   {
    "n": 135,
@@ -172,9 +172,9 @@
   },
   {
    "n": 43,
-   "tarefa": "Manual do Luciano",
-   "quem": "Claude",
-   "quando": "Quando pedir",
+   "tarefa": "Manual do Luciano (menu 8 da ADM AB): pronto; falta colar o código na ADM AB e baixar a primeira vez",
+   "quem": "Luciano",
+   "quando": "Quando puder",
    "situacao": "falta",
    "data": ""
   },
@@ -279,8 +279,8 @@
    "tarefa": "Filtro por estilo no catálogo",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 122,
