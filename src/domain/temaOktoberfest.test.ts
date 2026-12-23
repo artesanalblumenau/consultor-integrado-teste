@@ -1,4 +1,4 @@
-// Tema da Oktoberfest (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz brindando com quem abre o site.
+// Tema da Oktoberfest (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz com a caneca no alto.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,48 +25,24 @@ test('Oktoberfest: só liga com o tema "oktoberfest"; fora dele não mexe em nad
 
 test('Oktoberfest: imagens existem e não pesam (celular baixa só as dele)', () => {
   const t = (n: string) => fs.statSync(new URL(n, pasta)).size;
-  assert.ok(t('fritz.webp') + t('barril.webp') < 700_000);
-  assert.ok(t('fritz-mobile.webp') + t('barril.webp') < 400_000);
+  assert.ok(t('fritz.webp') + t('fritz-olho.webp') < 90_000);
   assert.ok(t('barris.webp') < 90_000);
   assert.ok(t('vila.webp') + t('vila-apagada.webp') + t('luzes.webp') < 260_000);
   assert.ok(t('vila-mobile.webp') + t('vila-apagada-mobile.webp') + t('luzes-mobile.webp') < 260_000);
   assert.ok(t('chapeu.webp') < 12_000);
 });
 
-// Roda só a parte das poses, com a tabela de verdade.
-const parte = OKT.slice(OKT.indexOf('var SOBE'), OKT.indexOf('/* ====================== a cena'));
+// O CSS pronto, como a página monta.
 const ctx: any = { PASTA: '/p/', window: { abTemas: { cssDaCor: () => '' } } };
-vm.runInNewContext(`${parte}; saida = { POSES, VOLTA, T1, T2, T3, T4, CORPO, css: css.join('') };`, ctx);
-const POSES: [number, number][] = JSON.parse(JSON.stringify(ctx.saida.POSES));
+vm.runInNewContext(`${OKT.slice(OKT.indexOf('var css = ['), OKT.indexOf('/* ====================== a cena'))}; saida = css.join('');`, ctx);
 
-test('Oktoberfest: o brinde sobe e desce sem pular quadro (Luciano no Halloween: "ele corta muito")', () => {
-  const q = POSES.map((p) => p[1]);
-  const i = q.indexOf(3), j = q.lastIndexOf(3), sobe = Array.from({ length: 14 }, (_, n) => n + 3);
-  assert.deepEqual(q.slice(i, j + 1), [...sobe, 17, 18, 19, 18, 17, ...[...sobe].reverse()]);
-  assert.equal(q[i - 1], 0);
-  assert.equal(q[j + 1], 0);
-  assert.equal(q[0], 0);
-  assert.equal(q[q.length - 1], 0); // a volta recomeça sem tranco
-  assert.ok(Math.max(...q) === 19 && Math.min(...q) === 0);
-  for (const [s, n] of POSES) if (n >= 3 && n <= 16) assert.ok(s <= 0.08, 'o braço desliza: nenhuma pose do caminho fica parada');
-  assert.ok(ctx.saida.VOLTA > 10 && ctx.saida.VOLTA < 18);
-});
-
-test('Oktoberfest: o corpo acompanha o brinde atrás do barril parado (Luciano: "melhorar um pouco os movimentos")', () => {
-  const C: number[][] = JSON.parse(JSON.stringify(ctx.saida.CORPO));
-  for (let n = 1; n < C.length; n++) assert.ok(C[n][0] > C[n - 1][0], 'tempos em ordem');
-  assert.deepEqual(C[0].slice(1), C[C.length - 1].slice(1)); // emenda sem tranco
-  for (const c of C) assert.ok(Math.abs(c[1]) <= 3 && Math.abs(c[2] - 1) <= 0.025, 'movimento leve');
-  assert.match(OKT, /<\/div><img class="abk-barril"/); // o barril fica por cima e fora do que se mexe
-});
-
-test('Oktoberfest: "Ein Prosit!" só aparece com a caneca no alto', () => {
-  let t = 0, sobe = 0, desce = 0;
-  for (const [s, q] of POSES) { if (q === 17 && !sobe) sobe = t; t += s; if (q === 17) desce = t; }
-  assert.ok(Math.abs(ctx.saida.T2 - sobe) < 1e-6 && Math.abs(ctx.saida.T3 - desce) < 1e-6);
-  const p = OKT.slice(OKT.indexOf('"@keyframes abk-prosit{'), OKT.indexOf('"#abk-cena.abk-parada'));
-  assert.match(p, /0%," \+ pc\(T2 - \.05\) \+ "\{opacity:0/);
-  assert.match(p, /pc\(T3 \+ \.15\) \+ ",100%\{opacity:0/);
+test('Oktoberfest: o Fritz fica parado; só a piscadinha se mexe (Luciano: o braço e o corpo mexendo ficaram "deformados")', () => {
+  const css: string = ctx.saida;
+  assert.match(css, /\.abk-fritz \.abk-olho\{opacity:0;animation:abk-pisca 7s step-end infinite\}/);
+  const doFritz = [...css.matchAll(/\.abk-(?:fritz|corpo|olho)[^{]*\{[^}]*animation:([a-z-]+)/g)].map((m) => m[1]);
+  assert.deepEqual(doFritz, ['abk-pisca']);
+  assert.match(css, /@keyframes abk-pisca\{0%,88%\{opacity:0\}89%\{opacity:1\}97%,100%\{opacity:0\}\}/);
+  assert.doesNotMatch(OKT, /POSES|CORPO|abk-poses|abk-corpo/);
 });
 
 test('Oktoberfest: a cena só entra com todas as fotos abertas e some junto com o banner', () => {
@@ -76,9 +52,9 @@ test('Oktoberfest: a cena só entra com todas as fotos abertas e some junto com 
 });
 
 test('Oktoberfest: movimento só com transform e opacity, para fora da tela e respeita "menos movimento"', () => {
-  const css: string = ctx.saida.css; // o CSS pronto, como a página monta
+  const css: string = ctx.saida;
   const quadros = [...css.matchAll(/@keyframes [a-z0-9-]+\{((?:[^{}]+\{[^{}]*\})+)\}/g)];
-  assert.ok(quadros.length === 5);
+  assert.ok(quadros.length === 4);
   for (const [, corpo] of quadros) for (const [, regra] of corpo.matchAll(/\{([^{}]*)\}/g))
     for (const d of regra.split(';').filter(Boolean)) assert.match(d.trim(), /^(transform|opacity):/, d);
   assert.match(OKT, /#abk-cena\.abk-parada \*\{animation-play-state:paused!important\}/);

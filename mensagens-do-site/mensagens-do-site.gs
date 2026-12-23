@@ -489,7 +489,7 @@ const ENFEITES_DA_LISTA = [
   ["Oktoberfest", "Faixa do topo", "faixa"],
   ["Oktoberfest", "Foto da Vila e fundo do site", "cenario"],
   ["Oktoberfest", "Luzes da Vila acendendo", "luzes"],
-  ["Oktoberfest", "Mascote Fritz brindando", "fritz"],
+  ["Oktoberfest", "Mascote Fritz com a caneca", "fritz"],
   ["Oktoberfest", "Chapeuzinho nos cards", "chapeu-cards"],
   ["Oktoberfest", "Canequinhas ao clicar em Adicionar", "canecas-adicionar"],
   ["Oktoberfest", "Barris no rodapé", "barris-rodape"],

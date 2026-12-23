@@ -7268,17 +7268,16 @@
 });
 </script>
 
-<!-- ===== TEMA DA OKTOBERFEST (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz brindando com quem abre o site.
+<!-- ===== TEMA DA OKTOBERFEST (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz com a caneca no alto.
      Liga pela aba Temas (linha "Oktoberfest") ou pelo link ?tema=oktoberfest. Testes: src/domain/temaOktoberfest.test.ts. ===== -->
 <script id="ab-oktoberfest">
 /* ==========================================================
    TEMA DA OKTOBERFEST – Artesanal Blumenau
    Logo abaixo do banner, a praça da Vila à noite: começa apagada e as luzes se acendem uma vez, quando a pessoa chega nela.
-   O mascote de Fritz fica atrás do barril: respira, pisca e, a cada volta, levanta a caneca, brinda ("Ein Prosit!"), dá uma
-   piscadinha e desce o braço quadro a quadro (as mesmas imagens de trás para a frente).
+   O mascote de Fritz fica PARADO atrás do barril, com a caneca no alto, e só dá uma piscadinha de tempos em tempos.
+   (Luciano 22/12 22h52: o braço subindo e o corpo balançando ficaram "deformados"; não recolocar.)
    Nada cai e nada corre pela tela. Movimento só com CSS (transform e opacity); fora da tela, tudo para.
-   Imagens (GPT do Luciano) em /site/imagens/temas/oktoberfest/. fritz.webp = 20 quadros, 5 por linha:
-   as 9 poses do Luciano e as do meio, feitas a partir delas. O barril é uma imagem à parte: o corpo se mexe atrás dele.
+   Imagens (GPT do Luciano) em /site/imagens/temas/oktoberfest/. fritz-olho.webp = só o olho fechado, por cima do fritz.webp.
    Cada item tem a sua caixinha na linha "Oktoberfest" da aba Temas.
    ========================================================== */
 (window.abTemas ? window.abTemas.quandoDecidir : function (f) { f(); })(function () {
@@ -7299,33 +7298,6 @@
     chapeuCards: tem("chapeu-cards"), canecasAdicionar: tem("canecas-adicionar"), barrisRodape: tem("barris-rodape") };
   var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function rnd(a, b) { return a + Math.random() * (b - a); }
-
-  /* ====================== o Fritz, quadro a quadro ======================
-     Quadros da folha: 0 parado, 1 olhos quase fechados, 2 fechados, 3 a 16 o braço subindo, 17 no alto, 18 fechando o olho,
-     19 piscadinha. [segundos, quadro]; a volta inteira dura uns 14 s. */
-  var SOBE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-  function passo(q, i) { return [i < 2 || i > 11 ? .075 : .052, q]; } // sai devagar, acelera e chega devagar
-  var PISCA = [[.05, 1], [.09, 2], [.06, 1]];
-  var ANTES = [[2, 0]].concat(PISCA, [[2, 0]]), SUBIDA = SOBE.map(passo), ALTO = [[.75, 17], [.06, 18], [.8, 19], [.06, 18], [.7, 17]];
-  var DESCIDA = SOBE.slice().reverse().map(passo), DEPOIS = [[2.3, 0]].concat(PISCA, [[.14, 0]], PISCA, [[3.6, 0]]);
-  var POSES = ANTES.concat(SUBIDA, ALTO, DESCIDA, DEPOIS);
-  function soma(l) { return l.reduce(function (s, p) { return s + p[0]; }, 0); }
-  var VOLTA = soma(POSES), T1 = soma(ANTES), T2 = T1 + soma(SUBIDA), T3 = T2 + soma(ALTO), T4 = T3 + soma(DESCIDA);
-  function pc(t) { return (t / VOLTA * 100).toFixed(3) + "%"; }
-  function quadros() {
-    var t = 0;
-    return "@keyframes abk-poses{" + POSES.map(function (p) {
-      var linha = pc(t) + "{transform:translate(" + -(p[1] % 5) * 20 + "%," + -Math.floor(p[1] / 5) * 25 + "%)}";
-      t += p[0];
-      return linha;
-    }).join("") + "}";
-  }
-  // O corpo acompanha: balança de leve parado, encolhe antes de subir, vai junto com a caneca, dá duas balançadas rindo e assenta.
-  var CORPO = [[0, .7, 1], [1.4, -.7, 1.003], [2.9, .6, 1], [T1 - .3, .2, 1], [T1 + .06, 1.3, .984], [T2 + .1, -2.6, 1.018], [T2 + .4, -1.5, 1.002], [T2 + .85, -2.4, 1.012],
-    [T2 + 1.3, -1.6, 1.002], [T2 + 1.75, -2.3, 1.01], [T3, -1.8, 1.004], [T4 - .05, 1, .988], [T4 + .3, -.4, 1.004], [T4 + 1.5, .7, 1], [T4 + 3, -.7, 1.003], [T4 + 4.6, .5, 1], [VOLTA, .7, 1]];
-  function corpo() {
-    return "@keyframes abk-corpo{" + CORPO.map(function (c) { return pc(c[0]) + "{transform:rotate(" + c[1] + "deg) scaleY(" + c[2] + ")}"; }).join("") + "}";
-  }
 
   /* ====================== CSS ====================== */
   var css = [
@@ -7355,17 +7327,15 @@
     ".abk-titulo b{display:block;font:400 clamp(42px,4.7vw,82px)/1.08 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 5px rgba(0,0,0,.75),0 0 22px rgba(0,0,0,.45)}",
     ".abk-titulo span{display:block;margin-top:10px;font-weight:600;font-size:clamp(15px,1.35vw,20px);letter-spacing:.03em;text-shadow:0 1px 4px rgba(0,0,0,.85)}",
 
-    /* ---------- o Fritz: a janela mostra um quadro da folha; ele respira de leve em cima do barril ---------- */
-    ".abk-fritz{position:absolute;right:2.500%;bottom:0;height:90%;aspect-ratio:500/645}",
-    ".abk-corpo{position:absolute;inset:0;overflow:hidden;transform-origin:68.700% 81%;animation:abk-corpo " + VOLTA.toFixed(2) + "s ease-in-out infinite}",
-    ".abk-corpo img{position:absolute;left:0;top:0;width:500%;height:400%;max-width:none;animation:abk-poses " + VOLTA.toFixed(2) + "s step-end infinite}",
-    ".abk-barril{position:absolute;inset:0;width:100%;height:100%;max-width:none}",
-    quadros(), corpo(),
-    /* "Ein Prosit!" aparece no céu, em cima dele, só enquanto a caneca está no alto */
-    ".abk-prosit{position:absolute;right:3.500%;top:4%;opacity:0;color:#ffe9a8;font:400 clamp(26px,3.1vw,56px)/1.1 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 6px rgba(0,0,0,.8);",
-    "transform-origin:50% 100%;animation:abk-prosit " + VOLTA.toFixed(2) + "s linear infinite}",
-    "@keyframes abk-prosit{0%," + pc(T2 - .05) + "{opacity:0;transform:translateY(10px) scale(.7) rotate(-5deg)}" + pc(T2 + .25) + "{opacity:1;transform:translateY(0) scale(1.08) rotate(-5deg)}" +
-      pc(T2 + .45) + "," + pc(T3 - .2) + "{opacity:1;transform:translateY(0) scale(1) rotate(-5deg)}" + pc(T3 + .15) + ",100%{opacity:0;transform:translateY(-8px) scale(1) rotate(-5deg)}}",
+    /* ---------- o Fritz: desenho parado; a piscadinha é o olho fechado aparecendo por um instante ---------- */
+    ".abk-fritz{position:absolute;right:2.500%;bottom:0;height:90%;aspect-ratio:600/774}",
+    ".abk-fritz img{position:absolute;inset:0;width:100%;height:100%;max-width:none}",
+    ".abk-fritz .abk-olho{opacity:0;animation:abk-pisca 7s step-end infinite}",
+    "@keyframes abk-pisca{0%,88%{opacity:0}89%{opacity:1}97%,100%{opacity:0}}",
+    ".abk-prosit{position:absolute;right:3.500%;top:4%;color:#ffe9a8;font:400 clamp(26px,3.1vw,56px)/1.1 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 6px rgba(0,0,0,.8);transform:rotate(-5deg)}",
+    /* "Ein Prosit!" surge uma vez, quando as luzes acabam de acender, e fica */
+    ".abk-acende .abk-prosit{animation:abk-prosit .9s ease-out 4.2s both}",
+    "@keyframes abk-prosit{from{opacity:0;transform:translateY(10px) rotate(-5deg)}to{opacity:1;transform:translateY(0) rotate(-5deg)}}",
     "#abk-cena.abk-parada *{animation-play-state:paused!important}",
     "@media(prefers-reduced-motion:reduce){#abk-cena *{animation:none!important}}",
     /* celular: o Fritz à direita, o texto embaixo, por cima do barril */
@@ -7397,7 +7367,7 @@
       return '<picture><source media="(max-width: 699px)" srcset="' + PASTA + nome + '-mobile.webp"><img class="abk-foto' + classe + '" alt="" src="' + PASTA + nome + '.webp"></picture>';
     }
     // Só entra quando a Vila acesa, a apagada e o Fritz abriram: nunca fica um buraco nem um pedaço faltando.
-    var precisa = ["vila" + cel].concat(LIGADO.luzes ? ["vila-apagada" + cel] : [], LIGADO.fritz ? ["fritz" + cel, "barril"] : []), faltam = precisa.length;
+    var precisa = ["vila" + cel].concat(LIGADO.luzes ? ["vila-apagada" + cel] : [], LIGADO.fritz ? ["fritz", "fritz-olho"] : []), faltam = precisa.length;
     precisa.forEach(function (nome) {
       var im = new Image();
       im.onload = function () { if (--faltam === 0) entrar(); };
@@ -7408,7 +7378,7 @@
       var cena = document.createElement("div");
       cena.id = "abk-cena";
       cena.innerHTML = '<div class="abk-corte" aria-hidden="true">' + foto("", "vila") + (LIGADO.luzes ? foto(" abk-luzes", "luzes") + foto(" abk-apagada", "vila-apagada") : "") + '<i class="abk-sombra"></i>' +
-        (LIGADO.fritz ? '<div class="abk-fritz"><div class="abk-corpo"><img alt="" src="' + PASTA + 'fritz' + cel + '.webp"></div><img class="abk-barril" alt="" src="' + PASTA + 'barril.webp"></div>' + (reduzMovimento ? "" : '<b class="abk-prosit">' + CONFIG.brinde + "</b>") : "") + "</div>" +
+        (LIGADO.fritz ? '<div class="abk-fritz"><img alt="" src="' + PASTA + 'fritz.webp"><img class="abk-olho" alt="" src="' + PASTA + 'fritz-olho.webp"></div><b class="abk-prosit">' + CONFIG.brinde + "</b>" : "") + "</div>" +
         window.abTemas.textoDaFoto("oktoberfest", "abk-titulo", CONFIG.titulo, CONFIG.frase);
       if (LIGADO.luzes) cena.className = "abk-acende";
       banner.parentNode.insertBefore(cena, banner.nextSibling);
