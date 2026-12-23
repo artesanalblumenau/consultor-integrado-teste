@@ -25,7 +25,7 @@ const PEFUMES_ABA = 43334183;
 const PASTA_COPIAS = 'Copias de seguranca PEFUMES';
 const COPIAS_GUARDADAS = 12;
 // Manual do Luciano (23/12, tarefa 43): fica no mesmo ramo da lista de tarefas, que não publica o site. O Claude atualiza lá.
-const ARQUIVO_MANUAL = 'manual/manual.html';
+const ARQUIVO_MANUAL = 'manual/manual.pdf'; // já pronto, com capa e índice clicável (feito pelo manual/gerar.py)
 const NOME_MANUAL = 'Manual do site - Artesanal Blumenau.pdf';
 const PASTA_MANUAL = 'Manual do site AB';
 
@@ -140,7 +140,7 @@ function fazerBackupSeguranca() {
   const topo = gh_('GET', '/commits/' + BRANCH_SITE);
   const msgTopo = String(topo.commit.message).split('\n')[0];
   if (/^BACKUP DE SEGURANCA OK/.test(msgTopo)) {
-    avisar_('A versão que está no ar JÁ tem backup de segurança:\n' + msgTopo + '\n\nNada foi feito.');
+    avisar_('Está tudo certo: a versão que está no ar já tem backup de segurança.\n\n' + msgTopo + '\n\nNão precisa fazer outro.');
     historico_('Backup de segurança', 'Já tinha', msgTopo);
     return;
   }
@@ -585,7 +585,7 @@ function copiasParaApagar_(nomes) {
 
 // ---------------------------------------------------------------- 8. manual
 function baixarManual() {
-  const pdf = manualEmPdf_(lerManual_());
+  const pdf = lerManual_();
   const pastas = DriveApp.getFoldersByName(PASTA_MANUAL);
   const pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA_MANUAL);
   const antigos = pasta.getFilesByName(NOME_MANUAL), velhos = [];
@@ -603,16 +603,13 @@ function baixarManual() {
   SpreadsheetApp.getUi().showModalDialog(tela, 'Manual do site');
 }
 
-/** O manual como está no GitHub agora. Nunca entrega um manual vazio ou cortado. */
+/** O PDF como está no GitHub agora, sem converter nada (para não perder os cliques do índice). Nunca entrega um manual vazio ou cortado. */
 function lerManual_() {
   const r = gh_('GET', '/contents/' + ARQUIVO_MANUAL + '?ref=' + BRANCH_TAREFAS);
-  const html = Utilities.newBlob(Utilities.base64Decode(String(r.content || '').replace(/\s/g, ''))).getDataAsString('UTF-8');
-  if (html.indexOf('</html>') < 0) throw new Error('O manual veio vazio ou cortado. Tente de novo; se continuar, chame o Claude.');
-  return html;
-}
-
-function manualEmPdf_(html) {
-  return Utilities.newBlob(html, 'text/html', 'manual.html').getAs('application/pdf').setName(NOME_MANUAL);
+  const bytes = Utilities.base64Decode(String(r.content || '').replace(/\s/g, ''));
+  const texto = function (de, ate) { return bytes.slice(de, ate).map(function (b) { return String.fromCharCode(b & 255); }).join(''); };
+  if (texto(0, 5) !== '%PDF-' || texto(-20).indexOf('%%EOF') < 0) throw new Error('O manual veio vazio ou cortado. Tente de novo; se continuar, chame o Claude.');
+  return Utilities.newBlob(bytes, 'application/pdf', NOME_MANUAL);
 }
 
 function aba_(nome) {
