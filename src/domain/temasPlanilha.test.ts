@@ -102,9 +102,11 @@ test('"Preparar aba Temas": aba no FIM, controle AUTOMÁTICO, títulos + explica
   // Avisos na coluna G
   assert.match(t.linhas[5][6], /Sem data: não liga/);
   // Páscoa ficou pronta em 19/12 15h10 e o Dia das Mães em 19/12 18h44: o aviso de "não existe" vale para os temas
-  // ainda não feitos (desde 22/12, com o Dia dos Pais pronto, o exemplo é a Oktoberfest, linha 11 da aba).
-  assert.match(t.linhas[10][6], /Ainda não existe no site/);
+  // ainda não feitos (desde 22/12, com o Dia dos Pais pronto, o exemplo foi a Oktoberfest; com ela pronta, na mesma noite, é a Black Friday, linha 13 da aba).
+  assert.match(t.linhas[12][6], /Ainda não existe no site/);
+  assert.equal(t.linhas[12][0], 'Black Friday');
   assert.equal(t.linhas[10][0], 'Oktoberfest');
+  assert.match(t.linhas[10][6], /Sem data: não liga/); // pronta em 22/12 à noite
   assert.equal(t.linhas[9][0], 'Dia dos Pais');
   assert.match(t.linhas[9][6], /Sem data: não liga/);
   // Tema livre (22/12): cor na linha 3 e a aba de medidas, criada no fim, sem mexer na 1ª aba nem virar "tema".
@@ -175,10 +177,10 @@ test('avisos: data errada, fim antes do início, DESATIVADO, e "Hoje no site" co
   t.linhas[0][1] = 'DESLIGADO';
   g.conferirTemas();
   assert.equal(t.linhas[1][1], 'Nenhum tema');
-  // 19/12 18h44: o Dia das Mães ficou pronto; o exemplo de tema que ainda não existe passou a ser a Oktoberfest (22/12).
-  t.linhas[0][1] = 'Oktoberfest';
+  // 19/12 18h44: o Dia das Mães ficou pronto; o exemplo de tema que ainda não existe passou a ser a Oktoberfest e depois a Black Friday (22/12).
+  t.linhas[0][1] = 'Black Friday';
   g.conferirTemas();
-  assert.match(t.linhas[1][1], /Oktoberfest \(ainda não existe no site/);
+  assert.match(t.linhas[1][1], /Black Friday \(ainda não existe no site/);
 });
 
 test('mesma regra do site: o "tema do dia" da planilha é igual ao do motor da página', () => {
@@ -233,7 +235,9 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   assert.equal(pais[0], 'Dia dos Pais');
   assert.equal(pares(pais).length, 9, 'Dia dos Pais (pronto em 22/12; efeitos novos no mesmo dia): 9 caixinhas');
   assert.equal(t.linhas[10][0], 'Oktoberfest');
-  assert.equal(pares(t.linhas[10]).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
+  assert.equal(pares(t.linhas[10]).length, 6, 'Oktoberfest (pronta em 22/12): 6 caixinhas');
+  assert.equal(t.linhas[12][0], 'Black Friday');
+  assert.equal(pares(t.linhas[12]).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
   assert.equal(maes[0], 'Dia das Mães');
   assert.equal(pares(maes).length, 7, 'Dia das Mães (pronto em 19/12): 7 caixinhas');
   assert.equal(pares(t.linhas[6]).length, 7, 'Páscoa (pronta em 19/12; perseguição + coelhinho no rodapé): 7 caixinhas');
