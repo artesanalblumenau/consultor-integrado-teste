@@ -7268,16 +7268,16 @@
 });
 </script>
 
-<!-- ===== TEMA DA OKTOBERFEST (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz com a caneca no alto.
+<!-- ===== TEMA DA OKTOBERFEST (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz sorrindo atrás do barril.
      Liga pela aba Temas (linha "Oktoberfest") ou pelo link ?tema=oktoberfest. Testes: src/domain/temaOktoberfest.test.ts. ===== -->
 <script id="ab-oktoberfest">
 /* ==========================================================
    TEMA DA OKTOBERFEST – Artesanal Blumenau
    Logo abaixo do banner, a praça da Vila à noite: começa apagada e as luzes se acendem uma vez, quando a pessoa chega nela.
-   O mascote de Fritz fica PARADO atrás do barril, com a caneca no alto, e só dá uma piscadinha de tempos em tempos.
+   O mascote de Fritz fica PARADO atrás do barril, com a caneca apoiada nele, e só fecha os olhos de tempos em tempos.
    (Luciano 22/12 22h52: o braço subindo e o corpo balançando ficaram "deformados"; não recolocar.)
    Nada cai e nada corre pela tela. Movimento só com CSS (transform e opacity); fora da tela, tudo para.
-   Imagens (GPT do Luciano) em /site/imagens/temas/oktoberfest/. fritz-olho.webp = só o olho fechado, por cima do fritz.webp.
+   Imagens (GPT do Luciano) em /site/imagens/temas/oktoberfest/. fritz-olho.webp = só os olhos fechados, por cima do fritz.webp.
    Cada item tem a sua caixinha na linha "Oktoberfest" da aba Temas.
    ========================================================== */
 (window.abTemas ? window.abTemas.quandoDecidir : function (f) { f(); })(function () {
@@ -7327,7 +7327,7 @@
     ".abk-titulo b{display:block;font:400 clamp(42px,4.7vw,82px)/1.08 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 5px rgba(0,0,0,.75),0 0 22px rgba(0,0,0,.45)}",
     ".abk-titulo span{display:block;margin-top:10px;font-weight:600;font-size:clamp(15px,1.35vw,20px);letter-spacing:.03em;text-shadow:0 1px 4px rgba(0,0,0,.85)}",
 
-    /* ---------- o Fritz: desenho parado; a piscadinha é o olho fechado aparecendo por um instante ---------- */
+    /* ---------- o Fritz: desenho parado; piscar = os olhos fechados aparecendo por um instante ---------- */
     ".abk-fritz{position:absolute;right:2.500%;bottom:0;height:90%;aspect-ratio:600/774}",
     ".abk-fritz img{position:absolute;inset:0;width:100%;height:100%;max-width:none}",
     ".abk-fritz .abk-olho{opacity:0;animation:abk-pisca 7s step-end infinite}",

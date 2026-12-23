@@ -1,4 +1,4 @@
-// Tema da Oktoberfest (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz com a caneca no alto.
+// Tema da Oktoberfest (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz sorrindo atrás do barril.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,7 +36,7 @@ test('Oktoberfest: imagens existem e não pesam (celular baixa só as dele)', ()
 const ctx: any = { PASTA: '/p/', window: { abTemas: { cssDaCor: () => '' } } };
 vm.runInNewContext(`${OKT.slice(OKT.indexOf('var css = ['), OKT.indexOf('/* ====================== a cena'))}; saida = css.join('');`, ctx);
 
-test('Oktoberfest: o Fritz fica parado; só a piscadinha se mexe (Luciano: o braço e o corpo mexendo ficaram "deformados")', () => {
+test('Oktoberfest: o Fritz fica parado; só os olhos piscam (Luciano: o braço e o corpo mexendo ficaram "deformados")', () => {
   const css: string = ctx.saida;
   assert.match(css, /\.abk-fritz \.abk-olho\{opacity:0;animation:abk-pisca 7s step-end infinite\}/);
   const doFritz = [...css.matchAll(/\.abk-(?:fritz|corpo|olho)[^{]*\{[^}]*animation:([a-z-]+)/g)].map((m) => m[1]);
