@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "23/12/2026 16h16",
+ "atualizado": "23/12/2026 16h50",
  "tarefas": [
   {
    "n": 135,
@@ -135,8 +135,8 @@
    "tarefa": "Regra \"nunca supor\" (o que falta dela)",
    "quem": "Claude",
    "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 35,
@@ -151,8 +151,8 @@
    "tarefa": "Botão \"Perguntar ao consultor\" em cada card",
    "quem": "Claude",
    "quando": "Quando pedir",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 39,
