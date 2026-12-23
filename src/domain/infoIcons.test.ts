@@ -50,7 +50,7 @@ test('"Nossos frascos" continua igual (sem ícone)', () => {
   const line = pageLine('frascos');
   assert.ok(line);
   assert.doesNotMatch(line, /ab-info-icon/);
-  assert.match(line, /frasco-60ml-medidas\.png/);
+  assert.match(line, /frasco-60ml-medidas\.webp/); // .png -> .webp de propósito (Luciano 23/12, tarefa 123)
 });
 
 // Fidelidade (pedido do Luciano, 11/12 15h): o quadro tem o formulário e não sobra coluna para o ícone.
