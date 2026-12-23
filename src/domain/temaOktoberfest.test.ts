@@ -1,4 +1,4 @@
-// Tema da Oktoberfest (Luciano 22/12/2026): um casal de Fritz e Frida (foto) brindando na praça da Vila; o mascote de Fritz fica no rodapé.
+// Tema da Oktoberfest (Luciano 22/12/2026): foto PARADA de um casal de Fritz e Frida na praça da Vila; o mascote de Fritz fica no rodapé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,7 +27,7 @@ test('Oktoberfest: imagens existem e não pesam (celular baixa só as dele)', ()
   const t = (n: string) => fs.statSync(new URL(n, pasta)).size;
   assert.ok(t('fritz.webp') + t('fritz-olho.webp') < 90_000);
   assert.ok(t('barris.webp') < 90_000);
-  assert.ok(['vila', 'vila-apagada', 'luzes', 'ela', 'ele'].reduce((n, f) => n + t(`${f}.webp`), 0) < 260_000);
+  assert.ok(t('vila.webp') < 260_000);
   assert.ok(t('chapeu.webp') < 12_000);
 });
 
@@ -44,33 +44,29 @@ test('Oktoberfest: o Fritz fica parado; só os olhos piscam (Luciano: o braço e
   assert.doesNotMatch(OKT, /POSES|CORPO|abk-poses|abk-corpo/);
 });
 
-test('Oktoberfest: cada pessoa do casal se inclina inteira e bem de leve (nada de braço solto), e as canecas se encontram', () => {
+test('Oktoberfest: a foto do casal é parada, sem efeito nenhum (Luciano 22/12 23h49: o brinde se inclinando "ficou estranho")', () => {
   const css: string = ctx.saida;
-  const giros = (n: string) => [...css.match(new RegExp(`@keyframes ${n}\\{((?:[^{}]+\\{[^{}]*\\})+)\\}`))![1].matchAll(/([\d.,%]+)\{transform:rotate\((-?[\d.]+)deg\)\}/g)].map((m) => [m[1], Number(m[2])] as const);
-  const ela = giros('abk-ela'), ele = giros('abk-ele');
-  assert.ok(ela.length >= 6);
-  assert.deepEqual(ele.map(([q, g]) => [q, -g]), ela.map(([q, g]) => [q, g]), 'os dois se movem em espelho');
-  for (const [, g] of ela) assert.ok(Math.abs(g) <= 2);
-  assert.ok(ela.find(([q]) => q === '14%')![1] > 0.8, 'aos 14% as canecas se encostam');
-  assert.match(css, /@keyframes abk-claro\{0%,13\.6%\{opacity:0/); // o brilho só no encontro
-  assert.match(OKT, /var precisa = \["vila", "ela", "ele"\]/);
+  for (const [, seletor, regra] of css.matchAll(/(?:^|[{}])([^{}@]+)\{([^{}]*)\}/g)) {
+    if (/abk-(cena|corte|foto|sombra|titulo)/.test(seletor)) assert.doesNotMatch(regra, /animation|transition/, seletor);
+  }
+  const montar = OKT.slice(OKT.indexOf('function montarCena'), OKT.indexOf('acima do rodapé: barris e Fritz (cada'));
+  assert.equal((montar.match(/<img/g) || []).length, 1, 'uma foto só');
+  assert.doesNotMatch(OKT, /Ein Prosit|abk-(ela|ele|tim|prosit|apagada|luzes|noite)\b/);
 });
 
-test('Oktoberfest: a cena só entra com todas as fotos abertas e some junto com o banner', () => {
-  assert.match(OKT, /im\.onload = function \(\) \{ if \(--faltam === 0\) entrar\(\); \};/);
+test('Oktoberfest: a cena só entra depois que a foto abriu e some junto com o banner', () => {
+  assert.match(OKT, /im\.onload = entrar;\s+im\.src = PASTA \+ "vila\.webp";/);
   assert.match(OKT, /body\.ab-search-active #abk-cena,body\.ab-info-view-active #abk-cena,#abk-cena\.abk-sem-banner\{display:none\}/);
   assert.match(OKT, /banner\.parentNode\.insertBefore\(cena, banner\.nextSibling\);/);
 });
 
-test('Oktoberfest: movimento só com transform e opacity, para fora da tela e respeita "menos movimento"', () => {
+test('Oktoberfest: o único movimento é a piscadinha do Fritz no rodapé, só com opacity, e respeita "menos movimento"', () => {
   const css: string = ctx.saida;
   const quadros = [...css.matchAll(/@keyframes [a-z0-9-]+\{((?:[^{}]+\{[^{}]*\})+)\}/g)];
-  assert.ok(quadros.length === 9);
+  assert.ok(quadros.length === 1);
   for (const [, corpo] of quadros) for (const [, regra] of corpo.matchAll(/\{([^{}]*)\}/g))
     for (const d of regra.split(';').filter(Boolean)) assert.match(d.trim(), /^(transform|opacity):/, d);
-  assert.match(OKT, /#abk-cena\.abk-parada \*\{animation-play-state:paused!important\}/);
-  assert.match(OKT, /prefers-reduced-motion:reduce\)\{#abk-cena \*,#abk-faixa-rodape \*\{animation:none!important\}/);
-  assert.match(OKT, /\.abk-acende \.abk-apagada\{animation:abk-acende 5s linear \.3s both\}/); // acende uma vez só
+  assert.match(OKT, /prefers-reduced-motion:reduce\)\{#abk-faixa-rodape \*\{animation:none!important\}/);
 });
 
 test('Oktoberfest: textos do Luciano, cor da listinha e caixinhas iguais às da planilha', () => {
@@ -79,6 +75,6 @@ test('Oktoberfest: textos do Luciano, cor da listinha e caixinhas iguais às da 
   assert.match(OKT, /cssDaCor\("azul-marinho", "\.abk-cenario-on"\)/);
   const ids = [...GS.matchAll(/\["Oktoberfest", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
   assert.deepEqual(ids, [...OKT.matchAll(/tem\("([a-z-]+)"\)/g)].map((m) => m[1]));
-  assert.ok(ids.length === 7);
+  assert.ok(ids.length === 6);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \[[^\]]*"oktoberfest"/);
 });

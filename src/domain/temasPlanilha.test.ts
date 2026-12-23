@@ -235,7 +235,7 @@ test('"Preparar aba Temas": na própria linha de cada tema, nome do enfeite e ca
   assert.equal(pais[0], 'Dia dos Pais');
   assert.equal(pares(pais).length, 9, 'Dia dos Pais (pronto em 22/12; efeitos novos no mesmo dia): 9 caixinhas');
   assert.equal(t.linhas[10][0], 'Oktoberfest');
-  assert.equal(pares(t.linhas[10]).length, 7, 'Oktoberfest (pronta em 22/12): 7 caixinhas');
+  assert.equal(pares(t.linhas[10]).length, 6, 'Oktoberfest (pronta em 22/12): 6 caixinhas (as luzes saíram)');
   assert.equal(t.linhas[12][0], 'Black Friday');
   assert.equal(pares(t.linhas[12]).length, 0, 'tema ainda sem enfeites no site: linha sem caixinhas');
   assert.equal(maes[0], 'Dia das Mães');

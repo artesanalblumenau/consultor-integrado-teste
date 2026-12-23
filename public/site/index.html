@@ -7268,18 +7268,15 @@
 });
 </script>
 
-<!-- ===== TEMA DA OKTOBERFEST (Luciano 22/12/2026): um casal de Fritz e Frida brindando na praça da Vila iluminada.
+<!-- ===== TEMA DA OKTOBERFEST (Luciano 22/12/2026): foto parada de um casal de Fritz e Frida na praça da Vila iluminada.
      Liga pela aba Temas (linha "Oktoberfest") ou pelo link ?tema=oktoberfest. Testes: src/domain/temaOktoberfest.test.ts. ===== -->
 <script id="ab-oktoberfest">
 /* ==========================================================
    TEMA DA OKTOBERFEST – Artesanal Blumenau
-   Logo abaixo do banner, a praça da Vila à noite: começa apagada e as luzes se acendem uma vez, quando a pessoa chega nela.
-   Um casal de Fritz e Frida, de costas (FOTO do GPT do Luciano, 23h29), brinda a cada 10 s. Cada pessoa é uma foto recortada que se
-   inclina INTEIRA, bem de leve, a partir da cintura: nenhum braço se mexe sozinho, nada deforma. No encontro das canecas, brilho e "Ein Prosit!".
-   O mascote de Fritz (desenho) fica PARADO no rodapé, ao lado dos barris, e só fecha os olhos de tempos em tempos.
-   (Luciano 22/12 22h52: o braço subindo e o corpo balançando ficaram "deformados"; não recolocar.)
-   Nada cai e nada corre pela tela. Movimento só com CSS (transform e opacity); fora da tela, tudo para.
-   Imagens em /site/imagens/temas/oktoberfest/: vila (fundo sem o casal), ela, ele. fritz-olho.webp = só os olhos fechados.
+   Logo abaixo do banner, a FOTO (GPT do Luciano) de um casal de Fritz e Frida, de costas, com as canecas, na praça da Vila à noite.
+   A foto é PARADA, sem efeito nenhum (Luciano 22/12 23h49: o brinde com a pessoa se inclinando "ficou estranho, não está levantando a mão"; não recolocar).
+   O mascote de Fritz (desenho) fica no rodapé, ao lado dos barris, e só fecha os olhos de tempos em tempos.
+   Nada cai e nada corre pela tela. Imagens em /site/imagens/temas/oktoberfest/. fritz-olho.webp = só os olhos fechados.
    Cada item tem a sua caixinha na linha "Oktoberfest" da aba Temas.
    ========================================================== */
 (window.abTemas ? window.abTemas.quandoDecidir : function (f) { f(); })(function () {
@@ -7291,12 +7288,11 @@
     faixa: "✦ Oktoberfest Artesanal ✦ É tempo de festa! ✦",
     faixaCelular: "✦ Oktoberfest Artesanal ✦",
     titulo: "É tempo de festa!",
-    frase: "Escolha seu perfume e venha brindar",
-    brinde: "Ein Prosit!"
+    frase: "Escolha seu perfume e venha brindar"
   };
   var frases = window.abTemas.frases("oktoberfest");
   function tem(id) { return window.abTemas.enfeite("oktoberfest", id); }
-  var LIGADO = { faixa: tem("faixa"), cenario: tem("cenario"), luzes: tem("luzes"), fritz: tem("fritz"),
+  var LIGADO = { faixa: tem("faixa"), cenario: tem("cenario"), fritz: tem("fritz"),
     chapeuCards: tem("chapeu-cards"), canecasAdicionar: tem("canecas-adicionar"), barrisRodape: tem("barris-rodape") };
   var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -7318,42 +7314,15 @@
     "#abk-cena{--h:46vw;position:relative;height:calc(var(--h) - 30px)}",
     ".abk-corte{position:absolute;left:0;right:0;top:0;height:var(--h);overflow:hidden;z-index:-1;pointer-events:none;",
     "-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}",
-    /* o quadro tem a proporção da foto: tudo dentro dele é medido em % da foto e fica no lugar em qualquer tela */
-    ".abk-quadro{position:absolute;left:0;top:-2.2vw;width:100%;aspect-ratio:1671/941}",
-    ".abk-quadro img{position:absolute;max-width:none}.abk-foto{left:0;top:0;width:100%;height:100%}",
-    /* a Vila apagada fica por cima e some: as luzes acendem com uma tremidinha, como luz de festa */
-    ".abk-apagada{opacity:0}.abk-acende .abk-apagada{animation:abk-acende 5s linear .3s both}",
-    "@keyframes abk-acende{0%,14%{opacity:1}17%{opacity:.55}20%{opacity:.95}30%{opacity:.8}33%{opacity:.35}36%{opacity:.7}55%{opacity:.4}58%{opacity:.12}61%{opacity:.36}100%{opacity:0}}",
-    ".abk-luzes{opacity:0;mix-blend-mode:screen}.abk-acende .abk-luzes{animation:abk-brilho 3.4s ease-in-out 5s infinite alternate}",
-    "@keyframes abk-brilho{from{opacity:0}to{opacity:.85}}",
+    ".abk-foto{position:absolute;left:0;top:-2.2vw;width:100%;height:auto;aspect-ratio:1671/941;max-width:none}",
     ".abk-sombra{position:absolute;left:0;top:0;width:52%;height:62%;background:radial-gradient(ellipse at 38% 42%,rgba(7,13,32,.5),rgba(7,13,32,0) 68%)}",
     ".abk-titulo{position:absolute;left:6%;top:29%;width:40%;margin:0;transform:translateY(-50%);color:#fff3dc;pointer-events:none}",
     ".abk-titulo b{display:block;font:400 clamp(42px,4.7vw,82px)/1.08 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 5px rgba(0,0,0,.75),0 0 22px rgba(0,0,0,.45)}",
     ".abk-titulo span{display:block;margin-top:10px;font-weight:600;font-size:clamp(15px,1.35vw,20px);letter-spacing:.03em;text-shadow:0 1px 4px rgba(0,0,0,.85)}",
 
-    /* ---------- o casal: a pessoa se inclina inteira; a cada 10 s as canecas se encostam ---------- */
-    ".abk-ela{left:38.900%;top:34.006%;width:31.119%;transform-origin:32.700% 109.5%}",
-    ".abk-ele{left:68.821%;top:23.379%;width:34.770%;transform-origin:51.600% 108.200%}",
-    ".abk-ela{animation:abk-ela 10s ease-in-out 4.6s infinite both}.abk-ele{animation:abk-ele 10s ease-in-out 4.6s infinite both}",
-    "@keyframes abk-ela{0%,100%{transform:rotate(-1.3deg)}7%{transform:rotate(-1.8deg)}14%{transform:rotate(.88deg)}17%{transform:rotate(.45deg)}21%,40%{transform:rotate(.8deg)}56%{transform:rotate(-1.3deg)}78%{transform:rotate(-1deg)}}",
-    "@keyframes abk-ele{0%,100%{transform:rotate(1.3deg)}7%{transform:rotate(1.8deg)}14%{transform:rotate(-.88deg)}17%{transform:rotate(-.45deg)}21%,40%{transform:rotate(-.8deg)}56%{transform:rotate(1.3deg)}78%{transform:rotate(1deg)}}",
-    /* o casal também começa no escuro e clareia junto com a Vila */
-    ".abk-noite{position:absolute;inset:0;background:#070d20;opacity:0}.abk-acende .abk-noite{animation:abk-noite 5s ease-in-out .3s both}",
-    "@keyframes abk-noite{from{opacity:.5}to{opacity:0}}",
-    /* na hora do encontro: clarão dourado, gotinhas de brilho e "Ein Prosit!" */
-    ".abk-tim{position:absolute;left:69.240%;top:55%;width:0;height:0}",
-    ".abk-tim i{position:absolute;opacity:0}",
-    ".abk-claro{left:-9vw;top:-9vw;width:18vw;height:18vw;background:radial-gradient(ellipse 50% 2.4%,#fffdf0,rgba(255,226,150,.8) 40%,rgba(255,200,90,0)),radial-gradient(ellipse 2.4% 50%,#fffdf0,rgba(255,226,150,.8) 40%,rgba(255,200,90,0)),radial-gradient(circle closest-side,#fffbe6 6%,rgba(255,222,130,.85) 20%,rgba(255,190,70,.4) 48%,rgba(255,180,60,0));animation:abk-claro 10s ease-out 4.6s infinite both}",
-    "@keyframes abk-claro{0%,13.6%{opacity:0;transform:scale(.3)}15.5%{opacity:.95;transform:scale(1)}30%,100%{opacity:0;transform:scale(1.15)}}",
-    ".abk-gota{left:-.35vw;top:-.35vw;width:.7vw;height:.7vw;border-radius:50%;background:radial-gradient(circle,#fff8dc 30%,#ffc94d 60%,rgba(255,180,60,0));animation:abk-gota 10s ease-out 4.6s infinite both}",
-    "@keyframes abk-gota{0%,14%{opacity:0;transform:translate(0,0)}15%{opacity:1}22%{opacity:1;transform:translate(var(--x),var(--y))}29%,100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 2vw))}}",
-    ".abk-prosit{position:absolute;left:69.240%;top:37%;width:30vw;margin-left:-15vw;text-align:center;opacity:0;color:#ffe9a8;font:400 clamp(26px,3.3vw,60px)/1.1 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 4px #000,0 0 14px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.7);animation:abk-prosit 10s ease-out 4.6s infinite both}",
-    "@keyframes abk-prosit{0%,14%{opacity:0;transform:translateY(14px) rotate(-5deg) scale(.8)}18%,40%{opacity:1;transform:translateY(0) rotate(-5deg) scale(1)}50%,100%{opacity:0;transform:translateY(-6px) rotate(-5deg) scale(1)}}",
-    "#abk-cena.abk-parada *{animation-play-state:paused!important}",
-    "@media(prefers-reduced-motion:reduce){#abk-cena *,#abk-faixa-rodape *{animation:none!important}.abk-prosit{opacity:1}}",
+    "@media(prefers-reduced-motion:reduce){#abk-faixa-rodape *{animation:none!important}}",
     /* celular: a mesma foto, chegada para o casal; o texto embaixo */
-    "@media(max-width:699px){#abk-cena{--h:93vw;height:calc(var(--h) + 6px)}.abk-quadro{width:166vw;left:-66vw;top:0}.abk-sombra{width:100%;top:auto;bottom:0;height:46%;background:linear-gradient(rgba(7,13,32,0),rgba(7,13,32,.82) 70%)}",
-    ".abk-claro{left:-15vw;top:-15vw;width:30vw;height:30vw}.abk-gota{width:1.3vw;height:1.3vw}.abk-prosit{font-size:7.6vw;width:60vw;margin-left:-30vw;top:36%}",
+    "@media(max-width:699px){#abk-cena{--h:93vw;height:calc(var(--h) + 6px)}.abk-foto{width:166vw;left:-66vw;top:0}.abk-sombra{width:100%;top:auto;bottom:0;height:46%;background:linear-gradient(rgba(7,13,32,0),rgba(7,13,32,.82) 70%)}",
     ".abk-titulo{left:5%;right:5%;width:auto;top:auto;bottom:14px;transform:none;text-align:center}.abk-titulo b{font-size:min(42px,11vw)}.abk-titulo span{font-size:14px;margin-top:4px}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abk-cena,body.ab-info-view-active #abk-cena,#abk-cena.abk-sem-banner{display:none}",
@@ -7379,32 +7348,19 @@
   function montarCena() {
     var banner = document.querySelector(".ab-banner-carousel");
     if (!banner || document.getElementById("abk-cena")) return;
-    function foto(classe, nome) { return '<img class="' + classe + '" alt="" src="' + PASTA + nome + '.webp">'; }
-    // Só entra quando todas as fotos abriram: nunca fica um buraco nem uma pessoa faltando.
-    var precisa = ["vila", "ela", "ele"].concat(LIGADO.luzes ? ["vila-apagada"] : []), faltam = precisa.length;
-    precisa.forEach(function (nome) {
-      var im = new Image();
-      im.onload = function () { if (--faltam === 0) entrar(); };
-      im.src = PASTA + nome + ".webp";
-    });
+    // Só entra depois que a foto abriu: nunca fica um buraco.
+    var im = new Image();
+    im.onload = entrar;
+    im.src = PASTA + "vila.webp";
     function entrar() {
       document.body.classList.add("abk-cenario-on");
       var cena = document.createElement("div");
       cena.id = "abk-cena";
-      var gotas = [[-5, -6], [-2, -8], [2, -8.5], [5, -6], [-7, -2], [7, -2.5], [-3.5, -4], [4, -4]].map(function (g) {
-        return '<i class="abk-gota" style="--x:' + g[0] + "vw;--y:" + g[1] + 'vw"></i>';
-      }).join("");
-      cena.innerHTML = '<div class="abk-corte" aria-hidden="true"><div class="abk-quadro">' + foto("abk-foto", "vila") +
-        (LIGADO.luzes ? foto("abk-foto abk-luzes", "luzes") + foto("abk-foto abk-apagada", "vila-apagada") : "") + foto("abk-ela", "ela") + foto("abk-ele", "ele") +
-        (LIGADO.luzes ? '<i class="abk-noite"></i>' : "") + '<div class="abk-tim"><i class="abk-claro"></i>' + gotas + '</div><b class="abk-prosit">' + CONFIG.brinde + '</b></div><i class="abk-sombra"></i></div>' +
+      cena.innerHTML = '<div class="abk-corte" aria-hidden="true"><img class="abk-foto" alt="" src="' + PASTA + 'vila.webp"><i class="abk-sombra"></i></div>' +
         window.abTemas.textoDaFoto("oktoberfest", "abk-titulo", CONFIG.titulo, CONFIG.frase);
-      if (LIGADO.luzes) cena.className = "abk-acende";
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abk-sem-banner", banner.getBoundingClientRect().height < 40); }
       if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
-      if (typeof IntersectionObserver === "function") {
-        new IntersectionObserver(function (v) { cena.classList.toggle("abk-parada", !v[v.length - 1].isIntersecting); }).observe(cena);
-      }
     }
   }
 
