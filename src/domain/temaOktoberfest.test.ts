@@ -1,4 +1,4 @@
-// Tema da Oktoberfest (Luciano 22/12/2026): a Vila acendendo as luzes e o mascote de Fritz sorrindo atrás do barril.
+// Tema da Oktoberfest (Luciano 22/12/2026): um casal de Fritz e Frida (foto) brindando na praça da Vila; o mascote de Fritz fica no rodapé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,8 +27,7 @@ test('Oktoberfest: imagens existem e não pesam (celular baixa só as dele)', ()
   const t = (n: string) => fs.statSync(new URL(n, pasta)).size;
   assert.ok(t('fritz.webp') + t('fritz-olho.webp') < 90_000);
   assert.ok(t('barris.webp') < 90_000);
-  assert.ok(t('vila.webp') + t('vila-apagada.webp') + t('luzes.webp') < 260_000);
-  assert.ok(t('vila-mobile.webp') + t('vila-apagada-mobile.webp') + t('luzes-mobile.webp') < 260_000);
+  assert.ok(['vila', 'vila-apagada', 'luzes', 'ela', 'ele'].reduce((n, f) => n + t(`${f}.webp`), 0) < 260_000);
   assert.ok(t('chapeu.webp') < 12_000);
 });
 
@@ -45,6 +44,18 @@ test('Oktoberfest: o Fritz fica parado; só os olhos piscam (Luciano: o braço e
   assert.doesNotMatch(OKT, /POSES|CORPO|abk-poses|abk-corpo/);
 });
 
+test('Oktoberfest: cada pessoa do casal se inclina inteira e bem de leve (nada de braço solto), e as canecas se encontram', () => {
+  const css: string = ctx.saida;
+  const giros = (n: string) => [...css.match(new RegExp(`@keyframes ${n}\\{((?:[^{}]+\\{[^{}]*\\})+)\\}`))![1].matchAll(/([\d.,%]+)\{transform:rotate\((-?[\d.]+)deg\)\}/g)].map((m) => [m[1], Number(m[2])] as const);
+  const ela = giros('abk-ela'), ele = giros('abk-ele');
+  assert.ok(ela.length >= 6);
+  assert.deepEqual(ele.map(([q, g]) => [q, -g]), ela.map(([q, g]) => [q, g]), 'os dois se movem em espelho');
+  for (const [, g] of ela) assert.ok(Math.abs(g) <= 2);
+  assert.ok(ela.find(([q]) => q === '14%')![1] > 0.8, 'aos 14% as canecas se encostam');
+  assert.match(css, /@keyframes abk-claro\{0%,13\.6%\{opacity:0/); // o brilho só no encontro
+  assert.match(OKT, /var precisa = \["vila", "ela", "ele"\]/);
+});
+
 test('Oktoberfest: a cena só entra com todas as fotos abertas e some junto com o banner', () => {
   assert.match(OKT, /im\.onload = function \(\) \{ if \(--faltam === 0\) entrar\(\); \};/);
   assert.match(OKT, /body\.ab-search-active #abk-cena,body\.ab-info-view-active #abk-cena,#abk-cena\.abk-sem-banner\{display:none\}/);
@@ -54,11 +65,11 @@ test('Oktoberfest: a cena só entra com todas as fotos abertas e some junto com 
 test('Oktoberfest: movimento só com transform e opacity, para fora da tela e respeita "menos movimento"', () => {
   const css: string = ctx.saida;
   const quadros = [...css.matchAll(/@keyframes [a-z0-9-]+\{((?:[^{}]+\{[^{}]*\})+)\}/g)];
-  assert.ok(quadros.length === 4);
+  assert.ok(quadros.length === 9);
   for (const [, corpo] of quadros) for (const [, regra] of corpo.matchAll(/\{([^{}]*)\}/g))
     for (const d of regra.split(';').filter(Boolean)) assert.match(d.trim(), /^(transform|opacity):/, d);
   assert.match(OKT, /#abk-cena\.abk-parada \*\{animation-play-state:paused!important\}/);
-  assert.match(OKT, /prefers-reduced-motion:reduce\)\{#abk-cena \*\{animation:none!important\}\}/);
+  assert.match(OKT, /prefers-reduced-motion:reduce\)\{#abk-cena \*,#abk-faixa-rodape \*\{animation:none!important\}/);
   assert.match(OKT, /\.abk-acende \.abk-apagada\{animation:abk-acende 5s linear \.3s both\}/); // acende uma vez só
 });
 
