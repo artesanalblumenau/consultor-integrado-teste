@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "21/12/2026 23h14",
+ "atualizado": "23/12/2026 15h45",
  "tarefas": [
   {
    "n": 135,
@@ -71,8 +71,8 @@
    "tarefa": "Trocar o endereço de teste pelo oficial no manual da Fidelidade e no registro de testes (juntou com a 27)",
    "quem": "Claude",
    "quando": "Na próxima publicação",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "feito",
+   "data": "23/12/2026"
   },
   {
    "n": 25,
@@ -100,8 +100,8 @@
   },
   {
    "n": 45,
-   "tarefa": "Planilha PEFUMES: proteção extra (cópia de segurança, talvez pelo menu da ADM AB, só com OK)",
-   "quem": "Juntos",
+   "tarefa": "Cópia de segurança da PEFUMES (menu 7 da ADM AB): código pronto; falta colar na ADM AB e fazer a primeira cópia",
+   "quem": "Luciano",
    "quando": "Quando puder",
    "situacao": "falta",
    "data": ""
@@ -809,6 +809,86 @@
    "quando": "",
    "situacao": "feito",
    "data": "20/12/2026"
+  },
+  {
+   "n": 139,
+   "tarefa": "Banners programados por data (natal, páscoa, mães...) e até 10 banners normais",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "22/12/2026"
+  },
+  {
+   "n": 140,
+   "tarefa": "Botão PEDIR fica verde depois de escolher o tamanho",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "22/12/2026"
+  },
+  {
+   "n": 141,
+   "tarefa": "Aba Temas: data só com números (08082027) vira 08/08/2027",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "22/12/2026"
+  },
+  {
+   "n": 142,
+   "tarefa": "Tema do Dia das Mães com foto de fundo (balanço no ipê-rosa e beija-flor)",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "22/12/2026"
+  },
+  {
+   "n": 143,
+   "tarefa": "Tema da Páscoa com a Osterbaum e o mascote atrás do coelho",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "22/12/2026"
+  },
+  {
+   "n": 144,
+   "tarefa": "Tema do Halloween com o ateliê da bruxa e o mascote na vassoura",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "22/12/2026"
+  },
+  {
+   "n": 145,
+   "tarefa": "Tema livre: você monta com as suas imagens, texto e cor",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "22/12/2026"
+  },
+  {
+   "n": 146,
+   "tarefa": "Cor atual do site pela planilha (célula B3 da aba Temas)",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "22/12/2026"
+  },
+  {
+   "n": 147,
+   "tarefa": "Tema da Oktoberfest com a foto do casal na Vila",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "23/12/2026"
+  },
+  {
+   "n": 148,
+   "tarefa": "Tema do Dia dos Pais: pescaria ao amanhecer, com os pássaros corrigidos",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "23/12/2026"
   }
  ]
 }
