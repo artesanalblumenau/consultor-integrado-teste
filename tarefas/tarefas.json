@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "23/12/2026 15h45",
+ "atualizado": "23/12/2026 15h41",
  "tarefas": [
   {
    "n": 135,
@@ -351,8 +351,8 @@
    "tarefa": "Palavra secreta na fidelidade",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 131,
