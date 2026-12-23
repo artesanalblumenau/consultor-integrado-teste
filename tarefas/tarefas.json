@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "23/12/2026 15h46",
+ "atualizado": "23/12/2026 16h00",
  "tarefas": [
   {
    "n": 135,
@@ -303,8 +303,8 @@
    "tarefa": "Lista automática dos arquivos de imagem",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 125,
@@ -319,8 +319,8 @@
    "tarefa": "Avaliações passarem pelo servidor do site",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 127,
@@ -335,16 +335,16 @@
    "tarefa": "Modo teste por endereço especial",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 129,
    "tarefa": "Título \"Os mais vistos\" → \"Os mais procurados\"",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 130,
@@ -367,8 +367,8 @@
    "tarefa": "Alternativa OpenAI ao Gemini",
    "quem": "Luciano decide",
    "quando": "Se quiser",
-   "situacao": "ideia",
-   "data": ""
+   "situacao": "tirada",
+   "data": "23/12/2026"
   },
   {
    "n": 133,
