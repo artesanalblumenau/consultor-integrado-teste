@@ -128,6 +128,7 @@ const RESPOSTAS_PRONTAS: Record<string, string> = {
   'backend-gender-reconfirmation': 'confirma o gênero',
   'backend-guard': 'proteção',
   'backend-institutional-info': 'informação da loja',
+  'backend-qual-o-mais': 'qual o mais: WhatsApp',
   'backend-sem-frasco': 'sem descrever frasco',
   'backend-shown-reconfirmation': 'sobre os mostrados',
   'backend-tem-perfume': 'tem o perfume',

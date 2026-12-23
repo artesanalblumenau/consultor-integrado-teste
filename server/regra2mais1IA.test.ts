@@ -41,21 +41,21 @@ async function pedir(message: string, slots: string[]) {
 }
 
 test('regra 2+1: a IA escolhe 3 masculinos para "quero perfume doce masculino" → sai 2 masculinos + 1 unissex', async () => {
-  const cards = await pedir('quero perfume doce masculino', ['ABM083', 'ABM015', 'ABM017']);
+  const cards = await pedir('quero perfume doce masculino', ['ABM083', 'ABM086', 'ABM017']); // 23/12: ABM015 → ABM086 (o 212 VIP Men não é doce e a trava do estilo troca)
   assert.equal(cards.length, 3);
   assert.deepEqual(cards.map(genero), ['masculino', 'masculino', 'compartilhavel'], cards.join(','));
-  assert.deepEqual(cards.slice(0, 2), ['ABM083', 'ABM015'], 'os 2 primeiros que a IA escolheu continuam');
+  assert.deepEqual(cards.slice(0, 2), ['ABM083', 'ABM086'], 'os 2 primeiros que a IA escolheu continuam');
 });
 
 test('regra 2+1: a IA escolhe 3 femininos → sai 2 femininos + 1 unissex', async () => {
-  const femininos = PRODUCTS.filter((p) => p.genderProfile === 'feminino' && p.availabilityStatus === 'disponivel').slice(0, 3).map((p) => String(p.code));
+  const femininos = PRODUCTS.filter((p) => p.genderProfile === 'feminino' && p.availabilityStatus === 'disponivel' && /baunilha/i.test(p.notesText ?? '')).slice(0, 3).map((p) => String(p.code));
   const cards = await pedir('quero perfume feminino doce', femininos);
   assert.deepEqual(cards.map(genero), ['feminino', 'feminino', 'compartilhavel'], cards.join(','));
   assert.deepEqual(cards.slice(0, 2), femininos.slice(0, 2));
 });
 
 test('não piorou: a IA já manda 2 masculinos + 1 unissex → fica exatamente igual', async () => {
-  assert.deepEqual(await pedir('quero perfume doce masculino', ['ABM083', 'ABM015', 'ABU026']), ['ABM083', 'ABM015', 'ABU026']);
+  assert.deepEqual(await pedir('quero perfume doce masculino', ['ABM083', 'ABM086', 'ABU026']), ['ABM083', 'ABM086', 'ABU026']);
 });
 
 test('não piorou: pedido unissex continua só com unissex', async () => {

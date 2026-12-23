@@ -1,3 +1,5 @@
+import { buildQualOMaisReply } from './qualOMais.ts';
+import { aplicarTravaDoEstilo } from './travaEstilo.ts';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { buildBottleDescriptionReply } from './bottleDescription.ts';
 import type { CatalogProduct } from '../src/domain/catalog.ts';
@@ -676,6 +678,10 @@ export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null
     };
   }
 
+  // "Qual é o mais doce?" é percepção: WhatsApp, sem IA e sem cards (Luciano 23/12, tarefa 35).
+  const qualOMais = buildQualOMaisReply(req);
+  if (qualOMais) return qualOMais;
+
   // 3. Pedido de recomendação sem gênero: pergunta antes de mostrar cards (sem gastar Gemini).
   if (shouldAskGenderClarification(req)) {
     return {
@@ -828,7 +834,9 @@ export async function generateABConsultantReply(
   catalog: RealCatalogSnapshot,
   options: GenerateConsultantOptions = {}
 ): Promise<ChatApiResponse> {
-  return applyGenderSafetyNet(req, await generateABConsultantReplyCore(req, catalog, options), catalog);
+  const escolhida = await generateABConsultantReplyCore(req, catalog, options);
+  // Pediu cítrico, doce ou amadeirado: card que não tem nada disso é trocado (Luciano 23/12, tarefa 35).
+  return applyGenderSafetyNet(req, aplicarTravaDoEstilo(req, escolhida, catalog, buildProtectedOlfactorySummary), catalog);
 }
 
 async function generateABConsultantReplyCore(
