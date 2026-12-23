@@ -89,12 +89,30 @@ test('Pais: o dia amanhece uma vez só e, com "menos movimento", a foto já come
   assert.match(PAIS, /@media\(prefers-reduced-motion:reduce\)\{#abp-cena \*\{animation:none!important\}\}/);
 });
 
-test('Pais: sol, luz na água e pássaros ficam dentro da foto; pássaros começam e terminam invisíveis ou fora da tela', () => {
+test('Pais: os pássaros batem asa de verdade, com 32 desenhos (antes a mesma figura virava de cabeça para baixo e parecia morcego; Luciano 23/12)', () => {
+  assert.doesNotMatch(PAIS, /abp-asas\{[^"]*scaleY/);
+  assert.match(PAIS, /\.abp-ave img\{[^}]*width:3200%;animation:abp-asas var\(--t\) steps\(32\) var\(--d\) infinite\}/);
+  assert.match(PAIS, /@keyframes abp-asas\{to\{transform:translateX\(-100%\)\}\}/);
+  const folha = fs.readFileSync(new URL('../../public/site/imagens/temas/dia-dos-pais/passaro-voo.webp', import.meta.url));
+  assert.ok(folha.length < 30_000);
+});
+
+test('Pais: sol, luz na água e pássaros ficam dentro da foto; pássaros cruzam a tela inteira', () => {
   const montagem = PAIS.slice(PAIS.indexOf('class="abp-foto"'), PAIS.indexOf('<p class="abp-titulo">'));
   for (const parte of ['abp-sol', 'luzes()', 'bando()', 'abp-noite']) assert.ok(montagem.includes(parte), parte);
-  const pc = PAIS.match(/@keyframes abp-bando\{0%\{transform:translate\(([\d.]+)%,[\d.]+%\);opacity:0\}/);
-  assert.ok(pc && Number(pc[1]) >= 40, 'no computador saem de trás do morro, à direita do título');
-  assert.match(PAIS, /@keyframes abp-bando-cel\{/);
-  assert.equal([...PAIS.matchAll(/@keyframes abp-bando(?:-cel)?\{.*100%\{[^}]*opacity:0\}\}/g)].length, 2);
+  // Luciano 23/12: "surge do nada, no meio da tela; tem que vir do início da tela até o final".
+  const rota = (nome: string) => [...PAIS.match(new RegExp(`@keyframes ${nome}\\{(.*)\\}"`))![1].matchAll(/translate\((-?[\d.]+)%,(-?[\d.]+)%\);opacity:([\d.]+)/g)].map((m) => m.slice(1).map(Number));
+  const larguraDoBando = 13; // % da foto (o último pássaro da lista + a largura dele)
+  // no celular de 390 px a foto tem 660 px: a tela mostra de 20,5% a 79,5% dela
+  for (const [nome, ini, fim] of [['abp-bando', 0, 100], ['abp-bando-cel', 20.4, 79.6]] as const) {
+    const p = rota(nome);
+    assert.ok(p.length >= 13, nome);
+    assert.ok(p[0][0] + larguraDoBando <= ini + 0.1, `${nome}: começa inteiro fora da tela, à esquerda`);
+    assert.ok(p.at(-1)![0] >= fim, `${nome}: termina inteiro fora da tela, à direita`);
+    for (let k = 1; k < p.length; k++) assert.ok(p[k][0] >= p[k - 1][0], `${nome}: nunca volta`);
+    for (const q of p.slice(0, -1)) assert.equal(q[2], 0.92, `${nome}: não aparece nem some no meio do caminho`);
+  }
+  // a frase vai até 32% da foto (e o título até 41%); o bando ocupa ~13% à frente da posição dele
+  for (const [x, y] of rota('abp-bando')) if (x < 28) assert.ok(y > (x < 19 ? 35.3 : 31.5), 'passa por baixo do título no computador');
   assert.match(PAIS, /\.abp-bando\{animation-name:abp-bando-cel;/);
 });
