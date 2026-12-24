@@ -5,8 +5,9 @@
  * SEGURANÇA
  * - A chave do GitHub fica só em Configurações do projeto → Propriedades do script → GITHUB_TOKEN.
  *   Nunca numa célula, nunca em mensagem.
- * - Este código NÃO muda o site: só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup.
- *   Ele recusa qualquer outra branch e qualquer outro nome de backup.
+ * - Este código só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup, e recusa qualquer outra
+ *   branch e qualquer outro nome de backup. A única coisa que ele muda no site são IMAGENS, pelo menu 9, e só nas pastas
+ *   de fotos de perfume, banners e Tema livre (travaDoDestino_).
  * - A cópia da PEFUMES só LÊ a planilha original; nunca escreve nela.
  */
 
@@ -40,6 +41,7 @@ function onOpen() {
     .addItem('6. Atualizar lista de tarefas', 'atualizarTarefas')
     .addItem('7. Fazer cópia de segurança da PEFUMES', 'copiarPefumes')
     .addItem('8. Baixar o manual', 'baixarManual')
+    .addItem('9. Enviar imagem para o site', 'enviarImagem')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -99,7 +101,7 @@ function prepararPlanilha() {
 const DESCRICOES = [
   ['Site do consultor', 'Site OFICIAL (desde 18/12/2026): é o que os clientes usam. Toda publicação aparece aqui.'],
   ['Voltar versão (Cloudflare → Implantações → Ver histórico)', 'Se o site der problema: procurar a versão "BACKUP DE SEGURANCA OK - data" → três pontinhos → Reverter. Volta em ~1 minuto.'],
-  ['GitHub (branch do site)', 'Onde fica o código do site. Gravar aqui PUBLICA. Você só sobe fotos de perfume e banners; o resto, com o Claude. Botão verde Code → Download ZIP = cópia para guardar no computador.'],
+  ['GitHub (branch do site)', 'Onde fica o código do site. Gravar aqui PUBLICA. Fotos e banners: use o menu 9 desta planilha; o resto, com o Claude. Botão verde Code → Download ZIP = cópia para guardar no computador.'],
   ['GitHub Actions (publicações e testes)', 'Mostra se cada publicação e cada teste deu certo (✓ verde) ou falhou (✗ vermelho).'],
   ['Planilha MENSAGENS DO SITE', 'Letreiro do site + LIGA/DESLIGA DO CONSULTOR: linha "Consultor", coluna STATUS = ATIVO ou DESATIVADO (vale em até 1 minuto). Reserva: CONSULTOR_ATIVO na Cloudflare.'],
   ['Planilha Fidelidade AB', 'Programa de fidelidade (10 perfumes em um ano = 1 de 60 ml). Aba Config: B1 = data de início; B2 = ATIVO/DESATIVADO (programa no site); B3 = mensagem de boas-vindas no Excel. Saldos: amarelo = tem brinde. Aba Mensagens: nunca apagar a aba inteira. Manual: fidelidade/MANUAL-FIDELIDADE.md no GitHub.'],
@@ -108,6 +110,7 @@ const DESCRICOES = [
   ['Planilha do catálogo (perfumes)', 'Lista dos perfumes que o site e o consultor mostram (preço, volumes, notas, disponibilidade). Perfume que ainda não chegou: Disponibilidade = "Em breve". Coluna "Imagem" é opcional.'],
   ['Cópias de segurança da PEFUMES', 'Pasta "Copias de seguranca PEFUMES" no seu Google Drive (menu 7). Guarda as 12 mais novas. Para recuperar: abrir a cópia, copiar o que se perdeu e colar na PEFUMES de verdade. Nunca apagar a PEFUMES nem pôr a cópia no lugar dela: o site só lê a original.'],
   ['Manual do site', 'Menu 8 (Baixar o manual): explica cada planilha, o GitHub, os temas, a fidelidade e o que fazer se der problema. O menu sempre pega a versão mais nova.'],
+  ['Enviar imagem para o site', 'Menu 9: foto de perfume, banner ou imagem do Tema livre, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
 ];
@@ -551,7 +554,7 @@ function gatilhosDaCopia_() {
 
 /** Quantos perfumes a PEFUMES tem (linhas com código ABM, ABF, ABU ou TESTE). Sem nenhum, para tudo: nunca guarda cópia vazia. */
 function contarPerfumes_() {
-  const aba = SpreadsheetApp.openById(PEFUMES_ID).getSheetById(PEFUMES_ABA);
+  const aba = abaPefumes_();
   if (!aba) throw new Error('A aba dos perfumes não foi achada na PEFUMES. Chame o Claude.');
   const n = aba.getDataRange().getDisplayValues().filter(function (l) {
     return l.some(function (v) { return /^(AB[MFU]|TESTE)\s*\d+$/i.test(String(v).trim()); });
@@ -559,6 +562,9 @@ function contarPerfumes_() {
   if (!n) throw new Error('Não achei nenhum perfume na PEFUMES. Nenhuma cópia foi feita nem apagada. Chame o Claude.');
   return n;
 }
+
+/** A aba dos perfumes, só para LER. */
+function abaPefumes_() { return SpreadsheetApp.openById(PEFUMES_ID).getSheetById(PEFUMES_ABA); }
 
 function perdeuPerfumes_(agora, antes) { return antes > 0 && agora < antes * 0.9; }
 
@@ -611,6 +617,285 @@ function lerManual_() {
   if (texto(0, 5) !== '%PDF-' || texto(-20).indexOf('%%EOF') < 0) throw new Error('O manual veio vazio ou cortado. Tente de novo; se continuar, chame o Claude.');
   return Utilities.newBlob(bytes, 'application/pdf', NOME_MANUAL);
 }
+
+// ---------------------------------------------------------------- 9. enviar imagem para o site (Luciano 24/12)
+// Janelinha: tipo → código, número ou data → imagem do computador → prévia → Enviar. O navegador deixa a imagem leve (.webp),
+// e o servidor (aqui) decide o nome e a pasta. Grava UM arquivo na branch do site, o que publica, igual ao "Add file" do GitHub.
+const SITE_IMAGENS = 'public/site/';
+const DATAS_BANNER = { carnaval: 'Carnaval', pascoa: 'Páscoa', maes: 'Dia das Mães', namorados: 'Dia dos Namorados', pais: 'Dia dos Pais', oktoberfest: 'Oktoberfest', halloween: 'Halloween', blackfriday: 'Black Friday', natal: 'Natal', livre: 'Tema livre' };
+const PECAS_TEMA_LIVRE = { fundo: 'Foto do computador', 'fundo-mobile': 'Foto do celular', enfeite: 'Enfeite', rodape: 'Figura do rodapé' };
+const PASTAS_PERFUME = ['masculinos', 'femininos', 'unissex'];
+
+function enviarImagem() {
+  const tela = HtmlService.createHtmlOutput(TELA_ENVIAR
+    .replace('/*DATAS*/', JSON.stringify(DATAS_BANNER)).replace('/*PECAS*/', JSON.stringify(PECAS_TEMA_LIVRE)))
+    .setWidth(560).setHeight(640);
+  SpreadsheetApp.getUi().showModalDialog(tela, 'Enviar imagem para o site');
+}
+
+/** Chamada pela janelinha antes de enviar: diz para onde a imagem vai e se já existe uma no lugar. Só lê. */
+function prepararEnvio(pedido) {
+  const d = destinoDaImagem_(pedido);
+  travaDoDestino_(d.caminho);
+  const barra = d.caminho.lastIndexOf('/');
+  const arquivo = d.caminho.slice(barra + 1);
+  const achado = listarPasta_(d.caminho.slice(0, barra)).filter(function (a) { return a.name === arquivo; })[0];
+  d.sha = achado ? achado.sha : '';
+  if (achado) d.atual = d.caminho;
+  d.fotoAtual = d.atual ? SITE + '/site/' + d.atual.slice(SITE_IMAGENS.length).split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now() : '';
+  d.formato = arquivo.split('.').pop().toLowerCase();
+  d.arquivo = arquivo;
+  return d;
+}
+
+/** Chamada pelo botão Enviar. Refaz a conta do destino (não confia na janelinha) e grava só esse arquivo. */
+function gravarEnvio(pedido, base64, shaVisto) {
+  const d = prepararEnvio(pedido);
+  if (d.sha !== String(shaVisto || '')) throw new Error('A imagem do site mudou enquanto a janela estava aberta. Confira de novo e envie.');
+  const bytes = Utilities.base64Decode(String(base64 || ''));
+  if (formatoDosBytes_(bytes) !== d.formato.replace('jpeg', 'jpg')) throw new Error('A imagem chegou com defeito. Nada foi enviado. Tente de novo.');
+  if (bytes.length > 3 * 1024 * 1024) throw new Error('A imagem ficou pesada demais. Nada foi enviado.');
+  const dados = { message: 'Imagem pela ADM AB (Luciano): ' + d.titulo + (d.sha ? ' (trocada)' : ' (nova)'), content: Utilities.base64Encode(bytes), branch: BRANCH_SITE };
+  if (d.sha) dados.sha = d.sha;
+  gh_('PUT', '/contents/' + d.caminho.split('/').map(encodeURIComponent).join('/'), dados);
+  historico_('Enviar imagem', d.sha ? 'Trocada' : 'Nova', d.titulo + ' → ' + d.caminho.slice(SITE_IMAGENS.length) + ' (' + Math.round(bytes.length / 1024) + ' KB)');
+  return { titulo: d.titulo, ver: d.ver };
+}
+
+function destinoDaImagem_(p) {
+  const tipo = String((p && p.tipo) || ''), celular = !!(p && p.celular);
+  const onde = celular ? ' (celular)' : ' (computador)', sufixo = (celular ? '-mobile' : '') + '.webp';
+  if (tipo === 'banner') {
+    const n = Number(p.numero);
+    if (!(n >= 1 && n <= 10 && n === Math.floor(n))) throw new Error('Escolha o número do banner, de 1 a 10.');
+    return { caminho: SITE_IMAGENS + 'banners/' + n + sufixo, titulo: 'Banner ' + n + onde, avisos: [], ver: SITE + '/' };
+  }
+  if (tipo === 'data') {
+    if (!Object.prototype.hasOwnProperty.call(DATAS_BANNER, p.data)) throw new Error('Escolha a data do banner.');
+    return { caminho: SITE_IMAGENS + 'banners/' + p.data + sufixo, titulo: 'Banner de ' + DATAS_BANNER[p.data] + onde,
+      avisos: ['Só aparece para o cliente entre o Início e o Fim dessa data na aba Temas.'], ver: SITE + '/?tema=' + p.data };
+  }
+  if (tipo === 'livre') {
+    if (!Object.prototype.hasOwnProperty.call(PECAS_TEMA_LIVRE, p.peca)) throw new Error('Escolha a imagem do Tema livre.');
+    return { caminho: SITE_IMAGENS + 'imagens/temas/livre/' + p.peca + '.webp', titulo: 'Tema livre: ' + PECAS_TEMA_LIVRE[p.peca],
+      avisos: ['Só aparece para o cliente nas datas do Tema livre na aba Temas.'], ver: SITE + '/?tema=livre' };
+  }
+  if (tipo === 'perfume') return destinoDoPerfume_(p.codigo);
+  throw new Error('Escolha o tipo de imagem.');
+}
+
+/** Onde a foto do perfume tem de ficar para o site e o chat mostrarem. Troca a foto que aparece hoje ou cria CÓDIGO.webp. */
+function destinoDoPerfume_(digitado) {
+  const codigo = String(digitado || '').toUpperCase().replace(/\s+/g, '');
+  if (!/^(AB[MFU]|TESTE)\d{2,4}$/.test(codigo)) throw new Error('Código inválido. Use, por exemplo, ABF110, ABM091 ou ABU037.');
+  const lista = perfumesDaPlanilha_();
+  const iguais = lista.filter(function (x) { return x.codigo === codigo; });
+  if (iguais.length > 1) throw new Error('O código ' + codigo + ' está repetido na PEFUMES. Arrume a planilha antes de enviar a foto.');
+  const perfume = iguais[0] || { codigo: codigo, inspiracao: '', genero: '' };
+  if (!iguais.length && codigo.indexOf('TESTE') === 0) throw new Error('Para código TESTE, preencha primeiro a linha na PEFUMES (com a Inspiração).');
+  const mapas = mapasDoSite_();
+  const avisos = iguais.length ? [] : ['O ' + codigo + ' ainda não está na PEFUMES. Pode enviar a foto e preencher a linha depois.'];
+  const saida = { titulo: codigo + (perfume.inspiracao ? ' - ' + perfume.inspiracao : ''), avisos: avisos, ver: SITE + '/?perfume=' + codigo };
+
+  const fixo = fotoFixa_(perfume, mapas);
+  if (fixo) {
+    const juntos = lista.filter(function (x) { return x.codigo !== codigo && fotoFixa_(x, mapas) === fixo; }).map(function (x) { return x.codigo; });
+    if (juntos.length) avisos.push('Esta foto é a mesma do ' + juntos.join(', ') + ': trocar aqui muda nos dois.');
+    if (!iguais.length) avisos.push('Este número já foi de outro perfume. Confira a foto que está lá.');
+    saida.caminho = SITE_IMAGENS + fixo;
+    return saida;
+  }
+  const letra = { F: 'femininos', M: 'masculinos', U: 'unissex' }[codigo.charAt(2)];
+  const pasta = pastaDoGenero_(perfume.genero) || (codigo.indexOf('AB') === 0 ? letra : 'unissex');
+  const nomes = {};
+  PASTAS_PERFUME.forEach(function (f) { listarPasta_(SITE_IMAGENS + 'imagens/' + f).forEach(function (a) { nomes['imagens/' + f + '/' + a.name] = true; }); });
+  const hoje = candidatosDaFoto_(perfume).filter(function (c) { return nomes[c]; })[0];
+  if (hoje) saida.atual = SITE_IMAGENS + hoje;
+  if (hoje && hoje.indexOf('imagens/' + pasta + '/') === 0) saida.caminho = SITE_IMAGENS + hoje;
+  else saida.caminho = SITE_IMAGENS + 'imagens/' + pasta + '/' + (codigo.indexOf('AB') === 0 ? codigo : nomeExato_(perfume.inspiracao)) + '.webp';
+  return saida;
+}
+
+function perfumesDaPlanilha_() {
+  const aba = abaPefumes_();
+  const linhas = aba ? aba.getDataRange().getDisplayValues() : [];
+  const titulos = (linhas[0] || []).map(chaveDoNome_);
+  const col = function (t) { return titulos.findIndex(function (x) { return x.indexOf(t) === 0; }); };
+  const c = col('codigo'), i = col('inspiracao'), g = col('genero');
+  if (c < 0 || i < 0 || g < 0) throw new Error('Não achei as colunas Código, Inspiração e Gênero na PEFUMES. Nada foi enviado.');
+  return linhas.slice(1).map(function (l) {
+    return { codigo: String(l[c]).toUpperCase().trim(), inspiracao: String(l[i]).trim(), genero: String(l[g]).trim() };
+  }).filter(function (x) { return x.codigo; });
+}
+
+/** As listas de fotos que estão escritas na página do site (fotos antigas têm nome próprio). Sem elas, não envia: nunca adivinha. */
+function mapasDoSite_() {
+  const r = UrlFetchApp.fetch(SITE + '/?conferir=' + Date.now(), { muteHttpExceptions: true, followRedirects: true });
+  const html = r.getContentText();
+  const ler = function (nome) {
+    const m = html.match(new RegExp('const ' + nome + ' = (\\{[^\\n]*?\\});'));
+    if (!m) throw new Error('Não consegui ler a lista de fotos do site agora. Nada foi enviado. Tente de novo em 1 minuto.');
+    return JSON.parse(m[1]);
+  };
+  return { porCodigo: ler('perfumeImageByCode'), porNome: ler('unisexImageByName') };
+}
+
+function fotoFixa_(perfume, mapas) { return mapas.porCodigo[perfume.codigo] || (perfume.inspiracao && mapas.porNome[chaveDoNome_(perfume.inspiracao)]) || ''; }
+function chaveDoNome_(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function nomeExato_(t) { return String(t || '').trim().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').replace(/_+/g, ' '); }
+function pastaDoGenero_(genero) {
+  const g = chaveDoNome_(genero);
+  if (/unissex|unisex|compartilh/.test(g)) return 'unissex';
+  if (g.indexOf('feminin') >= 0) return 'femininos';
+  if (g.indexOf('masculin') >= 0) return 'masculinos';
+  return '';
+}
+
+/** Os mesmos nomes que o site procura, na mesma ordem (cópia de src/domain/realCatalog.ts; o teste compara os dois). */
+function candidatosDaFoto_(perfume) {
+  const cru = perfume.inspiracao.trim(), maiusculo = cru.toUpperCase();
+  const codigo = /^AB[MFU]\d{2,4}$/.test(perfume.codigo) ? perfume.codigo : '';
+  if (!cru && !codigo) return [];
+  const limpa = function (t) { return t.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').trim(); };
+  const sub = function (t) { return t.replace(/\s+/g, '_'); }, hifen = function (t) { return t.replace(/\s+/g, '-'); };
+  const safe = limpa(maiusculo), espaco = safe.replace(/_+/g, ' ');
+  const titulo = espaco.toLocaleLowerCase('pt-BR').replace(/\b\p{L}/gu, function (c) { return c.toLocaleUpperCase('pt-BR'); });
+  const min = espaco.toLocaleLowerCase('pt-BR'), mai = espaco.toLocaleUpperCase('pt-BR');
+  const semAcento = min.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`´]/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/(^|\s)(\S)/g, function (_m, s, c) { return s + c.toUpperCase(); });
+  const rawSafe = limpa(cru);
+  const nomes = [maiusculo, safe, sub(titulo), sub(min), sub(mai), safe.replace(/_+/g, '-'), titulo, min, mai, hifen(titulo), hifen(min), hifen(mai), semAcento, sub(semAcento)]
+    .concat(rawSafe ? [rawSafe, rawSafe.replace(/_+/g, ' '), rawSafe.replace(/_+/g, '-')] : []);
+  if (codigo && safe) nomes.push(codigo + '_' + safe, codigo + '_' + sub(titulo), codigo + '_' + sub(semAcento), codigo + '_' + rawSafe);
+  if (codigo) nomes.push(codigo);
+  const pasta = pastaDoGenero_(perfume.genero), pastas = pasta ? [pasta] : ['unissex', 'masculinos', 'femininos'];
+  const saida = [];
+  const por = function (f, lista, extensoes) { lista.forEach(function (n) { if (n) extensoes.forEach(function (e) { saida.push('imagens/' + f + '/' + n + e); }); }); };
+  const curtas = ['.webp', '.png', '.jpg'], todas = ['.webp', '.WEBP', '.png', '.PNG', '.jpg', '.JPG', '.jpeg'];
+  pastas.forEach(function (f) { por(f, [rawSafe.replace(/_+/g, ' ')], curtas); });
+  pastas.forEach(function (f) { por(f, nomes, todas); });
+  PASTAS_PERFUME.forEach(function (f) {
+    if (pastas.indexOf(f) < 0) por(f, [rawSafe, codigo && rawSafe ? codigo + '_' + rawSafe : '', titulo, sub(titulo), semAcento, sub(semAcento), codigo ? codigo + '_' + sub(titulo) : '', codigo], curtas);
+  });
+  return saida.filter(function (c, i) { return saida.indexOf(c) === i; });
+}
+
+function listarPasta_(pasta) {
+  const r = gh_('GET', '/contents/' + pasta + '?ref=' + BRANCH_SITE);
+  if (!Array.isArray(r)) throw new Error('Não consegui ler a pasta das imagens. Nada foi enviado.');
+  return r;
+}
+
+/** Trava: este menu só grava imagem, e só nas pastas de imagem do Luciano. Nunca código, nunca outra pasta. */
+function travaDoDestino_(caminho) {
+  const banner = /^public\/site\/banners\/(10|[1-9]|carnaval|pascoa|maes|namorados|pais|oktoberfest|halloween|blackfriday|natal|livre)(-mobile)?\.webp$/;
+  const livre = /^public\/site\/imagens\/temas\/livre\/(fundo|fundo-mobile|enfeite|rodape)\.webp$/;
+  const perfume = /^public\/site\/imagens\/(masculinos|femininos|unissex)\/[^\/\\]+\.(webp|png|jpg|jpeg)$/i;
+  if (!(banner.test(caminho) || livre.test(caminho) || perfume.test(caminho)) || caminho.indexOf('..') >= 0) throw new Error('Trava: este menu só grava imagens. Nada foi enviado.');
+}
+
+function formatoDosBytes_(b) {
+  const t = b.slice(0, 12).map(function (x) { return String.fromCharCode(x & 255); }).join('');
+  if (t.slice(0, 4) === 'RIFF' && t.slice(8, 12) === 'WEBP') return 'webp';
+  if (t.slice(1, 4) === 'PNG') return 'png';
+  if ((b[0] & 255) === 255 && (b[1] & 255) === 216) return 'jpg';
+  return '';
+}
+
+const TELA_ENVIAR = `<!DOCTYPE html><html><head><base target="_blank"><style>
+body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:0;padding:4px 6px}
+label{display:block;font-weight:bold;margin:12px 0 4px}
+select,input[type=text]{font-size:15px;padding:7px;width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:5px}
+.fotos{display:flex;gap:12px;margin-top:12px}.fotos div{flex:1;text-align:center;font-size:12px;color:#555}
+.fotos img{display:block;width:100%;height:170px;object-fit:contain;background:#14161c;border-radius:6px;margin-top:4px}
+.aviso{background:#fff4d6;border-left:4px solid #d9a441;padding:7px 9px;margin-top:8px}
+.erro{background:#fde2e1;border-left:4px solid #b3261e;padding:7px 9px;margin-top:8px}
+.ok{background:#d9ead3;border-left:4px solid #38761d;padding:9px;margin-top:8px}
+button{font-size:15px;padding:9px 18px;border-radius:5px;border:0;background:#5b4a1e;color:#fff;margin-top:14px;cursor:pointer}
+button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
+</style></head><body>
+<label for="tipo">1. O que você vai enviar?</label>
+<select id="tipo"><option value="perfume">Foto de perfume</option><option value="banner">Banner normal</option><option value="data">Banner de data</option><option value="livre">Imagem do Tema livre</option></select>
+<div id="cPerfume"><label for="codigo">2. Código do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110" autocomplete="off"></div>
+<div id="cBanner" hidden><label for="numero">2. Número do banner</label><select id="numero"></select></div>
+<div id="cData" hidden><label for="data">2. Qual data?</label><select id="data"></select></div>
+<div id="cLivre" hidden><label for="peca">2. Qual imagem?</label><select id="peca"></select></div>
+<div id="cTela" hidden><label for="tela">Para qual tela?</label><select id="tela"><option value="">Computador (2048 x 576)</option><option value="1">Celular (1080 x 1200)</option></select></div>
+<label for="arquivo">3. Escolha a imagem no computador</label><input type="file" id="arquivo" accept=".png,.jpg,.jpeg,.webp">
+<button id="conferir">Conferir</button>
+<div id="recado" role="status"></div>
+<div id="fotos" class="fotos" hidden><div id="qAtual">Está no site hoje<img id="atual" alt="Imagem que está no site hoje"></div><div>Vai ficar assim<img id="nova" alt="Imagem que você vai enviar"></div></div>
+<button id="enviar" hidden>Enviar para o site</button> <button id="outra" hidden>Enviar outra imagem</button>
+<script>
+var DATAS=/*DATAS*/,PECAS=/*PECAS*/;
+var $=function(i){return document.getElementById(i)},pronto=null,vez=0;
+function encher(id,obj){Object.keys(obj).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=obj[k];$(id).appendChild(o)})}
+encher('data',DATAS);encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
+function recado(classe,textos){$('recado').textContent='';[].concat(textos).forEach(function(t){var d=document.createElement('div');d.className=classe;d.textContent=t;$('recado').appendChild(d)})}
+function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
+function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTela').hidden=t!=='banner'&&t!=='data'}
+['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
+function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,data:$('data').value,peca:$('peca').value,celular:!!$('tela').value}}
+function medida(p){
+  if(p.tipo==='perfume')return{l:1000,a:1000,transparente:true};
+  if(p.tipo==='livre')return{fundo:{l:2048,a:832},'fundo-mobile':{l:1080,a:1000},enfeite:{l:300,a:300,transparente:true},rodape:{l:600,a:600,transparente:true}}[p.peca];
+  return p.celular?{l:1080,a:1200}:{l:2048,a:576};
+}
+function abrir(f){return new Promise(function(ok,nao){var u=URL.createObjectURL(f),i=new Image();i.onload=function(){ok(i)};i.onerror=function(){nao(new Error('Não consegui abrir esta imagem. Use PNG, JPG ou WEBP.'))};i.src=u})}
+function preparar(img,p,formato){
+  var m=medida(p),l=img.naturalWidth,a=img.naturalHeight,avisos=[],x=0,y=0,w=l,h=a;
+  if(m.transparente){
+    var e=Math.min(1,1200/Math.max(l,a)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(l*e));c.height=Math.max(1,Math.round(a*e));
+    var g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);var d=g.getImageData(0,0,c.width,c.height).data;
+    var x0=c.width,y0=c.height,x1=-1,y1=-1,furos=0;
+    for(var j=0;j<c.height;j++)for(var i=0;i<c.width;i++){if(d[(j*c.width+i)*4+3]>8){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}else furos++}
+    if(x1<0)throw new Error('Esta imagem está vazia (toda transparente).');
+    if(furos<c.width*c.height*0.02)avisos.push('O fundo não é transparente: vai aparecer um quadrado em volta.');
+    else{x=Math.max(0,Math.floor((x0-1)/e));y=Math.max(0,Math.floor((y0-1)/e));w=Math.min(l-x,Math.ceil((x1-x0+3)/e));h=Math.min(a-y,Math.ceil((y1-y0+3)/e))}
+    if(p.tipo==='perfume'&&w>h)avisos.push('A foto está deitada. O frasco costuma ficar em pé.');
+    if(p.tipo==='perfume'&&h<400)avisos.push('A foto é pequena ('+w+' x '+h+') e pode ficar embaçada. O bom é uns 700 de altura.');
+  }else{
+    var certa=m.l/m.a;if(Math.abs(l/a-certa)/certa>0.03)avisos.push('A imagem tem '+l+' x '+a+'; o certo é '+m.l+' x '+m.a+'. '+(p.tipo==='livre'?'O site vai cortar a sobra.':'Vai aparecer com faixas escuras.'));
+    if(l<m.l*0.7)avisos.push('A imagem é pequena e pode ficar embaçada.');
+  }
+  var r=m.transparente?Math.min(1,m.l/w,m.a/h):Math.min(1,m.l/w),s=document.createElement('canvas');s.width=Math.max(1,Math.round(w*r));s.height=Math.max(1,Math.round(h*r));
+  var q=s.getContext('2d');q.imageSmoothingQuality='high';if(formato==='jpg'||formato==='jpeg'){q.fillStyle='#fff';q.fillRect(0,0,s.width,s.height)}
+  q.drawImage(img,x,y,w,h,0,0,s.width,s.height);
+  var mime={webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[formato],url=s.toDataURL(mime,0.88);
+  if(formato==='webp'&&url.length>450*1024*4/3)url=s.toDataURL(mime,0.78);
+  if(url.indexOf('data:'+mime)!==0)throw new Error('Este navegador não prepara a imagem. Abra a planilha no Google Chrome.');
+  return{url:url,avisos:avisos};
+}
+function falhou(e){recado('erro',String((e&&e.message)||e).replace(/^Error: /,''));$('conferir').disabled=false;$('enviar').disabled=false}
+$('conferir').addEventListener('click',function(){
+  var f=$('arquivo').files[0],p=pedido();
+  if(p.tipo==='perfume'&&!p.codigo.trim())return recado('erro','Digite o código do perfume.');
+  if(!f)return recado('erro','Escolha a imagem no computador.');
+  limpar();var esta=vez;$('conferir').disabled=true;recado('aviso','Conferindo...');
+  google.script.run.withFailureHandler(function(e){if(esta===vez)falhou(e)}).withSuccessHandler(function(d){
+    if(esta!==vez)return;
+    abrir(f).then(function(img){
+      if(esta!==vez)return;
+      var r=preparar(img,p,d.formato);pronto={pedido:p,url:r.url,sha:d.sha};
+      $('nova').src=r.url;$('qAtual').hidden=!d.fotoAtual;if(d.fotoAtual)$('atual').src=d.fotoAtual;$('fotos').hidden=false;
+      recado('aviso',[d.titulo+(d.atual?': já tem imagem. Se enviar, ela será trocada.':': imagem nova.')].concat(d.avisos,r.avisos));
+      $('conferir').hidden=true;$('enviar').textContent=d.atual?'Trocar a imagem no site':'Enviar para o site';$('enviar').disabled=false;$('enviar').hidden=false;
+    }).catch(function(e){if(esta===vez)falhou(e)});
+  }).prepararEnvio(p);
+});
+$('enviar').addEventListener('click',function(){
+  if(!pronto)return;var env=pronto;pronto=null;$('enviar').disabled=true;recado('aviso','Enviando... Não feche esta janela.');
+  ['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=true});
+  var soltar=function(){['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
+  google.script.run.withFailureHandler(function(e){soltar();$('enviar').hidden=true;$('conferir').hidden=false;falhou(e)}).withSuccessHandler(function(d){
+    soltar();recado('ok',d.titulo+': enviada! Em alguns minutos está no site.');
+    var a=document.createElement('a');a.href=d.ver;a.textContent='Abrir o site para conferir (espere uns 5 minutos)';$('recado').lastChild.appendChild(document.createElement('br'));$('recado').lastChild.appendChild(a);
+    $('enviar').hidden=true;$('outra').hidden=false;
+  }).gravarEnvio(env.pedido,env.url.split(',')[1],env.sha);
+});
+$('outra').addEventListener('click',function(){limpar();$('arquivo').value='';$('codigo').value=''});
+campos();
+</script></body></html>`;
 
 function aba_(nome) {
   const ss = SpreadsheetApp.getActive();

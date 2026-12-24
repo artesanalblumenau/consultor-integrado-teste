@@ -84,9 +84,13 @@ test('Tarefas: só grava no ramo "tarefas", nunca no ramo que publica o site', (
   assert.equal(ctx.ARQ, 'tarefas/tarefas.json');
   assert.notEqual(ctx.BT, ctx.BS);
   assert.equal((ctx.BP as string[]).includes(ctx.BT as string), false);
-  // a única gravação de arquivo da ADM AB é a de tarefas, e usa o ramo fixo
+  // Só duas gravações de arquivo na ADM AB: a de tarefas (ramo fixo) e, desde 24/12 (menu 9, pedido do Luciano), a de
+  // imagens, que passa sempre pela trava do destino (worker/admAbEnviarImagem.test.ts).
   const puts = gs.match(/gh_\('PUT'[^)]*/g) || [];
-  assert.equal(puts.length, 1);
+  assert.equal(puts.length, 2);
+  assert.equal(puts.filter((p) => p.includes('ARQUIVO_TAREFAS')).length, 1);
+  assert.match(gs, /function gravarEnvio\([^]*?prepararEnvio\(pedido\)[^]*?gh_\('PUT'/);
+  assert.match(gs, /function prepararEnvio\([^]*?travaDoDestino_\(d\.caminho\)/);
   assert.match(gs, /branch: BRANCH_TAREFAS/);
 });
 
