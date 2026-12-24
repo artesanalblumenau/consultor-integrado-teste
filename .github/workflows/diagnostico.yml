@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir o topo novo (so leitura, nao publica)"
-        run: node scripts/conferir-informacoes.mjs
+      - name: "Conferir a troca da IA e o roteiro (so leitura, nao publica)"
+        run: node scripts/conferir-ia.mjs && node scripts/roteiro.mjs
