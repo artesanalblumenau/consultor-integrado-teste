@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM059_Hacivat.webp",
+   "sha": "1930d34802e9bd51eca7d71af3a201a99625a8ad",
+   "nome": "ABM059 Hacivat",
+   "quando": "24/12/2026 08:44"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM063_Layton.webp",
    "sha": "514ca86e0e7ecb543a20cc6d64afb2dfcb692527",
    "nome": "ABM063 Layton",
