@@ -8,7 +8,8 @@
  * - Este código só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup, e recusa qualquer outra
  *   branch e qualquer outro nome de backup. O que ele muda no site: IMAGENS, pelos menus 9 e 10, só nas pastas de fotos de
  *   perfume, banners e Tema livre (travaDoDestino_); e o menu 11, que põe de volta os arquivos de um backup (planoDaVolta_).
- * - As cópias e a conferência só LEEM as planilhas originais; nunca escrevem nelas.
+ * - As cópias só LEEM as planilhas originais. A PEFUMES só é escrita num lugar: corrigirNaPefumes_ (menu 13), depois do "Sim"
+ *   do Luciano, com cópia antes e só nas células que ele escolheu.
  */
 
 const REPO = 'artesanalblumenau/consultor-integrado-teste';
@@ -52,6 +53,7 @@ function onOpen() {
     .addItem('Preparar a planilha (1ª vez)', 'prepararPlanilha')
     .addItem('Conferir a chave do GitHub', 'conferirChave')
     .addItem('Ligar ou desligar as rotinas de segunda-feira', 'copiaAutomaticaPefumes')
+    .addItem('Ligar ou desligar só a cópia das outras planilhas', 'copiaAutomaticaOutras')
     .addToUi();
   try { // recado da conferência de segunda-feira (some depois que ele usa o menu 13)
     const n = PropertiesService.getScriptProperties().getProperty('PERFUMES_AVISO');
@@ -121,8 +123,8 @@ const DESCRICOES = [
   ['Enviar imagem para o site', 'Menu 9: foto de perfume, banner ou imagem do Tema livre, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
   ['Ver e remover imagens', 'Menu 10: mostra todas as fotos de perfume, banners e imagens do Tema livre em miniatura. Procura pelo código ou nome, mostra as que estão sem uso, remove uma por vez e volta uma que foi removida. Foto de perfume que está na PEFUMES não sai.'],
   ['Voltar o site para uma versão boa', 'Menu 11: escolhe um dos seus backups de segurança e põe o site como era naquele dia, sem abrir a Cloudflare. A versão de agora fica guardada e aparece na mesma lista, para desfazer. As planilhas não mudam.'],
-  ['Cópias das outras planilhas', 'Menu 12: copia MENSAGENS DO SITE, Caderno, Fidelidade, 5 MAIS VISTOS, Avaliacoes e Enquete para a pasta "Copias de seguranca das outras planilhas" do Drive. Guarda as 4 mais novas de cada uma e mostra o espaço usado. O link de cada planilha fica nesta aba, coluna B.'],
-  ['Conferir os perfumes', 'Menu 13: procura na PEFUMES o que está faltando ou fora do padrão (foto, preço, notas, código repetido, escrita). Só mostra; quem arruma é você. "Deixar assim" = não avisar mais daquilo.'],
+  ['Cópias das outras planilhas', 'Menu 12: copia MENSAGENS DO SITE, Caderno, Fidelidade, 5 MAIS VISTOS, Avaliacoes e Enquete para a pasta "Copias de seguranca das outras planilhas" do Drive. Guarda as 4 mais novas de cada uma e mostra o espaço usado. Dá para desligar só esta cópia automática, no fim do menu. O link de cada planilha fica nesta aba, coluna B.'],
+  ['Conferir os perfumes', 'Menu 13: procura na PEFUMES o que está faltando ou fora do padrão (foto, preço, notas, código repetido, escrita). Erro de escrita dá para corrigir dali: escolha em "Corrigir" e use o menu 13 de novo (ele pergunta antes de mudar). "Deixar assim" = não avisar mais daquilo.'],
   ['Planilha Enquete', 'Pergunta para os clientes, no lugar de "Os mais vistos". STATUS ATIVA = aparece no site. Só uma por vez.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
@@ -548,8 +550,8 @@ function copiaSemanalPefumes() {
   historico_('Cópia da PEFUMES (automática)', encolheu ? 'ATENÇÃO: encolheu' : 'Feita', c.nome + (encolheu ? ' — havia ' + antes + ' perfumes, agora ' + agora + '. Confira a planilha.' : ' (' + agora + ' perfumes)'));
   // As outras rotinas da mesma madrugada (24/12). Uma falhar não atrapalha a cópia da PEFUMES nem a seguinte.
   try {
-    const e = espacoDoDrive_();
-    if (e.cheio) historico_('Cópia das outras planilhas', 'NÃO feita: Drive quase cheio', e.texto); else copiarOutras_();
+    const e = copiaOutrasLigada_() ? espacoDoDrive_() : null;
+    if (!e) { /* o Luciano desligou só esta */ } else if (e.cheio) historico_('Cópia das outras planilhas', 'NÃO feita: Drive quase cheio', e.texto); else copiarOutras_();
   } catch (e) { historico_('Cópia das outras planilhas', 'Não deu certo', e.message); }
   try {
     const n = conferirPerfumes_().faltam, props = PropertiesService.getScriptProperties();
@@ -560,16 +562,18 @@ function copiaSemanalPefumes() {
 function copiaAutomaticaPefumes() {
   const ui = SpreadsheetApp.getUi(), gatilhos = gatilhosDaCopia_();
   const ligada = gatilhos.length > 0;
-  const oque = 'Toda segunda-feira de madrugada o Google copia a PEFUMES e as outras planilhas e confere os perfumes.';
+  const oque = 'Toda segunda-feira de madrugada o Google copia a PEFUMES' + (copiaOutrasLigada_() ? ', copia as outras planilhas' : '') + ' e confere os perfumes.';
   const resp = ui.alert('Rotinas de segunda-feira', ligada
     ? 'Estão LIGADAS. ' + oque + '\n\nQuer DESLIGAR?'
     : 'Estão DESLIGADAS. ' + oque + '\n\nQuer LIGAR?', ui.ButtonSet.YES_NO);
   if (resp !== ui.Button.YES) return;
   if (ligada) gatilhos.forEach(function (g) { ScriptApp.deleteTrigger(g); });
-  else ScriptApp.newTrigger('copiaSemanalPefumes').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).inTimezone(FUSO).create();
+  else ligarRotinas_();
   historico_('Rotinas de segunda-feira', ligada ? 'Desligadas' : 'Ligadas', ligada ? '' : 'cópias e conferência dos perfumes');
   avisar_(ligada ? 'Rotinas de segunda-feira desligadas.' : 'Rotinas ligadas: toda segunda-feira de madrugada.');
 }
+
+function ligarRotinas_() { ScriptApp.newTrigger('copiaSemanalPefumes').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).inTimezone(FUSO).create(); }
 
 function gatilhosDaCopia_() {
   return ScriptApp.getProjectTriggers().filter(function (g) { return g.getHandlerFunction() === 'copiaSemanalPefumes'; });
@@ -1365,7 +1369,23 @@ function copiarOutras() {
   const r = copiarOutras_();
   avisar_((r.feitas.length ? 'Cópias feitas:\n- ' + r.feitas.join('\n- ') : 'Nenhuma cópia foi feita.') +
     (r.faltou.length ? '\n\nNão consegui copiar:\n- ' + r.faltou.join('\n- ') : '') +
+    '\n\nCópia automática de segunda-feira: ' + (copiaOutrasLigada_() && gatilhosDaCopia_().length ? 'LIGADA' : 'DESLIGADA') + '. Para mudar: menu "Ligar ou desligar só a cópia das outras planilhas".' +
     '\n\nGuardo as ' + COPIAS_DE_CADA + ' mais novas de cada uma, na pasta "' + PASTA_COPIAS_OUTRAS + '" do Drive.' + (r.tamanho ? ' Todas juntas ocupam ' + tamanho_(r.tamanho) + '.' : '') + '\n' + espacoDoDrive_().texto);
+}
+
+function copiaOutrasLigada_() { return PropertiesService.getScriptProperties().getProperty('COPIA_OUTRAS') !== 'DESLIGADA'; }
+
+/** Liga ou desliga SÓ a cópia automática destas planilhas (Luciano 24/12). A da PEFUMES e a conferência não mudam. */
+function copiaAutomaticaOutras() {
+  const ui = SpreadsheetApp.getUi(), rotinas = gatilhosDaCopia_().length > 0, ligada = copiaOutrasLigada_() && rotinas;
+  const resp = ui.alert('Cópia automática das outras planilhas', (ligada
+    ? 'Está LIGADA (toda segunda-feira de madrugada).\n\nQuer DESLIGAR? A cópia da PEFUMES continua. As cópias já feitas ficam no Drive; para liberar espaço, apague a pasta "' + PASTA_COPIAS_OUTRAS + '".'
+    : 'Está DESLIGADA.\n\nQuer LIGAR?' + (rotinas ? '' : ' Liga junto a cópia da PEFUMES e a conferência dos perfumes, toda segunda-feira de madrugada.')) + '\n\n' + espacoDoDrive_().texto, ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) return;
+  PropertiesService.getScriptProperties().setProperty('COPIA_OUTRAS', ligada ? 'DESLIGADA' : 'LIGADA');
+  if (!ligada && !rotinas) ligarRotinas_();
+  historico_('Cópia automática das outras planilhas', ligada ? 'Desligada' : 'Ligada', '');
+  avisar_(ligada ? 'Desligada. O menu 12 continua funcionando quando você quiser copiar.' : 'Ligada: toda segunda-feira de madrugada.');
 }
 
 function copiarOutras_() {
@@ -1425,16 +1445,120 @@ function espacoDoDrive_() {
 function tamanho_(b) { return (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(1) + ' MB').replace('.', ','); }
 
 // ---------------------------------------------------------------- 13. conferir os perfumes (Luciano 24/12, tarefa 154)
-// Lê a PEFUMES (nunca escreve nela) e lista na aba "Conferir perfumes" o que está faltando ou fora do padrão.
+// Lê a PEFUMES e lista na aba "Conferir perfumes" o que está faltando ou fora do padrão.
+// Erro de escrita tem a coluna "Corrigir": ele escolhe, usa o menu 13 de novo, vê o "de → para" e só com o "Sim" a PEFUMES muda.
 // Caixinha "Deixar assim" marcada = não conta mais como problema, enquanto aquele dado não mudar.
 const ABA_CONFERIR = 'Conferir perfumes';
-const TITULOS_CONFERIR = ['Código', 'Perfume', 'O que achei', 'O que fazer', 'Linha na PEFUMES', 'Deixar assim'];
+const TITULOS_CONFERIR = ['Código', 'Perfume', 'O que achei', 'O que fazer', 'Linha na PEFUMES', 'Deixar assim', 'Corrigir'];
+const CAMPOS_CORRIGIR = { nome: 'Inspiração', casa: 'Casa', familia: 'Família', notas: 'Notas' };
 
 function conferirPerfumes() {
+  const ui = SpreadsheetApp.getUi(), escolhas = escolhasDeCorrecao_();
+  let feito = '';
+  if (escolhas.length) {
+    const plano = planoDasCorrecoes_(abaPefumes_().getDataRange().getDisplayValues(), escolhas);
+    if (plano.length) {
+      const itens = [].concat.apply([], plano.map(function (m) { return m.itens; }));
+      const resp = ui.alert('Corrigir na PEFUMES', 'Vou mudar na PEFUMES:\n\n- ' + itens.slice(0, 15).join('\n- ') + (itens.length > 15 ? '\n- e mais ' + (itens.length - 15) : '') +
+        '\n\nAntes faço uma cópia da planilha. Pode mudar?', ui.ButtonSet.YES_NO);
+      if (resp !== ui.Button.YES) { avisar_('Nada foi mudado. As suas escolhas continuam na aba.'); return; }
+      feito = corrigirNaPefumes_(plano) + '\n\n';
+    }
+  }
   const r = conferirPerfumes_();
   PropertiesService.getScriptProperties().deleteProperty('PERFUMES_AVISO');
   SpreadsheetApp.getActive().setActiveSheet(aba_(ABA_CONFERIR));
-  avisar_((r.faltam ? 'Achei ' + r.faltam + ' coisa(s) para ver em ' + r.total + ' perfumes. Estão nesta aba.\n\nArrume na PEFUMES e use o menu 13 de novo. Se estiver certo do jeito que está, marque "Deixar assim".' : 'Tudo certo: conferi ' + r.total + ' perfumes.'));
+  avisar_(feito + (r.faltam ? 'Achei ' + r.faltam + ' coisa(s) para ver em ' + r.total + ' perfumes. Estão nesta aba.\n\nErro de escrita: escolha na coluna "Corrigir" e use o menu 13 de novo. O resto, arrume na PEFUMES. Se estiver certo, marque "Deixar assim".' : 'Tudo certo: conferi ' + r.total + ' perfumes.'));
+}
+
+/** O que está gravado na aba: a 1ª versão (24/12 10h50) não tinha a coluna "Corrigir" e a chave ficava na G. */
+function linhasDaConferencia_(aba) {
+  if (aba.getLastRow() < 3) return [];
+  const nova = String(aba.getRange(2, 7).getValue()) === 'Corrigir';
+  return aba.getRange(3, 1, aba.getLastRow() - 2, 8).getValues().map(function (l) {
+    return { deixar: l[5] === true, escolha: nova ? String(l[6] || '') : '', chave: String(l[nova ? 7 : 6]) };
+  });
+}
+function escolhasDeCorrecao_() { return linhasDaConferencia_(aba_(ABA_CONFERIR)).filter(function (l) { return l.escolha; }); }
+
+/** As opções da coluna "Corrigir" para um problema. Só erro de escrita tem; preço, código, gênero e foto nunca. */
+function opcoesDeCorrecao_(x) {
+  const c = x.corrigir;
+  if (!c) return [];
+  if (!c.para) return ['Tirar o espaço sobrando'];
+  if (chaveDoNome_(c.de) !== chaveDoNome_(c.para)) return ['Mudar este para "' + c.para + '"']; // letra faltando: os outros é que estão certos
+  return ['Mudar este para "' + c.para + '"', 'Mudar os outros para "' + c.de + '"'];
+}
+
+/** Quais células mudam, com o antes e o depois. Só faz a conta. */
+function planoDasCorrecoes_(linhas, escolhas) {
+  const r = acharProblemas_(linhas, function () { return false; }), celulas = {};
+  const mudar = function (p, campo, de, para) {
+    const id = p.linha + '|' + campo, m = celulas[id] || { linha: p.linha, coluna: r.colunas[campo] + 1, antes: p.cru(campo), depois: p.cru(campo), itens: [] };
+    const novo = para == null ? m.depois.replace(/\s{2,}/g, ' ') : trocarEscrita_(m.depois, campo, de, para);
+    if (novo === m.depois) return;
+    m.depois = novo;
+    m.itens.push('Linha ' + p.linha + (p.codigo ? ' (' + p.codigo + ')' : '') + ', ' + CAMPOS_CORRIGIR[campo] + ': ' + (para == null ? 'tirar o espaço sobrando' : de + ' → ' + para));
+    celulas[id] = m;
+  };
+  escolhas.forEach(function (e) {
+    r.problemas.filter(function (x) { return x.chave === e.chave; }).forEach(function (x) {
+      const qual = opcoesDeCorrecao_(x).indexOf(e.escolha), c = x.corrigir;
+      if (qual < 0) return;
+      if (qual === 0) return mudar(r.todos.filter(function (p) { return p.linha === x.linha; })[0], c.campo, c.de, c.para);
+      const chave = chaveDoNome_(c.para);
+      r.todos.forEach(function (p) {
+        partesDoCampo_(c.campo, p.cru(c.campo)).filter(function (t) { return t !== c.de && chaveDoNome_(t) === chave; }).forEach(function (t) { mudar(p, c.campo, t, c.de); });
+      });
+    });
+  });
+  return Object.keys(celulas).map(function (k) { return celulas[k]; }).sort(function (a, b) { return a.linha - b.linha; });
+}
+
+/** Troca só a palavra (ou a nota inteira) escolhida: "Rosa" nunca mexe em "Rosa de Maio". */
+function trocarEscrita_(texto, campo, de, para) {
+  if (campo === 'casa') return texto.trim() === de ? para : texto;
+  const d = de.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const antes = campo === 'familia' ? '(^|[\\s,;./]+)' : '(^\\s*|[,.;:]\\s*|\\s+(?:e|s[aã]o|é)\\s+)', depois = campo === 'familia' ? '(?=[\\s,;./]|$)' : '(?=\\s*[,.;]|\\s+e\\s|\\s*$)';
+  return texto.replace(new RegExp(antes + d + depois, 'g'), function (_m, a) { return a + para; });
+}
+
+function partesDoCampo_(campo, t) {
+  if (campo === 'casa') return [t.trim()].filter(String);
+  const partes = campo === 'familia' ? t.split(/[\s,;.\/]+/).filter(function (x) { return x.length > 3; })
+    : t.replace(/notas?\s+de\s+(topo|sa[ií]da|cora[çc][aã]o|fundo)\s*(s[aã]o|[eé])?\s*:?/gi, ',').split(/[,.;]|\s+e\s+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 3 && x.length < 40; });
+  return partes.filter(function (x, i) { return partes.indexOf(x) === i; });
+}
+
+/** ÚNICO lugar que escreve na PEFUMES. Copia antes; confere cada célula na hora; pula a que mudou ou tem fórmula. */
+function corrigirNaPefumes_(plano) {
+  const quantos = contarPerfumes_();
+  if (perdeuPerfumes_(quantos, Number(PropertiesService.getScriptProperties().getProperty('PEFUMES_QTD') || 0))) throw new Error('A PEFUMES está com menos perfumes do que na última cópia. Nada foi mudado. Confira a planilha antes.');
+  copiaAntesDeCorrigir_();
+  const aba = abaPefumes_(), pulou = [];
+  let feitos = [];
+  plano.forEach(function (m) {
+    const celula = aba.getRange(m.linha, m.coluna);
+    try {
+      if (celula.getFormula() || celula.getDisplayValue() !== m.antes) throw new Error('mudou ou tem fórmula');
+      celula.setValue(m.depois);
+      feitos = feitos.concat(m.itens);
+    } catch (e) { pulou.push('linha ' + m.linha); }
+  });
+  SpreadsheetApp.flush();
+  historico_('Corrigir na PEFUMES', pulou.length ? 'Faltou alguma' : 'Feito', feitos.join('; ').slice(0, 5000) + (pulou.length ? ' | Não mudei: ' + pulou.join(', ') : ''));
+  return 'Corrigi ' + feitos.length + ' na PEFUMES. Em uns 3 minutos vale no site.' + (pulou.length ? '\nNão consegui mudar: ' + pulou.join(', ') + '. Arrume direto na PEFUMES.' : '');
+}
+
+/** Cópia com outro nome, para não tirar o lugar das 12 semanais. Ficam só as 3 mais novas. */
+function copiaAntesDeCorrigir_() {
+  const pastas = DriveApp.getFoldersByName(PASTA_COPIAS);
+  const pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA_COPIAS);
+  DriveApp.getFileById(PEFUMES_ID).makeCopy('ANTES DE CORRIGIR PEFUMES ' + Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd HH'h'mm"), pasta);
+  const lista = [], arquivos = pasta.getFiles();
+  while (arquivos.hasNext()) lista.push(arquivos.next());
+  lista.filter(function (a) { return /^ANTES DE CORRIGIR PEFUMES \d{4}-\d\d-\d\d \d\dh\d\d$/.test(a.getName()) && a.getId() !== PEFUMES_ID; })
+    .sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; }).slice(3).forEach(function (a) { a.setTrashed(true); });
 }
 
 function conferirPerfumes_() {
@@ -1444,7 +1568,7 @@ function conferirPerfumes_() {
   const semFoto = function (p) { return !tem[fotoFixa_(p, mapas)] && !candidatosDaFoto_(p).some(function (c) { return tem[c]; }); };
   const r = acharProblemas_(linhas, semFoto);
   const aba = aba_(ABA_CONFERIR), deixar = {};
-  if (aba.getLastRow() > 2) aba.getRange(3, 1, aba.getLastRow() - 2, 7).getValues().forEach(function (l) { if (l[5] === true) deixar[String(l[6])] = true; });
+  linhasDaConferencia_(aba).forEach(function (l) { if (l.deixar) deixar[l.chave] = true; });
   const novos = r.problemas.filter(function (x) { return !deixar[x.chave]; }), quietos = r.problemas.filter(function (x) { return deixar[x.chave]; });
   desenharConferencia_(aba, novos, quietos, r.total);
   historico_('Conferir perfumes', novos.length ? 'Ver ' + novos.length : 'Tudo certo', r.total + ' perfumes conferidos');
@@ -1455,19 +1579,24 @@ function desenharConferencia_(aba, novos, quietos, total) {
   const todos = novos.concat(quietos);
   aba.clear();
   aba.getRange(1, 1, aba.getMaxRows(), aba.getMaxColumns()).clearDataValidations();
-  aba.getRange(1, 1).setValue(dataBr_(new Date()) + ': ' + total + ' perfumes conferidos, ' + novos.length + ' coisa(s) para ver. Arrume na PEFUMES e use o menu 13 de novo.').setFontWeight('bold');
+  aba.getRange(1, 1).setValue(dataBr_(new Date()) + ': ' + total + ' perfumes conferidos, ' + novos.length + ' coisa(s) para ver. Escolha em "Corrigir" ou arrume na PEFUMES, e use o menu 13 de novo.').setFontWeight('bold');
   aba.getRange(2, 1, 1, TITULOS_CONFERIR.length).setValues([TITULOS_CONFERIR]).setFontWeight('bold').setBackground(BEGE);
   aba.setFrozenRows(2);
   if (todos.length) {
-    aba.getRange(3, 7, todos.length, 1).setNumberFormat('@');
-    aba.getRange(3, 1, todos.length, 7).setValues(todos.map(function (x, i) { return [x.codigo, x.nome, x.achei, x.fazer, x.linha, i >= novos.length, x.chave]; }));
-    aba.getRange(3, 1, todos.length, 6).setWrap(true).setVerticalAlignment('top');
+    aba.getRange(3, 8, todos.length, 1).setNumberFormat('@');
+    aba.getRange(3, 1, todos.length, 8).setValues(todos.map(function (x, i) { return [x.codigo, x.nome, x.achei, x.fazer, x.linha, i >= novos.length, '', x.chave]; }));
+    aba.getRange(3, 1, todos.length, 7).setWrap(true).setVerticalAlignment('top');
     aba.getRange(3, 6, todos.length, 1).insertCheckboxes();
-    novos.forEach(function (x, i) { if (x.grave) aba.getRange(3 + i, 1, 1, 6).setBackground('#fde2e1'); });
-    if (quietos.length) aba.getRange(3 + novos.length, 1, quietos.length, 6).setFontColor('#888888');
+    todos.forEach(function (x, i) {
+      const opcoes = opcoesDeCorrecao_(x);
+      if (opcoes.length) aba.getRange(3 + i, 7).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(opcoes, true).setAllowInvalid(false).build());
+    });
+    novos.forEach(function (x, i) { if (x.grave) aba.getRange(3 + i, 1, 1, 7).setBackground('#fde2e1'); });
+    if (quietos.length) aba.getRange(3 + novos.length, 1, quietos.length, 7).setFontColor('#888888');
   }
-  [90, 230, 330, 380, 110, 100].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
-  aba.hideColumns(7); // coluna G: a chave do "Deixar assim" (não mexer)
+  aba.showColumns(7); // na 1ª versão a G era a escondida
+  [90, 220, 300, 350, 130, 100, 260].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
+  aba.hideColumns(8); // coluna H: a chave do "Deixar assim" (não mexer)
 }
 
 /** As regras. linhas = a PEFUMES com o título; semFoto(perfume) diz se o site não acha a foto. Vermelho (grave) = o cliente percebe. */
@@ -1486,15 +1615,14 @@ function acharProblemas_(linhas, semFoto) {
     todos.push(p);
   });
   if (!todos.length) throw new Error('A PEFUMES veio vazia. Nada foi conferido. Tente de novo.');
-  const por = function (p, grave, tipo, valor, achei, fazer) {
-    problemas.push({ codigo: p.codigo, nome: p.inspiracao, achei: achei, fazer: fazer, linha: p.linha, grave: grave, chave: [p.codigo || 'linha', tipo, valor].join('|') });
+  const por = function (p, grave, tipo, valor, achei, fazer, corrigir) {
+    problemas.push({ codigo: p.codigo, nome: p.inspiracao, achei: achei, fazer: fazer, linha: p.linha, grave: grave, corrigir: corrigir, chave: [p.codigo || 'linha', tipo, valor].join('|') });
   };
   const contar = function (lista) { const n = {}; lista.forEach(function (x) { if (x) n[x] = (n[x] || 0) + 1; }); return n; };
   const codigos = contar(todos.map(function (p) { return p.codigo; }));
   const visiveis = todos.filter(function (p) { return !p.escondido; });
   const nomes = contar(visiveis.map(function (p) { return p.inspiracao && chaveDoNome_(p.inspiracao) + '|' + pastaDoGenero_(p.genero); }));
-  const palavras = function (t) { return t.split(/[\s,;.\/]+/).filter(function (x) { return x.length > 3; }); };
-  const notasDe = function (t) { return t.replace(/notas?\s+de\s+(topo|sa[ií]da|cora[çc][aã]o|fundo)\s*(s[aã]o|[eé])?\s*:?/gi, ',').split(/[,.;]|\s+e\s+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 3 && x.length < 40; }); };
+  const palavras = function (t) { return partesDoCampo_('familia', t); }, notasDe = function (t) { return partesDoCampo_('notas', t); };
   const familias = grafias_([].concat.apply([], visiveis.map(function (p) { return palavras(p.cru('familia')); })));
   const casas = grafias_(visiveis.map(function (p) { return p.cru('casa').trim(); }));
   const notas = grafias_([].concat.apply([], visiveis.map(function (p) { return notasDe(p.cru('notas')); })));
@@ -1527,17 +1655,17 @@ function acharProblemas_(linhas, semFoto) {
 
     const familia = p.cru('familia').trim(), texto = p.cru('notas').trim();
     if (!familia) por(p, true, 'familia', '', 'Está sem família olfativa', 'Preencha a coluna Família.');
-    palavras(familia).forEach(function (x) { const certo = familias(x); if (certo) por(p, false, 'familia', x, 'Família escrita diferente: ' + x, 'Nos outros perfumes está ' + certo + '.'); });
+    palavras(familia).forEach(function (x) { const certo = familias(x); if (certo) por(p, false, 'familia', x, 'Família escrita diferente: ' + x, 'Nos outros está ' + certo + '. Veja qual é a certa e escolha em "Corrigir".', { campo: 'familia', de: x, para: certo }); });
     const casa = p.cru('casa').trim(), casaCerta = casas(casa);
-    if (casaCerta) por(p, false, 'casa', casa, 'Casa escrita diferente: ' + casa, 'Nos outros perfumes está ' + casaCerta + '.');
+    if (casaCerta) por(p, false, 'casa', casa, 'Casa escrita diferente: ' + casa, 'Nos outros está ' + casaCerta + '. Veja qual é a certa e escolha em "Corrigir".', { campo: 'casa', de: casa, para: casaCerta });
     if (!texto) por(p, true, 'notas', '', 'Está sem as notas', 'Preencha a coluna Notas.');
     else {
       const faltam = [['topo', '(?:topo|sa[ií]da)'], ['coração', 'cora[çc][aã]o'], ['fundo', 'fundo']].filter(function (n) { return !new RegExp('notas?\\s+de\\s+' + n[1] + '\\s*(?:s[aã]o|[eé])?\\s*:\\s*[^.]+', 'i').test(texto); }).map(function (n) { return n[0]; });
       if (faltam.length) por(p, false, 'notas', faltam.join('+'), 'O site não achou as notas de ' + faltam.join(', '), 'O padrão é: "As notas de topo são: ... As notas de coração são: ... As notas de fundo são: ..." (com os dois pontos).');
       const vistas = {};
-      notasDe(texto).forEach(function (x) { const certo = notas(x); if (certo && !vistas[x]) { vistas[x] = true; por(p, false, 'nota', x, 'Nota escrita diferente: ' + x, 'Nos outros perfumes está ' + certo + '.'); } });
+      notasDe(texto).forEach(function (x) { const certo = notas(x); if (certo && !vistas[x]) { vistas[x] = true; por(p, false, 'nota', x, 'Nota escrita diferente: ' + x, 'Nos outros está ' + certo + '. Veja qual é a certa e escolha em "Corrigir".', { campo: 'notas', de: x, para: certo }); } });
     }
-    ['nome', 'casa', 'familia'].forEach(function (k) { if (/\S\s{2,}\S/.test(p.cru(k))) por(p, false, 'espaco', k, 'Espaço sobrando em "' + p.cru(k).trim() + '"', 'Deixe um espaço só entre as palavras.'); });
+    ['nome', 'casa', 'familia'].forEach(function (k) { if (/\S\s{2,}\S/.test(p.cru(k))) por(p, false, 'espaco', k, 'Espaço sobrando em "' + p.cru(k).trim() + '"', 'Escolha em "Corrigir" ou arrume na PEFUMES.', { campo: k }); });
   });
 
   // preço muito longe do normal (um número a mais ou a menos)
@@ -1546,7 +1674,7 @@ function acharProblemas_(linhas, semFoto) {
     if (l.length >= 10) v.forEach(function (p) { if (p.preco[ml] < meio / 2 || p.preco[ml] > meio * 2) por(p, true, 'preco-longe' + ml, p.preco[ml], 'Preço de ' + ml + ' ml muito diferente dos outros: ' + p.cru('p' + ml).trim(), 'Confira se não faltou ou sobrou um número.'); });
   });
   problemas.sort(function (a, b) { return (b.grave ? 1 : 0) - (a.grave ? 1 : 0) || a.linha - b.linha; });
-  return { problemas: problemas, total: todos.length };
+  return { problemas: problemas, total: todos.length, todos: todos, colunas: C };
 }
 
 function preco_(t) {
