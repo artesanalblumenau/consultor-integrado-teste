@@ -1,6 +1,23 @@
 /** Configuração única da cadeia do Consultor Olfativo AB. */
-export const GEMINI_PRIMARY_MODEL = 'gemini-3.1-flash-lite';
-export const GEMINI_SECONDARY_MODEL = 'gemini-3.5-flash-lite';
+import escolha from '../administrativo/ia.json';
+
+/** As IAs de sempre. Valem quando a escolha da ADM AB (menu 14, administrativo/ia.json) está vazia ou escrita errado. */
+export const IA_PRINCIPAL_PADRAO = 'gemini-3.1-flash-lite';
+export const IA_RESERVA_PADRAO = 'gemini-3.5-flash-lite';
+
+export const nomeDeIaValido = (nome: unknown): nome is string => typeof nome === 'string' && /^gemini-\d[a-z0-9.-]{2,50}$/.test(nome);
+
+/** Principal e reserva nunca são a mesma: a reserva existe para quando a principal falha. */
+export function escolherIas(e: { principal?: unknown; reserva?: unknown } | null | undefined): { principal: string; reserva: string } {
+  const principal = nomeDeIaValido(e?.principal) ? e.principal : IA_PRINCIPAL_PADRAO;
+  const reserva = nomeDeIaValido(e?.reserva) ? e.reserva : IA_RESERVA_PADRAO;
+  if (reserva !== principal) return { principal, reserva };
+  return { principal, reserva: principal === IA_RESERVA_PADRAO ? IA_PRINCIPAL_PADRAO : IA_RESERVA_PADRAO };
+}
+
+const ias = escolherIas(escolha);
+export const GEMINI_PRIMARY_MODEL = ias.principal;
+export const GEMINI_SECONDARY_MODEL = ias.reserva;
 
 export const PRIMARY_TIMEOUT_MS = 12_000;
 export const PRIMARY_RETRY_BACKOFF_MS = 900;

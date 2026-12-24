@@ -23,6 +23,7 @@ import { runModelChain, type ChainTier } from '../server/modelChain.ts';
 import { type AiBinding, createWorkersAiCall, GEMMA_FORMAT_INSTRUCTION } from './workersai.ts';
 import { enforceCatalogFacts, auditCatalogFacts, hasInstructionLeak, SAFE_CATALOG_FALLBACK_TEXT } from '../server/catalogGuard.ts';
 import { handleFrete, handleFreteStatus } from './frete.ts';
+import { type Candidata, nomeDaCandidata, PERGUNTAS_DO_TESTE, podeTestar, resultadoDoTeste, situacaoDasIas } from './ia.ts';
 
 /**
  * Cloudflare Worker do Consultor AB.
@@ -179,7 +180,8 @@ async function consultantEnabled(env: Env): Promise<boolean> {
   }
 }
 
-async function handleChat(request: Request, env: Env): Promise<Response> {
+/** `candidata`: teste da ADM AB (menu 14). Responde só com essa IA, sem Caderno, sem reserva e sem mexer no disjuntor do site. */
+async function handleChat(request: Request, env: Env, candidata?: Candidata): Promise<Response> {
   // Primeiro confere o pedido (sem internet): pedido que vai ser recusado não lê planilha nenhuma (16/12).
   const panelOff = (env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() === 'false';
   let bodyError: Response | null = null;
@@ -249,7 +251,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
 
   try {
     // Caderno de perguntas (Luciano, 13/12): resposta APROVADA por ele na planilha vem primeiro, sem IA.
-    const cadernoReply = buildCadernoReply(validation.data, await cadernoPromise);
+    const cadernoReply = candidata ? null : buildCadernoReply(validation.data, await cadernoPromise);
     if (cadernoReply) return json(cadernoReply);
 
     const fastReply = tryFastBackendReply(validation.data);
@@ -282,7 +284,10 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       }
       return baseGoogleCall(model, systemInstruction, contents, timeoutMs, signal);
     };
-    const tiers = [
+    const tiers = candidata ? [{
+      id: 'primary', model: candidata.modelo, timeoutMs: CHAIN_TIER_TIMEOUT_MS,
+      invoke: (...args: Parameters<typeof baseGoogleCall>) => baseGoogleCall(...args).catch((erro) => { candidata.erro = erro; throw erro; }),
+    }] satisfies ChainTier[] : [
       {
         id: 'primary', model: GEMINI_PRIMARY_MODEL, timeoutMs: PRIMARY_TIMEOUT_MS,
         invoke: googleCall,
@@ -313,7 +318,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
           hedgeDelaysMs: [HEDGE_SECONDARY_AFTER_MS, HEDGE_EDGE_AFTER_MS],
           deadlineMs: CHAIN_DEADLINE_MS,
           signal,
-          breaker: modelBreaker,
+          breaker: candidata ? new CircuitBreaker() : modelBreaker,
         }).then(({ output, tier }) => {
           successfulTier = tier;
           return output;
@@ -437,6 +442,19 @@ export default {
         const senha = env.ESPIAO_TOKEN?.trim();
         const diag = Boolean(senha && request.headers.get('x-espiao-token') === senha && url.searchParams.get('diag') === '1');
         return handleFrete(url, clientIp(request), env, Date.now(), diag);
+      }
+      if (path === '/api/ia' && request.method === 'GET') return json(await situacaoDasIas(env.GEMINI_API_KEY_NEW?.trim()));
+      if (path === '/api/ia/testar' && request.method === 'GET') {
+        const pedido = nomeDaCandidata(url);
+        if (!pedido) return json({ ok: false, motivo: 'o nome desta IA não é do Google Gemini' }, 400);
+        if (!podeTestar()) return json({ ok: false, motivo: 'muitos testes seguidos. Espere 10 minutos' }, 429);
+        const candidata: Candidata = { modelo: pedido.modelo }, inicio = Date.now();
+        const pergunta = new Request(new URL('/api/chat', url), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': clientIp(request), 'X-AB-Session-ID': `vigia-ia-${crypto.randomUUID()}` },
+          body: JSON.stringify({ message: PERGUNTAS_DO_TESTE[pedido.indice].pergunta, history: [], flow: 'idle', step: 'welcome' }),
+        });
+        return json(await resultadoDoTeste(await handleChat(pergunta, env, candidata), candidata, pedido.indice, Date.now() - inicio));
       }
       return json({ error: 'Rota não encontrada.' }, 404);
     }

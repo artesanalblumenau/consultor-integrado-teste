@@ -7,7 +7,7 @@
  *   Nunca numa célula, nunca em mensagem.
  * - Este código só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup, e recusa qualquer outra
  *   branch e qualquer outro nome de backup. O que ele muda no site: IMAGENS, pelos menus 9 e 10, só nas pastas de fotos de
- *   perfume, banners e Tema livre (travaDoDestino_); e o menu 11, que põe de volta os arquivos de um backup (planoDaVolta_).
+ *   perfume, banners e Tema livre (travaDoDestino_); o nome da IA, pelo menu 14 (só administrativo/ia.json); e o menu 11, que põe de volta os arquivos de um backup (planoDaVolta_).
  * - As cópias só LEEM as planilhas originais. A PEFUMES só é escrita num lugar: corrigirNaPefumes_ (menu 13), depois do "Sim"
  *   do Luciano, com cópia antes e só nas células que ele escolheu.
  */
@@ -47,6 +47,7 @@ function onOpen() {
     .addItem('11. Voltar o site para uma versão boa', 'voltarSite')
     .addItem('12. Fazer cópia das outras planilhas', 'copiarOutras')
     .addItem('13. Conferir os perfumes', 'conferirPerfumes')
+    .addItem('14. Trocar a IA do consultor', 'trocarIA')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -58,6 +59,8 @@ function onOpen() {
   try { // recado da conferência de segunda-feira (some depois que ele usa o menu 13)
     const n = PropertiesService.getScriptProperties().getProperty('PERFUMES_AVISO');
     if (n) SpreadsheetApp.getActive().toast('Achei ' + n + ' coisa(s) para ver nos perfumes. Use o menu 13. Conferir os perfumes.', 'Conferência de segunda-feira', 20);
+    const ia = PropertiesService.getScriptProperties().getProperty('IA_AVISO');
+    if (ia) SpreadsheetApp.getActive().toast(ia + ' Use o menu 14. Trocar a IA do consultor.', 'IA do consultor', 20);
   } catch (e) { /* o menu aparece do mesmo jeito */ }
 }
 
@@ -125,6 +128,7 @@ const DESCRICOES = [
   ['Voltar o site para uma versão boa', 'Menu 11: escolhe um dos seus backups de segurança e põe o site como era naquele dia, sem abrir a Cloudflare. A versão de agora fica guardada e aparece na mesma lista, para desfazer. As planilhas não mudam.'],
   ['Cópias das outras planilhas', 'Menu 12: copia MENSAGENS DO SITE, Caderno, Fidelidade, 5 MAIS VISTOS, Avaliacoes e Enquete para a pasta "Copias de seguranca das outras planilhas" do Drive. Guarda as 4 mais novas de cada uma e mostra o espaço usado. Dá para desligar só esta cópia automática, no fim do menu. O link de cada planilha fica nesta aba, coluna B.'],
   ['Conferir os perfumes', 'Menu 13: procura na PEFUMES o que está faltando ou fora do padrão (foto, preço, notas, código repetido, escrita). Erro de escrita dá para corrigir dali: escolha em "Corrigir" e use o menu 13 de novo (ele pergunta antes de mudar). "Deixar assim" = não avisar mais daquilo.'],
+  ['Trocar a IA do consultor', 'Menu 14 e aba IA: escolhe a IA principal e a reserva numa caixinha. O site testa antes; se não passar, nada muda. A lista de IAs do Google se atualiza sozinha toda segunda-feira.'],
   ['Planilha Enquete', 'Pergunta para os clientes, no lugar de "Os mais vistos". STATUS ATIVA = aparece no site. Só uma por vez.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
@@ -557,19 +561,20 @@ function copiaSemanalPefumes() {
     const n = conferirPerfumes_().faltam, props = PropertiesService.getScriptProperties();
     if (n) props.setProperty('PERFUMES_AVISO', String(n)); else props.deleteProperty('PERFUMES_AVISO');
   } catch (e) { historico_('Conferir perfumes', 'Não deu certo', e.message); }
+  try { conferirIAs_(); } catch (e) { historico_('IA do consultor', 'Não deu certo', e.message); }
 }
 
 function copiaAutomaticaPefumes() {
   const ui = SpreadsheetApp.getUi(), gatilhos = gatilhosDaCopia_();
   const ligada = gatilhos.length > 0;
-  const oque = 'Toda segunda-feira de madrugada o Google copia a PEFUMES' + (copiaOutrasLigada_() ? ', copia as outras planilhas' : '') + ' e confere os perfumes.';
+  const oque = 'Toda segunda-feira de madrugada o Google copia a PEFUMES' + (copiaOutrasLigada_() ? ', copia as outras planilhas' : '') + ', confere os perfumes e procura IA nova no Google.';
   const resp = ui.alert('Rotinas de segunda-feira', ligada
     ? 'Estão LIGADAS. ' + oque + '\n\nQuer DESLIGAR?'
     : 'Estão DESLIGADAS. ' + oque + '\n\nQuer LIGAR?', ui.ButtonSet.YES_NO);
   if (resp !== ui.Button.YES) return;
   if (ligada) gatilhos.forEach(function (g) { ScriptApp.deleteTrigger(g); });
   else ligarRotinas_();
-  historico_('Rotinas de segunda-feira', ligada ? 'Desligadas' : 'Ligadas', ligada ? '' : 'cópias e conferência dos perfumes');
+  historico_('Rotinas de segunda-feira', ligada ? 'Desligadas' : 'Ligadas', ligada ? '' : 'cópias, conferência dos perfumes e lista de IAs');
   avisar_(ligada ? 'Rotinas de segunda-feira desligadas.' : 'Rotinas ligadas: toda segunda-feira de madrugada.');
 }
 
@@ -1711,6 +1716,151 @@ function umaLetra_(a, b) {
   if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) && !(i === a.length - 1 && /[ao]/.test(a[i]) && /[ao]/.test(b[i]));
   const longa = a.length > b.length ? a : b, curta = a.length > b.length ? b : a;
   return longa.slice(i + 1) === curta.slice(i) && !(i === curta.length && longa[i] === 's');
+}
+
+// ---------------------------------------------------------------- 14. trocar a IA do consultor (Luciano 24/12, tarefa 156)
+// Aba "IA": ele escolhe na caixinha (B4 principal, B5 reserva) e usa o menu 14 de novo. O site faz 3 perguntas SÓ para a IA nova;
+// passou → grava administrativo/ia.json no GitHub (publica); não passou → nada muda. A chave do Google fica na Cloudflare: a planilha não vê.
+// Toda segunda-feira a lista se atualiza sozinha; IA nova, ou IA em uso que sumiu do Google, vira recado ao abrir a planilha.
+const ABA_IA = 'IA';
+const ARQUIVO_IA = 'administrativo/ia.json';
+const LINHA_IA = 4;       // 4 = principal, 5 = reserva
+const LINHA_LISTA_IA = 9; // daqui para baixo: as IAs que o Google oferece
+const PERGUNTAS_TESTE_IA = 3;
+
+function trocarIA() {
+  const ui = SpreadsheetApp.getUi(), aba = aba_(ABA_IA), site = iaDoSite_(), gravada = iaGravada_(site);
+  const escolha = aba.getLastRow() >= LINHA_IA + 1 ? aba.getRange(LINHA_IA, 2, 2, 1).getValues().map(function (l) { return String(l[0] || '').trim().toLowerCase(); }) : ['', ''];
+  const quer = { principal: escolha[0] || gravada.principal, reserva: escolha[1] || gravada.reserva };
+  PropertiesService.getScriptProperties().deleteProperty('IA_AVISO');
+  atualizarListaIA_(site);
+  SpreadsheetApp.getActive().setActiveSheet(aba);
+
+  if (quer.principal === gravada.principal && quer.reserva === gravada.reserva) {
+    desenharIA_(aba, site, gravada, {});
+    avisar_((site.principal === gravada.principal && site.reserva === gravada.reserva ? 'Estas são as IAs que estão atendendo hoje.' : 'A troca já foi enviada. O site leva uns 5 minutos para usar a IA nova.') +
+      '\n\nPara trocar: escolha outra na caixinha (coluna B) e use o menu 14 de novo.' + (site.disponiveis ? '' : '\n\nA lista do Google não veio agora. Ficou a última que eu tinha.'));
+    return;
+  }
+  if (quer.principal === quer.reserva) { avisar_('A principal e a reserva não podem ser a mesma IA. Escolha duas diferentes. Nada mudou.'); return; }
+  const novas = [quer.principal, quer.reserva].filter(function (n) { return n !== gravada.principal && n !== gravada.reserva; });
+  const resp = ui.alert('Trocar a IA do consultor', 'Principal: ' + nomeBonitoIA_(quer.principal) + '\nReserva: ' + nomeBonitoIA_(quer.reserva) +
+    '\n\n' + (novas.length ? 'Vou fazer ' + PERGUNTAS_TESTE_IA + ' perguntas de teste para: ' + novas.map(nomeBonitoIA_).join(' e ') + '. Pode levar 1 ou 2 minutos. Só vale se passar.' : 'As duas já atendem no site, só vão trocar de lugar.') + '\n\nContinuar?', ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) { avisar_('Nada mudou. A sua escolha continua na caixinha.'); return; }
+
+  const testes = {};
+  novas.forEach(function (n) { testes[n] = testarIA_(n); });
+  const ruins = novas.filter(function (n) { return !testes[n].ok; });
+  if (ruins.length) {
+    const motivo = ruins.map(function (n) { return nomeBonitoIA_(n) + ': ' + testes[n].motivo; }).join('; ');
+    desenharIA_(aba, site, gravada, testes, quer);
+    historico_('Trocar a IA', 'Não passou no teste', motivo);
+    avisar_('Não passou no teste. Nada mudou: o consultor continua com a IA de antes.\n\n' + motivo + '.');
+    return;
+  }
+  gravarIA_(quer, gravada);
+  desenharIA_(aba, site, quer, testes);
+  historico_('Trocar a IA', 'Feito', 'principal ' + quer.principal + ', reserva ' + quer.reserva + ' (antes: ' + gravada.principal + ', ' + gravada.reserva + ')');
+  avisar_('Passou no teste e foi enviada para o site!\n\nEm uns 5 minutos o consultor começa a usar. Depois, use o menu 14 de novo: a Situação tem que mostrar "Atendendo". Nos próximos dias, olhe a aba Conversas do Caderno para ver se as respostas estão boas.\n\nPara voltar atrás: escolha a IA antiga na caixinha e use o menu 14.');
+}
+
+/** O que o site usa agora e o que o Google oferece hoje. */
+function iaDoSite_() {
+  const r = UrlFetchApp.fetch(SITE + '/api/ia', { muteHttpExceptions: true });
+  let d = {};
+  try { d = JSON.parse(r.getContentText()); } catch (e) { /* não era JSON */ }
+  if (r.getResponseCode() !== 200 || !d.principal || !d.reserva) throw new Error('O site não respondeu qual IA está usando. Nada mudou. Tente de novo em alguns minutos.');
+  return { principal: d.principal, reserva: d.reserva, disponiveis: Array.isArray(d.disponiveis) && d.disponiveis.length ? d.disponiveis.filter(nomeDeIA_) : null };
+}
+
+function nomeDeIA_(n) { return /^gemini-\d[a-z0-9.-]{2,50}$/.test(String(n)); }
+/** gemini-3.5-flash-lite → Gemini 3.5 Flash Lite */
+function nomeBonitoIA_(n) { return String(n).split('-').map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join(' '); }
+
+/** A escolha gravada no GitHub (pode ainda estar sendo publicada). Vazio = a IA de sempre, que o site informa. */
+function iaGravada_(site) {
+  const r = gh_('GET', '/contents/' + ARQUIVO_IA + '?ref=' + BRANCH_SITE);
+  let d = {};
+  try { d = JSON.parse(Utilities.newBlob(Utilities.base64Decode(String(r.content).replace(/\s/g, ''))).getDataAsString('UTF-8')); } catch (e) { /* arquivo estranho: vale o que o site usa */ }
+  return { principal: nomeDeIA_(d.principal) ? d.principal : site.principal, reserva: nomeDeIA_(d.reserva) ? d.reserva : site.reserva, sha: r.sha };
+}
+
+function gravarIA_(quer, gravada) {
+  if (!nomeDeIA_(quer.principal) || !nomeDeIA_(quer.reserva) || quer.principal === quer.reserva) throw new Error('Nome de IA estranho. Nada mudou.');
+  const texto = JSON.stringify({ principal: quer.principal, reserva: quer.reserva }, null, 2) + '\n';
+  gh_('PUT', '/contents/' + ARQUIVO_IA, { message: 'IA do consultor pela ADM AB (Luciano): principal ' + quer.principal + ', reserva ' + quer.reserva, content: Utilities.base64Encode(texto, Utilities.Charset.UTF_8), branch: BRANCH_SITE, sha: gravada.sha });
+}
+
+/** As 3 perguntas, uma por vez. Demora ou Google ocupado ganha mais uma chance. */
+function testarIA_(modelo) {
+  if (!nomeDeIA_(modelo)) return { ok: false, motivo: 'o nome não é de uma IA Gemini, do Google' };
+  let soma = 0;
+  for (let p = 0; p < PERGUNTAS_TESTE_IA; p++) {
+    let d = perguntarIA_(modelo, p);
+    if (!d.ok && d.repetir) { Utilities.sleep(3000); d = perguntarIA_(modelo, p); }
+    if (!d.ok) return { ok: false, motivo: d.motivo || 'não respondeu direito' };
+    soma += Number(d.segundos) || 0;
+  }
+  return { ok: true, media: soma / PERGUNTAS_TESTE_IA };
+}
+function perguntarIA_(modelo, p) {
+  try {
+    return JSON.parse(UrlFetchApp.fetch(SITE + '/api/ia/testar?modelo=' + encodeURIComponent(modelo) + '&p=' + p, { muteHttpExceptions: true }).getContentText());
+  } catch (e) { return { ok: false, repetir: true, motivo: 'o site não respondeu ao teste' }; }
+}
+
+/** Guarda a lista; devolve as que apareceram desde a última vez (na 1ª vez, nenhuma é novidade). */
+function atualizarListaIA_(site) {
+  if (!site.disponiveis) return [];
+  const props = PropertiesService.getScriptProperties(), antes = listaGuardadaIA_();
+  props.setProperty('IA_LISTA', JSON.stringify(site.disponiveis));
+  return antes.length ? site.disponiveis.filter(function (n) { return antes.indexOf(n) < 0; }) : [];
+}
+function listaGuardadaIA_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_LISTA') || '[]').filter(nomeDeIA_); } catch (e) { return []; }
+}
+
+/** Segunda-feira: atualiza a caixinha sozinha e deixa recado se houver novidade. Nunca troca a IA. */
+function conferirIAs_() {
+  const site = iaDoSite_(), gravada = iaGravada_(site), novas = atualizarListaIA_(site), recados = [];
+  if (site.disponiveis) [gravada.principal, gravada.reserva].forEach(function (n) { if (site.disponiveis.indexOf(n) < 0) recados.push('O Google não oferece mais a ' + nomeBonitoIA_(n) + ', que o consultor usa. Escolha outra.'); });
+  if (novas.length) recados.push('O Google tem IA nova: ' + novas.map(nomeBonitoIA_).join(', ') + '. Já está na caixinha.');
+  desenharIA_(aba_(ABA_IA), site, gravada, {});
+  if (recados.length) {
+    PropertiesService.getScriptProperties().setProperty('IA_AVISO', recados.join(' '));
+    historico_('IA do consultor', 'Novidade', recados.join(' '));
+  }
+}
+
+function desenharIA_(aba, site, gravada, testes, escolha) {
+  const lista = listaGuardadaIA_(), quer = escolha || gravada;
+  const opcoes = lista.concat([gravada.principal, gravada.reserva].filter(function (n) { return lista.indexOf(n) < 0; }));
+  const situacao = function (n, vaga) {
+    const t = testes[n];
+    if (t && !t.ok) return 'NÃO PASSOU: ' + t.motivo + '. Continua a ' + nomeBonitoIA_(gravada[vaga]) + '.';
+    if (n !== gravada[vaga]) return 'Não trocada. Continua a ' + nomeBonitoIA_(gravada[vaga]) + '.';
+    if (n !== site[vaga]) return 'Passou no teste. Entrando no site (uns 5 minutos).';
+    return lista.length && lista.indexOf(n) < 0 ? 'ATENÇÃO: o Google não oferece mais. Escolha outra.' : 'Atendendo';
+  };
+  aba.clear();
+  aba.getRange(1, 1, aba.getMaxRows(), 2).clearDataValidations();
+  aba.getRange(1, 1).setValue('Para trocar: escolha na coluna B e use o menu 14 de novo. Ele testa antes; se não passar, nada muda.').setFontWeight('bold');
+  aba.getRange(3, 1, 3, 4).setValues([
+    ['Vaga', 'IA escolhida', 'Situação', 'Para que serve'],
+    ['IA principal', quer.principal, situacao(quer.principal, 'principal'), 'Atende primeiro.'],
+    ['IA reserva', quer.reserva, situacao(quer.reserva, 'reserva'), 'Entra quando a principal demora ou falha.'],
+  ]);
+  aba.getRange(3, 1, 1, 4).setFontWeight('bold').setBackground(BEGE);
+  // Aceita nome escrito à mão: serve se um dia o Google mudar o jeito de dar nome.
+  aba.getRange(LINHA_IA, 2, 2, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(opcoes, true).setAllowInvalid(true).build());
+  aba.getRange(LINHA_LISTA_IA - 2, 1).setValue('IAs do Google que servem para o consultor (a lista se atualiza sozinha toda segunda-feira)').setFontWeight('bold');
+  aba.getRange(LINHA_LISTA_IA - 1, 1, 1, 2).setValues([['Nome', 'Observação']]).setFontWeight('bold').setBackground(BEGE);
+  if (lista.length) aba.getRange(LINHA_LISTA_IA, 1, lista.length, 2).setValues(lista.map(function (n) {
+    return [n, n === gravada.principal ? 'É a principal' : n === gravada.reserva ? 'É a reserva' : /-lite$/.test(n) ? 'Mesma família das que você usa' : 'Costuma ter poucas perguntas grátis por dia. Prefira as Lite'];
+  }));
+  aba.getRange(1, 1, LINHA_LISTA_IA + lista.length, 4).setVerticalAlignment('top');
+  aba.getRange(LINHA_IA, 3, 2, 2).setWrap(true);
+  [190, 330, 360, 280].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
 }
 
 function aba_(nome) {

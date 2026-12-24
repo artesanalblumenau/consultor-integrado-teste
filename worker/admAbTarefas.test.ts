@@ -84,10 +84,12 @@ test('Tarefas: só grava no ramo "tarefas", nunca no ramo que publica o site', (
   assert.equal(ctx.ARQ, 'tarefas/tarefas.json');
   assert.notEqual(ctx.BT, ctx.BS);
   assert.equal((ctx.BP as string[]).includes(ctx.BT as string), false);
-  // Só duas gravações de arquivo na ADM AB: a de tarefas (ramo fixo) e, desde 24/12 (menu 9, pedido do Luciano), a de
-  // imagens, que passa sempre pela trava do destino (worker/admAbEnviarImagem.test.ts).
+  // Só três gravações de arquivo na ADM AB: a de tarefas (ramo fixo), a de imagens (menu 9, sempre pela trava do destino,
+  // worker/admAbEnviarImagem.test.ts) e, desde 24/12 (menu 14, tarefa 156), a da IA, só no arquivo dela (worker/trocarIa.test.ts).
   const puts = gs.match(/gh_\('PUT'[^)]*/g) || [];
-  assert.equal(puts.length, 2);
+  assert.equal(puts.length, 3);
+  assert.equal(puts.filter((p) => p.includes('ARQUIVO_IA')).length, 1);
+  assert.match(gs, /const ARQUIVO_IA = 'administrativo\/ia\.json';/);
   assert.equal(puts.filter((p) => p.includes('ARQUIVO_TAREFAS')).length, 1);
   assert.match(gs, /function gravarEnvio\([^]*?prepararEnvio\(pedido\)[^]*?gh_\('PUT'/);
   assert.match(gs, /function prepararEnvio\([^]*?travaDoDestino_\(d\.caminho\)/);
