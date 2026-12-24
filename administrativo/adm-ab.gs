@@ -619,7 +619,8 @@ function lerManual_() {
 }
 
 // ---------------------------------------------------------------- 9. enviar imagem para o site (Luciano 24/12)
-// Janelinha: tipo → código, número ou data → imagem do computador → prévia → Enviar. O navegador deixa a imagem leve (.webp),
+// Janelinha: tipo → código, número ou data → imagem do computador → prévia → Enviar. O navegador tira o fundo liso,
+// põe a foto do perfume no tamanho padrão e deixa leve (.webp),
 // e o servidor (aqui) decide o nome e a pasta. Grava UM arquivo na branch do site, o que publica, igual ao "Add file" do GitHub.
 const SITE_IMAGENS = 'public/site/';
 const DATAS_BANNER = { carnaval: 'Carnaval', pascoa: 'Páscoa', maes: 'Dia das Mães', namorados: 'Dia dos Namorados', pais: 'Dia dos Pais', oktoberfest: 'Oktoberfest', halloween: 'Halloween', blackfriday: 'Black Friday', natal: 'Natal', livre: 'Tema livre' };
@@ -629,7 +630,7 @@ const PASTAS_PERFUME = ['masculinos', 'femininos', 'unissex'];
 function enviarImagem() {
   const tela = HtmlService.createHtmlOutput(TELA_ENVIAR
     .replace('/*DATAS*/', JSON.stringify(DATAS_BANNER)).replace('/*PECAS*/', JSON.stringify(PECAS_TEMA_LIVRE)))
-    .setWidth(560).setHeight(640);
+    .setWidth(580).setHeight(720);
   SpreadsheetApp.getUi().showModalDialog(tela, 'Enviar imagem para o site');
 }
 
@@ -807,11 +808,13 @@ body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:0;padding:4px
 label{display:block;font-weight:bold;margin:12px 0 4px}
 select,input[type=text]{font-size:15px;padding:7px;width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:5px}
 .fotos{display:flex;gap:12px;margin-top:12px}.fotos div{flex:1;text-align:center;font-size:12px;color:#555}
-.fotos img{display:block;width:100%;height:170px;object-fit:contain;background:#14161c;border-radius:6px;margin-top:4px}
+.fotos img{display:block;width:100%;height:210px;object-fit:contain;background:#14161c;border-radius:6px;margin-top:4px}
 .aviso{background:#fff4d6;border-left:4px solid #d9a441;padding:7px 9px;margin-top:8px}
 .erro{background:#fde2e1;border-left:4px solid #b3261e;padding:7px 9px;margin-top:8px}
 .ok{background:#d9ead3;border-left:4px solid #38761d;padding:9px;margin-top:8px}
+input[type=file]{display:block}
 button{font-size:15px;padding:9px 18px;border-radius:5px;border:0;background:#5b4a1e;color:#fff;margin-top:14px;cursor:pointer}
+#botoes{position:sticky;bottom:0;background:#fff;padding-bottom:8px}.claro{background:#fff;color:#5b4a1e;border:1px solid #5b4a1e}
 button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 </style></head><body>
 <label for="tipo">1. O que você vai enviar?</label>
@@ -825,14 +828,15 @@ button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 <button id="conferir">Conferir</button>
 <div id="recado" role="status"></div>
 <div id="fotos" class="fotos" hidden><div id="qAtual">Está no site hoje<img id="atual" alt="Imagem que está no site hoje"></div><div>Vai ficar assim<img id="nova" alt="Imagem que você vai enviar"></div></div>
-<button id="enviar" hidden>Enviar para o site</button> <button id="outra" hidden>Enviar outra imagem</button>
+<div id="cFundo" hidden><label for="fundo">Recorte do fundo</label><select id="fundo"><option value="normal">Automático</option><option value="forte">Sobrou fundo: tirar mais</option><option value="cuidado">Comeu parte do frasco: tirar menos</option><option value="nada">Deixar o fundo como está</option></select></div>
+<div id="botoes"><button id="enviar" hidden>Enviar para o site</button> <button id="cancelar" class="claro" hidden>Cancelar esta imagem</button> <button id="outra" hidden>Enviar outra imagem</button></div>
 <script>
 var DATAS=/*DATAS*/,PECAS=/*PECAS*/;
-var $=function(i){return document.getElementById(i)},pronto=null,vez=0;
+var $=function(i){return document.getElementById(i)},pronto=null,vez=0,mostrar=null;
 function encher(id,obj){Object.keys(obj).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=obj[k];$(id).appendChild(o)})}
 encher('data',DATAS);encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
 function recado(classe,textos){$('recado').textContent='';[].concat(textos).forEach(function(t){var d=document.createElement('div');d.className=classe;d.textContent=t;$('recado').appendChild(d)})}
-function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
+function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('fundo').value='normal';$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
 function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTela').hidden=t!=='banner'&&t!=='data'}
 ['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
 function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,data:$('data').value,peca:$('peca').value,celular:!!$('tela').value}}
@@ -842,29 +846,105 @@ function medida(p){
   return p.celular?{l:1080,a:1200}:{l:2048,a:576};
 }
 function abrir(f){return new Promise(function(ok,nao){var u=URL.createObjectURL(f),i=new Image();i.onload=function(){ok(i)};i.onerror=function(){nao(new Error('Não consegui abrir esta imagem. Use PNG, JPG ou WEBP.'))};i.src=u})}
-function preparar(img,p,formato){
-  var m=medida(p),l=img.naturalWidth,a=img.naturalHeight,avisos=[],x=0,y=0,w=l,h=a;
+// Recorta o frasco de um fundo liso. d = cores da foto (RGBA). modo: normal, cuidado (fundo entrou no frasco) ou forte (sobrou fundo).
+function tirarFundo(d,w,h,modo){
+  var n=w*h,i,x,y,k,borda=[],fila=new Int32Array(n),ini=0,fim=0,p;
+  for(x=0;x<w;x++)borda.push(x,(h-1)*w+x);for(y=1;y<h-1;y++)borda.push(y*w,y*w+w-1);
+  borda=borda.filter(function(p){return d[p*4+3]>200});
+  if(borda.length<w+h)return{ok:false,motivo:'transparente'};
+  var med=function(l){l.sort(function(a,b){return a-b});return l[l.length>>1]};
+  var br=med(borda.map(function(p){return d[p*4]})),bg=med(borda.map(function(p){return d[p*4+1]})),bb=med(borda.map(function(p){return d[p*4+2]}));
+  var dist=new Float32Array(n);for(i=0;i<n;i++){var a=d[i*4]-br,b=d[i*4+1]-bg,c=d[i*4+2]-bb;dist[i]=Math.sqrt((a*a+b*b+c*c)/3)}
+  if(borda.filter(function(p){return dist[p]<30}).length/borda.length<0.6)return{ok:false,motivo:'fundo'};
+  // Enche o fundo a partir da beirada da foto. So passa onde cabe um quadrado de (2r+1): nao entra no frasco por frestinha.
+  var encher=function(t,r){
+    var soma=new Int32Array((w+1)*(h+1)),largo=new Uint8Array(n),v=new Uint8Array(n),y,x,p;
+    for(y=0;y<h;y++){var l=0;for(x=0;x<w;x++){l+=dist[y*w+x]<t?0:1;soma[(y+1)*(w+1)+x+1]=soma[y*(w+1)+x+1]+l}}
+    for(y=0;y<h;y++)for(x=0;x<w;x++){var x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+      if(soma[y1*(w+1)+x1]-soma[y0*(w+1)+x1]-soma[y1*(w+1)+x0]+soma[y0*(w+1)+x0]===0)largo[y*w+x]=1}
+    ini=0;fim=0;borda.forEach(function(p){if(largo[p]&&!v[p]){v[p]=1;fila[fim++]=p}});
+    var ir=function(q){if(largo[q]&&!v[q]){v[q]=1;fila[fim++]=q}};
+    while(ini<fim){p=fila[ini++];x=p%w;if(x>0)ir(p-1);if(x<w-1)ir(p+1);if(p>=w)ir(p-w);if(p<n-w)ir(p+w)}
+    var total=fim,f=new Uint8Array(v);
+    for(k=0;k<total;k++){p=fila[k];x=p%w;y=(p-x)/w;if(x>0&&x<w-1&&y>0&&y<h-1&&v[p-1]&&v[p+1]&&v[p-w]&&v[p+w])continue;
+      for(var Y=Math.max(0,y-r);Y<=Math.min(h-1,y+r);Y++)for(var X=Math.max(0,x-r);X<=Math.min(w-1,x+r);X++)f[Y*w+X]=1}
+    var q=0;for(i=0;i<n;i++)q+=f[i];return{f:f,q:q};
+  };
+  var F={cuidado:[3,2,8],normal:[5,2,14],forte:[18,5,40]}[modo],r=Math.max(1,Math.round(Math.max(w,h)/450)),fora=encher(F[0],r).f;
+  // halo: a beirada borrada em volta do frasco sai tambem, mas so uns poucos pixels, para nunca entrar nele
+  for(k=0;k<F[1]*Math.max(1,Math.round(Math.max(w,h)/800));k++){var nova=[];for(i=0;i<n;i++)if(!fora[i]&&dist[i]<F[2]){x=i%w;if((x>0&&fora[i-1])||(x<w-1&&fora[i+1])||(i>=w&&fora[i-w])||(i<n-w&&fora[i+w]))nova.push(i)}nova.forEach(function(p){fora[p]=1})}
+  // pedacos soltos (sujeira, sombra): fica o frasco e o que tiver tamanho perto dele
+  var grupo=new Int32Array(n),tam=[0],g=0;
+  for(i=0;i<n;i++)if(!fora[i]&&!grupo[i]){g++;tam[g]=0;ini=0;fim=0;fila[fim++]=i;grupo[i]=g;
+    while(ini<fim){p=fila[ini++];tam[g]++;x=p%w;[x>0?p-1:-1,x<w-1?p+1:-1,p>=w?p-w:-1,p<n-w?p+w:-1].forEach(function(q){if(q>=0&&!fora[q]&&!grupo[q]){grupo[q]=g;fila[fim++]=q}})}}
+  var maior=Math.max.apply(null,tam);if(!maior)return{ok:false,motivo:'vazio'};
+  for(i=0;i<n;i++)if(!fora[i]&&tam[grupo[i]]<maior*0.01)fora[i]=1;
+  var sai=0;for(i=0;i<n;i++)sai+=fora[i];
+  if(sai/n>0.97)return{ok:false,motivo:'vazio'};
+  // beirada: mistura do frasco com o fundo antigo vira transparencia, para nao sobrar contorno claro
+  var o=new Uint8ClampedArray(d);
+  var perto=new Uint8Array(n);
+  for(i=0;i<n;i++)if(fora[i]){o[i*4+3]=0;x=i%w;y=(i-x)/w;for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++){var X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<w&&Y<h){p=Y*w+X;if(!fora[p])perto[p]=1}}}
+  for(i=0;i<n;i++)if(perto[i]){
+    x=i%w;y=(i-x)/w;var sr=0,sg=0,sb=0,c=0,viz=0;
+    for(dy=-4;dy<=4;dy++)for(dx=-4;dx<=4;dx++){X=x+dx;Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;p=Y*w+X;if(!fora[p]&&!perto[p]){sr+=d[p*4];sg+=d[p*4+1];sb+=d[p*4+2];c++}if(fora[p]&&dx*dx+dy*dy<=2)viz++}
+    var al=1;
+    if(c){sr/=c;sg/=c;sb/=c;var fr=sr-br,fg=sg-bg,fb=sb-bb,q2=fr*fr+fg*fg+fb*fb;
+      if(q2>3*40*40){al=((d[i*4]-br)*fr+(d[i*4+1]-bg)*fg+(d[i*4+2]-bb)*fb)/q2;al=Math.max(0,Math.min(1,al));
+        if(al<1&&al>0.02){o[i*4]=(d[i*4]-br*(1-al))/al;o[i*4+1]=(d[i*4+1]-bg*(1-al))/al;o[i*4+2]=(d[i*4+2]-bb*(1-al))/al}}
+      else al=1-Math.min(0.6,viz*0.12)}
+    else al=1-Math.min(0.6,viz*0.12);
+    o[i*4+3]=Math.round(255*al)
+  }
+  return{ok:true,dados:o,saiu:sai/n};
+}
+function tela(l,a){var c=document.createElement('canvas');c.width=Math.max(1,Math.round(l));c.height=Math.max(1,Math.round(a));return c}
+// Padrao das fotos do site: 700 de altura, com o frasco ocupando 96% dela e o mesmo respiro dos lados.
+var ALTURA=700,FRASCO=672,RESPIRO=14,LARGURA_MAXIMA=1000;
+function preparar(img,p,formato,modo){
+  var m=medida(p),l=img.naturalWidth,a=img.naturalHeight,avisos=[],s,q,semFundo=false;
   if(m.transparente){
-    var e=Math.min(1,1200/Math.max(l,a)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(l*e));c.height=Math.max(1,Math.round(a*e));
-    var g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);var d=g.getImageData(0,0,c.width,c.height).data;
-    var x0=c.width,y0=c.height,x1=-1,y1=-1,furos=0;
-    for(var j=0;j<c.height;j++)for(var i=0;i<c.width;i++){if(d[(j*c.width+i)*4+3]>8){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}else furos++}
+    var e=Math.min(1,1400/Math.max(l,a)),c=tela(l*e,a*e),g=c.getContext('2d',{willReadFrequently:true}),w=c.width,h=c.height;
+    g.imageSmoothingQuality='high';g.drawImage(img,0,0,w,h);var im=g.getImageData(0,0,w,h),d=im.data,i,j,furos=0;
+    for(i=3;i<d.length;i+=4)if(d[i]<=8)furos++;
+    if(furos<w*h*0.02){
+      semFundo=true;
+      if(modo==='nada')avisos.push('O fundo vai aparecer como um quadrado em volta.');
+      else{
+        // quanto do que ficou encosta na beirada da foto: muito = sobrou fundo (sombra, degrade) ou o frasco esta cortado
+        var encosta=function(f){var q=0,i,j;for(i=0;i<w;i++){if(f[i*4+3]>128)q++;if(f[((h-1)*w+i)*4+3]>128)q++}for(j=0;j<h;j++){if(f[j*w*4+3]>128)q++;if(f[(j*w+w-1)*4+3]>128)q++}return q>(w+h)*0.04};
+        var r=tirarFundo(d,w,h,modo);
+        if(r.ok&&modo==='normal'&&encosta(r.dados)){var r2=tirarFundo(d,w,h,'forte');if(r2.ok&&!encosta(r2.dados))r=r2}
+        if(!r.ok)avisos.push('Não consegui tirar o fundo desta foto, porque ele não é liso. Vai aparecer um quadrado em volta. Procure uma foto com fundo branco.');
+        else{
+          if(encosta(r.dados))avisos.push('Sobrou fundo, ou o frasco está cortado na beirada da foto. Experimente "tirar mais" ali embaixo ou procure outra foto.');
+          im.data.set(r.dados);g.putImageData(im,0,0);d=im.data;
+        }
+      }
+    }
+    var x0=w,y0=h,x1=-1,y1=-1;
+    for(j=0;j<h;j++)for(i=0;i<w;i++)if(d[(j*w+i)*4+3]>8){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
     if(x1<0)throw new Error('Esta imagem está vazia (toda transparente).');
-    if(furos<c.width*c.height*0.02)avisos.push('O fundo não é transparente: vai aparecer um quadrado em volta.');
-    else{x=Math.max(0,Math.floor((x0-1)/e));y=Math.max(0,Math.floor((y0-1)/e));w=Math.min(l-x,Math.ceil((x1-x0+3)/e));h=Math.min(a-y,Math.ceil((y1-y0+3)/e))}
-    if(p.tipo==='perfume'&&w>h)avisos.push('A foto está deitada. O frasco costuma ficar em pé.');
-    if(p.tipo==='perfume'&&h<400)avisos.push('A foto é pequena ('+w+' x '+h+') e pode ficar embaçada. O bom é uns 700 de altura.');
+    var bw=x1-x0+1,bh=y1-y0+1,k;
+    if(p.tipo==='perfume'){
+      if(bw>bh*1.3)avisos.push('A foto está deitada. O frasco costuma ficar em pé.');
+      if(bh/e<300)avisos.push('A foto é pequena. Ajustei para o tamanho padrão, mas ela pode ficar um pouco sem nitidez. Se achar uma maior, melhor.');
+      k=Math.min(FRASCO/bh,(LARGURA_MAXIMA-2*RESPIRO)/bw);
+      s=tela(bw*k+2*RESPIRO,ALTURA);q=s.getContext('2d');q.imageSmoothingQuality='high';
+      q.drawImage(c,x0,y0,bw,bh,RESPIRO,(ALTURA-bh*k)/2,bw*k,bh*k);
+    }else{
+      k=Math.min(1,m.l/bw,m.a/bh);s=tela(bw*k,bh*k);q=s.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,x0,y0,bw,bh,0,0,s.width,s.height);
+    }
   }else{
     var certa=m.l/m.a;if(Math.abs(l/a-certa)/certa>0.03)avisos.push('A imagem tem '+l+' x '+a+'; o certo é '+m.l+' x '+m.a+'. '+(p.tipo==='livre'?'O site vai cortar a sobra.':'Vai aparecer com faixas escuras.'));
     if(l<m.l*0.7)avisos.push('A imagem é pequena e pode ficar embaçada.');
+    var z=Math.min(1,m.l/l);s=tela(l*z,a*z);q=s.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(img,0,0,s.width,s.height);
   }
-  var r=m.transparente?Math.min(1,m.l/w,m.a/h):Math.min(1,m.l/w),s=document.createElement('canvas');s.width=Math.max(1,Math.round(w*r));s.height=Math.max(1,Math.round(h*r));
-  var q=s.getContext('2d');q.imageSmoothingQuality='high';if(formato==='jpg'||formato==='jpeg'){q.fillStyle='#fff';q.fillRect(0,0,s.width,s.height)}
-  q.drawImage(img,x,y,w,h,0,0,s.width,s.height);
+  if(formato==='jpg'||formato==='jpeg'){q.globalCompositeOperation='destination-over';q.fillStyle='#fff';q.fillRect(0,0,s.width,s.height)}
   var mime={webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[formato],url=s.toDataURL(mime,0.88);
   if(formato==='webp'&&url.length>450*1024*4/3)url=s.toDataURL(mime,0.78);
   if(url.indexOf('data:'+mime)!==0)throw new Error('Este navegador não prepara a imagem. Abra a planilha no Google Chrome.');
-  return{url:url,avisos:avisos};
+  return{url:url,avisos:avisos,semFundo:semFundo};
 }
 function falhou(e){recado('erro',String((e&&e.message)||e).replace(/^Error: /,''));$('conferir').disabled=false;$('enviar').disabled=false}
 $('conferir').addEventListener('click',function(){
@@ -876,15 +956,19 @@ $('conferir').addEventListener('click',function(){
     if(esta!==vez)return;
     abrir(f).then(function(img){
       if(esta!==vez)return;
-      var r=preparar(img,p,d.formato);pronto={pedido:p,url:r.url,sha:d.sha};
-      $('nova').src=r.url;$('qAtual').hidden=!d.fotoAtual;if(d.fotoAtual)$('atual').src=d.fotoAtual;$('fotos').hidden=false;
-      recado('aviso',[d.titulo+(d.atual?': já tem imagem. Se enviar, ela será trocada.':': imagem nova.')].concat(d.avisos,r.avisos));
-      $('conferir').hidden=true;$('enviar').textContent=d.atual?'Trocar a imagem no site':'Enviar para o site';$('enviar').disabled=false;$('enviar').hidden=false;
+      mostrar=function(){
+        var r=preparar(img,p,d.formato,$('fundo').value);pronto={pedido:p,url:r.url,sha:d.sha};
+        $('nova').src=r.url;$('qAtual').hidden=!d.fotoAtual;$('fotos').hidden=false;$('cFundo').hidden=!r.semFundo;
+        recado('aviso',[d.titulo+(d.atual?': já tem imagem. Se enviar, ela será trocada.':': imagem nova.')].concat(d.avisos,r.avisos));
+        $('enviar').disabled=false;
+      };
+      if(d.fotoAtual)$('atual').src=d.fotoAtual;mostrar();
+      $('conferir').hidden=true;$('enviar').textContent=d.atual?'Trocar a imagem no site':'Enviar para o site';$('enviar').hidden=false;$('cancelar').hidden=false;
     }).catch(function(e){if(esta===vez)falhou(e)});
   }).prepararEnvio(p);
 });
 $('enviar').addEventListener('click',function(){
-  if(!pronto)return;var env=pronto;pronto=null;$('enviar').disabled=true;recado('aviso','Enviando... Não feche esta janela.');
+  if(!pronto)return;var env=pronto;pronto=null;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
   ['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=true});
   var soltar=function(){['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
   google.script.run.withFailureHandler(function(e){soltar();$('enviar').hidden=true;$('conferir').hidden=false;falhou(e)}).withSuccessHandler(function(d){
@@ -893,6 +977,8 @@ $('enviar').addEventListener('click',function(){
     $('enviar').hidden=true;$('outra').hidden=false;
   }).gravarEnvio(env.pedido,env.url.split(',')[1],env.sha);
 });
+$('cancelar').addEventListener('click',function(){limpar();$('arquivo').value='';recado('aviso','Imagem cancelada. Nada foi enviado. Escolha outra.')});
+$('fundo').addEventListener('change',function(){if(!mostrar)return;$('enviar').disabled=true;try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}});
 $('outra').addEventListener('click',function(){limpar();$('arquivo').value='';$('codigo').value=''});
 campos();
 </script></body></html>`;
