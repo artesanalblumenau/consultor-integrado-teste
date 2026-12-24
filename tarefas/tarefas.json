@@ -949,10 +949,10 @@
   {
    "n": 156,
    "tarefa": "Trocar o nome da IA do consultor pela planilha, com teste antes de valer (o Google desliga o Gemini 3.1 Flash Lite em 07/05/2027; fazer até março)",
-   "quem": "Claude",
-   "quando": "Publicada 24/12; falta o Luciano colar a ADM AB e usar o menu 14",
-   "situacao": "falta",
-   "data": ""
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "24/12/2026"
   }
  ]
 }
