@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir as fotos dos perfumes (so leitura, nao publica)"
-        run: node scripts/conferir-imagens.mjs
+      - name: "Conferir o topo novo (so leitura, nao publica)"
+        run: node scripts/conferir-topo.mjs
