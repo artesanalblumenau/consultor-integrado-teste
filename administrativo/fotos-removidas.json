@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM066_Black_Phantom.webp",
+   "sha": "45154ce2ba16d5d699e81f0b68f5b35c49b383bc",
+   "nome": "ABM066 Black Phantom",
+   "quando": "24/12/2026 08:43"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM074_African_Leather.webp",
    "sha": "b13e1798a126fc91fac3311e64f948b074f1cbe7",
    "nome": "ABM074 African Leather",
