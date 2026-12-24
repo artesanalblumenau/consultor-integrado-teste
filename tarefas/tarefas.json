@@ -917,26 +917,26 @@
   {
    "n": 152,
    "tarefa": "ADM AB: botão \"Voltar para uma versão boa\" (escolher um backup da lista e confirmar, sem entrar na Cloudflare)",
-   "quem": "Luciano",
-   "quando": "Pronto: colar o código na ADM AB e testar",
-   "situacao": "falta",
-   "data": ""
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "24/12/2026"
   },
   {
    "n": 153,
-   "tarefa": "ADM AB: cópia de segurança também das outras planilhas (Caderno, MENSAGENS DO SITE, Fidelidade...), com poucas cópias e mostrando o espaço usado no Drive",
-   "quem": "Luciano",
-   "quando": "Pronto: colar o código na ADM AB e testar",
-   "situacao": "falta",
-   "data": ""
+   "tarefa": "ADM AB: cópia de segurança também das outras planilhas (Caderno, MENSAGENS DO SITE, Fidelidade...), com poucas cópias e mostrando o espaço usado no Drive; com liga/desliga só dela",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "24/12/2026"
   },
   {
    "n": 154,
-   "tarefa": "ADM AB: conferir os perfumes sozinho (sem foto, sem preço, código repetido, nota faltando, escrita fora do padrão)",
-   "quem": "Luciano",
-   "quando": "Pronto: colar o código na ADM AB e testar",
-   "situacao": "falta",
-   "data": ""
+   "tarefa": "ADM AB: conferir os perfumes sozinho (sem foto, sem preço, código repetido, nota faltando, escrita fora do padrão); erro de escrita dá para corrigir dali",
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "24/12/2026"
   },
   {
    "n": 155,
