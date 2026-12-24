@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM048_Versace_Pour_Homme.webp",
+   "sha": "3c43a97b50f861d5500d5356693d70fa0d80152c",
+   "nome": "ABM048 Versace Pour Homme",
+   "quando": "24/12/2026 08:42"
+  },
+  {
    "caminho": "public/site/imagens/femininos/ABF500.webp",
    "sha": "2c55f255258e899e5a98450f1b7bf29d910e46ee",
    "nome": "ABF500",
