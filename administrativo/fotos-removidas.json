@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM074_African_Leather.webp",
+   "sha": "b13e1798a126fc91fac3311e64f948b074f1cbe7",
+   "nome": "ABM074 African Leather",
+   "quando": "24/12/2026 08:43"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM077_Oajan.webp",
    "sha": "e5958c116b2140da21c8b30115b8cbea8c565be4",
    "nome": "ABM077 Oajan",
