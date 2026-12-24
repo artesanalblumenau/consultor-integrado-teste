@@ -12,6 +12,6 @@ test('rodapé do computador: texto no centro da página, Instagram e © no meio 
   assert.match(css, /justify-items: center/);
   assert.match(css, /text-align: center/);
   // Rodapé desligado na planilha: o © continua no lado dele.
-  assert.match(css, /#abRodape > div > :nth-child\(3\) \{ grid-column: 3; \}/);
+  assert.match(css, /#abRodape > div > :nth-child\(3\) \{ grid-column: 3;[^}]*\}/);
   assert.match(html, /<footer id="abRodape"[^>]*>\s*<div [^>]*>\s*<div [^>]*>\s*<a href="https:\/\/www\.instagram\.com\/artesanalblu\/"/);
 });
