@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM065_Ombre_Leather.webp",
+   "sha": "9057c7f34f44713264320dc46ca9f53156e0d8dd",
+   "nome": "ABM065 Ombre Leather",
+   "quando": "24/12/2026 08:44"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM058_Bitter_Peach.webp",
    "sha": "d1ea25ec072621a6dd1d4eb0543d4bef7461a463",
    "nome": "ABM058 Bitter Peach",
