@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM063_Layton.webp",
+   "sha": "514ca86e0e7ecb543a20cc6d64afb2dfcb692527",
+   "nome": "ABM063 Layton",
+   "quando": "24/12/2026 08:44"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM065_Ombre_Leather.webp",
    "sha": "9057c7f34f44713264320dc46ca9f53156e0d8dd",
    "nome": "ABM065 Ombre Leather",
