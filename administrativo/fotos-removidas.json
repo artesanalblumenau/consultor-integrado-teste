@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM013_CK_Be.webp",
+   "sha": "3c0a2b20de320103abc9045922a4c2b1e730da56",
+   "nome": "ABM013 CK Be",
+   "quando": "24/12/2026 08:45"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM012_CK_One.webp",
    "sha": "b66f21f8db6059eaa54e3a5fdd369e696e571c22",
    "nome": "ABM012 CK One",
