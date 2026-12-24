@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "23/12/2026 17h15",
+ "atualizado": "24/12/2026 08h45",
  "tarefas": [
   {
    "n": 135,
@@ -889,6 +889,22 @@
    "quando": "",
    "situacao": "feito",
    "data": "23/12/2026"
+  },
+  {
+   "n": 149,
+   "tarefa": "Topo do site: logo \"Artesanal Blumenau\" (AB) um pouco maior e o Instagram no meio, entre a logo e o primeiro menu",
+   "quem": "Claude",
+   "quando": "Próxima conversa",
+   "situacao": "falta",
+   "data": ""
+  },
+  {
+   "n": 150,
+   "tarefa": "Cards dos perfumes: o primeiro fica mais alto que os outros; alinhar, e ver se ele aparece cortado em cima ao chamar pelo menu",
+   "quem": "Claude",
+   "quando": "Próxima conversa",
+   "situacao": "falta",
+   "data": ""
   }
  ]
 }
