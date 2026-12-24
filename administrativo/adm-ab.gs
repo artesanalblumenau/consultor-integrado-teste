@@ -6,9 +6,9 @@
  * - A chave do GitHub fica só em Configurações do projeto → Propriedades do script → GITHUB_TOKEN.
  *   Nunca numa célula, nunca em mensagem.
  * - Este código só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup, e recusa qualquer outra
- *   branch e qualquer outro nome de backup. A única coisa que ele muda no site são IMAGENS, pelos menus 9 e 10, e só nas pastas
- *   de fotos de perfume, banners e Tema livre (travaDoDestino_).
- * - A cópia da PEFUMES só LÊ a planilha original; nunca escreve nela.
+ *   branch e qualquer outro nome de backup. O que ele muda no site: IMAGENS, pelos menus 9 e 10, só nas pastas de fotos de
+ *   perfume, banners e Tema livre (travaDoDestino_); e o menu 11, que põe de volta os arquivos de um backup (planoDaVolta_).
+ * - As cópias e a conferência só LEEM as planilhas originais; nunca escrevem nelas.
  */
 
 const REPO = 'artesanalblumenau/consultor-integrado-teste';
@@ -43,13 +43,20 @@ function onOpen() {
     .addItem('8. Baixar o manual', 'baixarManual')
     .addItem('9. Enviar imagem para o site', 'enviarImagem')
     .addItem('10. Ver e remover imagens', 'verImagens')
+    .addItem('11. Voltar o site para uma versão boa', 'voltarSite')
+    .addItem('12. Fazer cópia das outras planilhas', 'copiarOutras')
+    .addItem('13. Conferir os perfumes', 'conferirPerfumes')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
     .addItem('Preparar a planilha (1ª vez)', 'prepararPlanilha')
     .addItem('Conferir a chave do GitHub', 'conferirChave')
-    .addItem('Ligar ou desligar a cópia automática da PEFUMES', 'copiaAutomaticaPefumes')
+    .addItem('Ligar ou desligar as rotinas de segunda-feira', 'copiaAutomaticaPefumes')
     .addToUi();
+  try { // recado da conferência de segunda-feira (some depois que ele usa o menu 13)
+    const n = PropertiesService.getScriptProperties().getProperty('PERFUMES_AVISO');
+    if (n) SpreadsheetApp.getActive().toast('Achei ' + n + ' coisa(s) para ver nos perfumes. Use o menu 13. Conferir os perfumes.', 'Conferência de segunda-feira', 20);
+  } catch (e) { /* o menu aparece do mesmo jeito */ }
 }
 
 // ---------------------------------------------------------------- preparar
@@ -113,6 +120,10 @@ const DESCRICOES = [
   ['Manual do site', 'Menu 8 (Baixar o manual): explica cada planilha, o GitHub, os temas, a fidelidade e o que fazer se der problema. O menu sempre pega a versão mais nova.'],
   ['Enviar imagem para o site', 'Menu 9: foto de perfume, banner ou imagem do Tema livre, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
   ['Ver e remover imagens', 'Menu 10: mostra todas as fotos de perfume, banners e imagens do Tema livre em miniatura. Procura pelo código ou nome, mostra as que estão sem uso, remove uma por vez e volta uma que foi removida. Foto de perfume que está na PEFUMES não sai.'],
+  ['Voltar o site para uma versão boa', 'Menu 11: escolhe um dos seus backups de segurança e põe o site como era naquele dia, sem abrir a Cloudflare. A versão de agora fica guardada e aparece na mesma lista, para desfazer. As planilhas não mudam.'],
+  ['Cópias das outras planilhas', 'Menu 12: copia MENSAGENS DO SITE, Caderno, Fidelidade, 5 MAIS VISTOS, Avaliacoes e Enquete para a pasta "Copias de seguranca das outras planilhas" do Drive. Guarda as 4 mais novas de cada uma e mostra o espaço usado. O link de cada planilha fica nesta aba, coluna B.'],
+  ['Conferir os perfumes', 'Menu 13: procura na PEFUMES o que está faltando ou fora do padrão (foto, preço, notas, código repetido, escrita). Só mostra; quem arruma é você. "Deixar assim" = não avisar mais daquilo.'],
+  ['Planilha Enquete', 'Pergunta para os clientes, no lugar de "Os mais vistos". STATUS ATIVA = aparece no site. Só uma por vez.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
 ];
@@ -130,7 +141,7 @@ function atualizarDescricoes_(inicio) {
     let linha = rotulos.indexOf(d[0]) + 1;
     if (!linha) { // linha nova no fim, sem mexer nas outras
       linha = inicio.getLastRow() + 1;
-      inicio.getRange(linha, 1, 1, 2).setValues([[d[0], d[0].indexOf('Chave') === 0 ? '' : '(cole aqui o link)']]);
+      inicio.getRange(linha, 1, 1, 2).setValues([[d[0], !/^Planilha |^Cópias de segurança/.test(d[0]) ? '' : '(cole aqui o link)']]);
       inicio.getRange(linha, 1).setFontWeight('bold');
       rotulos[linha - 1] = d[0];
     }
@@ -449,7 +460,7 @@ function marcaSemMudanca_(branch, mensagem) {
 }
 
 function criarBackup_(nome, sha) {
-  if (!/^backup-seguranca-ok-\d{8}-\d{4}$/.test(nome)) throw new Error('Nome de backup não permitido: ' + nome);
+  if (!/^backup-(seguranca-ok|antes-voltar)-\d{8}-\d{4}$/.test(nome)) throw new Error('Nome de backup não permitido: ' + nome);
   gh_('POST', '/git/refs', { ref: 'refs/heads/' + nome, sha: sha });
 }
 
@@ -535,19 +546,29 @@ function copiaSemanalPefumes() {
   const encolheu = perdeuPerfumes_(agora, antes);
   const c = fazerCopiaPefumes_(agora, !encolheu);
   historico_('Cópia da PEFUMES (automática)', encolheu ? 'ATENÇÃO: encolheu' : 'Feita', c.nome + (encolheu ? ' — havia ' + antes + ' perfumes, agora ' + agora + '. Confira a planilha.' : ' (' + agora + ' perfumes)'));
+  // As outras rotinas da mesma madrugada (24/12). Uma falhar não atrapalha a cópia da PEFUMES nem a seguinte.
+  try {
+    const e = espacoDoDrive_();
+    if (e.cheio) historico_('Cópia das outras planilhas', 'NÃO feita: Drive quase cheio', e.texto); else copiarOutras_();
+  } catch (e) { historico_('Cópia das outras planilhas', 'Não deu certo', e.message); }
+  try {
+    const n = conferirPerfumes_().faltam, props = PropertiesService.getScriptProperties();
+    if (n) props.setProperty('PERFUMES_AVISO', String(n)); else props.deleteProperty('PERFUMES_AVISO');
+  } catch (e) { historico_('Conferir perfumes', 'Não deu certo', e.message); }
 }
 
 function copiaAutomaticaPefumes() {
   const ui = SpreadsheetApp.getUi(), gatilhos = gatilhosDaCopia_();
   const ligada = gatilhos.length > 0;
-  const resp = ui.alert('Cópia automática da PEFUMES', ligada
-    ? 'A cópia automática está LIGADA (toda segunda-feira de madrugada).\n\nQuer DESLIGAR?'
-    : 'A cópia automática está DESLIGADA.\n\nQuer LIGAR? O Google faz uma cópia sozinho toda segunda-feira de madrugada.', ui.ButtonSet.YES_NO);
+  const oque = 'Toda segunda-feira de madrugada o Google copia a PEFUMES e as outras planilhas e confere os perfumes.';
+  const resp = ui.alert('Rotinas de segunda-feira', ligada
+    ? 'Estão LIGADAS. ' + oque + '\n\nQuer DESLIGAR?'
+    : 'Estão DESLIGADAS. ' + oque + '\n\nQuer LIGAR?', ui.ButtonSet.YES_NO);
   if (resp !== ui.Button.YES) return;
   if (ligada) gatilhos.forEach(function (g) { ScriptApp.deleteTrigger(g); });
   else ScriptApp.newTrigger('copiaSemanalPefumes').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).inTimezone(FUSO).create();
-  historico_('Cópia automática da PEFUMES', ligada ? 'Desligada' : 'Ligada', ligada ? '' : 'toda segunda-feira de madrugada');
-  avisar_(ligada ? 'Cópia automática desligada.' : 'Cópia automática ligada: toda segunda-feira de madrugada.');
+  historico_('Rotinas de segunda-feira', ligada ? 'Desligadas' : 'Ligadas', ligada ? '' : 'cópias e conferência dos perfumes');
+  avisar_(ligada ? 'Rotinas de segunda-feira desligadas.' : 'Rotinas ligadas: toda segunda-feira de madrugada.');
 }
 
 function gatilhosDaCopia_() {
@@ -1183,6 +1204,386 @@ $('busca').addEventListener('input',mostrar);$('filtro').addEventListener('chang
 function carregar(quieto){google.script.run.withFailureHandler(function(e){if(!quieto){$('conta').textContent=String((e&&e.message)||e).replace(/^Error: /,'');$('conta').className='erro'}}).withSuccessHandler(function(d){itens=d.itens;removidas=d.removidas;filtros();if(!atual)mostrar()}).listarImagens()}
 filtros();carregar();
 </script></body></html>`;
+
+// ---------------------------------------------------------------- 11. voltar o site para uma versão boa (Luciano 24/12, tarefa 152)
+// Janelinha: escolhe um backup → vê o que será desfeito → confirma. Não apaga nada: grava uma versão NOVA com os arquivos do backup,
+// e antes guarda a versão de agora numa branch "backup-antes-voltar-...", que também aparece na lista (dá para desfazer).
+// Ficam sempre como estão hoje: as rotinas do GitHub, o CLAUDE.md e a pasta administrativo (não são o site).
+const PRIMEIRO_BACKUP_BOM = '20261219-1711'; // antes disso o site tinha outro nome na Cloudflare ou lia a lista de perfumes da conta antiga
+const BACKUPS_NA_LISTA = 15;
+
+function voltarSite() {
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(TELA_VOLTAR).setWidth(620).setHeight(640), 'Voltar o site para uma versão boa');
+}
+
+/** Os backups para escolher, do mais novo para o mais velho. Só lê. */
+function listarVersoes() {
+  const topo = gh_('GET', '/git/ref/heads/' + BRANCH_SITE).object.sha;
+  const lista = [];
+  refsDeBackup_('backup-seguranca-ok-').concat(refsDeBackup_('backup-antes-voltar-')).forEach(function (r) {
+    const m = r.nome.match(/^backup-(seguranca-ok|antes-voltar)-(\d{8}-\d{4})$/);
+    if (m && m[2] >= PRIMEIRO_BACKUP_BOM) lista.push({ nome: r.nome, quando: quandoDoBackup_(m[2]), ordem: m[2], noAr: r.sha === topo, desfazer: m[1] === 'antes-voltar' });
+  });
+  lista.sort(function (a, b) { return a.ordem < b.ordem ? 1 : a.ordem > b.ordem ? -1 : 0; });
+  return lista.slice(0, BACKUPS_NA_LISTA);
+}
+
+function quandoDoBackup_(d) { return d.slice(6, 8) + '/' + d.slice(4, 6) + '/' + d.slice(0, 4) + ' às ' + d.slice(9, 11) + 'h' + d.slice(11, 13); }
+
+function refsDeBackup_(comeco) {
+  const vistos = {}, saida = [];
+  for (let pagina = 1; pagina <= 10; pagina++) {
+    const r = gh_('GET', '/git/matching-refs/heads/' + comeco + '?per_page=100&page=' + pagina);
+    const novos = r.filter(function (x) { return !vistos[x.ref]; });
+    novos.forEach(function (x) { vistos[x.ref] = true; saida.push({ nome: x.ref.replace('refs/heads/', ''), sha: x.object.sha }); });
+    if (!novos.length || r.length < 100) break;
+  }
+  return saida;
+}
+
+/** O que aconteceria se voltasse para este backup. Só lê. */
+function conferirVersao(nome) {
+  const p = planoDaVolta_(nome, true);
+  const lista = gh_('GET', '/commits?sha=' + p.topo + '&per_page=100');
+  const ate = lista.findIndex(function (c) { return c.sha === p.alvo; });
+  const desfaz = (ate < 0 ? lista : lista.slice(0, ate)).filter(function (c) { return !/^BACKUP DE SEGURANCA OK/.test(c.commit.message); })
+    .map(function (c) { return dataBr_(c.commit.committer.date) + ' - ' + String(c.commit.message).split('\n')[0].slice(0, 130); });
+  return { nome: nome, quando: p.quando, topo: p.topo, desfaz: desfaz, maisAntigas: ate < 0, igual: !p.mudancas.length, igualComFotosAntigas: !planoDaVolta_(nome, false).mudancas.length };
+}
+
+/** Volta. Refaz a conta na hora, guarda a versão de agora e grava uma versão nova por cima. Nunca força nem apaga histórico. */
+function voltarParaVersao(nome, topoVisto, manterFotos) {
+  const p = planoDaVolta_(nome, manterFotos !== false);
+  if (p.topo !== topoVisto) throw new Error('O site mudou enquanto a janela estava aberta. O site ficou como estava. Feche, abra de novo e confira.');
+  if (!p.mudancas.length) throw new Error('O site já está igual a esta versão. Não precisa voltar.');
+  const guardada = 'backup-antes-voltar-' + Utilities.formatDate(new Date(), FUSO, 'yyyyMMdd-HHmm');
+  criarBackup_(guardada, p.topo);
+  const arvore = gh_('POST', '/git/trees', { base_tree: p.arvoreDeHoje, tree: p.mudancas });
+  const novo = gh_('POST', '/git/commits', { message: 'VOLTAR VERSAO pela ADM AB (Luciano): igual ao ' + nome + (manterFotos !== false ? ', com as fotos de hoje' : ', com as fotos daquele dia'), tree: arvore.sha, parents: [p.topo] });
+  gh_('PATCH', '/git/refs/heads/' + BRANCH_SITE, { sha: novo.sha, force: false });
+  historico_('Voltar versão', 'Feito', 'para ' + p.quando + '. A versão de antes ficou guardada: ' + guardada);
+  return { quando: p.quando, guardada: quandoDoBackup_(guardada.slice(-13)) };
+}
+
+function planoDaVolta_(nome, manterFotos) {
+  const m = String(nome).match(/^backup-(?:seguranca-ok|antes-voltar)-(\d{8}-\d{4})$/);
+  if (!m || m[1] < PRIMEIRO_BACKUP_BOM) throw new Error('Este backup não pode ser usado aqui.');
+  const topo = gh_('GET', '/git/ref/heads/' + BRANCH_SITE).object.sha, alvo = gh_('GET', '/git/ref/heads/' + nome).object.sha;
+  const hoje = arquivosDaVersao_(topo), antes = arquivosDaVersao_(alvo);
+  // Só volta para uma versão que ainda funciona: site certo na Cloudflare, página inteira e a lista de perfumes de dentro da PEFUMES.
+  const texto = function (caminho) {
+    if (!antes.por[caminho]) return '';
+    return Utilities.newBlob(Utilities.base64Decode(String(gh_('GET', '/git/blobs/' + antes.por[caminho].sha).content).replace(/\s/g, ''))).getDataAsString('UTF-8');
+  };
+  if (!antes.por['public/site/index.html'] || !antes.por['worker/index.ts'] || !/"name":\s*"catalogo"/.test(texto('wrangler.jsonc')) || texto('src/domain/realCatalog.ts').indexOf('AKfycbwbLE6x') < 0)
+    throw new Error('Este backup é de antes da mudança do site e não funciona mais. Escolha um mais novo.');
+  const ficaComoHoje = function (c) { return /^(\.github\/|administrativo\/|CLAUDE\.md$)/.test(c) || (manterFotos && ehImagemDoLuciano_(c)); };
+  const mudancas = [];
+  Object.keys(Object.assign({}, hoje.por, antes.por)).sort().forEach(function (c) {
+    const h = hoje.por[c], a = antes.por[c];
+    if (ficaComoHoje(c) || (h && a && h.sha === a.sha && h.mode === a.mode)) return;
+    mudancas.push({ path: c, mode: (a || h).mode, type: 'blob', sha: a ? a.sha : null }); // null = arquivo que não existia naquele dia
+  });
+  return { topo: topo, alvo: alvo, arvoreDeHoje: hoje.sha, mudancas: mudancas, quando: quandoDoBackup_(m[1]) };
+}
+
+function arquivosDaVersao_(sha) {
+  const r = gh_('GET', '/git/trees/' + sha + '?recursive=1');
+  if (!Array.isArray(r.tree) || r.truncated) throw new Error('Não consegui ler a versão inteira. O site ficou como estava. Tente de novo em 1 minuto.');
+  const por = {};
+  r.tree.forEach(function (a) { if (a.type === 'blob') por[a.path] = { sha: a.sha, mode: a.mode }; });
+  return { sha: r.sha, por: por };
+}
+
+const TELA_VOLTAR = `<!DOCTYPE html><html><head><base target="_blank"><style>
+body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:0;padding:4px 6px}
+.item{display:block;width:100%;text-align:left;font:inherit;padding:10px 12px;margin:0 0 7px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;color:#222}
+.item:hover,.item:focus{border-color:#5b4a1e}.item:disabled{background:#d9ead3;cursor:default;color:#222;opacity:1}.item small{display:block;color:#666;margin-top:2px}
+.aviso{background:#fff4d6;border-left:4px solid #d9a441;padding:7px 9px;margin:8px 0}.erro{background:#fde2e1;border-left:4px solid #b3261e;padding:7px 9px;margin:8px 0}.ok{background:#d9ead3;border-left:4px solid #38761d;padding:9px;margin:8px 0}
+ul{max-height:210px;overflow:auto;border:1px solid #ddd;border-radius:6px;padding:8px 8px 8px 26px;margin:6px 0}li{margin-bottom:5px;overflow-wrap:anywhere}
+label{display:block;margin:12px 0}button.b{font-size:15px;padding:9px 18px;border-radius:5px;border:1px solid #5b4a1e;background:#fff;color:#5b4a1e;margin:8px 6px 0 0;cursor:pointer}button.perigo{background:#b3261e;border-color:#b3261e;color:#fff}button:disabled{opacity:.6}[hidden]{display:none!important}
+</style></head><body>
+<div id="recado" role="status"></div>
+<div id="lista"></div>
+<div id="ficha" hidden><h3 id="titulo"></h3><div id="oque"></div><ul id="desfaz"></ul>
+<label><input type="checkbox" id="fotos" checked> Manter as fotos e os banners de hoje (desmarque só se o problema for uma imagem)</label>
+<div class="aviso">As planilhas não mudam: preços, perfumes, textos e temas continuam como estão.</div></div>
+<button class="b perigo" id="voltar" hidden>Voltar para esta versão</button><button class="b perigo" id="sim" hidden>Sim, voltar o site</button><button class="b" id="outra" hidden>Escolher outra</button>
+<script>
+var $=function(i){return document.getElementById(i)},ficha=null;
+function recado(c,t){$('recado').textContent='';if(t){var d=document.createElement('div');d.className=c;d.textContent=t;$('recado').appendChild(d)}}
+function botoes(l){['voltar','sim','outra'].forEach(function(b){$(b).hidden=l.indexOf(b)<0;$(b).disabled=false})}
+function erro(e){recado('erro',String((e&&e.message)||e).replace(/^Error: /,''));botoes(['outra'])}
+function abrir(){
+  ficha=null;$('ficha').hidden=true;$('lista').hidden=false;$('lista').textContent='';botoes([]);recado('aviso','Buscando os backups...');
+  google.script.run.withFailureHandler(erro).withSuccessHandler(function(l){
+    recado('aviso',l.length?'Escolha a versão. Nada muda até você confirmar.':'Nenhum backup encontrado.');
+    l.forEach(function(v){
+      var b=document.createElement('button');b.className='item';b.type='button';b.disabled=v.noAr;b.textContent=v.quando;
+      var s=document.createElement('small');s.textContent=v.noAr?'É a versão que está no ar agora':v.desfazer?'Como o site estava antes de você voltar uma versão (serve para desfazer)':'Backup de segurança feito por você';
+      b.appendChild(s);b.addEventListener('click',function(){escolher(v)});$('lista').appendChild(b);
+    });
+  }).listarVersoes();
+}
+function escolher(v){
+  $('lista').hidden=true;recado('aviso','Conferindo a versão de '+v.quando+'...');
+  google.script.run.withFailureHandler(erro).withSuccessHandler(function(d){
+    ficha=d;recado('','');$('titulo').textContent='Versão de '+d.quando;$('fotos').checked=true;
+    $('ficha').hidden=false;mudou();
+  }).conferirVersao(v.nome);
+}
+function mudou(){
+  // com as fotos de hoje mantidas, as publicações que só mexeram em imagem não são desfeitas
+  var l=ficha.desfaz.filter(function(t){return !$('fotos').checked||t.indexOf(' - Imagem ')<0});
+  $('oque').textContent=l.length?'Isto foi publicado depois dela e vai sair do site'+(ficha.maisAntigas?' (as mais novas)':'')+':':'Nenhuma mudança no site depois dela.';
+  $('desfaz').textContent='';$('desfaz').hidden=!l.length;
+  l.forEach(function(t){var i=document.createElement('li');i.textContent=t;$('desfaz').appendChild(i)});
+  var igual=$('fotos').checked?ficha.igual:ficha.igualComFotosAntigas;recado(igual?'ok':'',igual?'O site já está igual a esta versão. Não precisa voltar.':'');botoes(igual?['outra']:['voltar','outra'])}
+$('fotos').addEventListener('change',mudou);
+$('outra').addEventListener('click',function(){$('fotos').disabled=false;abrir()});
+$('voltar').addEventListener('click',function(){$('fotos').disabled=true;recado('erro','Voltar o site para a versão de '+ficha.quando+'? A versão de agora fica guardada e dá para desfazer.');botoes(['sim','outra']);window.scrollTo(0,0)});
+$('sim').addEventListener('click',function(){
+  $('sim').disabled=true;$('outra').disabled=true;recado('aviso','Voltando... Não feche esta janela.');
+  google.script.run.withFailureHandler(function(e){$('fotos').disabled=false;erro(e)}).withSuccessHandler(function(d){
+    $('ficha').hidden=true;botoes([]);recado('ok','Feito! Espere uns 5 minutos e abra o site numa aba nova. Ele volta para a versão de '+d.quando+'. Para desfazer, abra este menu de novo e escolha '+d.guardada+'. Depois avise o Claude.');
+  }).voltarParaVersao(ficha.nome,ficha.topo,$('fotos').checked);
+});
+abrir();
+</script></body></html>`;
+
+// ---------------------------------------------------------------- 12. cópia de segurança das outras planilhas (Luciano 24/12, tarefa 153)
+// Poucas cópias, para não encher o Drive: as 4 mais novas de cada planilha, no máximo uma por dia. Só copia; nunca escreve nas originais.
+const PASTA_COPIAS_OUTRAS = 'Copias de seguranca das outras planilhas';
+const COPIAS_DE_CADA = 4;
+const DRIVE_CHEIO = 0.9;
+// Nome da planilha no Drive → linha da aba Início onde fica o link dela.
+const OUTRAS_PLANILHAS = { 'MENSAGENS DO SITE': 'Planilha MENSAGENS DO SITE', 'Caderno de Perguntas AB': 'Planilha Caderno de Perguntas AB', 'Fidelidade AB': 'Planilha Fidelidade AB', '5 MAIS VISTOS': 'Planilha 5 MAIS VISTOS', 'Avaliacoes': 'Planilha Avaliacoes (aba Notas)', 'Enquete': 'Planilha Enquete' };
+
+function copiarOutras() {
+  const ui = SpreadsheetApp.getUi(), e = espacoDoDrive_();
+  if (e.cheio && ui.alert('Seu Google Drive está quase cheio', e.texto + '\n\nFazer as cópias mesmo assim?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const r = copiarOutras_();
+  avisar_((r.feitas.length ? 'Cópias feitas:\n- ' + r.feitas.join('\n- ') : 'Nenhuma cópia foi feita.') +
+    (r.faltou.length ? '\n\nNão consegui copiar:\n- ' + r.faltou.join('\n- ') : '') +
+    '\n\nGuardo as ' + COPIAS_DE_CADA + ' mais novas de cada uma, na pasta "' + PASTA_COPIAS_OUTRAS + '" do Drive.' + (r.tamanho ? ' Todas juntas ocupam ' + tamanho_(r.tamanho) + '.' : '') + '\n' + espacoDoDrive_().texto);
+}
+
+function copiarOutras_() {
+  const pastas = DriveApp.getFoldersByName(PASTA_COPIAS_OUTRAS);
+  const pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA_COPIAS_OUTRAS);
+  const quando = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd HH'h'mm"), feitas = [], faltou = [];
+  Object.keys(OUTRAS_PLANILHAS).forEach(function (nome) {
+    try {
+      acharPlanilha_(nome).makeCopy('COPIA ' + nome + ' ' + quando, pasta);
+      feitas.push(nome);
+    } catch (e) { faltou.push(nome + ': ' + e.message); }
+  });
+  const lista = [], arquivos = pasta.getFiles();
+  while (arquivos.hasNext()) lista.push(arquivos.next());
+  const velhas = {};
+  feitas.forEach(function (nome) { copiasVelhas_(lista.map(function (a) { return a.getName(); }), nome).forEach(function (n) { velhas[n] = true; }); });
+  let tamanho = 0;
+  lista.forEach(function (a) { if (velhas[a.getName()]) a.setTrashed(true); else tamanho += Number(a.getSize()) || 0; }); // lixeira: dá para recuperar por 30 dias
+  historico_('Cópia das outras planilhas', faltou.length ? 'Faltou alguma' : 'Feita', feitas.length + ' copiada(s)' + (faltou.length ? '. Não copiou: ' + faltou.join('; ') : ''));
+  return { feitas: feitas, faltou: faltou, tamanho: tamanho };
+}
+
+/** Pelo link da aba Início; sem link, pelo nome exato no Drive (só se existir uma só). */
+function acharPlanilha_(nome) {
+  const tipo = 'application/vnd.google-apps.spreadsheet', inicio = aba_('Início'), linhas = Math.max(inicio.getLastRow(), 1);
+  const linha = inicio.getRange(1, 1, linhas, 1).getValues().findIndex(function (l) { return String(l[0]) === OUTRAS_PLANILHAS[nome]; }) + 1;
+  if (linha) {
+    const celula = inicio.getRange(linha, 2), rico = celula.getRichTextValue();
+    const id = (String(celula.getValue()) + ' ' + ((rico && rico.getLinkUrl()) || '')).match(/\/d\/([\w-]{20,})/);
+    if (id) {
+      const a = DriveApp.getFileById(id[1]);
+      if (a.getMimeType() !== tipo || id[1] === PEFUMES_ID) throw new Error('o link da aba Início não é desta planilha');
+      return a;
+    }
+  }
+  const achados = [], busca = DriveApp.getFilesByName(nome);
+  while (busca.hasNext()) { const a = busca.next(); if (a.getMimeType() === tipo && !a.isTrashed()) achados.push(a); }
+  if (achados.length !== 1) throw new Error((achados.length ? 'há ' + achados.length + ' com este nome no Drive' : 'não achei') + '. Cole o link dela na aba Início, linha "' + OUTRAS_PLANILHAS[nome] + '"');
+  return achados[0];
+}
+
+/** Das cópias desta planilha: fica só a última de cada dia, dos 4 dias mais novos. Qualquer outro arquivo da pasta fica quieto. */
+function copiasVelhas_(nomes, planilha) {
+  const comeco = 'COPIA ' + planilha + ' ', dias = {};
+  return nomes.filter(function (n) { return n.indexOf(comeco) === 0 && /^\d{4}-\d\d-\d\d \d\dh\d\d$/.test(n.slice(comeco.length)); }).sort().reverse().filter(function (n) {
+    const dia = n.slice(comeco.length, comeco.length + 10);
+    if (dias[dia] || Object.keys(dias).length >= COPIAS_DE_CADA) return true;
+    dias[dia] = true;
+    return false;
+  });
+}
+
+function espacoDoDrive_() {
+  const usado = DriveApp.getStorageUsed(), total = DriveApp.getStorageLimit();
+  return { cheio: total > 0 && usado / total >= DRIVE_CHEIO, texto: 'Espaço do Google Drive: ' + tamanho_(usado) + ' usados' + (total > 0 ? ' de ' + tamanho_(total) + ' (' + Math.round(100 * usado / total) + '%)' : '') + ', sem contar Gmail e Fotos.' };
+}
+function tamanho_(b) { return (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(1) + ' MB').replace('.', ','); }
+
+// ---------------------------------------------------------------- 13. conferir os perfumes (Luciano 24/12, tarefa 154)
+// Lê a PEFUMES (nunca escreve nela) e lista na aba "Conferir perfumes" o que está faltando ou fora do padrão.
+// Caixinha "Deixar assim" marcada = não conta mais como problema, enquanto aquele dado não mudar.
+const ABA_CONFERIR = 'Conferir perfumes';
+const TITULOS_CONFERIR = ['Código', 'Perfume', 'O que achei', 'O que fazer', 'Linha na PEFUMES', 'Deixar assim'];
+
+function conferirPerfumes() {
+  const r = conferirPerfumes_();
+  PropertiesService.getScriptProperties().deleteProperty('PERFUMES_AVISO');
+  SpreadsheetApp.getActive().setActiveSheet(aba_(ABA_CONFERIR));
+  avisar_((r.faltam ? 'Achei ' + r.faltam + ' coisa(s) para ver em ' + r.total + ' perfumes. Estão nesta aba.\n\nArrume na PEFUMES e use o menu 13 de novo. Se estiver certo do jeito que está, marque "Deixar assim".' : 'Tudo certo: conferi ' + r.total + ' perfumes.'));
+}
+
+function conferirPerfumes_() {
+  const linhas = abaPefumes_().getDataRange().getDisplayValues();
+  const mapas = mapasDoSite_(), tem = {};
+  arquivosDoSite_().forEach(function (a) { tem[a.path.slice(SITE_IMAGENS.length)] = true; });
+  const semFoto = function (p) { return !tem[fotoFixa_(p, mapas)] && !candidatosDaFoto_(p).some(function (c) { return tem[c]; }); };
+  const r = acharProblemas_(linhas, semFoto);
+  const aba = aba_(ABA_CONFERIR), deixar = {};
+  if (aba.getLastRow() > 2) aba.getRange(3, 1, aba.getLastRow() - 2, 7).getValues().forEach(function (l) { if (l[5] === true) deixar[String(l[6])] = true; });
+  const novos = r.problemas.filter(function (x) { return !deixar[x.chave]; }), quietos = r.problemas.filter(function (x) { return deixar[x.chave]; });
+  desenharConferencia_(aba, novos, quietos, r.total);
+  historico_('Conferir perfumes', novos.length ? 'Ver ' + novos.length : 'Tudo certo', r.total + ' perfumes conferidos');
+  return { faltam: novos.length, total: r.total };
+}
+
+function desenharConferencia_(aba, novos, quietos, total) {
+  const todos = novos.concat(quietos);
+  aba.clear();
+  aba.getRange(1, 1, aba.getMaxRows(), aba.getMaxColumns()).clearDataValidations();
+  aba.getRange(1, 1).setValue(dataBr_(new Date()) + ': ' + total + ' perfumes conferidos, ' + novos.length + ' coisa(s) para ver. Arrume na PEFUMES e use o menu 13 de novo.').setFontWeight('bold');
+  aba.getRange(2, 1, 1, TITULOS_CONFERIR.length).setValues([TITULOS_CONFERIR]).setFontWeight('bold').setBackground(BEGE);
+  aba.setFrozenRows(2);
+  if (todos.length) {
+    aba.getRange(3, 7, todos.length, 1).setNumberFormat('@');
+    aba.getRange(3, 1, todos.length, 7).setValues(todos.map(function (x, i) { return [x.codigo, x.nome, x.achei, x.fazer, x.linha, i >= novos.length, x.chave]; }));
+    aba.getRange(3, 1, todos.length, 6).setWrap(true).setVerticalAlignment('top');
+    aba.getRange(3, 6, todos.length, 1).insertCheckboxes();
+    novos.forEach(function (x, i) { if (x.grave) aba.getRange(3 + i, 1, 1, 6).setBackground('#fde2e1'); });
+    if (quietos.length) aba.getRange(3 + novos.length, 1, quietos.length, 6).setFontColor('#888888');
+  }
+  [90, 230, 330, 380, 110, 100].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
+  aba.hideColumns(7); // coluna G: a chave do "Deixar assim" (não mexer)
+}
+
+/** As regras. linhas = a PEFUMES com o título; semFoto(perfume) diz se o site não acha a foto. Vermelho (grave) = o cliente percebe. */
+function acharProblemas_(linhas, semFoto) {
+  const titulos = (linhas[0] || []).map(chaveDoNome_);
+  const col = function (t) { return titulos.findIndex(function (x) { return x.indexOf(t) >= 0; }); };
+  const C = { codigo: col('codigo'), nome: col('inspiracao'), genero: col('genero'), familia: col('familia'), notas: col('nota'), p60: col('preco60'), p100: col('preco100'), t60: col('tem60'), t100: col('tem100'), casa: titulos.findIndex(function (x) { return x.indexOf('casa') === 0 || x === 'marca'; }), disp: col('disponib'), visivel: col('visivel'), imagem: col('imagem') };
+  ['codigo', 'nome', 'genero', 'familia', 'notas', 'p60', 'p100'].forEach(function (k) { if (C[k] < 0) throw new Error('Não achei todas as colunas na PEFUMES. Confira os títulos da linha 1 ou chame o Claude.'); });
+  const problemas = [], todos = [];
+  linhas.slice(1).forEach(function (l, i) {
+    const cru = function (k) { return C[k] < 0 ? '' : String(l[C[k]] == null ? '' : l[C[k]]); };
+    const p = { linha: i + 2, codigo: cru('codigo').trim().toUpperCase(), inspiracao: cru('nome').trim(), genero: cru('genero').trim(), cru: cru };
+    if (!p.codigo && !p.inspiracao) return;
+    p.escondido = /^(nao|n|false|0|ocult[oa]|naovisivel|invisivel)$/.test(chaveDoNome_(cru('visivel')));
+    p.venda = !/falta|esgotado|indisponivel|teste|producao|breve/.test(chaveDoNome_(cru('disp')));
+    todos.push(p);
+  });
+  if (!todos.length) throw new Error('A PEFUMES veio vazia. Nada foi conferido. Tente de novo.');
+  const por = function (p, grave, tipo, valor, achei, fazer) {
+    problemas.push({ codigo: p.codigo, nome: p.inspiracao, achei: achei, fazer: fazer, linha: p.linha, grave: grave, chave: [p.codigo || 'linha', tipo, valor].join('|') });
+  };
+  const contar = function (lista) { const n = {}; lista.forEach(function (x) { if (x) n[x] = (n[x] || 0) + 1; }); return n; };
+  const codigos = contar(todos.map(function (p) { return p.codigo; }));
+  const visiveis = todos.filter(function (p) { return !p.escondido; });
+  const nomes = contar(visiveis.map(function (p) { return p.inspiracao && chaveDoNome_(p.inspiracao) + '|' + pastaDoGenero_(p.genero); }));
+  const palavras = function (t) { return t.split(/[\s,;.\/]+/).filter(function (x) { return x.length > 3; }); };
+  const notasDe = function (t) { return t.replace(/notas?\s+de\s+(topo|sa[ií]da|cora[çc][aã]o|fundo)\s*(s[aã]o|[eé])?\s*:?/gi, ',').split(/[,.;]|\s+e\s+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 3 && x.length < 40; }); };
+  const familias = grafias_([].concat.apply([], visiveis.map(function (p) { return palavras(p.cru('familia')); })));
+  const casas = grafias_(visiveis.map(function (p) { return p.cru('casa').trim(); }));
+  const notas = grafias_([].concat.apply([], visiveis.map(function (p) { return notasDe(p.cru('notas')); })));
+
+  todos.forEach(function (p) {
+    if (!p.codigo) return por(p, true, 'codigo', p.inspiracao, 'Está sem código', 'Preencha o Código.');
+    if (codigos[p.codigo] > 1) por(p, true, 'repetido', p.codigo, 'O código ' + p.codigo + ' está em ' + codigos[p.codigo] + ' linhas', 'Deixe cada código em uma linha só.');
+    if (p.escondido) return; // o cliente não vê
+    if (!/^(AB[MFU]\d{3}|TESTE\s*\d+)$/.test(p.codigo)) por(p, true, 'formato', p.codigo, 'Código fora do padrão: ' + p.codigo, 'O padrão é ABM, ABF ou ABU e 3 números, sem espaço.');
+    if (!p.inspiracao) por(p, true, 'nome', '', 'Está sem o nome (Inspiração)', 'Preencha a coluna Inspiração.');
+    else if (nomes[chaveDoNome_(p.inspiracao) + '|' + pastaDoGenero_(p.genero)] > 1) por(p, false, 'nome-repetido', p.inspiracao, 'Outro perfume do mesmo gênero tem este nome', 'Confira se não foi cadastrado duas vezes.');
+    const pasta = pastaDoGenero_(p.genero), letra = { F: 'femininos', M: 'masculinos', U: 'unissex' }[p.codigo.indexOf('AB') === 0 ? p.codigo.charAt(2) : ''];
+    if (!pasta) por(p, true, 'genero', p.genero, p.genero ? 'Gênero que o site não conhece: ' + p.genero : 'Está sem gênero', 'Use Feminino, Masculino ou Unissex.');
+    else if (letra && letra !== pasta) por(p, false, 'genero-codigo', p.genero, 'O código ' + p.codigo.slice(0, 3) + ' não combina com o gênero ' + p.genero, 'Confira o código e o gênero.');
+    if (!p.cru('imagem').trim() && semFoto(p)) por(p, true, 'foto', '', 'Está sem foto no site', 'Envie a foto pelo menu 9 desta planilha.');
+
+    // preços: só de perfume à venda
+    if (p.venda) {
+      const v = {};
+      ['60', '100'].forEach(function (ml) {
+        const texto = p.cru('p' + ml).trim(), marcado = /^(sim|s|1|true|yes)$/.test(chaveDoNome_(p.cru('t' + ml)));
+        v[ml] = preco_(texto);
+        if (texto && !v[ml] && !/^(nao|n)$/.test(chaveDoNome_(texto)) && /\d|[a-z]{3}/i.test(texto)) por(p, true, 'preco' + ml, texto, 'Preço de ' + ml + ' ml que não dá para ler: ' + texto, 'Escreva só o valor. Ex.: 92,00.');
+        else if (marcado && !v[ml]) por(p, true, 'preco' + ml, '', 'Está sem o preço de ' + ml + ' ml', 'Preencha o preço.');
+      });
+      if (!v['60'] && !v['100'] && !problemas.some(function (x) { return x.linha === p.linha && x.chave.indexOf('|preco') > 0; })) por(p, true, 'preco', '', 'Está sem preço', 'Preencha o preço de 60 ml ou de 100 ml.');
+      if (v['60'] && v['100'] && v['60'] >= v['100']) por(p, true, 'preco-trocado', v['60'] + '/' + v['100'], 'O de 60 ml não está mais barato que o de 100 ml', 'Confira os dois preços.');
+      p.preco = v;
+    }
+
+    const familia = p.cru('familia').trim(), texto = p.cru('notas').trim();
+    if (!familia) por(p, true, 'familia', '', 'Está sem família olfativa', 'Preencha a coluna Família.');
+    palavras(familia).forEach(function (x) { const certo = familias(x); if (certo) por(p, false, 'familia', x, 'Família escrita diferente: ' + x, 'Nos outros perfumes está ' + certo + '.'); });
+    const casa = p.cru('casa').trim(), casaCerta = casas(casa);
+    if (casaCerta) por(p, false, 'casa', casa, 'Casa escrita diferente: ' + casa, 'Nos outros perfumes está ' + casaCerta + '.');
+    if (!texto) por(p, true, 'notas', '', 'Está sem as notas', 'Preencha a coluna Notas.');
+    else {
+      const faltam = [['topo', '(?:topo|sa[ií]da)'], ['coração', 'cora[çc][aã]o'], ['fundo', 'fundo']].filter(function (n) { return !new RegExp('notas?\\s+de\\s+' + n[1] + '\\s*(?:s[aã]o|[eé])?\\s*:\\s*[^.]+', 'i').test(texto); }).map(function (n) { return n[0]; });
+      if (faltam.length) por(p, false, 'notas', faltam.join('+'), 'O site não achou as notas de ' + faltam.join(', '), 'O padrão é: "As notas de topo são: ... As notas de coração são: ... As notas de fundo são: ..." (com os dois pontos).');
+      const vistas = {};
+      notasDe(texto).forEach(function (x) { const certo = notas(x); if (certo && !vistas[x]) { vistas[x] = true; por(p, false, 'nota', x, 'Nota escrita diferente: ' + x, 'Nos outros perfumes está ' + certo + '.'); } });
+    }
+    ['nome', 'casa', 'familia'].forEach(function (k) { if (/\S\s{2,}\S/.test(p.cru(k))) por(p, false, 'espaco', k, 'Espaço sobrando em "' + p.cru(k).trim() + '"', 'Deixe um espaço só entre as palavras.'); });
+  });
+
+  // preço muito longe do normal (um número a mais ou a menos)
+  ['60', '100'].forEach(function (ml) {
+    const v = todos.filter(function (p) { return p.preco && p.preco[ml]; }), l = v.map(function (p) { return p.preco[ml]; }).sort(function (a, b) { return a - b; }), meio = l[l.length >> 1];
+    if (l.length >= 10) v.forEach(function (p) { if (p.preco[ml] < meio / 2 || p.preco[ml] > meio * 2) por(p, true, 'preco-longe' + ml, p.preco[ml], 'Preço de ' + ml + ' ml muito diferente dos outros: ' + p.cru('p' + ml).trim(), 'Confira se não faltou ou sobrou um número.'); });
+  });
+  problemas.sort(function (a, b) { return (b.grave ? 1 : 0) - (a.grave ? 1 : 0) || a.linha - b.linha; });
+  return { problemas: problemas, total: todos.length };
+}
+
+function preco_(t) {
+  let n = String(t).replace(/[^\d.,]/g, '');
+  if (n.indexOf(',') >= 0) n = n.replace(/\./g, '').replace(',', '.');
+  n = parseFloat(n);
+  return n > 0 ? n : 0;
+}
+
+/** Devolve uma função: palavra → como ela costuma ser escrita, só quando esta escrita é rara e quase igual a uma comum. */
+function grafias_(lista) {
+  const vezes = {}, porChave = {};
+  lista.forEach(function (x) { if (x) vezes[x] = (vezes[x] || 0) + 1; });
+  Object.keys(vezes).forEach(function (x) { const k = chaveDoNome_(x); (porChave[k] = porChave[k] || []).push(x); });
+  const soma = function (k) { return porChave[k].reduce(function (s, x) { return s + vezes[x]; }, 0); };
+  const melhor = function (k) { return porChave[k].slice().sort(function (a, b) { return vezes[b] - vezes[a]; })[0]; };
+  const comuns = Object.keys(porChave).filter(function (k) { return soma(k) >= 3; });
+  return function (x) {
+    const k = chaveDoNome_(x);
+    if (!k || !porChave[k]) return '';
+    const m = melhor(k);
+    if (m.toLowerCase() !== x.toLowerCase() && vezes[m] >= 3 && vezes[m] >= vezes[x] * 3) return m; // só muda acento, hífen ou espaço
+    if (soma(k) > 1 || k.length < 6) return '';
+    const perto = comuns.filter(function (c) { return c !== k && c.charAt(0) === k.charAt(0) && umaLetra_(k, c); })[0];
+    return perto ? melhor(perto) : '';
+  };
+}
+
+/** Uma letra a mais, a menos ou trocada. Final a/o ou plural (Amadeirada, Rosas) é outra forma da palavra, não erro. */
+function umaLetra_(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) && !(i === a.length - 1 && /[ao]/.test(a[i]) && /[ao]/.test(b[i]));
+  const longa = a.length > b.length ? a : b, curta = a.length > b.length ? b : a;
+  return longa.slice(i + 1) === curta.slice(i) && !(i === curta.length && longa[i] === 's');
+}
 
 function aba_(nome) {
   const ss = SpreadsheetApp.getActive();
