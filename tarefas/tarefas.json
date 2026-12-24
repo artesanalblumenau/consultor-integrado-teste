@@ -941,16 +941,16 @@
   {
    "n": 155,
    "tarefa": "Textos das Informações (Como comprar, Entrega, Dúvidas, Agendamento, Sobre loja) e número do WhatsApp editáveis pela planilha MENSAGENS DO SITE",
-   "quem": "Luciano",
-   "quando": "Publicada: colar o código na MENSAGENS DO SITE (Nova versão), preparar a aba Informações e testar",
-   "situacao": "falta",
-   "data": ""
+   "quem": "",
+   "quando": "",
+   "situacao": "feito",
+   "data": "24/12/2026"
   },
   {
    "n": 156,
    "tarefa": "Trocar o nome da IA do consultor pela planilha, com teste antes de valer (o Google desliga o Gemini 3.1 Flash Lite em 07/05/2027; fazer até março)",
    "quem": "Claude",
-   "quando": "Depois da 155 (discutir antes)",
+   "quando": "Discutir antes",
    "situacao": "falta",
    "data": ""
   }
