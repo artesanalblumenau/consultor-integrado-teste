@@ -6,6 +6,18 @@
     <script id="ab-endereco-errado">
       if (location.pathname !== '/' && new URLSearchParams(location.search).get('ab-embed') !== '1') location.replace('/' + location.search);
     </script>
+    <!-- WhatsApp trocado na planilha (aba Informações): os links do chat seguem o número que a loja leu (localStorage). -->
+    <script id="ab-whatsapp-do-chat">
+      ['pointerdown', 'focusin', 'contextmenu', 'click'].forEach(function (ev) {
+        document.addEventListener(ev, function (e) {
+          try {
+            var a = e.target.closest('a[href*="wa.me/5547999321202"]');
+            var n = a && String((JSON.parse(localStorage.getItem('abInformacoes') || 'null') || {}).whatsapp || '');
+            if (a && /^55[1-9]\d(9\d{8}|[2-5]\d{7})$/.test(n)) a.href = a.href.replace('wa.me/5547999321202', 'wa.me/' + n);
+          } catch (x) { /* fica o número de sempre */ }
+        }, true);
+      });
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AB · Consultor Olfativo — Artesanal Blumenau</title>
     <meta

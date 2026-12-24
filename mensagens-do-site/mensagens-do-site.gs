@@ -21,6 +21,7 @@
 //   Com essas linhas, as antigas "Frete 1 frasco" / "Frete 2 frascos" não valem mais (pode apagar).
 //   "Frete seguro" = só lembrete: o SEGURO É AUTOMÁTICO (o site declara o valor dos perfumes do carrinho).
 // Menu "Frete AB" → "Preparar linhas do frete" cria as linhas do frete que faltarem (inclusive as 3 de peso). A coluna F avisa se algo está escrito errado.
+// INFORMAÇÕES E WHATSAPP (Luciano, 24/12/2026): aba "Informações" (menu "Informações AB"); explicação no fim deste código.
 // TEMAS POR DATA (Luciano, 19/12/2026; lido pela página, bloco "MOTOR DE TEMAS" do public/site/index.html):
 //   Aba "Temas" (criada pelo menu "Temas AB" → "Preparar aba Temas"):
 //   B1 = Controle: AUTOMÁTICO (segue as datas e a Situação de cada linha) / um tema (fica ligado agora) / DESLIGADO.
@@ -244,6 +245,12 @@ function doGet() {
     resposta.corDoSite = temasDaAba.corLivre;
   }
 
+  // Textos das Informações e WhatsApp (aba "Informações"). Um erro nela nunca derruba o letreiro, o frete e os temas.
+  try {
+    const info = lerAbaInformacoes_();
+    if (info) resposta.informacoes = { ativo: info.ativo, whatsapp: info.whatsapp, paginas: info.paginas, perguntas: info.perguntas };
+  } catch (e) { /* o site usa os textos dele */ }
+
   return ContentService
     .createTextOutput(JSON.stringify(resposta))
     .setMimeType(ContentService.MimeType.JSON);
@@ -261,6 +268,11 @@ function onOpen() {
     .createMenu("Temas AB")
     .addItem("Preparar aba Temas", "prepararAbaTemas")
     .addItem("Conferir aba Temas", "conferirTemas")
+    .addToUi();
+  SpreadsheetApp.getUi()
+    .createMenu("Informações AB")
+    .addItem("Preparar aba Informações", "prepararAbaInformacoes")
+    .addItem("Conferir aba Informações", "conferirInformacoes")
     .addToUi();
 }
 
@@ -394,6 +406,7 @@ function onEdit(e) {
   if (!e || !e.range) return;
   if (e.range.getSheet().getName() === ABA_TEMAS) arrumarDatasDigitadas_(e.range);   // 08082027 vira 08/08/2027
   if (e.range.getSheet().getName() === ABA_TEMAS) { conferirTemas(); return; }
+  if (e.range.getSheet().getName() === ABA_INFO) { conferirInformacoes(); return; }
   if (e.range.getSheet().getIndex() !== 1) return;
   const linha = e.range.getRow();
   const campo = campoSemAcento_(e.range.getSheet().getRange(linha, 1).getDisplayValue());
@@ -850,4 +863,131 @@ function conferirTemas() {
     texto = TEMAS_PRONTOS_NO_SITE.indexOf(deHoje) === -1 ? achado + " (ainda não existe no site: fica sem tema)" : achado;
   }
   aba.getRange(2, 2).setValue(texto);
+}
+
+// ---------------- Textos das Informações e número do WhatsApp (Luciano, 24/12/2026, tarefa 155) ----------------
+// Aba "Informações": B1 liga/desliga os textos daqui no site; B2 e B3 = o WhatsApp dos pedidos, escrito DUAS vezes
+// (só vale se as duas forem iguais: um número errado mandaria os pedidos para outra pessoa).
+// Da linha 6 em diante: uma linha por página e uma linha "Pergunta" para cada dúvida frequente.
+// Célula vazia = o site usa o texto dele. "-" = deixar sem nada. No texto: "# " subtítulo, "- " item da lista, *dourado*.
+// Quem monta a página é o bloco "ab-informacoes" do public/site/index.html (teste: src/domain/informacoesPlanilha.test.ts).
+
+const ABA_INFO = "Informações";
+const LINHA_TITULOS_INFO = 4;
+const PRIMEIRA_LINHA_INFO = 6;
+const PAGINAS_INFO = { "agendamento presencial": "agendamento", "como comprar": "comprar", "entrega e retirada": "entrega", "duvidas frequentes": "duvidas", "sobre loja": "sobre-loja" };
+const LIMITES_INFO = { titulo: 60, card: 160, abertura: 200, texto: 3000, botao: 40, perguntas: 25 };
+// Os textos que estavam no site em 24/12/2026 (iguais, letra por letra; o teste confere).
+const TEXTOS_INFO = [
+  ["Agendamento presencial", "Agendamento presencial", "Experimente nossos perfumes com tranquilidade, em um horário combinado.", "Experimente nossos perfumes com tranquilidade, em um horário combinado.",
+    "# Como funciona?\nNão temos uma loja física aberta ao público, mas você pode agendar um horário para experimentar nossos perfumes antes de comprar.\nO atendimento é realizado com horário combinado em Blumenau.", "Agendar pelo WhatsApp"],
+  ["Como comprar", "Como comprar", "Veja o passo a passo para fazer seu pedido, pelo catálogo e WhatsApp.", "Faça seu pedido de forma simples pelo catálogo e WhatsApp.",
+    "# Passo a passo\n- Escolha a fragrância no catálogo.\n- Selecione o tamanho desejado disponível no produto.\n- O WhatsApp será aberto para você confirmar seu pedido.\n- Combinaremos os detalhes do pedido e do pagamento pelo atendimento.\n# Formas de pagamento\nAceitamos *Pix, cartão de crédito e dinheiro.*", "Falar pelo WhatsApp"],
+  ["Entrega e retirada", "Entrega e retirada", "Confira as opções para receber seu pedido ou combinar a retirada.", "Confira as opções para receber seu pedido ou combinar a retirada.",
+    "# Opções disponíveis\n- *Retirada no local:* sem custo, com horário agendado.\n- *Entrega por motoboy:* com taxa de entrega.\n- *Envio para outras cidades:* por Correios ou transportadora, conforme o caso.\nO valor da entrega ou do frete é confirmado conforme o endereço e a opção escolhida.", "Consultar pelo WhatsApp"],
+  ["Sobre loja", "Sobre loja", "Saiba como funciona nosso atendimento em Blumenau.", "",
+    "Não temos loja física, mas atendemos presencialmente em Blumenau somente com horário marcado. Assim, você pode conhecer e experimentar nossos perfumes antes de comprar. Entre em contato pelo WhatsApp para agendar sua visita!", "Agendar pelo WhatsApp"],
+  ["Dúvidas frequentes", "Dúvidas frequentes", "Respostas rápidas às dúvidas mais comuns sobre nossos perfumes e pedidos.", "Respostas rápidas às dúvidas mais comuns sobre nossos perfumes e pedidos.", "", ""]
+];
+const PERGUNTAS_INFO = [
+  ["Qual a diferença entre contratipo e perfume original?", "Os contratipos são fragrâncias inspiradas em referências olfativas conhecidas, com identidade e apresentação próprias."],
+  ["Qual é a fixação dos perfumes?", "A duração de um perfume, seja ele contratipo ou original, é uma experiência única para cada pessoa. O tipo de pele (mais ou menos oleosa), a temperatura corporal, a hidratação da pele e o ambiente em que a pessoa está afetam a fixação. Por isso, a performance do perfume pode ser diferente em cada um. A melhor forma de garantir uma maior fixação é hidratar bem a pele antes de aplicar o perfume.\nÉ importante lembrar que, assim como os originais, a fixação dos nossos contratipos varia. Temos perfumes que podem durar de 4 a 12 horas ou mais, dependendo não só da sua pele, mas também das notas e da composição de cada fragrância."],
+  ["Quais são as formas de pagamento?", "Aceitamos Pix, cartão de crédito e dinheiro."],
+  ["Vocês enviam para outras cidades?", "Sim. O envio pode ser feito por Correios ou transportadora, conforme o destino e a opção combinada."],
+  ["Aviso sobre marcas e imagens de referência", "As imagens, fotografias e nomes de marcas exibidos em nosso catálogo são utilizados exclusivamente como referência visual e olfativa, com a finalidade de facilitar a identificação das fragrâncias que inspiram nossos produtos.\nA Artesanal Blumenau é uma marca independente e não possui qualquer vínculo, associação, parceria, autorização ou representação oficial das marcas mencionadas ou de seus respectivos fabricantes e titulares.\nNossos produtos são fragrâncias autorais inspiradas em referências do mercado, comercializadas sob a identidade da Artesanal Blumenau, não sendo produtos originais, licenciados ou fabricados pelas marcas citadas.\nTodas as marcas, nomes e imagens de terceiros pertencem aos seus respectivos titulares."]
+];
+
+// "(47) 99932-1202", "47 999321202" ou "+55 47 ..." → "5547999321202"; o que não for número de telefone do Brasil → "".
+function whatsappLimpo_(v) {
+  let n = String(v == null ? "" : v).replace(/\D/g, "");
+  if (n.length === 10 || n.length === 11) n = "55" + n;
+  return /^55[1-9]\d(9\d{8}|[2-5]\d{7})$/.test(n) ? n : "";
+}
+
+// Lê a aba → { ativo, whatsapp, paginas, perguntas, linhas }; sem a aba → null. "linhas" é só para os avisos.
+function lerAbaInformacoes_() {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_INFO);
+  if (!aba) return null;
+  const topo = aba.getRange(1, 2, 3, 1).getDisplayValues().map(function (l) { return String(l[0]).trim(); });
+  const n1 = whatsappLimpo_(topo[1]), n2 = whatsappLimpo_(topo[2]);
+  const r = { ativo: campoSemAcento_(topo[0]) === "ativo", whatsapp: n1 && n1 === n2 ? n1 : "", paginas: {}, perguntas: [], linhas: [], topo: topo };
+  const ultima = aba.getLastRow();
+  if (ultima < PRIMEIRA_LINHA_INFO) return r;
+  aba.getRange(PRIMEIRA_LINHA_INFO, 1, ultima - PRIMEIRA_LINHA_INFO + 1, 6).getDisplayValues().forEach(function (l, i) {
+    const c = l.map(function (v) { return String(v == null ? "" : v).trim(); }), tipo = campoSemAcento_(c[0]), linha = PRIMEIRA_LINHA_INFO + i;
+    if (!c.join("")) return;
+    const p = { titulo: c[1], card: c[2], abertura: c[3], texto: c[4], botao: c[5] };
+    let aviso = avisoDoTextoInfo_(p);
+    if (tipo === "pergunta") {
+      if (!p.titulo || !p.texto) aviso = "Não aparece: falta a " + (p.titulo ? "resposta (coluna E)" : "pergunta (coluna B)") + ".";
+      else if (r.perguntas.length >= LIMITES_INFO.perguntas) aviso = "Não aparece: o limite é " + LIMITES_INFO.perguntas + " perguntas.";
+      else r.perguntas.push({ p: p.titulo.slice(0, 160), r: p.texto.slice(0, LIMITES_INFO.texto) });
+    } else if (PAGINAS_INFO[tipo] && !r.paginas[PAGINAS_INFO[tipo]]) {
+      Object.keys(p).forEach(function (k) { p[k] = p[k].slice(0, LIMITES_INFO[k]); });
+      r.paginas[PAGINAS_INFO[tipo]] = p;
+    } else {
+      aviso = PAGINAS_INFO[tipo] ? "Página repetida: vale a primeira linha." : "Não conheço esta página. Na coluna A use o nome original ou a palavra Pergunta.";
+    }
+    r.linhas.push({ linha: linha, aviso: aviso || "OK" });
+  });
+  return r;
+}
+
+function avisoDoTextoInfo_(p) {
+  const longo = Object.keys(p).filter(function (k) { return p[k].length > LIMITES_INFO[k] && k !== "titulo"; })[0];
+  if (longo) return "Texto comprido demais: o site corta depois de " + LIMITES_INFO[longo] + " letras.";
+  if (p.texto.split("\n").some(function (l) { return l.split("*").length % 2 === 0; })) return "Confira o asterisco: para ficar dourado, um no começo e outro no fim, na mesma linha.";
+  return "";
+}
+
+function prepararAbaInformacoes() {
+  const planilha = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = planilha.getSheetByName(ABA_INFO);
+  const nova = !aba;
+  if (nova) aba = planilha.insertSheet(ABA_INFO, planilha.getSheets().length); // no fim: a 1ª aba continua sendo a do site
+  if (nova) {
+    aba.getRange(1, 1, 200, 6).setNumberFormat("@"); // texto puro: "- item" e o telefone ficam como foram escritos
+    aba.getRange(1, 1, 3, 3).setValues([
+      ["Textos desta aba no site", "ATIVO", ""],
+      ["WhatsApp dos pedidos", "", ""],
+      ["Repita o WhatsApp", "", ""]
+    ]);
+  }
+  aba.getRange(1, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).build());
+  aba.getRange(LINHA_TITULOS_INFO, 1, 2, 7).setValues([
+    ["Página", "Título", "Frase no card", "Frase embaixo do título", "Texto", "Botão do WhatsApp", "Aviso"],
+    ["Não mudar. Dúvida nova: escreva Pergunta numa linha nova", "Título da página, ou a pergunta", "Aparece na Central de Informações", "Aparece no alto da página",
+      "Uma linha para cada parágrafo (Ctrl + Enter pula linha). # no começo = subtítulo. - no começo = item da lista. *assim* = dourado",
+      "O que está escrito no botão", "O script confere e avisa aqui"]
+  ]);
+  const lida = lerAbaInformacoes_();
+  const linhas = TEXTOS_INFO.filter(function (t) { return !lida.paginas[PAGINAS_INFO[campoSemAcento_(t[0])]]; });
+  if (nova) PERGUNTAS_INFO.forEach(function (p) { linhas.push(["Pergunta", p[0], "", "", p[1], ""]); }); // só na 1ª vez: pergunta apagada por ele não volta
+  if (linhas.length) aba.getRange(Math.max(aba.getLastRow() + 1, PRIMEIRA_LINHA_INFO), 1, linhas.length, 6).setValues(linhas);
+
+  const n = Math.max(aba.getLastRow() - PRIMEIRA_LINHA_INFO + 1, 1);
+  aba.getRange(1, 1, 3, 1).setFontWeight("bold");
+  aba.getRange(LINHA_TITULOS_INFO, 1, 1, 7).setFontWeight("bold");
+  aba.getRange(LINHA_TITULOS_INFO + 1, 1, 1, 7).setFontStyle("italic").setFontColor("#777777").setWrap(true);
+  aba.getRange(PRIMEIRA_LINHA_INFO, 1, n, 7).setWrap(true).setVerticalAlignment("top");
+  [170, 220, 240, 240, 560, 170, 260].forEach(function (largura, i) { aba.setColumnWidth(i + 1, largura); });
+  aba.setFrozenRows(LINHA_TITULOS_INFO + 1);
+  conferirInformacoes();
+}
+
+function conferirInformacoes() {
+  const planilha = SpreadsheetApp.getActiveSpreadsheet(), aba = planilha.getSheetByName(ABA_INFO);
+  if (!aba) return;
+  const r = lerAbaInformacoes_(), n1 = whatsappLimpo_(r.topo[1]), n2 = whatsappLimpo_(r.topo[2]);
+  let numero;
+  if (!r.topo[1] && !r.topo[2]) numero = "Vazio: o site usa o número de sempre, (47) 99932-1202.";
+  else if (!n1) numero = "NÃO VALE: escreva com DDD, ex.: (47) 99932-1202. O site continua com o número de sempre.";
+  else if (n1 !== n2) numero = "NÃO VALE: os dois números não são iguais. O site continua com o número de sempre.";
+  else numero = "OK: os pedidos vão para (" + n1.slice(2, 4) + ") " + n1.slice(4, -4) + "-" + n1.slice(-4) + ". Faça um pedido de teste.";
+  aba.getRange(1, 3, 3, 1).setValues([
+    [r.ativo ? "O site mostra os textos daqui. Para ver antes do cliente: DESATIVADO e o endereço do site com ?textos=previa no fim" : "DESATIVADO: o site mostra os textos antigos dele. Você vê os daqui com ?textos=previa no fim do endereço"],
+    [numero],
+    ["Escreva o mesmo número nas duas linhas. É a segurança contra número errado"]
+  ]);
+  r.linhas.forEach(function (l) { aba.getRange(l.linha, 7).setValue(l.aviso); });
 }

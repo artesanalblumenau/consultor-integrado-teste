@@ -1,5 +1,5 @@
 import { loadApprovedSeaNotes } from './approvedNotes.ts';
-import { sheetSaysConsultantOff } from './consultorSheetSwitch.ts';
+import { sheetSaysConsultantOff, trocarWhatsapp } from './consultorSheetSwitch.ts';
 import {
   mapGeminiErrorToFriendlyResponse,
   validateChatApiRequest,
@@ -95,7 +95,7 @@ const ipAbuseLimiter = new ChatRateLimiter({
 const modelBreaker = new CircuitBreaker();
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), {
+  return new Response(trocarWhatsapp(JSON.stringify(body)), {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
   });

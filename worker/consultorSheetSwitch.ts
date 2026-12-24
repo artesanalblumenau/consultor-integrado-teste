@@ -11,9 +11,18 @@ const FAIL_TTL_MS = 30_000;
 const TIMEOUT_MS = 3_000;
 
 let cache: { url: string; until: number; off: boolean } | null = null;
+/** WhatsApp dos pedidos trocado na aba "Informações" (Luciano 24/12); '' = o de sempre. Falha na leitura guarda o último lido. */
+let whatsapp = '';
+const NUMERO_DO_SITE = '5547999321202';
 
 export function resetSheetSwitchCache(): void {
   cache = null;
+  whatsapp = '';
+}
+
+/** Troca o número da loja no texto da resposta do chat (JSON), quando o Luciano escolheu outro na planilha. */
+export function trocarWhatsapp(texto: string): string {
+  return whatsapp && whatsapp !== NUMERO_DO_SITE ? texto.replaceAll(`wa.me/${NUMERO_DO_SITE}`, `wa.me/${whatsapp}`) : texto;
 }
 
 async function readSheet(url: string): Promise<{ off: boolean; ok: boolean }> {
@@ -24,7 +33,9 @@ async function readSheet(url: string): Promise<{ off: boolean; ok: boolean }> {
   try {
     const res = await Promise.race([fetch(url, { redirect: 'follow' }), timeout]);
     if (!res.ok) throw new Error(`planilha respondeu ${res.status}`);
-    const data = (await Promise.race([res.json(), timeout])) as { statusConsultor?: unknown };
+    const data = (await Promise.race([res.json(), timeout])) as { statusConsultor?: unknown; informacoes?: { whatsapp?: unknown } | null };
+    const numero = String(data?.informacoes?.whatsapp ?? '');
+    whatsapp = /^55[1-9]\d(9\d{8}|[2-5]\d{7})$/.test(numero) ? numero : '';
     const status = String(data?.statusConsultor ?? '').trim().toLowerCase();
     return { off: status === 'desativado', ok: true };
   } catch (error) {
