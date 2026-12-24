@@ -7,5 +7,6 @@ console.log('logo nova na pagina:', h.includes('/site/imagens/logo-artesanal.web
 console.log('topo do computador:', h.includes('Topo do computador (Luciano 24/12, tarefa 149)'));
 console.log('cards alinhados:', h.includes('#perfumesListContainer > :not([hidden]) ~ :not([hidden])'));
 console.log('parada pelo cabecalho:', h.includes('--ab-parada'));
+console.log('rodape alinhado:', h.includes('ab-rodape-alinhado'));
 const l = await fetch(BASE + '/site/imagens/logo-artesanal.webp?x=' + Date.now());
 console.log('arquivo da logo', l.status, l.headers.get('content-type'), (await l.arrayBuffer()).byteLength);
