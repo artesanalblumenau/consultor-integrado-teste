@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM012_CK_One.webp",
+   "sha": "b66f21f8db6059eaa54e3a5fdd369e696e571c22",
+   "nome": "ABM012 CK One",
+   "quando": "24/12/2026 08:45"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM052_Drakkar_Noir.webp",
    "sha": "d147d7209aeb5e43be8bff7c2968610ba39d6661",
    "nome": "ABM052 Drakkar Noir",
