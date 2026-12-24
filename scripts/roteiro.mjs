@@ -1,5 +1,5 @@
 // Roteiro de conversas contra o site de teste (não publica nada). Igual à tela: guarda histórico e perfumes mostrados.
-const U = 'https://consultor-integrado-teste.artesanalblumenau.workers.dev';
+const U = 'https://catalogo.artesanalblumenau.workers.dev';
 const W = 'Olá! Sou o AB, consultor olfativo da Artesanal Blumenau. Como posso ajudar você a encontrar seu próximo perfume?';
 const P = { goalLabel: null, occasionLabel: null, familyLabel: null, intensityLabel: null, recipientLabel: null, referenceNote: null, occasionTag: null, preferredFamily: null, preferredIntensity: null, genderHint: null };
 const conversas = [

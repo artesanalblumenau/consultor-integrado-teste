@@ -14,4 +14,4 @@ jobs:
         with:
           node-version: 22
       - name: "Conferir o topo novo (so leitura, nao publica)"
-        run: node scripts/conferir-topo.mjs
+        run: node scripts/conferir-informacoes.mjs && node scripts/roteiro.mjs
