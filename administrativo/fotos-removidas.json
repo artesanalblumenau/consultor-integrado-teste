@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/masculinos/ABM058_Bitter_Peach.webp",
+   "sha": "d1ea25ec072621a6dd1d4eb0543d4bef7461a463",
+   "nome": "ABM058 Bitter Peach",
+   "quando": "24/12/2026 08:43"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM069_Kalemat.webp",
    "sha": "21832032933c5e7f6ca06b44ef1a4c799458966c",
    "nome": "ABM069 Kalemat",
