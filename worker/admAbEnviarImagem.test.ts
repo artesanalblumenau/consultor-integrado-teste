@@ -168,3 +168,46 @@ test('trava: só imagem e só nas pastas de imagem', () => {
   for (const ruim of ['public/site/index.html', 'worker/index.ts', 'public/site/imagens/femininos/a.js', 'public/site/imagens/femininos/../../x.webp', 'public/site/imagens/temas/natal/treno.webp', 'public/site/banners/11.webp', 'public/site/imagens/previa-link.jpg'])
     assert.throws(() => ctx.travaDoDestino_(ruim), /Trava/, ruim);
 });
+
+// Luciano 24/12 08h00, no 1º teste dele: "ele tem que remover o fundo já" e "ajustar o tamanho padrão para ficar tudo igual".
+const tela = gs.slice(gs.indexOf('const TELA_ENVIAR'));
+const recorte = tela.slice(tela.indexOf('function tirarFundo('), tela.indexOf('function tela(l,a)'));
+const tirarFundo = new Function(recorte + ';return tirarFundo')() as (d: Uint8ClampedArray, w: number, h: number, modo: string) => { ok: boolean; motivo?: string; dados: Uint8ClampedArray };
+
+/** Foto de mentira: frasco escuro com rótulo branco no meio, em cima de um fundo. */
+function foto(fundo: (x: number, y: number) => number[], w = 200, h = 300) {
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const frasco = x >= 50 && x < 150 && y >= 40 && y < 260, rotulo = x >= 70 && x < 130 && y >= 120 && y < 180;
+    d.set([...(rotulo ? [255, 255, 255] : frasco ? [40, 30, 60] : fundo(x, y)), 255], (y * w + x) * 4);
+  }
+  return d;
+}
+const alfa = (d: Uint8ClampedArray, x: number, y: number) => d[(y * 200 + x) * 4 + 3];
+
+test('recorte: fundo liso (branco, cinza ou colorido) sai; frasco e rótulo branco ficam', () => {
+  for (const cor of [[255, 255, 255], [247, 247, 247], [120, 160, 200]]) for (const modo of ['normal', 'cuidado', 'forte']) {
+    const r = tirarFundo(foto(() => cor), 200, 300, modo);
+    assert.equal(r.ok, true);
+    for (const [x, y] of [[2, 2], [45, 150], [197, 297]]) assert.equal(alfa(r.dados, x, y), 0, `${cor} ${modo}`);
+    for (const [x, y] of [[100, 60], [55, 150], [100, 150]]) assert.equal(alfa(r.dados, x, y), 255, `${cor} ${modo}`);
+  }
+});
+
+test('recorte: sombra clarinha sai no "tirar mais"; foto já transparente e fundo que não é liso não são mexidos', () => {
+  const sombra = tirarFundo(foto((_x, y) => { const v = 255 - Math.round((30 * y) / 300); return [v, v, v]; }), 200, 300, 'forte');
+  assert.equal(alfa(sombra.dados, 100, 280), 0);
+  assert.equal(alfa(sombra.dados, 100, 100), 255);
+  const transparente = foto(() => [0, 0, 0]);
+  for (let i = 0; i < 200 * 300; i++) if (transparente[i * 4] === 0) transparente[i * 4 + 3] = 0;
+  assert.equal(tirarFundo(transparente, 200, 300, 'normal').motivo, 'transparente');
+  assert.equal(tirarFundo(foto((x, y) => ((x >> 4) + (y >> 4)) % 2 ? [90, 20, 20] : [20, 200, 40]), 200, 300, 'normal').motivo, 'fundo');
+});
+
+test('tamanho padrão da foto de perfume e botão de cancelar só a imagem', () => {
+  assert.match(tela, /ALTURA=700,FRASCO=672,RESPIRO=14/); // medido nas 228 fotos do site: 700 de altura, frasco em 96%
+  assert.match(tela, />Cancelar esta imagem</);
+  const cancelar = tela.match(/\$\('cancelar'\)\.addEventListener\('click',function\(\)\{([^]*?)\}\);/)![1];
+  assert.match(cancelar, /limpar\(\);\$\('arquivo'\)\.value=''/);
+  assert.doesNotMatch(cancelar, /codigo|google\.script/, 'o código digitado fica; nada é enviado');
+});
