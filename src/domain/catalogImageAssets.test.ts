@@ -31,8 +31,12 @@ test('local image map stays identical to public/site/index.html and every mapped
     ...Object.entries(LOCAL_CATALOG_IMAGE_MAPS.byCode),
     ...Object.entries(LOCAL_CATALOG_IMAGE_MAPS.unisexByName),
   ];
+  // Só pode faltar a foto que o Luciano tirou de propósito pelo menu 10 da ADM AB (que não deixa tirar foto em uso, 24/12).
+  const removed = new Set<string>(
+    JSON.parse(readFileSync(resolve(projectRoot, 'administrativo/fotos-removidas.json'), 'utf8')).removidas.map((r: { caminho: string }) => r.caminho),
+  );
   const missing = allEntries
-    .filter(([, assetPath]) => !existsSync(resolve(siteRoot, assetPath)))
+    .filter(([, assetPath]) => !existsSync(resolve(siteRoot, assetPath)) && !removed.has(`public/site/${assetPath}`))
     .map(([key, assetPath]) => `${key} -> ${assetPath}`);
 
   assert.deepEqual(missing, [], 'Every code/name in the local image map must point to a real file');

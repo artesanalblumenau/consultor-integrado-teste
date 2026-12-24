@@ -11,7 +11,9 @@ import { PECAS_LIVRE, pecaLivre } from '../src/domain/temaLivre.ts';
 const raiz = new URL('../', import.meta.url);
 const gs = fs.readFileSync(new URL('administrativo/adm-ab.gs', raiz), 'utf8');
 const pagina = fs.readFileSync(new URL('public/site/index.html', raiz), 'utf8');
-const lerPasta = (p: string) => fs.readdirSync(new URL(p + '/', raiz)).map((name) => ({ name, sha: 'sha-' + name }));
+// Fotos usadas nos casos: entram mesmo que um dia o Luciano tire do site de verdade pelo menu 10.
+const SEMPRE = ['femininos/ABF070_Very_Good_Girl.webp', 'masculinos/ABM070_Oud_Wood.png', 'masculinos/Himalaya.webp', 'unissex/Santal 33.webp', 'unissex/Cedar-Chic.webp', 'unissex/Wild_Vetiver.webp', 'unissex/Il Padrino.webp'];
+const lerPasta = (p: string) => [...new Set([...fs.readdirSync(new URL(p + '/', raiz)), ...SEMPRE.filter((f) => p.endsWith('/' + f.split('/')[0])).map((f) => f.split('/')[1])])].map((name) => ({ name, sha: 'sha-' + name }));
 
 const TITULOS = ['Código', 'Casa da Fragrância', 'Inspiração', 'Gênero', 'Árabe', 'Família', 'Notas'];
 const linha = (codigo: string, inspiracao: string, genero: string) => [codigo, '', inspiracao, genero, '', '', ''];

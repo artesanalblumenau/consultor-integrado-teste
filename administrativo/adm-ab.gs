@@ -6,7 +6,7 @@
  * - A chave do GitHub fica só em Configurações do projeto → Propriedades do script → GITHUB_TOKEN.
  *   Nunca numa célula, nunca em mensagem.
  * - Este código só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup, e recusa qualquer outra
- *   branch e qualquer outro nome de backup. A única coisa que ele muda no site são IMAGENS, pelo menu 9, e só nas pastas
+ *   branch e qualquer outro nome de backup. A única coisa que ele muda no site são IMAGENS, pelos menus 9 e 10, e só nas pastas
  *   de fotos de perfume, banners e Tema livre (travaDoDestino_).
  * - A cópia da PEFUMES só LÊ a planilha original; nunca escreve nela.
  */
@@ -42,6 +42,7 @@ function onOpen() {
     .addItem('7. Fazer cópia de segurança da PEFUMES', 'copiarPefumes')
     .addItem('8. Baixar o manual', 'baixarManual')
     .addItem('9. Enviar imagem para o site', 'enviarImagem')
+    .addItem('10. Ver e remover imagens', 'verImagens')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -111,6 +112,7 @@ const DESCRICOES = [
   ['Cópias de segurança da PEFUMES', 'Pasta "Copias de seguranca PEFUMES" no seu Google Drive (menu 7). Guarda as 12 mais novas. Para recuperar: abrir a cópia, copiar o que se perdeu e colar na PEFUMES de verdade. Nunca apagar a PEFUMES nem pôr a cópia no lugar dela: o site só lê a original.'],
   ['Manual do site', 'Menu 8 (Baixar o manual): explica cada planilha, o GitHub, os temas, a fidelidade e o que fazer se der problema. O menu sempre pega a versão mais nova.'],
   ['Enviar imagem para o site', 'Menu 9: foto de perfume, banner ou imagem do Tema livre, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
+  ['Ver e remover imagens', 'Menu 10: mostra todas as fotos de perfume, banners e imagens do Tema livre em miniatura. Procura pelo código ou nome, mostra as que estão sem uso, remove uma por vez e volta uma que foi removida. Foto de perfume que está na PEFUMES não sai.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
 ];
@@ -430,7 +432,7 @@ function gh_(metodo, caminho, dados) {
   const r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + caminho, opcoes);
   const codigo = r.getResponseCode();
   if (codigo >= 200 && codigo < 300) return JSON.parse(r.getContentText() || '{}');
-  const motivo = { 401: 'a chave do GitHub está errada ou venceu', 403: 'a chave não tem permissão para isso', 404: 'não achei (a chave tem acesso a este repositório?)', 409: 'o GitHub recusou por conflito; tente de novo em 1 minuto', 422: 'o GitHub recusou (talvez já exista um backup com este nome; espere 1 minuto)' }[codigo] || 'erro ' + codigo;
+  const motivo = { 401: 'a chave do GitHub está errada ou venceu', 403: 'a chave não tem permissão para isso', 404: 'não achei (a chave tem acesso a este repositório?)', 409: 'o GitHub recusou por conflito; tente de novo em 1 minuto', 422: 'o GitHub recusou (o site mudou agora mesmo, ou já existe um backup com este nome); espere 1 minuto e tente de novo' }[codigo] || 'erro ' + codigo;
   historico_('Erro do GitHub', motivo, metodo + ' ' + caminho);
   throw new Error('GitHub: ' + motivo + '.');
 }
@@ -981,6 +983,205 @@ $('cancelar').addEventListener('click',function(){limpar();$('arquivo').value=''
 $('fundo').addEventListener('change',function(){if(!mostrar)return;$('enviar').disabled=true;try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}});
 $('outra').addEventListener('click',function(){limpar();$('arquivo').value='';$('codigo').value=''});
 campos();
+</script></body></html>`;
+
+// ---------------------------------------------------------------- 10. ver e remover imagens (Luciano 24/12)
+// Janelinha com as fotos em miniatura: procurar pelo código, pelo nome ou só olhando; remover uma por vez; voltar uma removida.
+// Foto usada por um perfume da PEFUMES não sai (nem com Visível = Não): primeiro ele tira a linha da planilha.
+// O registro das removidas (com o endereço da cópia no histórico do GitHub) permite voltar a foto e avisa os testes do site.
+const ARQUIVO_REMOVIDAS = 'administrativo/fotos-removidas.json';
+const TIPOS_IMAGEM = { masculinos: 'Perfumes masculinos', femininos: 'Perfumes femininos', unissex: 'Perfumes unissex', banners: 'Banners', livre: 'Tema livre' };
+
+function verImagens() {
+  const tela = HtmlService.createHtmlOutput(TELA_IMAGENS.replace('/*TIPOS*/', JSON.stringify(TIPOS_IMAGEM)).replace('/*SITE*/', SITE)).setWidth(900).setHeight(720);
+  SpreadsheetApp.getUi().showModalDialog(tela, 'Ver e remover imagens');
+}
+
+/** Tudo o que a janelinha mostra. Só lê. */
+function listarImagens() {
+  const arquivos = arquivosDoSite_();
+  const lista = perfumesDaPlanilha_();
+  if (lista.length < 50 || perdeuPerfumes_(lista.length, Number(PropertiesService.getScriptProperties().getProperty('PEFUMES_QTD') || 0)))
+    throw new Error('A PEFUMES veio com só ' + lista.length + ' perfumes. Por segurança, não mostro o que está sem uso. Confira a planilha e tente de novo.');
+  const mapas = mapasDoSite_(), tem = {}, usos = {}, antigos = {};
+  arquivos.forEach(function (a) { tem[a.path.slice(SITE_IMAGENS.length)] = true; });
+  lista.forEach(function (p) {
+    const foto = fotoFixa_(p, mapas) || candidatosDaFoto_(p).filter(function (c) { return tem[c]; })[0];
+    if (foto) (usos[foto] = usos[foto] || []).push(p.codigo + (p.inspiracao ? ' - ' + p.inspiracao : ''));
+  });
+  Object.keys(mapas.porCodigo).forEach(function (c) { (antigos[mapas.porCodigo[c]] = antigos[mapas.porCodigo[c]] || []).push(c); });
+  const itens = arquivos.map(function (a) { return fichaDaImagem_(a, usos, antigos); }).filter(function (x) { return x; });
+  const removidas = lerRemovidas_().lista.filter(function (r) { return !tem[r.caminho.slice(SITE_IMAGENS.length)]; });
+  return { itens: itens, removidas: removidas };
+}
+
+function fichaDaImagem_(a, usos, antigos) {
+  const curto = a.path.slice(SITE_IMAGENS.length), arquivo = curto.split('/').pop(), semFim = arquivo.replace(/\.[a-z]+$/i, '');
+  const x = { caminho: a.path, sha: a.sha, kb: Math.max(1, Math.round((a.size || 0) / 1024)), arquivo: arquivo, uso: [], pode: true, aviso: '' };
+  if (curto.indexOf('banners/') === 0) {
+    const m = semFim.match(/^(.+?)(-mobile)?$/);
+    x.tipo = 'banners';
+    x.nome = (DATAS_BANNER[m[1]] ? 'Banner de ' + DATAS_BANNER[m[1]] : 'Banner ' + m[1]) + (m[2] ? ' (celular)' : ' (computador)');
+    x.aviso = DATAS_BANNER[m[1]] ? 'Este banner só aparece nas datas da aba Temas.' : 'Este banner está aparecendo no site agora. Se tirar só um dos tamanhos, o site usa o outro no lugar.';
+    return x;
+  }
+  if (curto.indexOf('imagens/temas/livre/') === 0) {
+    x.tipo = 'livre';
+    x.nome = 'Tema livre: ' + (PECAS_TEMA_LIVRE[semFim] || semFim);
+    x.aviso = 'Sem esta imagem, o Tema livre aparece sem ela.';
+    return x;
+  }
+  x.tipo = curto.split('/')[1];
+  x.uso = usos[curto] || [];
+  x.pode = !x.uso.length;
+  x.nome = x.uso.length ? x.uso.join(' / ') : semFim.replace(/#U([0-9a-f]{4})/gi, function (_m, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/_/g, ' ');
+  x.codigos = (antigos[curto] || []).join(' ');
+  x.aviso = x.pode ? 'Nenhum perfume da PEFUMES usa esta foto.' : 'Está em uso por ' + x.uso.join(' e ') + '. Para remover, tire primeiro o perfume da PEFUMES.';
+  return x;
+}
+
+/** Remove UMA imagem. Refaz a conta na hora (a planilha pode ter mudado com a janela aberta). */
+function removerImagem(caminho, shaVisto) {
+  travaDoDestino_(caminho);
+  const tudo = listarImagens();
+  const x = tudo.itens.filter(function (i) { return i.caminho === caminho; })[0];
+  if (!x) throw new Error('Esta imagem já não está no site.');
+  if (!x.pode) throw new Error(x.aviso);
+  if (x.sha !== shaVisto) throw new Error('A imagem mudou enquanto a janela estava aberta. Feche, abra de novo e confira.');
+  if (x.tipo === 'banners' && /\/\d+(-mobile)?\.webp$/.test(caminho) && tudo.itens.filter(function (i) { return i.tipo === 'banners' && /\/\d+(-mobile)?\.webp$/.test(i.caminho); }).length < 2)
+    throw new Error('Este é o último banner normal do site. Envie outro antes de remover.');
+  const reg = lerRemovidas_();
+  const novo = { caminho: caminho, sha: x.sha, nome: x.nome, quando: Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm') };
+  const lista = [novo].concat(reg.lista.filter(function (r) { return r.caminho !== caminho; }));
+  mudarImagem_({ path: caminho, sha: null }, lista, 'Imagem removida pela ADM AB (Luciano): ' + x.nome);
+  historico_('Remover imagem', 'Removida', x.nome + ' (' + caminho.slice(SITE_IMAGENS.length) + ')');
+  return novo;
+}
+
+/** Volta uma imagem removida por este menu, igual ao que era. */
+function voltarImagem(caminho) {
+  travaDoDestino_(caminho);
+  const reg = lerRemovidas_(), r = reg.lista.filter(function (i) { return i.caminho === caminho; })[0];
+  if (!r) throw new Error('Esta imagem não está na lista das removidas.');
+  if (arquivosDoSite_().some(function (a) { return a.path === caminho; })) throw new Error('Já existe uma imagem no lugar desta. Nada foi mudado.');
+  mudarImagem_({ path: caminho, sha: r.sha }, reg.lista.filter(function (i) { return i.caminho !== caminho; }), 'Imagem de volta pela ADM AB (Luciano): ' + r.nome);
+  historico_('Voltar imagem', 'De volta', r.nome + ' (' + caminho.slice(SITE_IMAGENS.length) + ')');
+  return { nome: r.nome };
+}
+
+/** Miniatura de uma removida: ela não está mais no site, vem do histórico do GitHub. */
+function fotoRemovida(caminho) {
+  const r = lerRemovidas_().lista.filter(function (i) { return i.caminho === caminho; })[0];
+  if (!r) return '';
+  return 'data:image/' + caminho.split('.').pop().toLowerCase().replace('jpg', 'jpeg') + ';base64,' + String(gh_('GET', '/git/blobs/' + r.sha).content).replace(/\s/g, '');
+}
+
+function ehImagemDoLuciano_(caminho) { try { travaDoDestino_(caminho); return true; } catch (e) { return false; } }
+
+/** Só as pastas que os menus 9 e 10 podem mexer. */
+function arquivosDoSite_() {
+  const r = gh_('GET', '/git/trees/' + BRANCH_SITE + '?recursive=1');
+  if (!Array.isArray(r.tree) || r.truncated) throw new Error('Não consegui ler a lista completa de imagens. Nada foi mudado.');
+  return r.tree.filter(function (a) { return a.type === 'blob' && ehImagemDoLuciano_(a.path); });
+}
+
+function lerRemovidas_() {
+  const c = gh_('GET', '/contents/' + ARQUIVO_REMOVIDAS + '?ref=' + BRANCH_SITE);
+  const d = JSON.parse(Utilities.newBlob(Utilities.base64Decode(String(c.content).replace(/\s/g, ''))).getDataAsString('UTF-8'));
+  return { lista: d.removidas || [] };
+}
+
+/** Uma gravação só: a imagem (sai ou volta) + o registro. Nunca força; se o site mudou no meio, o GitHub recusa e nada muda. */
+function mudarImagem_(mudanca, removidas, mensagem) {
+  travaDoDestino_(mudanca.path);
+  const pai = gh_('GET', '/git/commits/' + gh_('GET', '/git/ref/heads/' + BRANCH_SITE).object.sha);
+  const arvore = gh_('POST', '/git/trees', { base_tree: pai.tree.sha, tree: [
+    { path: mudanca.path, mode: '100644', type: 'blob', sha: mudanca.sha },
+    { path: ARQUIVO_REMOVIDAS, mode: '100644', type: 'blob', content: JSON.stringify({ sobre: 'Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.', removidas: removidas }, null, 1) + '\n' },
+  ] });
+  const novo = gh_('POST', '/git/commits', { message: mensagem, tree: arvore.sha, parents: [pai.sha] });
+  gh_('PATCH', '/git/refs/heads/' + BRANCH_SITE, { sha: novo.sha, force: false });
+}
+
+const TELA_IMAGENS = `<!DOCTYPE html><html><head><base target="_blank"><style>
+body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:0;padding:4px 6px}
+.topo{position:sticky;top:0;background:#fff;padding:4px 0 8px;display:flex;gap:8px;z-index:2}
+input,select{font-size:15px;padding:7px;border:1px solid #bbb;border-radius:5px;box-sizing:border-box}#busca{flex:1;min-width:0}
+#conta{color:#555;margin:2px 0 8px}
+#grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.item{display:flex;flex-direction:column;border:1px solid #ddd;border-radius:7px;background:#fff;padding:6px;cursor:pointer;text-align:left;font:inherit;font-size:12px;overflow-wrap:anywhere;margin:0;color:#222}
+.item:hover,.item:focus{border-color:#5b4a1e}.item img,.item .vazio{display:block;width:100%;height:120px;object-fit:contain;background:#14161c;border-radius:5px;margin-bottom:5px}
+.livreuso{color:#b3261e;font-weight:bold}.emuso{color:#38761d}
+#grande{display:block;width:100%;height:340px;object-fit:contain;background:#14161c;border-radius:7px}
+.aviso{background:#fff4d6;border-left:4px solid #d9a441;padding:7px 9px;margin-top:8px}.erro{background:#fde2e1;border-left:4px solid #b3261e;padding:7px 9px;margin-top:8px}.ok{background:#d9ead3;border-left:4px solid #38761d;padding:9px;margin-top:8px}
+button.b{font-size:15px;padding:9px 18px;border-radius:5px;border:1px solid #5b4a1e;background:#5b4a1e;color:#fff;margin:12px 6px 0 0;cursor:pointer}button.claro{background:#fff;color:#5b4a1e}button.perigo{background:#b3261e;border-color:#b3261e}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
+</style></head><body>
+<div id="lista"><div class="topo"><input type="text" id="busca" placeholder="Procurar pelo código ou nome" aria-label="Procurar"><select id="filtro" aria-label="Mostrar"></select></div><div id="conta">Carregando as imagens...</div><div id="grade"></div></div>
+<div id="ficha" hidden><img id="grande" alt=""><h3 id="nome"></h3><div id="dados"></div><div id="recado" role="status"></div>
+<button class="b perigo" id="remover">Remover do site</button><button class="b perigo" id="sim">Sim, remover</button><button class="b" id="volta">Voltar ao site</button><button class="b claro" id="nao">Não, deixar</button><button class="b claro" id="fechar">Voltar para as fotos</button></div>
+<script>
+var TIPOS=/*TIPOS*/,SITE='/*SITE*/',itens=[],removidas=[],atual=null,fila=[],pegando=false,fotos={};
+var $=function(i){return document.getElementById(i)};
+function limpo(t){return String(t||'').normalize('NFD').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()}
+function url(x){return SITE+'/site/'+x.caminho.slice(12).split('/').map(encodeURIComponent).join('/')+'?v='+x.sha.slice(0,8)}
+function semUso(x){return x.pode&&!!TIPOS[x.tipo]&&x.tipo!=='banners'&&x.tipo!=='livre'}
+function filtros(){
+  var ant=$('filtro').value||'todas';$('filtro').textContent='';
+  var por=function(v,t,n){var o=document.createElement('option');o.value=v;o.textContent=t+' ('+n+')';$('filtro').appendChild(o)};
+  por('todas','Todas',itens.length);por('semuso','Fotos sem uso',itens.filter(semUso).length);
+  Object.keys(TIPOS).forEach(function(k){por(k,TIPOS[k],itens.filter(function(x){return x.tipo===k}).length)});
+  por('removidas','Removidas',removidas.length);$('filtro').value=ant;
+}
+function erroDaFoto(im){im.onerror=null;im.alt='A foto ainda está sendo publicada, ou o arquivo está com defeito.';im.removeAttribute('src')}
+function mostrar(){
+  var f=$('filtro').value,b=limpo($('busca').value),fonte=f==='removidas'?removidas:itens;
+  var v=fonte.filter(function(x){return(f==='todas'||f==='removidas'||(f==='semuso'?semUso(x):x.tipo===f))&&(!b||limpo(x.nome+' '+x.caminho.split('/').pop()+' '+(x.codigos||'')).indexOf(b)>=0)});
+  $('conta').textContent=v.length?v.length+(v.length===1?' imagem':' imagens')+'. Clique numa foto para ver grande.':(f==='removidas'&&!b?'Nenhuma imagem removida.':'Nenhuma imagem encontrada.');
+  $('grade').textContent='';fila=[];
+  v.forEach(function(x){
+    var d=document.createElement('button');d.className='item';d.type='button';
+    var im=document.createElement('img');im.alt='';im.loading='lazy';
+    if(f==='removidas'){if(fotos[x.caminho])im.src=fotos[x.caminho];else{im.dataset.c=x.caminho;fila.push(im)}}else{im.onerror=function(){erroDaFoto(im)};im.src=url(x)}
+    d.appendChild(im);var t=document.createElement('div');t.textContent=x.nome;d.appendChild(t);
+    var s=document.createElement('div');if(f==='removidas')s.textContent='Removida em '+x.quando;else if(semUso(x)){s.className='livreuso';s.textContent='Sem uso'}else if(!x.pode){s.className='emuso';s.textContent='Em uso'}
+    d.appendChild(s);d.addEventListener('click',function(){abrir(x,f==='removidas')});$('grade').appendChild(d);
+  });
+  buscarFotos();
+}
+function buscarFotos(){
+  if(pegando||!fila.length)return;var im=fila.shift(),c=im.dataset.c;pegando=true;
+  var fim=function(s){pegando=false;if(s){fotos[c]=s;im.src=s;if(atual&&atual.removida&&atual.x.caminho===c)$('grande').src=s}buscarFotos()};
+  google.script.run.withSuccessHandler(fim).withFailureHandler(function(){fim('')}).fotoRemovida(c);
+}
+function recado(c,t){$('recado').textContent='';if(t){var d=document.createElement('div');d.className=c;d.textContent=t;$('recado').appendChild(d)}}
+function botoes(l){['remover','sim','volta','nao','fechar'].forEach(function(b){$(b).hidden=l.indexOf(b)<0;$(b).disabled=false})}
+function abrir(x,removida){
+  atual={x:x,removida:removida,rolagem:window.scrollY};var g=$('grande');g.onerror=null;g.removeAttribute('src');
+  if(removida){if(fotos[x.caminho])g.src=fotos[x.caminho]}else{g.onerror=function(){erroDaFoto(g)};g.src=url(x)}
+  $('nome').textContent=x.nome;$('dados').textContent='Arquivo: '+x.caminho.slice(12)+(x.kb?' ('+x.kb+' KB)':'');
+  recado('aviso',removida?'Removida em '+x.quando+'. O cliente não vê esta imagem.':x.aviso);
+  botoes(removida?['volta','fechar']:x.pode?['remover','fechar']:['fechar']);$('lista').hidden=true;$('ficha').hidden=false;window.scrollTo(0,0);
+}
+function voltarLista(){var r=atual?atual.rolagem:0;atual=null;$('ficha').hidden=true;$('lista').hidden=false;filtros();mostrar();window.scrollTo(0,r)}
+function erro(e){recado('erro',String((e&&e.message)||e).replace(/^Error: /,''));botoes(['fechar'])}
+function esperar(t){recado('aviso',t);['remover','sim','volta','nao','fechar'].forEach(function(b){$(b).disabled=true})}
+$('remover').addEventListener('click',function(){recado('erro','Remover "'+atual.x.nome+'" do site? Dá para voltar depois, no filtro Removidas.');botoes(['sim','nao'])});
+$('nao').addEventListener('click',function(){abrir(atual.x,false)});
+$('fechar').addEventListener('click',voltarLista);
+$('sim').addEventListener('click',function(){
+  var x=atual.x;esperar('Removendo... Não feche esta janela.');
+  google.script.run.withFailureHandler(erro).withSuccessHandler(function(r){
+    itens=itens.filter(function(i){return i.caminho!==x.caminho});removidas=[r].concat(removidas.filter(function(i){return i.caminho!==x.caminho}));
+    recado('ok','Removida! Em alguns minutos ela sai do site.');botoes(['fechar']);
+  }).removerImagem(x.caminho,x.sha);
+});
+$('volta').addEventListener('click',function(){
+  var x=atual.x;esperar('Voltando a imagem... Não feche esta janela.');
+  google.script.run.withFailureHandler(erro).withSuccessHandler(function(){removidas=removidas.filter(function(i){return i.caminho!==x.caminho});recado('ok','A imagem voltou! Em alguns minutos está no site.');botoes(['fechar']);carregar(true)}).voltarImagem(x.caminho);
+});
+$('busca').addEventListener('input',mostrar);$('filtro').addEventListener('change',mostrar);
+function carregar(quieto){google.script.run.withFailureHandler(function(e){if(!quieto){$('conta').textContent=String((e&&e.message)||e).replace(/^Error: /,'');$('conta').className='erro'}}).withSuccessHandler(function(d){itens=d.itens;removidas=d.removidas;filtros();if(!atual)mostrar()}).listarImagens()}
+filtros();carregar();
 </script></body></html>`;
 
 function aba_(nome) {
