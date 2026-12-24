@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/imagens/femininos/ABF003_Miracle_Lanc#U00f4me.webp",
+   "sha": "e7c47cbe67225b914487053431bdb7f862884425",
+   "nome": "ABF003 Miracle Lancôme",
+   "quando": "24/12/2026 08:46"
+  },
+  {
    "caminho": "public/site/imagens/masculinos/ABM013_CK_Be.webp",
    "sha": "3c0a2b20de320103abc9045922a4c2b1e730da56",
    "nome": "ABM013 CK Be",
