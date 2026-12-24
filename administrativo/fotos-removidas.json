@@ -1,4 +1,11 @@
 {
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
- "removidas": []
+ "removidas": [
+  {
+   "caminho": "public/site/imagens/femininos/ABF500.webp",
+   "sha": "2c55f255258e899e5a98450f1b7bf29d910e46ee",
+   "nome": "ABF500",
+   "quando": "24/12/2026 08:41"
+  }
+ ]
 }
