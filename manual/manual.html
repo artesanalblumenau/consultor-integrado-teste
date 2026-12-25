@@ -71,6 +71,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 <tr class="n3"><td><a href="#parte-11-2">Reserva: voltar pela Cloudflare</a></td><td class="pg"><a href="#parte-11-2">30</a></td></tr>
 <tr class="n2"><td><a href="#parte-12">12. Senhas, chaves e c&#243;digos</a></td><td class="pg"><a href="#parte-12">31</a></td></tr>
 <tr class="n3"><td><a href="#parte-12-1">Colar um c&#243;digo novo que o Claude mandou</a></td><td class="pg"><a href="#parte-12-1">31</a></td></tr>
+<tr class="n3"><td><a href="#parte-12-2">Colar um c&#243;digo novo no Excel de vendas (Alt+F11)</a></td><td class="pg"><a href="#parte-12-2">31</a></td></tr>
 <tr class="n2"><td><a href="#parte-13">13. Trabalhar com o Claude</a></td><td class="pg"><a href="#parte-13">32</a></td></tr>
 <tr class="n3"><td><a href="#parte-13-1">O arquivo de mem&#243;ria do Claude (CLAUDE.md)</a></td><td class="pg"><a href="#parte-13-1">32</a></td></tr>
 <tr class="n2"><td><a href="#parte-14">14. Cada planilha e cada aba: para que serve</a></td><td class="pg"><a href="#parte-14">33</a></td></tr>
@@ -109,6 +110,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 <tr><td>Guardar c&#243;pia das outras planilhas</td><td>Planilha <b>ADM AB</b>, menu <b>12. Fazer c&#243;pia das outras planilhas</b> (<a class="ir" href="#parte-2">parte 2</a>)</td></tr>
 <tr><td>Trocar a intelig&#234;ncia artificial do consultor</td><td>Planilha <b>ADM AB</b>, menu <b>14. Trocar a IA do consultor</b> (<a class="ir" href="#parte-2">parte 2</a>)</td></tr>
 <tr><td>O site deu problema</td><td><a class="ir" href="#parte-11">Parte 11</a></td></tr>
+<tr><td>Colar um c&#243;digo novo no Excel de vendas (Alt+F11)</td><td><a class="ir" href="#parte-12">Parte 12</a></td></tr>
 <tr><td>Ver ou mudar o prazo de um brinde</td><td>Planilha <b>Fidelidade AB</b>, aba <b>Brindes</b> (<a class="ir" href="#parte-8">parte 8</a>)</td></tr>
 <tr><td><b>Ver os textos que o cliente da fidelidade recebe</b></td><td>Planilha <b>Fidelidade AB</b>, aba <b>Texto da mensagem</b> (<a class="ir" href="#parte-8">parte 8</a>)</td></tr>
 <tr><td><b>Lembrar para que serve uma aba</b></td><td><a class="ir" href="#parte-14">Parte 14</a></td></tr>
@@ -451,7 +453,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 </table>
 <ul>
 <li>Mudou a Config? <b>Salve o Excel uma vez</b> para atualizar.</li>
-<li>O Excel de vendas tem que ser <b>.xlsm</b>. Em .xlsx o c&#243;digo se perde.</li>
+<li>O Excel de vendas tem que ser <b>.xlsm</b>. Em .xlsx o c&#243;digo se perde. Para colar um c&#243;digo novo nele, veja a parte 12.</li>
 <li>Deu certo quando o rodap&#233; do Excel mostra "Fidelidade atualizada &#224;s...".</li>
 <li><b>Entregou o brinde:</b> lance uma linha com o WhatsApp, perfume de 60 ml e SITUA&#199;&#195;O = <b>Brinde</b>.</li>
 <li>Aba <b>Saldos</b>: quem est&#225; participando. Amarelo = tem brinde. Aba <b>Avisos</b>: erros para corrigir no Excel.</li>
@@ -641,6 +643,19 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 <li><b>As outras planilhas:</b> Implantar, Gerenciar implanta&#231;&#245;es, l&#225;pis, <b>Nova vers&#227;o</b>, Implantar.</li>
 </ol>
 <div class="aviso"><b>Nunca</b> use "Nova implanta&#231;&#227;o": ela muda o endere&#231;o e o site para de ler a planilha.</div>
+<h3 id="parte-12-2">Colar um c&#243;digo novo no Excel de vendas (Alt+F11)</h3>
+<p><b>Para que serve:</b> o Excel de vendas tem um c&#243;digo dentro dele. &#201; esse c&#243;digo que manda as vendas para a Fidelidade AB e abre as janelinhas do WhatsApp. O Excel n&#227;o tem o menu Extens&#245;es: o caminho &#233; o Alt+F11.</p>
+<ol>
+<li>Feche o Excel e guarde uma <b>c&#243;pia do arquivo</b> em outra pasta.</li>
+<li>Abra o Excel de vendas. Se aparecer a faixa amarela, clique em <b>Habilitar Conte&#250;do</b>.</li>
+<li>Aperte <b>Alt+F11</b> (em alguns notebooks, Alt+Fn+F11). Abre uma janela com a lista de pastas &#224; esquerda. N&#227;o apareceu a lista? Aperte Ctrl+R.</li>
+<li>Na lista, dentro do nome do seu arquivo, clique duas vezes em <b>EstaPasta_de_trabalho</b>. O c&#243;digo aparece &#224; direita.</li>
+<li>Clique no c&#243;digo, aperte <b>Ctrl+A</b>, apague e cole o c&#243;digo novo <b>inteiro</b> (Ctrl+V).</li>
+<li>Aperte <b>Ctrl+S</b> e feche s&#243; a janela do c&#243;digo.</li>
+</ol>
+<p><b>O que acontece:</b> ao salvar, o Excel j&#225; manda as vendas. Deu certo quando o rodap&#233; mostra "Fidelidade atualizada &#224;s...". O site n&#227;o muda.</p>
+<div class="aviso">S&#227;o <b>dois c&#243;digos</b> no mesmo arquivo. O da fidelidade fica em <b>EstaPasta_de_trabalho</b>. O que arruma o n&#250;mero do WhatsApp quando voc&#234; digita fica na <b>aba das vendas</b>, nessa mesma lista. N&#227;o apague esse outro.</div>
+<div class="dica"><b>Deu errado?</b> Feche o Excel e volte a usar a c&#243;pia que voc&#234; guardou. Se aparecer uma mensagem de erro, mande o print para o Claude.</div>
 
 <h2 id="parte-13">13. Trabalhar com o Claude</h2>
 <ul>
