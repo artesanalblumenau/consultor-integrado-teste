@@ -4,11 +4,14 @@
 Uso (dentro do ramo "tarefas"):  python3 manual/gerar.py
 1. Mude SO o texto das partes no manual.html (depois de <!--/INDICE-->). Titulo de parte = <h2>N. ...</h2>, assunto = <h3>.
 2. Rode este arquivo: ele numera as ancoras, refaz a capa/indice com as paginas certas e grava manual.pdf (menos de 1 MB).
-Precisa de: Google Chrome, playwright e pypdf.
+Precisa de: Google Chrome, playwright, pypdf e pikepdf.
 """
 import base64, datetime, html, io, os, re, sys
+import pikepdf
 from playwright.sync_api import sync_playwright
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
+from pypdf.annotations import Link
+from pypdf.generic import ArrayObject, Fit, NameObject
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 HTML, PDF = os.path.join(AQUI, 'manual.html'), os.path.join(AQUI, 'manual.pdf')
@@ -30,7 +33,7 @@ def marca(m):
         assert limpo(dentro).startswith(f'{parte}. '), f'parte fora de ordem: {limpo(dentro)}'
         ident = f'parte-{parte}'
         itens.append((ident, 2, dentro))
-        return f'<h2 id="{ident}">{dentro}</h2>\n<p class="volta"><a href="#indice">' + ent('Voltar ao índice') + '</a></p>'
+        return f'<h2 id="{ident}">{dentro}</h2>'
     sub += 1
     ident = f'parte-{parte}-{sub}'
     itens.append((ident, 3, dentro))
@@ -65,6 +68,33 @@ def destinos(dados):
     d = {k.lstrip('/'): r.get_destination_page_number(v) + 1 for k, v in r.named_destinations.items()}
     return r, d
 
+# Botao "Voltar ao indice" no rodape de TODAS as paginas depois do indice (Luciano 25/12/2026: em cima ficava escondido).
+# O Chrome nao faz link no rodape: o botao e desenhado numa folha a parte, carimbado em cada pagina, e o clique e posto por cima.
+BOTAO = (218, 27, 160, 21)  # x, y a partir de baixo, largura, altura (em pontos; folha A4 = 595 x 842)
+def botao(pagina):
+    x, y, w, h = BOTAO
+    pagina.set_content(ent('<style>@page{size:A4;margin:0}body{margin:0;background:transparent}div{position:absolute;box-sizing:border-box;'
+        f'left:{x}pt;top:{841.9 - y - h}pt;width:{w}pt;height:{h}pt;line-height:{h - 2}pt;'
+        'border:1pt solid #c9a24a;border-radius:11pt;background:#f5efe3;color:#5b4312;text-align:center;font:bold 9.5pt Arial}</style>'
+        f'<div style="line-height:{h - 2}pt">↑ Voltar ao índice</div>'), wait_until='load')
+    return pagina.pdf(prefer_css_page_size=True, print_background=True)
+
+def carimbar(dados, folha, destino, primeira):
+    w = PdfWriter(clone_from=io.BytesIO(dados))
+    marca_ = PdfReader(io.BytesIO(folha)).pages[0]
+    x, y, l, a = BOTAO
+    for n in range(primeira - 1, len(w.pages)):
+        w.pages[n].merge_page(marca_)
+        clique = w.add_annotation(n, Link(rect=(x, y, x + l, y + a), target_page_index=destino - 1, fit=Fit.fit())).get_object()
+        clique.pop('/A', None)  # aponta para a pagina de verdade, e nao para o numero dela: todo leitor de PDF entende
+        clique[NameObject('/Dest')] = ArrayObject([w.pages[destino - 1].indirect_reference, NameObject('/Fit')])
+    w.compress_identical_objects()
+    meio, saida = io.BytesIO(), io.BytesIO()
+    w.write(meio)
+    with pikepdf.open(meio) as f:  # o pypdf grava sem compactar e passava de 1 MB
+        f.save(saida, object_stream_mode=pikepdf.ObjectStreamMode.generate, compress_streams=True)
+    return saida.getvalue()
+
 corpo = s.index('<body>') + len('<body>')
 monta = lambda paginas: s[:corpo] + '\n' + frente(paginas) + s[corpo:].lstrip('\n')
 with sync_playwright() as p:
@@ -74,7 +104,10 @@ with sync_playwright() as p:
     final = monta(d)
     dados = pdf(pg, final)
     r, d2 = destinos(dados)
+    folha = botao(pg)
     b.close()
+assert 'ndice' in r.pages[1].extract_text(), 'o indice nao esta na pagina 2'
+dados = carimbar(dados, folha, 2, 3)
 faltam = [i for i, _, _ in itens if i not in d2]
 assert not faltam, f'sem destino: {faltam}'
 assert all(d[i] == d2[i] for i, _, _ in itens), 'as paginas mudaram na segunda volta'
