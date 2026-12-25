@@ -25,6 +25,7 @@ export const BANNER_DATAS: Record<string, readonly string[]> = {
   halloween: ['halloween', 'bruxas'],
   blackfriday: ['blackfriday'],
   natal: ['natal'],
+  anonovo: ['anonovo', 'reveillon'], // Ano Novo (24/12)
   livre: ['livre'], // Tema livre (22/12): livre.webp / livre-mobile.webp, nas datas da linha "Tema livre"
 };
 export const BANNER_IMAGE_EXTENSIONS = ['webp', 'png', 'jpg', 'jpeg'] as const;
@@ -41,7 +42,7 @@ export function bannerTargetName(fileName: string): BannerTarget | null {
   const mobile = /mobile|celular|\bcel\b/i.test(stem);
   // A data vale antes do número: "6-natal.png" é banner de Natal (nunca aparece fora da data).
   const palavras: string[] = stem.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/black[^a-z0-9]*friday/g, 'blackfriday').match(/[a-z]+/g) ?? [];
+    .replace(/black[^a-z0-9]*friday/g, 'blackfriday').replace(/ano[^a-z0-9]*novo/g, 'anonovo').match(/[a-z]+/g) ?? [];
   const datas = Object.keys(BANNER_DATAS).filter((d) => BANNER_DATAS[d].some((p) => palavras.includes(p)));
   if (datas.length > 1) return null;
   if (datas.length === 1) return { slot: 0, mobile, target: `${datas[0]}${mobile ? '-mobile' : ''}.webp`, data: datas[0] };

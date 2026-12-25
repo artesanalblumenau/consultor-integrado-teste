@@ -655,7 +655,7 @@ function lerManual_() {
 // põe a foto do perfume no tamanho padrão e deixa leve (.webp),
 // e o servidor (aqui) decide o nome e a pasta. Grava UM arquivo na branch do site, o que publica, igual ao "Add file" do GitHub.
 const SITE_IMAGENS = 'public/site/';
-const DATAS_BANNER = { carnaval: 'Carnaval', pascoa: 'Páscoa', maes: 'Dia das Mães', namorados: 'Dia dos Namorados', pais: 'Dia dos Pais', oktoberfest: 'Oktoberfest', halloween: 'Halloween', blackfriday: 'Black Friday', natal: 'Natal', livre: 'Tema livre' };
+const DATAS_BANNER = { carnaval: 'Carnaval', pascoa: 'Páscoa', maes: 'Dia das Mães', namorados: 'Dia dos Namorados', pais: 'Dia dos Pais', oktoberfest: 'Oktoberfest', halloween: 'Halloween', blackfriday: 'Black Friday', natal: 'Natal', anonovo: 'Ano Novo', livre: 'Tema livre' };
 const PECAS_TEMA_LIVRE = { fundo: 'Foto do computador', 'fundo-mobile': 'Foto do celular', enfeite: 'Enfeite', rodape: 'Figura do rodapé' };
 const PASTAS_PERFUME = ['masculinos', 'femininos', 'unissex'];
 
@@ -821,7 +821,7 @@ function listarPasta_(pasta) {
 
 /** Trava: este menu só grava imagem, e só nas pastas de imagem do Luciano. Nunca código, nunca outra pasta. */
 function travaDoDestino_(caminho) {
-  const banner = /^public\/site\/banners\/(10|[1-9]|carnaval|pascoa|maes|namorados|pais|oktoberfest|halloween|blackfriday|natal|livre)(-mobile)?\.webp$/;
+  const banner = /^public\/site\/banners\/(10|[1-9]|carnaval|pascoa|maes|namorados|pais|oktoberfest|halloween|blackfriday|natal|anonovo|livre)(-mobile)?\.webp$/;
   const livre = /^public\/site\/imagens\/temas\/livre\/(fundo|fundo-mobile|enfeite|rodape)\.webp$/;
   const perfume = /^public\/site\/imagens\/(masculinos|femininos|unissex)\/[^\/\\]+\.(webp|png|jpg|jpeg)$/i;
   if (!(banner.test(caminho) || livre.test(caminho) || perfume.test(caminho)) || caminho.indexOf('..') >= 0) throw new Error('Trava: este menu só grava imagens. Nada foi enviado.');

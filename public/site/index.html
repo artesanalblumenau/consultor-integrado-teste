@@ -4622,7 +4622,7 @@
   /*ab-banners-escolher:inicio*/
   function escolher(lista, datas) {
     var nomes = { carnaval: "Carnaval", pascoa: "Páscoa", maes: "Dia das Mães", namorados: "Dia dos Namorados", pais: "Dia dos Pais",
-      oktoberfest: "Oktoberfest", halloween: "Halloween", blackfriday: "Black Friday", natal: "Natal", livre: "Tema livre" };
+      oktoberfest: "Oktoberfest", halloween: "Halloween", blackfriday: "Black Friday", natal: "Natal", anonovo: "Ano Novo", livre: "Tema livre" };
     var saida = [], normais = (lista && lista.normais) || {}, deData = (lista && lista.datas) || {};
     Object.keys(normais).forEach(function (n) {
       saida.push({ ordem: Number(n), pc: normais[n].pc, celular: normais[n].celular, alt: "Banner " + n + " da Artesanal Blumenau" });
@@ -7595,7 +7595,7 @@
     faixa: "✦ Feliz Ano Novo ✦ Um novo ano, um novo perfume ✦",
     faixaCelular: "✦ Feliz Ano Novo ✦",
     antes: "Adeus,",
-    titulo: "Feliz", frase: "Comece o ano com um perfume novo"
+    titulo: "Feliz", frase: "Novos sonhos, novos desafios, novas histórias e novos aromas"
   };
   var frases = window.abTemas.frases("ano-novo");
   function tem(id) { return window.abTemas.enfeite("ano-novo", id); }
@@ -7665,14 +7665,14 @@
     ".abr-conta i{font-style:normal;min-width:clamp(58px,5.200vw,96px);padding:clamp(5px,.5vw,10px) 4px;border:1px solid rgba(240,199,94,.7);border-radius:10px;background:rgba(5,12,40,.82)}",
     ".abr-conta b{display:block;font:700 clamp(22px,2.300vw,42px)/1.100 'Cinzel',Georgia,serif;color:#ffe9a8;font-variant-numeric:tabular-nums}",
     ".abr-conta small{display:block;font-size:clamp(11px,.8vw,14px);letter-spacing:.03em;color:#fff3dc}",
-    ".abr-frase{display:block;margin-top:clamp(8px,1.100vw,20px);font-weight:600;font-size:clamp(15px,1.450vw,24px);letter-spacing:.03em;text-shadow:0 1px 4px rgba(0,0,0,.9)}",
+    ".abr-frase{display:block;text-wrap:balance;line-height:1.350;margin-top:clamp(8px,1.100vw,20px);font-weight:600;font-size:clamp(15px,1.450vw,24px);letter-spacing:.03em;text-shadow:0 1px 4px rgba(0,0,0,.9)}",
 
     /* celular: fotos próprias; o texto em cima */
     "@media(max-width:699px){#abr-cena{--h:113vw;height:calc(var(--h) - 4px)}.abr-palco{aspect-ratio:914/1037}",
     ".abr-mostrador{transform:scale(var(--k,1)) matrix3d(0.4260133,0,0,0,-0.07681653,0.1146968,0,-0.0001666302,0,0,1,0,141.49,472.2448,0,1)}",
     ".abr-ceu{height:85.500%}.abr-agua{top:85.500%;height:14.500%}.abr-frente{left:10.180%;top:50.630%;width:47.480%;height:49.370%}",
     ".abr-antes{top:4vw}.abr-antes strong{font-size:10vw}.abr-conta{gap:6px;margin-top:3vw}.abr-conta i{min-width:19vw;padding:7px 2px}.abr-conta b{font-size:7vw}.abr-conta small{font-size:12px}",
-    ".abr-depois{left:0;width:100%;top:3vw;transform:none}.abr-oi{font-size:8.500vw}.abr-anos{font-size:22vw}.abr-frase{display:inline-block;font-size:16px;margin-top:2vw;padding:5px 14px;border-radius:99px;background:rgba(3,8,24,.62)}}",
+    ".abr-depois{left:0;width:100%;top:3vw;transform:none}.abr-oi{font-size:8.500vw}.abr-anos{font-size:22vw}.abr-frase{display:inline-block;font-size:16px;margin-top:2vw;max-width:90vw;padding:6px 14px;border-radius:16px;line-height:1.300;background:rgba(3,8,24,.62)}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abr-cena,body.ab-info-view-active #abr-cena,#abr-cena.abr-sem-banner{display:none}",
     "@media(prefers-reduced-motion:reduce){#abr-cena *{animation:none!important}}",
@@ -7843,7 +7843,7 @@
         '<i class="abr-clarao"></i></div></div>' +
         (antes ? '<div class="abr-antes"><strong><em>' + CONFIG.antes + '</em> ' + anos.velho + '</strong>' +
           (LIGADO.contagem ? '<span class="abr-conta" aria-hidden="true"><i><b>0</b><small>dias</small></i><i><b>0</b><small>horas</small></i><i><b>0</b><small>minutos</small></i><i><b>0</b><small>segundos</small></i></span>' : "") + '</div>' : "") +
-        '<div class="abr-depois"><span class="abr-oi"></span><span class="abr-anos"><b class="abr-velho">' + anos.velho + '</b><b class="abr-novo">' + anos.novo + '</b></span><span class="abr-frase"></span></div>';
+        '<div class="abr-depois"><span class="abr-oi"></span><span class="abr-anos"><b class="abr-velho">' + anos.velho + '</b><b class="abr-novo">' + anos.novo + '!</b></span><span class="abr-frase"></span></div>';
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abr-sem-banner", banner.getBoundingClientRect().height < 40); }
       if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);

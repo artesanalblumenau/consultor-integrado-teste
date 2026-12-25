@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { bannerList, bannerTargetName } from './bannerNames.ts';
 
 const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
 const GS = fs.readFileSync(new URL('../../mensagens-do-site/mensagens-do-site.gs', import.meta.url), 'utf8');
@@ -90,10 +91,20 @@ test('Ano Novo: "Feliz" só entra junto com o ano novo; a prévia da virada só 
 });
 
 test('Ano Novo: textos, cor e caixinhas iguais às da planilha', () => {
-  assert.match(ANO, /frase: "Comece o ano com um perfume novo"/);
+  assert.match(ANO, /frase: "Novos sonhos, novos desafios, novas histórias e novos aromas"/);
   assert.match(ANO, /cssDaCor\("azul-marinho", "\.abr-cenario-on"\)/);
   const ids = [...GS.matchAll(/\["Ano Novo", "[^"]+", "([a-z-]+)"\]/g)].map((m) => m[1]);
   assert.deepEqual(ids, [...ANO.matchAll(/tem\("([a-z-]+)"\)/g)].map((m) => m[1]));
   assert.equal(ids.length, 6);
   assert.match(GS, /const TEMAS_PRONTOS_NO_SITE = \[[^\]]*"ano-novo"/);
+});
+
+test('Ano Novo: banner programado (ano-novo.png) aparece só nas datas da linha Ano Novo', () => {
+  for (const n of ['ano-novo.png', 'Ano Novo.jpg', 'anonovo.webp', 'reveillon.png']) assert.equal(bannerTargetName(n)?.target, 'anonovo.webp', n);
+  assert.equal(bannerTargetName('ano-novo-celular.png')?.target, 'anonovo-mobile.webp');
+  const c: any = {};
+  vm.runInNewContext(html.slice(html.indexOf('/*ab-banners-escolher:inicio*/'), html.indexOf('/*ab-banners-escolher:fim*/')) + ';saida = escolher;', c);
+  const lista = bannerList(['anonovo.webp']);
+  assert.equal(c.saida(lista, ['ano-novo']).length, 1);
+  assert.equal(c.saida(lista, ['natal']).length, 0);
 });
