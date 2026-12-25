@@ -28,7 +28,8 @@
 //   Uma linha por tema: Tema | Início | Fim | Situação (ATIVO/DESATIVADO) | Frase da faixa (computador) | Frase curta (celular) | Aviso.
 //   Sem data = não liga. Dois temas na mesma data: vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
 //   O doGet manda "temaControle" e "temas"; sem a aba Temas, não manda nada (o Natal segue as datas do site).
-//   Prontos no site: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Oktoberfest, Halloween, Natal e Tema livre (os outros ficam na lista para quando forem feitos).
+//   Prontos no site: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Oktoberfest, Halloween, Natal, Ano Novo e Tema livre (os outros ficam na lista para quando forem feitos).
+//   Ano Novo (Luciano 24/12): Início num ano e Fim no outro (27/12/2026 a 04/01/2027); todo ano é só trocar as datas, o número do ano na tela muda sozinho.
 //   Tema livre (Luciano 22/12): o tema que ele monta sozinho; a cor é a da B3. Medidas e passo a passo na aba "Medidas do Tema livre".
 //   B3 = "Cor atual do site" (Luciano 22/12): vale sozinha, sem data, quando não tem tema no ar; Preto = o site de sempre.
 //   A mesma cor serve para o Tema livre. O doGet manda "corDoSite" (e "temaLivreCor", nome antigo do mesmo valor).
@@ -448,8 +449,8 @@ function arrumarDatasDigitadas_(faixa) {
 
 const ABA_TEMAS = "Temas";
 const TEMAS_DA_LISTA = ["Carnaval", "Páscoa", "Dia das Mães", "Dia dos Namorados", "Dia dos Pais",
-  "Oktoberfest", "Halloween", "Black Friday", "Natal", "Tema livre"];
-const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "oktoberfest", "halloween", "natal", "tema-livre"];
+  "Oktoberfest", "Halloween", "Black Friday", "Natal", "Tema livre", "Ano Novo"];
+const TEMAS_PRONTOS_NO_SITE = ["carnaval", "pascoa", "dia-das-maes", "dia-dos-namorados", "dia-dos-pais", "oktoberfest", "halloween", "natal", "tema-livre", "ano-novo"];
 // Tema livre (Luciano 22/12): o tema que ele monta sozinho. A cor atual do site fica na linha 3 da aba (A3 o nome, B3 a listinha).
 const LINHA_COR_LIVRE = 3;
 const TITULO_COR_LIVRE = "Cor atual do site";
@@ -528,7 +529,13 @@ const ENFEITES_DA_LISTA = [
   ["Tema livre", "Enfeite caindo na foto", "caindo"],
   ["Tema livre", "Enfeite no canto dos cards", "enfeite-cards"],
   ["Tema livre", "Enfeites ao clicar em Adicionar", "enfeite-adicionar"],
-  ["Tema livre", "Figura no rodapé", "rodape"]
+  ["Tema livre", "Figura no rodapé", "rodape"],
+  ["Ano Novo", "Faixa do topo", "faixa"],
+  ["Ano Novo", "Foto do casal e fundo do site", "cenario"],
+  ["Ano Novo", "Contagem até a meia-noite", "contagem"],
+  ["Ano Novo", "Fogos no céu da foto", "fogos"],
+  ["Ano Novo", "Estrelinha nos cards", "estrela-cards"],
+  ["Ano Novo", "Brilho ao clicar em Adicionar", "brilho-adicionar"]
 ];
 
 function idDoEnfeite_(tema, nome) {
@@ -690,7 +697,7 @@ function prepararAbaTemas() {
   // Coluna H (Luciano 22/12): o texto que fica em cima da foto. O que ele já escreveu nas linhas não é mexido.
   aba.getRange(LINHA_TITULOS_TEMAS, COLUNA_TEXTO_FOTO, 2, 1).setValues([
     ["Texto em cima da foto (título | frase)"],
-    ["Opcional. Ex.: Halloween Artesanal | Perfumes de arrepiar. Em branco = o texto padrão. Vale para Páscoa, Mães, Pais, Oktoberfest, Halloween e Tema livre"]
+    ["Opcional. Ex.: Halloween Artesanal | Perfumes de arrepiar. Em branco = o texto padrão. Vale para Páscoa, Mães, Pais, Oktoberfest, Halloween, Ano Novo (depois da virada) e Tema livre"]
   ]);
 
   // Uma linha por tema (só cria o que falta; datas EM BRANCO, quem preenche é o Luciano)
@@ -842,7 +849,7 @@ function conferirTemas() {
     const i = lerDataTema_(t.inicio), f = lerDataTema_(t.fim);
     let aviso;
     if (TEMAS_PRONTOS_NO_SITE.indexOf(nomeCurtoTema_(t.tema)) === -1) {
-      aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Oktoberfest, Halloween, Natal e Tema livre). Pode deixar a linha.";
+      aviso = "Ainda não existe no site (prontos: Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Dia dos Pais, Oktoberfest, Halloween, Natal, Ano Novo e Tema livre). Pode deixar a linha.";
     } else if (!t.inicio || !t.fim) {
       aviso = "Sem data: não liga. Preencha Início e Fim (dd/mm/aaaa).";
     } else if (!i || !f || (!i.a) !== (!f.a) || (i.a && (i.a < 2020 || f.a < 2020))) {
