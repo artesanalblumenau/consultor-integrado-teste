@@ -1,15 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { gzipSync } from 'node:zlib';
 
 // Luciano 24/12 (tarefas 149 e 150): logo maior, Instagram no meio, primeiro card alinhado e sem cortar em cima.
 const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
 
-test('topo: logo do computador é o arquivo sem beirada; o celular continua com a antiga', () => {
-  assert.match(html, /<picture><source media="\(min-width: 1024px\)" srcset="\/site\/imagens\/logo-artesanal\.webp">\s*<img src="data:image\/png;base64,/);
-  const logo = fs.readFileSync(new URL('../../public/site/imagens/logo-artesanal.webp', import.meta.url));
-  assert.equal(logo.subarray(8, 12).toString(), 'WEBP');
-  assert.ok(logo.length < 20_000);
+// Luciano 25/12: a logo estava borrada. Agora é desenho em contorno (SVG), com os respingos (escolha dele, opção B), no PC e no celular.
+test('topo: logo em contorno (nítida em qualquer tela), sem beirada no computador e com o tamanho de antes no celular', () => {
+  assert.match(html, /<picture><source media="\(min-width: 1024px\)" srcset="\/site\/imagens\/logo-ab\.svg">\s*<img src="\/site\/imagens\/logo-ab-celular\.svg" width="306" height="58"/);
+  for (const nome of ['logo-ab', 'logo-ab-celular']) {
+    const logo = fs.readFileSync(new URL(`../../public/site/imagens/${nome}.svg`, import.meta.url), 'utf8');
+    assert.match(logo, /^<svg [^>]*viewBox="/);
+    assert.doesNotMatch(logo, /<image|base64|<script|href/, 'só contorno: foto dentro do SVG voltaria a borrar');
+    assert.ok(gzipSync(logo).length < 30_000);
+    assert.ok((logo.match(/M/g) ?? []).length > 100, 'com os respingos');
+  }
 });
 
 test('topo: Instagram no meio do espaço que sobra, e só o ícone quando o nome não cabe', () => {
