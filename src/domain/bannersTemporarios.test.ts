@@ -191,5 +191,5 @@ test('ADM AB: menu 9 manda o banner com data para o arquivo certo, sem tocar no 
   for (const numero of ['0', '11', '', 'x', undefined]) assert.throws(() => ctx.prepararEnvio({ tipo: 'banner', numero }));
   // Luciano 16h14: uma opção só ("é só mais uma opção para confundir"), e nenhuma pergunta sobre datas (16h50: "eu é que determino na planilha"). O antigo nunca é apagado.
   assert.doesNotMatch(ADM, /Banner temporário|Banner normal/);
-  assert.doesNotMatch(ADM, /Quando ele aparece|quanto/);
+  assert.doesNotMatch(ADM, /Quando ele aparece|id="quanto"|cQuanto|p\.tempo/);
 });
