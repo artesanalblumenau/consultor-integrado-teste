@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir o tema de Ano Novo (so leitura, nao publica)"
-        run: node scripts/conferir-ano-novo.mjs
+      - name: "Conferir a pagina da Fidelidade (so leitura, nao publica)"
+        run: node scripts/conferir-fidelidade.mjs
