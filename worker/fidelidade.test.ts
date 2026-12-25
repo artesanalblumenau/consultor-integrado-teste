@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { saldoSeguro as saldoDoPrazo } from './fidelidade';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import worker, { type Env } from './index.ts';
@@ -200,4 +201,10 @@ test('fidelidade (data de início): o status leva a data da aba Config (B1) só 
   assert.deepEqual((await status(base, async () => Response.json({ ok: true, ativo: false, inicio: '2027-01-01' }))).body, { ativa: false });
   resetFidelidadeLimiter();
   assert.deepEqual((await status(base, async () => Response.json({ ok: true, ativo: true, inicio: 'amanhã<script>' }))).body, { ativa: true });
+});
+
+test('fidelidade (site): o prazo para retirar o brinde só passa se for uma data', () => {
+  const r = { ok: true, encontrado: true, saldo: 0, brindesDisponiveis: 1, progresso: 0, faltam: 10 };
+  assert.equal(saldoDoPrazo({ ...r, prazoRetirada: '2027-01-24' })?.prazoRetirada, '2027-01-24');
+  for (const prazoRetirada of [null, 'Maria', '24/01/2027', 5]) assert.equal('prazoRetirada' in (saldoDoPrazo({ ...r, prazoRetirada }) ?? {}), false);
 });

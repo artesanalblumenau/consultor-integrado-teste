@@ -15,7 +15,9 @@
  *  - A 1ª compra abre um ano (até o mesmo dia do ano seguinte). Dentro desse ano, cada 10 perfumes = 1 brinde
  *    (comprou 20 → 2). O que sobrar no fim do ano se perde (fica registrado na aba Histórico) e a próxima
  *    compra abre outro ano. Regra do Luciano (11/12, 00h39): "10 perfumes em um ano".
- *  - Brinde: o Luciano lança a entrega no Excel com SITUAÇÃO "Brinde" (não conta como compra). Brinde sem prazo para retirar.
+ *  - Brinde: o Luciano lança a entrega no Excel com SITUAÇÃO "Brinde" (não conta como compra).
+ *    Prazo para retirar (25/12/2026): 30 dias corridos a partir da mensagem dos 10 perfumes. Vencido NÃO some: a aba
+ *    "Brindes" avisa e o Luciano decide.
  *  - Opcional: aba "Config", célula B1 = data de início do programa (vendas antes dela não contam).
  *  - LIGA/DESLIGA no site: aba "Config", célula B2 = ATIVO ou DESATIVADO (começa DESATIVADO).
  *    DESATIVADO = o "Fidelidade" some do menu do site e a consulta não responde.
@@ -28,6 +30,7 @@ var PALAVRA_SECRETA = '';
 
 var PERFUMES_POR_BRINDE = 10;
 var MESES_DE_VALIDADE = 12;
+var DIAS_PARA_RETIRAR = 30; // corridos, a partir do dia da mensagem dos 10 perfumes (Luciano 25/12/2026)
 
 // ---------------------------------------------------------------------------------------------
 // Contas (sem nada do Google: dá para testar fora da planilha)
@@ -118,6 +121,7 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
 
   var clientes = {};
   var historico = [];
+  var ganhosPorNumero = {}; // quantos brindes o número já ganhou ao todo (inclui os retirados)
   Object.keys(eventos).forEach(function (numero) {
     // Ordem: data; no mesmo dia, compras antes do brinde; depois a ordem da planilha.
     var lista = eventos[numero].sort(function (a, b) {
@@ -155,6 +159,7 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
       if (contagem >= PERFUMES_POR_BRINDE) {
         var ganhos = Math.floor(contagem / PERFUMES_POR_BRINDE);
         brindes += ganhos;
+        ganhosPorNumero[numero] = (ganhosPorNumero[numero] || 0) + ganhos;
         historico.push({ numero: numero, data: isoDe(e.dia), evento: 'Ganhou ' + (ganhos > 1 ? ganhos + ' brindes' : 'brinde') + ' (' + contagem + ' perfumes)' });
         contagem = contagem % PERFUMES_POR_BRINDE; // a sobra continua valendo até o fim do mesmo ano
       }
@@ -169,7 +174,7 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
       proximoVencimento: inicioCiclo !== null ? { data: isoDe(somarMeses(inicioCiclo, MESES_DE_VALIDADE)), quantidade: contagem } : null,
     };
   });
-  return { clientes: clientes, avisos: avisos, historico: historico };
+  return { clientes: clientes, avisos: avisos, historico: historico, ganhos: ganhosPorNumero };
 }
 
 /**
@@ -260,8 +265,12 @@ var LIMITE_TEXTO = 900; // texto maior não cabe no link que o Excel abre
 
 /** O texto pronto para um cliente. Sem nome de verdade (vazio, número, símbolo) → "Oi!" (13/12). Emoji sai: o Excel estraga. */
 function mensagemBoasVindas(nome, texto) {
+  return montarTexto_(nome, texto, TEXTO_BOAS_VINDAS);
+}
+
+function montarTexto_(nome, texto, original) {
   var t = String(texto || '').replace(/\r/g, '').replace(/[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D]/g, '').trim();
-  if (!t || t.length > LIMITE_TEXTO) t = TEXTO_BOAS_VINDAS;
+  if (!t || t.length > LIMITE_TEXTO) t = original;
   var primeiro = primeiroNome(nome);
   t = primeiro ? t.split('NOME').join(primeiro) : t.replace(/,? *NOME/g, '');
   return t.split('LINK').join(LINK_FIDELIDADE);
@@ -318,6 +327,77 @@ function lerMarcacaoBoasVindas(texto) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Mensagem de quem completou 10 perfumes (pedido do Luciano, 25/12/2026)
+// Igual à boas-vindas: janelinha no Excel, "Sim" abre o WhatsApp com o texto pronto. O prazo de 30 dias corridos conta
+// do dia da mensagem e fica na aba "Brindes" (a página da fidelidade mostra a mesma data). Uma mensagem por brinde ganho.
+// Liga/desliga: aba Config, B4 (ATIVO / DESATIVADO).
+// ---------------------------------------------------------------------------------------------
+
+/** O texto que vale fica na aba "Texto da mensagem", B11. NOME, PRESENTE e DATA são trocados sozinhos. */
+var TEXTO_BRINDE = 'Oi, NOME! Parabéns, você completou 10 perfumes na Artesanal Blumenau e ganhou PRESENTE de presente!\n\n' +
+  'Você tem ' + DIAS_PARA_RETIRAR + ' dias corridos, até o dia DATA, para retirar ou combinar a retirada. É só responder esta mensagem.';
+
+function dataBr(iso) {
+  return String(iso || '').split('-').reverse().join('/');
+}
+
+function mensagemBrinde(nome, quantos, prazoIso, texto) {
+  return montarTexto_(nome, texto, TEXTO_BRINDE)
+    .split('PRESENTE').join(quantos > 1 ? quantos + ' perfumes de 60 ml' : 'um perfume de 60 ml')
+    .split('DATA').join(dataBr(prazoIso));
+}
+
+/**
+ * Quem tem brinde para retirar e ainda não teve a mensagem dele. registros = linhas da aba Brindes
+ * ([{ numero, status, prazo, ate }], ate = até qual brinde do cliente aquela mensagem vale: 1º, 2º...).
+ */
+function pendentesBrinde(conta, nomes, registros) {
+  return Object.keys(conta.ganhos).filter(function (n) { return conta.clientes[n].brindesDisponiveis > 0; }).map(function (n) {
+    var ja = conta.ganhos[n] - conta.clientes[n].brindesDisponiveis; // os retirados não precisam de mensagem
+    registros.forEach(function (r) { if (r.numero === n) ja = Math.max(ja, r.ate); });
+    return { numero: n, nome: nomes[n] || '', ate: conta.ganhos[n], quantos: conta.ganhos[n] - ja };
+  }).filter(function (p) { return p.quantos > 0; });
+}
+
+/** Para o Excel: BRINDE, número, "Nome — (47) 99999-1234", link do WhatsApp, nº do brinde, prazo (AAAA-MM-DD). */
+function respostaBrindes(pendentes, hojeIso, texto) {
+  var prazo = isoDe(diaDe(hojeIso) + DIAS_PARA_RETIRAR);
+  return pendentes.map(function (p) {
+    return ['BRINDE', p.numero, (p.nome ? p.nome + ' — ' : '') + formatarNumero_(p.numero),
+      linkWhatsapp(p.numero, mensagemBrinde(p.nome, p.quantos, prazo, texto)), p.ate, prazo].join('\t');
+  }).join('\n');
+}
+
+/** O Excel avisa a escolha: "#BRINDE <TAB> número <TAB> Enviada | Não mandar <TAB> nº do brinde <TAB> prazo". */
+function lerMarcacaoBrinde(texto) {
+  var c = (String(texto || '').replace(/\r/g, '').split('\n')[1] || '').split('\t');
+  var numero = normalizarWhatsapp(c[1]);
+  if (c[0] !== '#BRINDE' || !numero) return null;
+  var status = String(c[2] || '').trim() || 'Enviada';
+  return { numero: numero, status: status, ate: Math.max(1, Math.floor(Number(c[3])) || 1),
+    prazo: status === 'Enviada' && diaDe(c[4]) !== null ? String(c[4]).trim() : '' };
+}
+
+/** O prazo que a página mostra: o da mensagem mais antiga cujo brinde ainda não foi retirado. Sem mensagem → null. */
+function prazoParaRetirar(numero, conta, registros) {
+  var c = conta.clientes[numero];
+  if (!c || !(c.brindesDisponiveis > 0)) return null;
+  var retirados = conta.ganhos[numero] - c.brindesDisponiveis;
+  var dias = registros.filter(function (r) { return r.numero === numero && r.ate > retirados && diaDe(r.prazo) !== null; })
+    .sort(function (a, b) { return a.ate - b.ate; }).map(function (r) { return diaDe(r.prazo); });
+  return dias.length ? isoDe(dias[0]) : null;
+}
+
+/** Coluna "Situação" da aba Brindes. Vencido não perde o brinde: é só o aviso para o Luciano decidir. */
+function situacaoDoBrinde(r, conta, hojeIso) {
+  var c = conta.clientes[r.numero];
+  if (!c || !conta.ganhos[r.numero]) return '';
+  if (r.ate <= conta.ganhos[r.numero] - c.brindesDisponiveis) return 'Retirado';
+  var prazo = diaDe(r.prazo);
+  return prazo !== null && diaDe(hojeIso) > prazo ? 'PRAZO VENCIDO (você decide)' : 'Falta retirar';
+}
+
+// ---------------------------------------------------------------------------------------------
 // Parte do Google (planilha, e-mail, endereço da Web)
 // ---------------------------------------------------------------------------------------------
 
@@ -347,6 +427,8 @@ function config_(planilha, criar) {
     if (String(aba.getRange('B2').getValue()).trim() === '') aba.getRange('B2').setValue('DESATIVADO');
     if (aba.getRange('A3').getValue() === '') aba.getRange('A3').setValue('Mensagem de boas-vindas no Excel (ATIVO ou DESATIVADO)');
     if (String(aba.getRange('B3').getValue()).trim() === '') aba.getRange('B3').setValue('ATIVO');
+    if (aba.getRange('A4').getValue() === '') aba.getRange('A4').setValue('Mensagem dos 10 perfumes no Excel (ATIVO ou DESATIVADO)');
+    if (String(aba.getRange('B4').getValue()).trim() === '') aba.getRange('B4').setValue('ATIVO');
     caixaDeSelecao_(aba);
   }
   return siteAtivo(aba.getRange('B2').getDisplayValue());
@@ -357,14 +439,19 @@ function caixaDeSelecao_(aba) {
   var regra = SpreadsheetApp.newDataValidation().requireValueInList(['ATIVO', 'DESATIVADO'], true).setAllowInvalid(false).build();
   aba.getRange('B2').setDataValidation(regra);
   aba.getRange('B3').setDataValidation(regra);
+  aba.getRange('B4').setDataValidation(regra);
 }
 
 // ---------------------------------------------------------------- aba "Texto da mensagem" (Luciano 25/12/2026)
 var ABA_TEXTO = 'Texto da mensagem';
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Fidelidade AB').addItem('Ver o texto da mensagem de boas-vindas', 'verTextoDaMensagem').addToUi();
-  try { prepararTexto_(SpreadsheetApp.getActiveSpreadsheet()); } catch (erro) { /* o menu cria depois */ }
+  SpreadsheetApp.getUi().createMenu('Fidelidade AB').addItem('Ver os textos das mensagens', 'verTextoDaMensagem').addToUi();
+  var planilha = SpreadsheetApp.getActiveSpreadsheet();
+  try { prepararTexto_(planilha); } catch (erro) { /* o menu cria depois */ }
+  try { // "PRAZO VENCIDO" aparece só de abrir a planilha, sem esperar o Excel
+    if (planilha.getSheetByName('Brindes')) atualizarBrindes_(planilha, calcularFidelidade(lerVendasGuardadas_(planilha), hojeIso_(), inicioIso_(planilha)));
+  } catch (erro) { /* atualiza no próximo salvamento */ }
 }
 
 function verTextoDaMensagem() {
@@ -372,10 +459,13 @@ function verTextoDaMensagem() {
   planilha.setActiveSheet(prepararTexto_(planilha));
 }
 
-/** Cria a aba na 1ª vez, com o texto de sempre. Já existe → não mexe em nada (nunca troca o texto do Luciano). */
+/** Cria a aba na 1ª vez, com os textos de sempre. Bloco que já existe → não mexe (nunca troca o texto do Luciano). */
 function prepararTexto_(planilha) {
   var aba = planilha.getSheetByName(ABA_TEXTO);
-  if (aba) return aba;
+  if (aba) {
+    if (String(aba.getRange('A9').getDisplayValue()).trim() === '') blocoDoBrinde_(aba);
+    return aba;
+  }
   var ativa = planilha.getActiveSheet();
   aba = planilha.insertSheet(ABA_TEXTO, planilha.getSheets().length); // no fim, sem mudar a ordem das outras
   aba.getRange('A1').setValue('Mensagem de boas-vindas que o cliente recebe no WhatsApp').setFontWeight('bold').setFontSize(13);
@@ -390,17 +480,36 @@ function prepararTexto_(planilha) {
   aba.getRange('B7').setValue(TEXTO_BOAS_VINDAS).setFontColor('#777777');
   aba.getRange('A3:A7').setFontWeight('bold');
   aba.getRange('A3:B7').setWrap(true).setVerticalAlignment('top');
+  blocoDoBrinde_(aba);
   aba.setColumnWidth(1, 210);
   aba.setColumnWidth(2, 640);
   if (ativa) planilha.setActiveSheet(ativa); // criar a aba não tira ele da que estava olhando
   return aba;
 }
 
-/** O texto da B3; sem a aba ou com erro → '' (vale o texto de sempre). */
-function textoDaPlanilha_(planilha) {
+/** Linhas 9 a 15 da mesma aba: a mensagem de quem completou 10 perfumes (Luciano 25/12/2026). */
+function blocoDoBrinde_(aba) {
+  var dia = '(TODAY()+' + DIAS_PARA_RETIRAR + ')';
+  var data = 'RIGHT("0"&DAY' + dia + ';2)&"/"&RIGHT("0"&MONTH' + dia + ';2)&"/"&YEAR' + dia;
+  aba.getRange('A9').setValue('Mensagem para quem completou 10 perfumes').setFontWeight('bold').setFontSize(13);
+  aba.getRange('A10').setValue('Quer mudar? Escreva na célula B11. NOME vira o nome do cliente, PRESENTE vira "um perfume de 60 ml" e DATA vira o último dia para retirar (' + DIAS_PARA_RETIRAR + ' dias depois da mensagem). Deixe os três em letra maiúscula. Sem emoji. Vazia = vai o texto original.');
+  aba.getRange('A11').setValue('Texto (pode mudar)');
+  aba.getRange('B11').setValue(TEXTO_BRINDE).setBackground('#fff8e1');
+  aba.getRange('A12').setValue('Como a Maria recebe (mandando hoje)');
+  aba.getRange('B12').setFormula('=IF(TRIM(B11)="";"Vazio: vai o texto original, da linha 15.";SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(B11;"NOME";"Maria");"LINK";"' + LINK_FIDELIDADE + '");"PRESENTE";"um perfume de 60 ml");"DATA";' + data + '))');
+  aba.getRange('A13').setValue('Está certo?');
+  aba.getRange('B13').setFormula('=IF(TRIM(B11)="";"OK, vai o texto original.";IF(LEN(B11)>' + LIMITE_TEXTO + ';"ATENÇÃO: passou de ' + LIMITE_TEXTO + ' letras. Vai o texto original.";IF(ISERROR(FIND("DATA";B11));"ATENÇÃO: falta a palavra DATA. O cliente não fica sabendo até quando pode retirar.";"OK")))');
+  aba.getRange('A15').setValue('Texto original (para copiar, se precisar)');
+  aba.getRange('B15').setValue(TEXTO_BRINDE).setFontColor('#777777');
+  aba.getRange('A11:A15').setFontWeight('bold');
+  aba.getRange('A11:B15').setWrap(true).setVerticalAlignment('top');
+}
+
+/** O texto da B3 (ou de outra célula); sem a aba ou com erro → '' (vale o texto de sempre). */
+function textoDaPlanilha_(planilha, celula) {
   try {
     var aba = planilha.getSheetByName(ABA_TEXTO);
-    return aba ? String(aba.getRange('B3').getDisplayValue()) : '';
+    return aba ? String(aba.getRange(celula || 'B3').getDisplayValue()) : '';
   } catch (erro) { return ''; }
 }
 
@@ -442,6 +551,11 @@ function doPost(e) {
       anotarMensagem_(planilha, marcacao.numero, '', marcacao.status);
       return ContentService.createTextOutput('OK anotado');
     }
+    var brinde = lerMarcacaoBrinde(conteudo);
+    if (brinde) {
+      anotarBrinde_(planilha, brinde);
+      return ContentService.createTextOutput('OK anotado');
+    }
     config_(planilha, true);
     try { prepararTexto_(planilha); } catch (erro) { /* a aba do texto nunca atrapalha a contagem */ }
     // 1. Substitui a lista inteira (nunca soma em dobro).
@@ -457,7 +571,14 @@ function doPost(e) {
     avisarQuemChegouA10_(conta, nomesPorNumero(envio.linhas));
     var extra = boasVindasLigada_(planilha) ? respostaBoasVindas(clientesNovos_(planilha, envio.linhas), textoDaPlanilha_(planilha)) : '';
     var marcadas = respostaEnviadas(registradosBoasVindas_(planilha) || {}); // coluna "Fidelidade" do Excel = "Sim"
-    var resto = [extra, marcadas].filter(function (s) { return s; }).join('\n');
+    var premiados = '';
+    try { // mensagem dos 10 perfumes: um erro aqui nunca atrapalha a contagem
+      atualizarBrindes_(planilha, conta);
+      if (mensagemLigada_(planilha, 'B4')) {
+        premiados = respostaBrindes(pendentesBrinde(conta, nomesPorNumero(envio.linhas), registrosBrinde_(planilha)), hojeIso_(), textoDaPlanilha_(planilha, 'B11'));
+      }
+    } catch (erro) { premiados = ''; }
+    var resto = [extra, premiados, marcadas].filter(function (s) { return s; }).join('\n');
     return ContentService.createTextOutput('OK ' + envio.linhas.length + ' vendas' + (resto ? '\n' + resto : ''));
   } finally {
     lock.releaseLock();
@@ -516,9 +637,48 @@ function avisarQuemChegouA10_(conta, nomes) {
 
 /** Config B3: ATIVO (ou vazio, na 1ª vez) = a janelinha aparece no Excel; DESATIVADO = não aparece. */
 function boasVindasLigada_(planilha) {
+  return mensagemLigada_(planilha, 'B3');
+}
+
+function mensagemLigada_(planilha, celula) {
   var aba = planilha.getSheetByName('Config');
-  var v = aba ? String(aba.getRange('B3').getDisplayValue()).trim() : '';
+  var v = aba ? String(aba.getRange(celula).getDisplayValue()).trim() : '';
   return v === '' || siteAtivo(v);
+}
+
+// ---------------------------------------------------------------- aba "Brindes" (Luciano 25/12/2026)
+// Uma linha por mensagem dos 10 perfumes. "Retirar até" pode ser mudada à mão (dar mais prazo): o site mostra a data nova.
+// Para o Excel perguntar de novo, é só apagar a linha.
+var CABECALHO_BRINDES = ['WhatsApp', 'Comprador', 'Data da mensagem', 'O que aconteceu', 'Retirar até (pode mudar)', 'Brinde nº', 'Situação'];
+
+function registrosBrinde_(planilha) {
+  var aba = planilha.getSheetByName('Brindes');
+  if (!aba || aba.getLastRow() < 2) return [];
+  return aba.getRange(2, 1, aba.getLastRow() - 1, 7).getDisplayValues().map(function (l, i) {
+    return { linha: i + 2, numero: normalizarWhatsapp(l[0]), status: l[3], prazo: l[4], ate: Math.max(1, Math.floor(Number(l[5])) || 1) };
+  }).filter(function (r) { return r.numero; });
+}
+
+function anotarBrinde_(planilha, m) {
+  var aba = planilha.getSheetByName('Brindes');
+  if (!aba) {
+    aba = planilha.insertSheet('Brindes');
+    aba.getRange(1, 1, 1, 7).setValues([CABECALHO_BRINDES]).setFontWeight('bold');
+    [130, 180, 140, 120, 170, 80, 210].forEach(function (largura, i) { aba.setColumnWidth(i + 1, largura); });
+  }
+  if (registrosBrinde_(planilha).some(function (r) { return r.numero === m.numero && r.ate >= m.ate; })) return; // já anotado
+  aba.getRange(aba.getLastRow() + 1, 1, 1, 7).setValues([[formatarNumero_(m.numero), nomesPorNumero(lerVendasGuardadas_(planilha))[m.numero] || '',
+    Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), m.status, m.prazo ? "'" + dataBr(m.prazo) : '', m.ate, 'Falta retirar']]);
+}
+
+/** Refaz só a coluna "Situação" (vencido fica vermelho). */
+function atualizarBrindes_(planilha, conta) {
+  var aba = planilha.getSheetByName('Brindes');
+  if (!aba) return;
+  registrosBrinde_(planilha).forEach(function (r) {
+    var s = situacaoDoBrinde(r, conta, hojeIso_());
+    aba.getRange(r.linha, 7).setValue(s).setBackground(/^PRAZO VENCIDO/.test(s) ? '#f8b4b4' : s === 'Falta retirar' ? '#fde68a' : null);
+  });
 }
 
 var CABECALHO_MENSAGENS = ['WhatsApp', 'Comprador', 'Data', 'O que aconteceu'];
@@ -585,8 +745,11 @@ function doGet(e) {
     var vendas = lerVendasGuardadas_(planilha);
     var conta = calcularFidelidade(vendas, hojeIso_(), inicioIso_(planilha));
     var c = conta.clientes[numero];
+    var prazoRetirada = null;
+    try { prazoRetirada = prazoParaRetirar(numero, conta, registrosBrinde_(planilha)); } catch (erro) { /* sem a data, o resto responde igual */ }
     resposta = c
       ? { ok: true, encontrado: true, saldo: c.saldo, brindesDisponiveis: c.brindesDisponiveis, progresso: c.progresso, faltam: c.faltam, proximoVencimento: c.proximoVencimento,
+          prazoRetirada: prazoRetirada, // só a data
           nome: primeiroNome(nomesPorNumero(vendas)[numero]) } // só o primeiro nome (13/12)
       : { ok: true, encontrado: false };
   }

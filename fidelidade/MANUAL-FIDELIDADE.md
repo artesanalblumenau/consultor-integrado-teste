@@ -1,7 +1,7 @@
 # Fidelidade AB: manual do Luciano
 
-Atualizado em 13/12/2026. Explica como o programa funciona e para que serve cada parte: o Excel, cada aba da planilha Google e o site.
-Os códigos atuais (v5) ficam no projeto, na pasta `fidelidade/` do GitHub. Se precisar colar de novo, peça ao Claude o código inteiro.
+Atualizado em 25/12/2026. Explica como o programa funciona e para que serve cada parte: o Excel, cada aba da planilha Google e o site.
+Os códigos atuais ficam no projeto, na pasta `fidelidade/` do GitHub. Se precisar colar de novo, peça ao Claude o código inteiro.
 
 ## 1. A regra do programa
 - A cada **10 perfumes** comprados em **um ano**, o cliente ganha **1 perfume de 60 ml**. Se comprar 20 no ano, ganha 2.
@@ -33,6 +33,7 @@ Os códigos atuais (v5) ficam no projeto, na pasta `fidelidade/` do GitHub. Se p
   - **AC** SITUAÇÃO;
   - **AD** Data Venda;
   - **Fidelidade** (título na linha 1): "Sim" = a boas-vindas foi enviada; em branco = não foi. Ela não diz quem participa.
+- **Cliente completou 10:** aparece outra janelinha, com a mensagem do brinde (parte 4b).
 - **Brinde entregue:** lance uma linha com o WhatsApp do cliente, perfume de 60 ml e **SITUAÇÃO = Brinde**.
 
 ## 3. A planilha Google "Fidelidade AB": cada aba
@@ -43,7 +44,8 @@ Os códigos atuais (v5) ficam no projeto, na pasta `fidelidade/` do GitHub. Se p
 | **Vendas** | Cópia das vendas de perfume que vieram do Excel, **de todas as datas**. Não quer dizer que a pessoa participa | Não. Volta igual a cada salvamento |
 | **Histórico** | Quando alguém ganhou brinde, retirou ou zerou o ano | Não |
 | **Avisos** | Problemas de digitação: WhatsApp sem DDD, Data Venda vazia, brinde lançado sem ter 10 | Só ler e corrigir no Excel |
-| **Texto da mensagem** | O texto da boas-vindas que o cliente recebe, com uma prévia pronta (25/12/2026) | Só a célula **B3**, se quiser mudar. Vazia = texto original |
+| **Texto da mensagem** | Os textos das duas mensagens (boas-vindas e 10 perfumes), com uma prévia pronta de cada | Só as células **B3** (boas-vindas) e **B11** (10 perfumes), se quiser mudar. Vazia = texto original |
+| **Brindes** | Quem recebeu a mensagem dos 10 perfumes, até quando pode retirar e a situação. Vermelho = prazo vencido. Nasce sozinha na 1ª mensagem | Só a coluna **Retirar até**, para dar mais prazo. Para o Excel perguntar de novo, apague **a linha** |
 | **Mensagens** | Controle da **boas-vindas**: Enviada, Não mandar ou Já era cliente | Só para mandar de novo a alguém: apague **a linha** dele |
 
 ### Aba Config
@@ -52,6 +54,7 @@ Os códigos atuais (v5) ficam no projeto, na pasta `fidelidade/` do GitHub. Se p
 | **B1** Data de início | Só contam vendas **a partir dessa data** (pela Data Venda). Escreva completa: **18/12/2026** (fica encostada à direita). Vazia = contam todas as vendas antigas. Pode ser data futura: aí a Saldos fica vazia até lá |
 | **B2** Fidelidade no site | **ATIVO** = a página "Fidelidade" aparece no site. **DESATIVADO** = some do site (a contagem continua) |
 | **B3** Mensagem de boas-vindas | **ATIVO** = aparece a janelinha no Excel para cliente novo. **DESATIVADO** = nenhuma janelinha (o resto continua) |
+| **B4** Mensagem dos 10 perfumes | **ATIVO** = aparece a janelinha quando o cliente completa 10. **DESATIVADO** = não aparece |
 
 Mudou alguma coisa na Config? **Salve o Excel uma vez** para a Saldos se atualizar.
 
@@ -67,10 +70,20 @@ Mudou alguma coisa na Config? **Salve o Excel uma vez** para a Saldos se atualiz
   - **Mandar só para os novos dali em diante:** apague a aba Mensagens **inteira**, coloque B3 = ATIVO e salve. Os que já existem viram "Já era cliente".
 - Fora isso, **nunca apague a aba Mensagens inteira**, só linhas.
 
+## 4b. Mensagem dos 10 perfumes e prazo para retirar
+- Ao salvar o Excel, quem completou 10 aparece numa janelinha, com o prazo escrito: **30 dias corridos a partir do dia em que você manda**.
+  - **Sim:** abre o WhatsApp com o texto pronto e guarda a data na aba **Brindes**;
+  - **Não:** pergunta de novo no próximo salvamento (a data anda junto);
+  - **Cancelar ou X:** não manda e não põe prazo nesse brinde.
+- Uma mensagem por brinde. Quem ganha o segundo recebe outra. Se você já lançou a entrega (SITUAÇÃO = Brinde), não pergunta.
+- **Prazo vencido não tira o brinde.** A aba Brindes mostra "PRAZO VENCIDO (você decide)":
+  - para dar mais prazo, mude a data em **Retirar até** (a página do cliente mostra a data nova);
+  - para encerrar, lance no Excel uma linha com SITUAÇÃO = Brinde (sai como "Retirado").
+
 ## 5. O site
 - No menu **Informações → Fidelidade**, o cliente digita o WhatsApp e vê: **"Maria, você tem 3 de 10 perfumes."**, com os frasquinhos e o prazo.
 - Ele vê só o **primeiro nome** e a contagem. Nunca sobrenome, telefone ou o que comprou.
-- Com brinde: "Parabéns, Maria! Você tem 1 perfume de 60 ml por nossa conta."
+- Com brinde: "Parabéns, Maria! Você tem 1 perfume de 60 ml por nossa conta." Se a mensagem dos 10 foi enviada, mostra também até que dia retirar.
 - Está no site oficial: **https://catalogo.artesanalblumenau.workers.dev/#informacoes-fidelidade**. No computador é o botão **Fidelidade** do topo; no celular fica em **Informações**. Com o programa desligado (Config B2), ela não aparece.
 
 ## 6. E-mail

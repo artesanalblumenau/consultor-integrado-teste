@@ -53,13 +53,13 @@ test('texto da planilha: a aba nasce no fim, com texto, prévia e aviso, sem tir
   assert.match(a.B5, /falta a palavra LINK/);
   assert.equal(a.B7, a.B3);
   assert.equal(g.ativa(), 'Saldos');
-  assert.deepEqual(g.menus, ['Fidelidade AB', 'Ver o texto da mensagem de boas-vindas', 'verTextoDaMensagem']);
+  assert.deepEqual(g.menus, ['Fidelidade AB', 'Ver os textos das mensagens', 'verTextoDaMensagem']);
   g.ctx.verTextoDaMensagem();
   assert.equal(g.ativa(), 'Texto da mensagem');
 });
 
 test('texto da planilha: o texto que o Luciano escreveu nunca é trocado e é o que vai no link', () => {
-  const g = abrir({ Saldos: {}, 'Texto da mensagem': { B3: 'Olá NOME, tudo bem? Veja: LINK' } });
+  const g = abrir({ Saldos: {}, 'Texto da mensagem': { B3: 'Olá NOME, tudo bem? Veja: LINK', A9: 'Mensagem para quem completou 10 perfumes', B11: 'Meu outro texto' } });
   g.ctx.onOpen(); g.ctx.verTextoDaMensagem();
   assert.deepEqual(g.mexeu, []);
   const linha = g.ctx.respostaBoasVindas([{ numero: '47999991234', nome: 'João Silva' }], g.ctx.textoDaPlanilha_(g.planilha));

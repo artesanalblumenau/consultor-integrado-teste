@@ -166,3 +166,18 @@ test('fidelidade: no PC não repete dentro de Informações; no celular continua
   // A regra só pega o item do menu, nunca o botão de fora.
   assert.doesNotMatch(html, /@media \(min-width:640px\)\{\[data-fidelidade-menu\]\{display:none/);
 });
+
+// Prazo para retirar (Luciano, 25/12/2026): 30 dias corridos da mensagem dos 10 perfumes; vencido não some.
+test('fidelidade: brinde com prazo mostra até quando retirar; vencido manda falar com a loja; sem prazo, como antes', () => {
+  const { janela } = pagina();
+  const b = { encontrado: true, saldo: 0, brindesDisponiveis: 1, progresso: 0, faltam: 10, proximoVencimento: null };
+  assert.match(semTags(janela.abTextoFidelidade({ ...b, prazoRetirada: '2099-01-24' })), /Você tem até 24\/01\/2099 para retirar\. Chame a gente no WhatsApp/);
+  const vencido = semTags(janela.abTextoFidelidade({ ...b, prazoRetirada: '2020-01-24' }));
+  assert.match(vencido, /Você tem 1 perfume de 60 ml por nossa conta.*O prazo para retirar foi até 24\/01\/2020\. Fale com a gente no WhatsApp\./);
+  for (const prazoRetirada of [undefined, null, '<img src=x>']) {
+    const h = janela.abTextoFidelidade({ ...b, prazoRetirada });
+    assert.match(semTags(h), /Chame a gente no WhatsApp para combinar a retirada\./);
+    assert.doesNotMatch(h, /<img/);
+  }
+  assert.match(html, /Você tem 30 dias corridos para retirar, a partir da mensagem que enviamos\./);
+});

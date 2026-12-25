@@ -10,6 +10,7 @@
 ' Cada envio SUBSTITUI o anterior: salvar várias vezes nunca soma em dobro.
 ' Sem internet: a planilha salva normal e só aparece um aviso; vai no próximo salvamento.
 ' Cliente NOVO com compra "Pago" que conta: aparece uma janelinha para mandar a mensagem de boas-vindas pelo WhatsApp.
+' Cliente que completou 10 perfumes: aparece outra janelinha, com a mensagem do brinde e o prazo de 30 dias para retirar.
 ' Coluna "Fidelidade" (título na linha 1): fica "Sim" em todas as linhas de quem recebeu a mensagem.
 ' Ao salvar, o WhatsApp (coluna AB) fica no padrão "(47) 99932-1202", digitado de qualquer jeito.
 '
@@ -110,6 +111,21 @@ Private Sub PerguntarBoasVindas(ByVal resposta As String)
                     AnotarBoasVindas c(1), "Não mandar"
                 End If
             End If
+            ' Completou 10 perfumes (pedido do Luciano, 25/12): BRINDE, número, nome e telefone, link, nº do brinde, prazo.
+            If c(0) = "BRINDE" And UBound(c) >= 5 Then
+                escolha = MsgBox("Cliente completou 10 perfumes e ganhou o brinde:" & vbLf & c(2) & vbLf & vbLf & _
+                    "Enviar a mensagem pelo WhatsApp agora?" & vbLf & _
+                    "Prazo para retirar: até " & Mid(c(5), 9, 2) & "/" & Mid(c(5), 6, 2) & "/" & Left(c(5), 4) & vbLf & vbLf & _
+                    "Sim = abre o WhatsApp com o texto pronto" & vbLf & _
+                    "Não = agora não (pergunta de novo no próximo salvamento)" & vbLf & _
+                    "Cancelar = não mandar para este cliente (fica sem prazo)", vbYesNoCancel + vbQuestion, "Fidelidade - completou 10")
+                If escolha = vbYes Then
+                    Me.FollowHyperlink c(3)
+                    AvisarGoogle "#BRINDE" & vbTab & c(1) & vbTab & "Enviada" & vbTab & c(4) & vbTab & c(5)
+                ElseIf escolha = vbCancel Then
+                    AvisarGoogle "#BRINDE" & vbTab & c(1) & vbTab & "Não mandar" & vbTab & c(4) & vbTab & c(5)
+                End If
+            End If
         End If
     Next i
 Fim:
@@ -178,13 +194,17 @@ End Function
 
 ' Avisa o Google o que foi escolhido (fica na aba "Mensagens"). Sem internet: pergunta de novo no próximo salvamento.
 Private Sub AnotarBoasVindas(ByVal numero As String, ByVal status As String)
+    AvisarGoogle "#BOASVINDAS" & vbTab & numero & vbTab & status
+End Sub
+
+Private Sub AvisarGoogle(ByVal aviso As String)
     On Error Resume Next
     Dim http As Object
     Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
     http.setTimeouts 5000, 5000, 20000, 20000
     http.Open "POST", ENDERECO_GOOGLE, False
     http.setRequestHeader "Content-Type", "text/plain; charset=utf-8"
-    http.send PALAVRA_SECRETA & vbLf & "#BOASVINDAS" & vbTab & numero & vbTab & status
+    http.send PALAVRA_SECRETA & vbLf & aviso
 End Sub
 
 ' Texto da célula sem TAB nem quebra de linha. Número grande (WhatsApp) vai sem "E+10" e sem vírgula.

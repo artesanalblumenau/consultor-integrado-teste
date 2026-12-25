@@ -22,6 +22,8 @@ export interface SaldoFidelidade {
   progresso?: number;
   faltam?: number;
   proximoVencimento?: { data: string; quantidade: number } | null;
+  /** Último dia para retirar o brinde (30 dias da mensagem; Luciano 25/12/2026). */
+  prazoRetirada?: string;
   nome?: string;
 }
 
@@ -115,6 +117,7 @@ export function saldoSeguro(resposta: unknown): SaldoFidelidade | null {
     brindesDisponiveis: numeroOuUndefined(r.brindesDisponiveis),
     progresso: numeroOuUndefined(r.progresso),
     faltam: numeroOuUndefined(r.faltam),
+    ...(typeof r.prazoRetirada === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.prazoRetirada) ? { prazoRetirada: r.prazoRetirada } : {}),
     proximoVencimento:
       venc && typeof venc.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(venc.data) && numeroOuUndefined(venc.quantidade) !== undefined
         ? { data: venc.data, quantidade: numeroOuUndefined(venc.quantidade)! }
