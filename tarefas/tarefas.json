@@ -969,6 +969,14 @@
    "quando": "",
    "situacao": "feito",
    "data": "25/12/2026"
+  },
+  {
+   "n": 159,
+   "tarefa": "Banners comuns (1 a 10) com data de início e fim, numa aba \"Banners\" da planilha MENSAGENS DO SITE, para lançamento de perfume que fica só um tempo",
+   "quem": "Claude",
+   "quando": "",
+   "situacao": "falta",
+   "data": ""
   }
  ]
 }
