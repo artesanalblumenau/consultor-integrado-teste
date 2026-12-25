@@ -1,4 +1,4 @@
-// Tema de Ano Novo (Luciano 24/12/2026, "a virada de verdade"): casal olhando o céu, contagem, o ano velho vira o novo e fogos dentro da foto.
+// Tema de Ano Novo (Luciano 24/12/2026, a virada de verdade): relógio com a hora do aparelho e contagem; na virada, as taças, o ano novo e os fogos atrás delas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,7 +40,16 @@ test('Ano Novo: a contagem fecha a conta até a meia-noite', () => {
   assert.deepEqual(p(((4 * 24 + 3) * 3600 + 2 * 60 + 1) * 1000), [4, 3, 2, 1]);
   assert.deepEqual(p(400), [0, 0, 0, 1]);
   assert.deepEqual(p(-5000), [0, 0, 0, 0]);
-  assert.match(ANO, /if \(falta <= 0\) \{ virar\(\); return; \}/);
+});
+
+test('Ano Novo: o relógio marca a hora de verdade do aparelho (Luciano: "ele tem que trabalhar real")', () => {
+  const a = (h: number, m: number, s: number) => [...ctx.angulos(new Date(2026, 11, 29, h, m, s))].map((x) => Math.round(x * 100) / 100);
+  assert.deepEqual(a(0, 0, 0), [0, 0, 0]);
+  assert.deepEqual(a(15, 0, 0), [90, 0, 0]);
+  assert.deepEqual(a(21, 30, 0), [285, 180, 0]);
+  assert.deepEqual(a(6, 45, 20), [202.67, 272, 120]);
+  assert.match(ANO, /acertar\(pedido === "teste" \? new Date\(anos\.virada - falta\) : new Date\(\)\);/);
+  assert.match(ANO, /relogio = setInterval\(andar, 250\);/);
 });
 
 test('Ano Novo: período que passa de um ano para o outro e vence o Natal, que não volta depois', () => {
@@ -55,22 +64,22 @@ test('Ano Novo: período que passa de um ano para o outro e vence o Natal, que n
 
 test('Ano Novo: imagens existem e são leves; a cena só entra com a foto aberta e some junto com o banner', () => {
   const t = (n: string) => fs.statSync(new URL(n, pasta)).size;
-  assert.ok(t('noite.webp') < 160_000 && t('noite-mobile.webp') < 90_000 && t('casal.webp') < 80_000);
-  assert.match(ANO, /im\.onload = entrar;\s+im\.src = PASTA \+ foto;/);
+  assert.ok(t('relogio.webp') < 170_000 && t('relogio-mobile.webp') < 110_000 && t('tacas.webp') < 100_000 && t('tacas-mobile.webp') < 90_000 && t('tacas-frente.webp') < 70_000 && t('tacas-mobile-frente.webp') < 70_000);
+  assert.match(ANO, /im\.onload = entrar;\s+im\.src = PASTA \+ \(jaVirou \? "tacas" : "relogio"\) \+ foto;/);
   assert.match(ANO, /body\.ab-search-active #abr-cena,body\.ab-info-view-active #abr-cena,#abr-cena\.abr-sem-banner\{display:none\}/);
 });
 
-test('Ano Novo: fogos só dentro da foto, atrás do casal, e param fora da tela ou com a aba escondida', () => {
+test('Ano Novo: fogos só dentro da foto, atrás das taças, e param fora da tela ou com a aba escondida', () => {
   assert.match(ctx.saida, /\.abr-corte\{[^}]*overflow:hidden;z-index:-1;pointer-events:none/);
   assert.doesNotMatch(ctx.saida, /position:fixed/);
   const cena = ANO.slice(ANO.indexOf('cena.innerHTML'), ANO.indexOf('banner.parentNode.insertBefore(cena'));
-  assert.ok(cena.indexOf('abr-ceu') < cena.indexOf('abr-casal'), 'o casal fica por cima dos fogos');
-  assert.match(ANO, /var deve = visivel && !document\.hidden;/);
+  assert.ok(cena.indexOf('abr-ceu') > 0 && cena.indexOf('abr-ceu') < cena.indexOf('abr-frente'), 'as taças ficam por cima dos fogos');
+  assert.match(ANO, /var deve = ligado && visivel && !document\.hidden;/);
   assert.match(ANO, /if \(!deve\) rodando = false;/);
 });
 
 test('Ano Novo: "menos movimento" = sem fogos nem animação, mas com o ano certo', () => {
-  assert.match(ANO, /LIGADO\.fogos && movimento \? '<canvas/);
+  assert.match(ANO, /var comFogos = LIGADO\.fogos && movimento, /);
   assert.match(ctx.saida, /prefers-reduced-motion:reduce\)\{#abr-cena \*\{animation:none!important\}/);
   assert.match(ctx.saida, /\.abr-virou \.abr-novo\{opacity:1;transform:none\}/);
 });

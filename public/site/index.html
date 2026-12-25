@@ -7571,16 +7571,18 @@
 });
 </script>
 
-<!-- ===== TEMA DE ANO NOVO (Luciano 24/12/2026, "a virada de verdade"): casal olhando o céu, contagem, o ano velho vira o novo e fogos.
+<!-- ===== TEMA DE ANO NOVO (Luciano 24/12/2026, a virada de verdade): relógio com a hora do aparelho, contagem, e as taças com os fogos no ano novo.
      Liga pela aba Temas (linha "Ano Novo") ou pelo link ?tema=ano-novo. Testes: src/domain/temaAnoNovo.test.ts. ===== -->
 <script id="ab-ano-novo">
 /* ==========================================================
    TEMA DE ANO NOVO – Artesanal Blumenau
-   Logo abaixo do banner, a FOTO (GPT do Luciano) do casal de branco olhando o céu sobre a água.
-   - Antes da meia-noite de 31/12: "Adeus, 2026", a contagem e fogos de vez em quando.
-   - Na virada (ou ao abrir o site depois dela): o ano velho se desfaz em brilho, entra o ano novo e vem o show de fogos.
+   Logo abaixo do banner, duas FOTOS do Luciano:
+   - ANTES da meia-noite de 31/12: o RELÓGIO marcando a hora de verdade do celular ou computador (Luciano 21h44), com a contagem em cima.
+     Os ponteiros são desenhados aqui e deitados na perspectiva da foto (matrix3d); os números romanos da foto foram consertados (estava XIII no lugar do XII).
+   - Na virada: clarão dourado e entram as TAÇAS; o ano velho se desfaz em brilho, vem o ano novo e os fogos estouram ATRÁS das taças.
+     Quem abre o site depois da virada já cai nas taças e vê o ano trocar uma vez.
    - O ano sai da DATA do aparelho: não há número de ano escrito aqui, serve para todo ano (só mudar as datas na planilha).
-   - Fogos só dentro da foto, atrás do casal (casal.webp por cima) e refletidos na água; fora da tela ou aba escondida, param.
+   - Fogos só dentro da foto, atrás das taças (tacas-frente.webp por cima) e refletidos na água; fora da tela ou aba escondida, param.
    Prévia: ?tema=ano-novo (como está hoje), ?tema=ano-novo&virada=teste (vira em 10 segundos), &virada=depois (já virou).
    Cada item tem a sua caixinha na linha "Ano Novo" da aba Temas.
    ========================================================== */
@@ -7592,7 +7594,7 @@
   var CONFIG = {
     faixa: "✦ Feliz Ano Novo ✦ Um novo ano, um novo perfume ✦",
     faixaCelular: "✦ Feliz Ano Novo ✦",
-    antes: "Adeus,", fraseAntes: "Escolha o perfume da sua virada",
+    antes: "Adeus,",
     titulo: "Feliz", frase: "Comece o ano com um perfume novo"
   };
   var frases = window.abTemas.frases("ano-novo");
@@ -7612,6 +7614,11 @@
     var s = Math.max(0, Math.ceil(ms / 1000));
     return [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
   }
+  // Ângulo dos ponteiros da hora, dos minutos e dos segundos (0 = no 12).
+  function angulos(d) {
+    var s = d.getSeconds(), m = d.getMinutes() + s / 60;
+    return [(d.getHours() % 12 + m / 60) * 30, m * 6, s * 6];
+  }
   /*abr-datas:fim*/
 
   /* ====================== CSS ====================== */
@@ -7628,38 +7635,44 @@
     window.abTemas.cssDaCor("azul-marinho", ".abr-cenario-on"),
 
     /* ---------- a cena logo abaixo do banner ---------- */
-    "#abr-cena{--h:47vw;position:relative;height:calc(var(--h) - 30px)}",
+    "#abr-cena{--h:48vw;position:relative;height:calc(var(--h) - 30px)}",
     ".abr-corte{position:absolute;left:0;right:0;top:0;height:var(--h);overflow:hidden;z-index:-1;pointer-events:none;",
-    "-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}",
+    "-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}",
     ".abr-palco{position:absolute;left:0;top:0;width:100%;aspect-ratio:1774/887}",
-    ".abr-palco>*{position:absolute;max-width:none}.abr-palco picture,.abr-foto{position:absolute;inset:0;width:100%;height:100%;max-width:none}",
-    ".abr-ceu{left:0;top:0;width:100%;height:78.3%}.abr-agua{left:0;top:78.3%;width:100%;height:21.7%;opacity:.9;-webkit-mask-image:linear-gradient(90deg,#000 62%,transparent 78%);mask-image:linear-gradient(90deg,#000 62%,transparent 78%)}",
-    ".abr-casal{left:60.77%;top:39.46%;width:39.23%;height:60.54%}",
-    ".abr-sombra{left:0;top:0;width:56%;height:78%;background:radial-gradient(ellipse at 42% 48%,rgba(3,8,30,.6),rgba(3,8,30,0) 68%)}",
+    ".abr-palco *{position:absolute;max-width:none}.abr-palco picture,.abr-foto,.abr-r,.abr-t{inset:0;width:100%;height:100%}",
+    ".abr-t{opacity:0;transition:opacity 1.100s ease}.abr-brinde .abr-t{opacity:1}",
+    /* mostrador de 1500 x 1500 deitado na foto; --k = largura da cena / largura da foto */
+    ".abr-mostrador{left:0;top:0;width:1500px;height:1500px;overflow:visible;transform-origin:0 0;transform:scale(var(--k,1)) matrix3d(0.4526391,0,0,0,-0.1492174,0.1488803,0,-0.0001666302,0,0,1,0,556.0206,339.6351,0,1)}",
+    ".abr-ceu{left:0;top:0;width:100%;height:76.100%}.abr-agua{left:0;top:76.100%;width:100%;height:23.900%;opacity:.7}",
+    ".abr-frente{left:54.170%;top:37.770%;width:23%;height:62.230%}",
+    ".abr-clarao{inset:-20%;background:radial-gradient(circle at 50% 60%,#fff8dc,rgba(255,205,96,.85) 22%,rgba(255,170,40,.25) 48%,transparent 70%);opacity:0}",
+    ".abr-virando .abr-clarao{animation:abr-luz 1.500s ease-out both}@keyframes abr-luz{0%{opacity:0;transform:scale(.25)}28%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.150)}}",
 
-    /* ---------- o texto ---------- */
-    ".abr-texto{position:absolute;left:5%;top:44%;width:42%;transform:translateY(-50%);color:#fff3dc;pointer-events:none;text-align:center}",
+    /* ---------- os textos ---------- */
+    ".abr-antes,.abr-depois{position:absolute;color:#fff3dc;pointer-events:none;text-align:center;transition:opacity .7s}",
+    ".abr-antes{left:0;right:0;top:1.300vw}.abr-depois{left:5%;top:44%;width:44%;transform:translateY(-50%);opacity:0}.abr-brinde .abr-antes{opacity:0}.abr-brinde .abr-depois{opacity:1}",
+    ".abr-antes strong{display:block;font:700 clamp(28px,3.400vw,64px)/1.150 'Cinzel',Georgia,serif;color:#ffe3a0;text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.8)}",
+    ".abr-antes em{font:400 1em/1 'Yellowtail AB',Georgia,serif;color:#fff3dc;margin-right:.25em}",
     ".abr-oi{display:block;font:400 clamp(30px,3.700vw,66px)/1 'Yellowtail AB',Georgia,serif;text-shadow:0 2px 5px rgba(0,0,0,.75)}",
     ".abr-anos{position:relative;display:block;height:1.120em;font:700 clamp(84px,11.500vw,210px)/1.120 'Cinzel',Georgia,serif;letter-spacing:.02em}",
     ".abr-anos b{position:absolute;inset:0;font-weight:700;background:linear-gradient(180deg,#fffbe6 14%,#f8d983 42%,#c98f2b 60%,#ffeaa9 82%);-webkit-background-clip:text;background-clip:text;color:transparent;",
     "filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))}",
     ".abr-novo{opacity:0;transform:scale(.7)}.abr-virou .abr-velho{opacity:0}.abr-virou .abr-novo{opacity:1;transform:none}",
-    ".abr-virando .abr-velho{animation:abr-sai .9s ease-in both}.abr-virando .abr-novo{animation:abr-entra 1.200s cubic-bezier(.2,1.300,.4,1) .75s both}",
+    ".abr-trocando .abr-velho{animation:abr-sai .9s ease-in both}.abr-trocando .abr-novo{animation:abr-entra 1.200s cubic-bezier(.2,1.300,.4,1) .75s both}",
     "@keyframes abr-sai{0%{opacity:1;transform:none}25%{opacity:1;transform:scale(1.060)}100%{opacity:0;transform:scale(1.250)}}",
     "@keyframes abr-entra{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}",
-    ".abr-conta{display:flex;justify-content:center;gap:clamp(6px,.8vw,14px);margin:.2vw 0 0}.abr-virou .abr-conta,.abr-ja .abr-conta{display:none}",
-    ".abr-conta i{font-style:normal;min-width:clamp(54px,5vw,88px);padding:clamp(6px,.6vw,10px) 4px;border:1px solid rgba(240,199,94,.6);border-radius:10px;background:rgba(5,12,40,.72)}",
-    ".abr-conta b{display:block;font:700 clamp(22px,2.200vw,40px)/1.100 'Cinzel',Georgia,serif;color:#ffe9a8;font-variant-numeric:tabular-nums}",
-    ".abr-conta small{display:block;font-size:clamp(10px,.78vw,13px);letter-spacing:.04em;color:#fff3dc}",
+    ".abr-conta{display:flex;justify-content:center;gap:clamp(6px,.7vw,14px);margin-top:.5vw}",
+    ".abr-conta i{font-style:normal;min-width:clamp(58px,5.200vw,96px);padding:clamp(5px,.5vw,10px) 4px;border:1px solid rgba(240,199,94,.7);border-radius:10px;background:rgba(5,12,40,.82)}",
+    ".abr-conta b{display:block;font:700 clamp(22px,2.300vw,42px)/1.100 'Cinzel',Georgia,serif;color:#ffe9a8;font-variant-numeric:tabular-nums}",
+    ".abr-conta small{display:block;font-size:clamp(11px,.8vw,14px);letter-spacing:.03em;color:#fff3dc}",
     ".abr-frase{display:block;margin-top:clamp(8px,1.100vw,20px);font-weight:600;font-size:clamp(15px,1.450vw,24px);letter-spacing:.03em;text-shadow:0 1px 4px rgba(0,0,0,.9)}",
 
-    /* celular: foto própria, chegada para o casal; o ano no céu e a frase embaixo */
+    /* celular: fotos próprias; o texto em cima */
     "@media(max-width:699px){#abr-cena{--h:113vw;height:calc(var(--h) - 4px)}.abr-palco{aspect-ratio:914/1037}",
-    ".abr-ceu{height:81.4%}.abr-agua{top:81.4%;height:18.6%;-webkit-mask-image:linear-gradient(90deg,#000 24%,transparent 48%);mask-image:linear-gradient(90deg,#000 24%,transparent 48%)}",
-    ".abr-casal{left:23.85%;top:48.22%;width:76.15%;height:51.78%}.abr-sombra{width:100%;height:56%;background:linear-gradient(rgba(3,8,30,.45),rgba(3,8,30,0))}",
-    ".abr-texto{left:0;right:0;top:3vw;bottom:0;width:auto;transform:none}.abr-oi{font-size:8.500vw}.abr-anos{font-size:22vw}",
-    ".abr-conta{gap:6px;margin-top:0}.abr-conta i{min-width:17vw;padding:5px 2px}.abr-conta b{font-size:5.600vw}.abr-conta small{font-size:11px}",
-    ".abr-frase{position:absolute;left:4%;right:4%;bottom:3vw;margin:0;padding:7px 8px;font-size:15px;border-radius:10px;background:rgba(3,8,30,.62)}}",
+    ".abr-mostrador{transform:scale(var(--k,1)) matrix3d(0.4260133,0,0,0,-0.07681653,0.1146968,0,-0.0001666302,0,0,1,0,141.49,472.2448,0,1)}",
+    ".abr-ceu{height:85.500%}.abr-agua{top:85.500%;height:14.500%}.abr-frente{left:10.180%;top:50.630%;width:47.480%;height:49.370%}",
+    ".abr-antes{top:4vw}.abr-antes strong{font-size:10vw}.abr-conta{gap:6px;margin-top:3vw}.abr-conta i{min-width:19vw;padding:7px 2px}.abr-conta b{font-size:7vw}.abr-conta small{font-size:12px}",
+    ".abr-depois{left:0;width:100%;top:3vw;transform:none}.abr-oi{font-size:8.500vw}.abr-anos{font-size:22vw}.abr-frase{display:inline-block;font-size:16px;margin-top:2vw;padding:5px 14px;border-radius:99px;background:rgba(3,8,24,.62)}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abr-cena,body.ab-info-view-active #abr-cena,#abr-cena.abr-sem-banner{display:none}",
     "@media(prefers-reduced-motion:reduce){#abr-cena *{animation:none!important}}",
@@ -7677,10 +7690,10 @@
   function criarFogos(palco) {
     var ceu = palco.querySelector(".abr-ceu"), agua = palco.querySelector(".abr-agua");
     var c = ceu.getContext("2d"), a = agua.getContext("2d");
-    var W = 0, H = 0, foguetes = [], faiscas = [], proximo = .6, showAte = 0, t = 0, ultimo = 0, rodando = false, visivel = true, quadro = 0, limpo = true, frota = 0, apagar = 0;
+    var W = 0, H = 0, foguetes = [], faiscas = [], proximo = .6, showAte = 0, t = 0, ultimo = 0, rodando = false, visivel = true, ligado = false, quadro = 0, limpo = true, frota = 0, apagar = 0;
     function celular() { return window.innerWidth < 700; }
     function medir() {
-      var k = Math.min(window.devicePixelRatio || 1, 1.5), w = Math.min(1500, Math.round(ceu.clientWidth * k));
+      var k = Math.min(window.devicePixelRatio || 1, 1.5), w = Math.min(1300, Math.round(ceu.clientWidth * k));
       if (!w || w === W) return;
       W = ceu.width = w; H = ceu.height = Math.round(w * ceu.clientHeight / ceu.clientWidth);
       agua.width = Math.round(W / 5); agua.height = Math.max(8, Math.round(W / 5 * agua.clientHeight / agua.clientWidth));
@@ -7689,9 +7702,9 @@
     function lancar(show) {
       var cel = celular(), longe = !cel && Math.random() < .3, x, y, raio;
       frota += 1;
-      if (cel) { x = frota % 2 ? rnd(.08, .34) : rnd(.6, .92); y = rnd(.2, .46); raio = rnd(.13, .2); }
-      else if (longe) { x = rnd(.05, .44); y = rnd(.76, .84); raio = rnd(.05, .08); }           // fogos pequenos, longe, em cima da cidade
-      else { x = frota % 3 ? rnd(.5, .72) : rnd(.74, .93); y = rnd(.14, .36); raio = rnd(.17, .27); }
+      if (cel) { x = frota % 2 ? rnd(.08, .4) : rnd(.55, .92); y = rnd(.16, .5); raio = rnd(.12, .19); }
+      else if (longe) { x = rnd(.06, .46); y = rnd(.74, .86); raio = rnd(.05, .08); }           // fogos pequenos, longe, em cima do horizonte
+      else { x = frota % 3 ? rnd(.52, .8) : rnd(.82, .95); y = rnd(.14, .42); raio = rnd(.17, .27); }
       if (show && !longe) raio *= 1.15;
       var x0 = x + rnd(-.03, .03), sobe = longe ? .7 : rnd(1, 1.35);
       foguetes.push({ x0: x0 * W, x1: x * W, y0: H * (longe ? .985 : .97), y1: y * H, t: 0, dura: sobe, raio: raio * H, longe: longe });
@@ -7702,7 +7715,7 @@
       for (var i = 0; i < n; i++) {
         var z = rnd(-1, 1), g = rnd(0, 6.283), r = Math.sqrt(1 - z * z), v = f.raio * 2.6 * rnd(.86, 1.04);
         faiscas.push({ x: f.x1, y: f.y1, vx: Math.cos(g) * r * v, vy: z * v, cor: i % 4 ? cor : cor2, t: 0,
-          vida: tipo > .72 ? rnd(2.1, 3) : rnd(1.25, 1.95), peso: tipo > .72 ? .3 : .16, l: f.longe ? 1 : W / 900 * rnd(1, 1.7), pisca: Math.random() < .3 });
+          vida: tipo > .72 ? rnd(2.1, 3) : rnd(1.25, 1.95), peso: tipo > .72 ? .3 : .16, l: f.longe ? 1.3 : W / 640 * rnd(1, 1.7), pisca: Math.random() < .3 });
       }
       clarao(f.x1, f.y1, f.raio * 1.5, cor, f.longe ? .35 : .5);
     }
@@ -7731,7 +7744,7 @@
     function passo(dt) {
       t += dt; proximo -= dt;
       var show = t < showAte;
-      if (proximo <= 0 && foguetes.length < 6) { lancar(show); proximo = show ? rnd(.28, .7) : rnd(2.2, 4); if (show && Math.random() < .3) lancar(true); }
+      if (proximo <= 0 && foguetes.length < 6) { lancar(show); proximo = show ? rnd(.22, .55) : rnd(1.8, 3.4); if (show && Math.random() < .3) lancar(true); }
       // Apaga o rastro em passos de 70 ms: apagando pouquinho a cada quadro, sobrava um risco fraco que nunca sumia.
       apagar += dt;
       if (apagar >= .07) {
@@ -7776,25 +7789,36 @@
       requestAnimationFrame(laco);
     }
     function conferir() {
-      var deve = visivel && !document.hidden;
+      var deve = ligado && visivel && !document.hidden;
       if (deve && !rodando) { rodando = true; ultimo = performance.now(); requestAnimationFrame(laco); }
       if (!deve) rodando = false;
     }
     if (typeof IntersectionObserver === "function") new IntersectionObserver(function (l) { visivel = l[l.length - 1].isIntersecting; conferir(); }).observe(palco);
     document.addEventListener("visibilitychange", conferir);
     conferir();
-    return { show: function (s) { showAte = t + s; proximo = .5; }, brilhoDoAno: brilhoDoAno };
+    return { show: function (s) { ligado = true; conferir(); showAte = t + s; proximo = .5; }, brilhoDoAno: brilhoDoAno };
   }
+
+  /* ---------- ponteiros dourados (desenho reto de 1500 x 1500, centro em 750,750) ---------- */
+  var PONTEIROS = '<svg class="abr-mostrador" viewBox="0 0 1500 1500"><defs><linearGradient id="abr-ouro" x1="0" x2="1"><stop offset="0" stop-color="#fff0be"/><stop offset=".48" stop-color="#f2bd57"/><stop offset=".52" stop-color="#b9771d"/><stop offset="1" stop-color="#e8ad4a"/></linearGradient>' +
+    '<radialGradient id="abr-pino" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fff6d8"/><stop offset=".4" stop-color="#eab14d"/><stop offset="1" stop-color="#7a4708"/></radialGradient></defs>' +
+    ["hora", "minuto", "segundo"].map(function (n) {
+      var d = n === "hora" ? "M735 760L738 560C700 545 690 505 716 478C700 470 706 446 726 448L750 330L774 448C794 446 800 470 784 478C810 505 800 545 762 560L765 760ZM750 486C728 500 730 530 750 536C770 530 772 500 750 486Z"
+        : n === "minuto" ? "M738 770L742 470C722 460 720 432 738 420L744 380L750 196L756 380L762 420C780 432 778 460 758 470L762 770Z" : "M747 900L748 230L752 230L753 900Z";
+      // a sombra vai dentro do grupo, deslocada para baixo
+      return '<g class="abr-p-' + n + '"><path d="' + d + '" fill="#000" fill-rule="evenodd" opacity=".45" transform="translate(12 20)"/><path d="' + d + '" fill="' + (n === "segundo" ? "#fff3cf" : "url(#abr-ouro)") + '" fill-rule="evenodd"/></g>';
+    }).join("") + '<circle cx="750" cy="750" r="48" fill="url(#abr-pino)"/><circle cx="750" cy="742" r="22" fill="#ffe7a6"/></svg>';
 
   /* ====================== a cena ====================== */
   function montarCena() {
     var banner = document.querySelector(".ab-banner-carousel");
     if (!banner || document.getElementById("abr-cena")) return;
-    var foto = window.matchMedia("(max-width:699px)").matches ? "noite-mobile.webp" : "noite.webp";
+    var foto = window.matchMedia("(max-width:699px)").matches ? "-mobile.webp" : ".webp";
     // Só entra depois que a foto abriu: nunca fica um buraco.
     var im = new Image();
+    var jaVirou = anosDe(new Date()).virada <= Date.now();
     im.onload = entrar;
-    im.src = PASTA + foto;
+    im.src = PASTA + (jaVirou ? "tacas" : "relogio") + foto;
     function entrar() {
       var pedido = "";
       try { if (window.abTemas.resultado().fonte === "link") pedido = new URLSearchParams(window.location.search).get("virada") || ""; } catch (e) { pedido = ""; }
@@ -7808,52 +7832,74 @@
       document.body.classList.add("abr-cenario-on");
       var cena = document.createElement("div");
       cena.id = "abr-cena";
-      cena.innerHTML = '<div class="abr-corte" aria-hidden="true"><div class="abr-palco"><picture><source media="(max-width:699px)" srcset="' + PASTA + 'noite-mobile.webp"><img class="abr-foto" alt="" src="' + PASTA + 'noite.webp"></picture>' +
-        (LIGADO.fogos && movimento ? '<canvas class="abr-ceu"></canvas><canvas class="abr-agua"></canvas><img class="abr-casal" alt="" src="' + PASTA + 'casal.webp">' : "") +
-        '<i class="abr-sombra"></i></div></div>' +
-        '<div class="abr-texto"><span class="abr-oi"></span><span class="abr-anos"><b class="abr-velho">' + anos.velho + '</b><b class="abr-novo">' + anos.novo + '</b></span>' +
-        (LIGADO.contagem ? '<span class="abr-conta" aria-hidden="true"><i><b>0</b><small>dias</small></i><i><b>0</b><small>horas</small></i><i><b>0</b><small>minutos</small></i><i><b>0</b><small>segundos</small></i></span>' : "") +
-        '<span class="abr-frase"></span></div>';
+      function retrato(nome, classe) {
+        return '<picture><source media="(max-width:699px)" srcset="' + PASTA + nome.replace("{m}", "-mobile") + '"><img class="' + classe + '" alt="" src="' + PASTA + nome.replace("{m}", "") + '"></picture>';
+      }
+      var comFogos = LIGADO.fogos && movimento, antes = virada > Date.now();
+      cena.innerHTML = '<div class="abr-corte" aria-hidden="true"><div class="abr-palco">' +
+        (antes ? '<div class="abr-r">' + retrato("relogio{m}.webp", "abr-foto") + PONTEIROS + '</div>' : "") +
+        '<div class="abr-t">' + retrato("tacas{m}.webp", "abr-foto") +
+        (comFogos ? '<canvas class="abr-ceu"></canvas><canvas class="abr-agua"></canvas>' + retrato("tacas{m}-frente.webp", "abr-frente") : "") + '</div>' +
+        '<i class="abr-clarao"></i></div></div>' +
+        (antes ? '<div class="abr-antes"><strong><em>' + CONFIG.antes + '</em> ' + anos.velho + '</strong>' +
+          (LIGADO.contagem ? '<span class="abr-conta" aria-hidden="true"><i><b>0</b><small>dias</small></i><i><b>0</b><small>horas</small></i><i><b>0</b><small>minutos</small></i><i><b>0</b><small>segundos</small></i></span>' : "") + '</div>' : "") +
+        '<div class="abr-depois"><span class="abr-oi"></span><span class="abr-anos"><b class="abr-velho">' + anos.velho + '</b><b class="abr-novo">' + anos.novo + '</b></span><span class="abr-frase"></span></div>';
       banner.parentNode.insertBefore(cena, banner.nextSibling);
       function semBanner() { cena.classList.toggle("abr-sem-banner", banner.getBoundingClientRect().height < 40); }
       if (typeof ResizeObserver === "function") new ResizeObserver(semBanner).observe(banner);
 
-      var oi = cena.querySelector(".abr-oi"), linha = cena.querySelector(".abr-frase"), velho = cena.querySelector(".abr-velho"), novo = cena.querySelector(".abr-novo");
-      var casas = cena.querySelectorAll(".abr-conta b"), fogos = LIGADO.fogos && movimento ? criarFogos(cena.querySelector(".abr-palco")) : null, relogio = 0;
-      novo.setAttribute("aria-hidden", "true");
-      function virar() {
-        clearInterval(relogio);
-        linha.textContent = frase;
-        // "Feliz" só entra junto com o ano novo (antes aparecia "Feliz 2026" por um instante).
+      var oi = cena.querySelector(".abr-oi"), linha = cena.querySelector(".abr-frase"), velho = cena.querySelector(".abr-velho"), depois = cena.querySelector(".abr-depois");
+      var casas = cena.querySelectorAll(".abr-conta b"), palco = cena.querySelector(".abr-palco"), fogos = comFogos ? criarFogos(palco) : null, relogio = 0;
+      var ponteiros = ["hora", "minuto", "segundo"].map(function (n) { return cena.querySelector(".abr-p-" + n); });
+      function medirPalco() { cena.style.setProperty("--k", palco.clientWidth / (window.innerWidth < 700 ? 914 : 1774)); }
+      medirPalco();
+      window.addEventListener("resize", medirPalco);
+      oi.textContent = CONFIG.antes; linha.textContent = frase;
+      // O ano velho vira brilho e entra o novo; "Feliz" só aparece junto com o ano novo (nunca "Feliz" com o ano velho).
+      function trocarAno() {
         setTimeout(function () { oi.textContent = titulo; }, movimento ? 850 : 0);
-        velho.setAttribute("aria-hidden", "true"); novo.removeAttribute("aria-hidden");
         cena.classList.add("abr-virou");
         if (!movimento) return;
-        cena.classList.add("abr-virando");
-        if (fogos) { fogos.brilhoDoAno(velho); fogos.show(16); }
+        cena.classList.add("abr-trocando");
+        if (fogos) { fogos.show(16); fogos.brilhoDoAno(velho); }
       }
-      function contar() {
+      function brindar() {
+        cena.classList.add("abr-brinde");
+        depois.removeAttribute("aria-hidden");
+        setTimeout(trocarAno, movimento ? 1700 : 0);
+      }
+      function andar() {
         var falta = virada - Date.now();
-        if (falta <= 0) { virar(); return; }
-        partes(falta).forEach(function (n, i) { 
+        if (falta <= 0) {
+          clearInterval(relogio);
+          acertar(new Date(anos.virada));
+          if (movimento) cena.classList.add("abr-virando");
+          setTimeout(brindar, movimento ? 380 : 0);
+          return;
+        }
+        // A hora é a do aparelho; só na prévia "virada=teste" ele finge que faltam segundos para a meia-noite.
+        acertar(pedido === "teste" ? new Date(anos.virada - falta) : new Date());
+        partes(falta).forEach(function (n, i) {
           if (!casas[i]) return;
           casas[i].textContent = i && n < 10 ? "0" + n : n;
           casas[i].nextSibling.textContent = ["dia", "hora", "minuto", "segundo"][i] + (n === 1 ? "" : "s");
         });
       }
-      if (virada > Date.now()) {
-        oi.textContent = CONFIG.antes; linha.textContent = CONFIG.fraseAntes;
-        relogio = setInterval(contar, 250);
-        contar();
+      function acertar(d) {
+        angulos(d).forEach(function (a, i) { ponteiros[i].setAttribute("transform", "rotate(" + a + " 750 750)"); });
+      }
+      if (antes) {
+        depois.setAttribute("aria-hidden", "true");
+        relogio = setInterval(andar, 250);
+        andar();
       } else {
         // Já virou: quem abre o site vê o ano trocar uma vez, quando a cena aparece na tela.
-        oi.textContent = CONFIG.antes; linha.textContent = frase;
-        var feito = false, trocar = function () { if (!feito) { feito = true; setTimeout(virar, movimento ? 900 : 0); } };
-        cena.classList.add("abr-ja");
+        cena.classList.add("abr-brinde");
+        var feito = false, comecar = function () { if (!feito) { feito = true; setTimeout(trocarAno, movimento ? 1200 : 0); } };
         if (movimento && typeof IntersectionObserver === "function") {
-          var olho = new IntersectionObserver(function (l) { if (l[l.length - 1].isIntersecting) { olho.disconnect(); trocar(); } }, { threshold: .35 });
+          var olho = new IntersectionObserver(function (l) { if (l[l.length - 1].isIntersecting) { olho.disconnect(); comecar(); } }, { threshold: .35 });
           olho.observe(cena);
-        } else trocar();
+        } else comecar();
       }
     }
   }

@@ -531,9 +531,9 @@ const ENFEITES_DA_LISTA = [
   ["Tema livre", "Enfeites ao clicar em Adicionar", "enfeite-adicionar"],
   ["Tema livre", "Figura no rodapé", "rodape"],
   ["Ano Novo", "Faixa do topo", "faixa"],
-  ["Ano Novo", "Foto do casal e fundo do site", "cenario"],
+  ["Ano Novo", "Fotos (relógio e taças) e fundo do site", "cenario"],
   ["Ano Novo", "Contagem até a meia-noite", "contagem"],
-  ["Ano Novo", "Fogos no céu da foto", "fogos"],
+  ["Ano Novo", "Fogos atrás das taças", "fogos"],
   ["Ano Novo", "Estrelinha nos cards", "estrela-cards"],
   ["Ano Novo", "Brilho ao clicar em Adicionar", "brilho-adicionar"]
 ];
