@@ -1,6 +1,7 @@
-// Site oficial (so le): pagina nova e a previa do link.
+// Site oficial (so le): banner temporario publicado e os 5 de sempre no lugar.
 const U = 'https://catalogo.artesanalblumenau.workers.dev';
-for (let i = 0; i < 28; i++) { const n = (await (await fetch(U + '/site/imagens/previa-link.jpg?x=' + Date.now())).arrayBuffer()).byteLength; if (n === 160495) { console.log('PAGINA NOVA NO AR'); break; } console.log('ainda nao'); await new Promise((r) => setTimeout(r, 15000)); }
-const h = await (await fetch(U + '/', { headers: { 'user-agent': 'WhatsApp/2.23' } })).text(); const og = (h.match(/og:image" content="([^"]+)/) || [])[1]; console.log('LOGO previa', og);
-const r = await fetch(og); console.log('LOGO', r.status, r.headers.get('content-type'), (await r.arrayBuffer()).byteLength);
-const a = await fetch(U + '/api/health'); console.log('API', a.status);
+let h = '';
+for (let i = 0; i < 28; i++) { h = await (await fetch(U + '/?x=' + Date.now())).text(); if (h.includes('abBannerTrocar')) { console.log('PAGINA NOVA NO AR'); break; } console.log('ainda nao'); await new Promise((r) => setTimeout(r, 15000)); }
+console.log('LOGO lista', await (await fetch(U + '/site/banners/lista.json')).text());
+for (let n = 1; n <= 5; n++) for (const c of ['', '-mobile']) { const r = await fetch(`${U}/site/banners/${n}${c}.webp`); console.log('LOGO banner', n + c, r.status, r.headers.get('content-type')); }
+console.log('API', (await fetch(U + '/api/health')).status);
