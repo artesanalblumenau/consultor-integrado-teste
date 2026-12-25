@@ -1,7 +1,7 @@
 // Regras dos banners (scripts/organizar-banners.ts = ajudante automático; vite.config.ts = lista da publicação).
 // O Luciano sobe na pasta public/site/banners uma imagem com:
 //  - o NÚMERO do banner (1 a 10) no nome = banner normal, aparece sempre; ou
-//  - "temporario" e o LUGAR (1 a 5) = entra no lugar daquele banner só nas datas da aba Banners (25/12/2026); ou
+//  - "temporario" e o NÚMERO (1 a 10) = entra no lugar daquele banner só nas datas da aba Banners (25/12/2026); ou
 //  - o nome de uma DATA (pais, maes, natal...) = banner programado, só aparece nas datas da planilha (22/12/2026).
 // "mobile" ou "celular" no nome = versão do celular. O ajudante grava como N.webp / N-mobile.webp ou pais.webp / pais-mobile.webp.
 
@@ -32,7 +32,7 @@ export const BANNER_DATAS: Record<string, readonly string[]> = {
 };
 /** Banner temporário (Luciano 25/12): o lugar vai por extenso (temporario-tres.webp), sem número, para uma versão antiga
  *  do site (menu 11 da ADM AB) nunca confundir com o banner normal 3 e gravar por cima dele. */
-export const LUGARES_TEMPORARIOS = ['um', 'dois', 'tres', 'quatro', 'cinco'] as const;
+export const LUGARES_TEMPORARIOS = ['um', 'dois', 'tres', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'] as const;
 export const BANNER_IMAGE_EXTENSIONS = ['webp', 'png', 'jpg', 'jpeg'] as const;
 export const BANNER_STANDARD = {
   desktop: { width: 2048, height: 576, label: 'computador' },

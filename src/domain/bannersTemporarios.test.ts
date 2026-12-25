@@ -26,13 +26,13 @@ test('site: o temporário entra no 1º dia, fica até o último e depois volta o
 });
 
 test('site: sem data, só uma data, DESATIVADO, lugar estranho ou planilha fora = banner de sempre', () => {
-  for (const x of [b(3, '', ''), b(3, '10/01/2027', ''), b(3, '10/01/2027', '31/01/2027', 'DESATIVADO'), b(6, '10/01/2027', '31/01/2027'), b(0, '10/01/2027', '31/01/2027'), null])
+  for (const x of [b(3, '', ''), b(3, '10/01/2027', ''), b(3, '10/01/2027', '31/01/2027', 'DESATIVADO'), b(11, '10/01/2027', '31/01/2027'), b(0, '10/01/2027', '31/01/2027'), null])
     assert.deepEqual(lugares({ banners: [x] }, '2027-01-15'), []);
   for (const d of [null, {}, { banners: 'x' }]) assert.deepEqual(lugares(d, '2027-01-15'), []);
 });
 
 test('site: ?banners=previa mostra todos só para quem abriu; planilha fora usa a última leitura do aparelho', async () => {
-  assert.deepEqual(puro(motor('?banners=previa').lugaresDeHoje()), [1, 2, 3, 4, 5]);
+  assert.deepEqual(puro(motor('?banners=previa').lugaresDeHoje()), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(puro(motor('').lugaresDeHoje()), []);
   const caixa: Record<string, string> = {};
   const m = motor('', caixa, { temas: [], banners: [b(2, '01/01/2020', '31/12/2090')] });
@@ -59,7 +59,7 @@ test('nome do arquivo: temporário nunca grava por cima do banner de sempre, nem
     assert.deepEqual([alvo(`temporario-${l}.webp`), bannerTargetName(`temporario-${l}.webp`)?.slot], [`temporario-${l}.webp`, i + 1]);
     assert.doesNotMatch(`temporario-${l}-mobile`, /\d/, 'sem número: o ajudante antigo ignora');
   });
-  for (const n of ['temporario.png', 'temporario 6.png', 'temporario 1 e 2.png']) assert.equal(alvo(n), null);
+  for (const n of ['temporario.png', 'temporario 11.png', 'temporario 1 e 2.png']) assert.equal(alvo(n), null);
 });
 
 /** Planilha de mentira. */
@@ -98,16 +98,16 @@ function planilha() {
   return { ctx, abas, banners: () => abas.find((a) => a.nome === 'Banners') };
 }
 
-test('planilha: "Preparar" cria os 5 já com nome, no fim (a 1ª aba continua a do site), e nada muda no site', () => {
+test('planilha: "Preparar" cria os 10, os 5 de hoje já com nome, no fim (a 1ª aba continua a do site), e nada muda no site', () => {
   const g = planilha();
   assert.equal(g.ctx.doGet().banners, undefined, 'sem a aba não manda nada');
   g.ctx.prepararAbaBanners();
   assert.equal(g.abas[0].nome, 'MENSAGENS');
-  const l = g.banners().linhas.slice(4, 9);
-  assert.deepEqual(puro(l.map((x: any[]) => x[0])), [1, 2, 3, 4, 5]);
-  assert.ok(l.every((x: any[]) => x[1] && x[5] === 'ATIVO' && x[6] === 'Fica o banner de sempre.'));
+  const l = g.banners().linhas.slice(4, 14);
+  assert.deepEqual(puro(l.map((x: any[]) => x[0])), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.ok(l.every((x: any[], i: number) => !!x[1] === i < 5 && x[5] === 'ATIVO' && x[6] === 'Fica o de sempre' && x[7] === (i < 5 ? 'Sem data: fica no ar sempre.' : 'Livre.')));
   assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), []);
-  assert.ok(g.banners().linhas.some((x: any[]) => x[1] === 'Natal' && /Dentro das datas hoje/.test(x[6])), 'banners de data embaixo, só para ver');
+  assert.ok(g.banners().linhas.some((x: any[]) => x[1] === 'Natal' && /Dentro das datas hoje/.test(x[7])), 'banners de data embaixo, só para ver');
 });
 
 test('planilha → site: ele põe as datas (até sem barra) e o lugar 3 troca; "Preparar" de novo não apaga o que ele escreveu', () => {
@@ -116,7 +116,7 @@ test('planilha → site: ele põe as datas (até sem barra) e o lugar 3 troca; "
   l[1] = 'Meu nome'; l[2] = 'Lançamento X'; l[3] = 10012027; l[4] = 31012027;
   g.ctx.onEdit({ range: a.getRange(7, 4, 1, 2) });
   assert.ok(l[3] instanceof Date && l[4] instanceof Date);
-  assert.deepEqual(puro(g.ctx.doGet().banners[2]), { lugar: 3, inicio: '10/01/2027', fim: '31/01/2027', situacao: 'ATIVO' });
+  assert.deepEqual(puro(g.ctx.doGet().banners[2]), { lugar: 3, inicio: '10/01/2027', fim: '31/01/2027', situacao: 'ATIVO', fora: 'Fica o de sempre' });
   assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), [3]);
   g.ctx.prepararAbaBanners();
   assert.deepEqual(puro(a.linhas[6].slice(1, 3)), ['Meu nome', 'Lançamento X']);
@@ -125,8 +125,8 @@ test('planilha → site: ele põe as datas (até sem barra) e o lugar 3 troca; "
 
 test('planilha: o aviso diz em português o que vai acontecer', () => {
   const { ctx } = planilha();
-  const a = (o: object) => ctx.avisoDoBanner_({ inicio: '10/01/2027', fim: '31/01/2027', situacao: 'ATIVO', temporario: 'X', ...o }, new Date(2027, 0, 5));
-  assert.match(a({}), /^OK: o temporário entra em 10\/01\/2027/);
+  const a = (o: object) => ctx.avisoDoBanner_({ inicio: '10/01/2027', fim: '31/01/2027', situacao: 'ATIVO', comData: 'X', deSempre: 'Y', fora: 'Fica o de sempre', lugar: 3, ...o }, new Date(2027, 0, 5));
+  assert.match(a({}), /^OK: entra em 10\/01\/2027 e fica até 31\/01\/2027\. Depois, volta o de sempre\.$/);
   assert.match(a({ inicio: '01/01/2027' }), /NO AR até 31\/01\/2027/);
   assert.match(a({ inicio: '01/01/2027', fim: '04/01/2027' }), /Já acabou/);
   assert.match(a({ fim: '' }), /Falta o Fim/);
@@ -140,21 +140,51 @@ test('erro na aba Banners nunca derruba letreiro, frete e temas; mexer na aba Te
   const g = planilha(); g.ctx.prepararAbaBanners();
   g.abas[1].linhas[5][2] = '01/01/2021';
   g.ctx.onEdit({ range: g.abas[1].getRange(6, 5) });
-  assert.ok(!g.banners().linhas.some((x: any[]) => /Dentro das datas hoje/.test(x[6])));
+  assert.ok(!g.banners().linhas.some((x: any[]) => /Dentro das datas hoje/.test(x[7])));
   g.banners().getRange = () => { throw new Error('defeito'); };
   const r = g.ctx.doGet();
   assert.equal(r.letreiro, 'Olá'); assert.ok(r.temas); assert.equal(r.banners, undefined);
 });
 
-test('ADM AB: menu 9 manda o temporário para o arquivo certo, sem tocar no banner de sempre; menu 10 mostra com nome claro', () => {
+test('"Fora das datas: Não aparece": o número some fora do período; na dúvida (sem data, data errada, DESATIVADO, planilha fora) fica no ar', () => {
+  const vazios = (x: object, dia: string) => puro(motor().lugaresVazios({ banners: [{ ...b(3, '10/01/2027', '31/01/2027'), fora: 'Não aparece', ...x }] }, new Date(dia + 'T12:00:00'), false));
+  assert.deepEqual(['2027-01-09', '2027-01-10', '2027-01-31', '2027-02-01'].map((d) => vazios({}, d)), [[3], [], [], [3]]);
+  for (const x of [{ inicio: '' }, { fim: '' }, { inicio: '', fim: '' }, { fim: '01/01/2027' }, { inicio: 'x' }, { situacao: 'DESATIVADO' }, { fora: 'Fica o de sempre' }, { fora: undefined }]) assert.deepEqual(vazios(x, '2027-03-01'), [], JSON.stringify(x));
+  assert.deepEqual(puro(motor().lugaresVazios(null, new Date(), false)), []);
+  assert.deepEqual(puro(motor('?banners=previa').vaziosDeHoje()), []);
+});
+
+test('aba da 1ª versão (5 linhas, sem "Fora das datas"): "Preparar" vira 10 linhas e guarda tudo o que ele escreveu', () => {
+  const g = planilha();
+  const a = g.abas[0].constructor && (g.ctx.prepararAbaBanners(), g.banners());
+  a.linhas.length = 0;
+  a.linhas[2] = ['Lugar', 'Banner de sempre', 'Banner temporário', 'Início', 'Fim', 'Situação', 'Aviso'];
+  for (let i = 1; i <= 5; i++) a.linhas[3 + i] = [i, 'Nome ' + i, i === 2 ? 'Lançamento' : '', i === 2 ? '10/01/2027' : '', i === 2 ? '31/01/2027' : '', i === 4 ? 'DESATIVADO' : 'ATIVO', 'aviso antigo'];
+  a.linhas[10] = ['BANNERS DE DATA', 'Só para ver']; a.linhas[11] = ['', 'Carnaval', '', '', '', 'ATIVO', ''];
+  assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), [2], 'antes de preparar já vale');
+  g.ctx.prepararAbaBanners();
+  assert.deepEqual(puro(a.linhas[5].slice(0, 7)), [2, 'Nome 2', 'Lançamento', '10/01/2027', '31/01/2027', 'ATIVO', 'Fica o de sempre']);
+  assert.equal(a.linhas[7][5], 'DESATIVADO');
+  assert.deepEqual(puro(a.linhas.slice(4, 14).map((l: any[]) => l[0])), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(a.linhas.filter((l: any[]) => l?.[0] === 'BANNERS DE DATA').length, 1);
+  a.linhas[8][6] = 'Não aparece'; a.linhas[8][3] = '10/01/2027'; a.linhas[8][4] = '31/01/2027';
+  assert.deepEqual(puro(motor().lugaresVazios(g.ctx.doGet(), new Date(2027, 2, 1), false)), [5]);
+  g.ctx.prepararAbaBanners();
+  assert.equal(a.linhas[8][6], 'Não aparece');
+});
+
+test('ADM AB: menu 9 manda o banner com data para o arquivo certo, sem tocar no banner de sempre; menu 10 mostra com nome claro', () => {
   const ctx: any = {};
   vm.runInNewContext(ADM + '\ngh_ = function () { return []; };', ctx);
-  for (let n = 1; n <= 5; n++) for (const celular of [false, true]) {
-    const d = ctx.prepararEnvio({ tipo: 'temporario', lugar: String(n), celular }), t = bannerTargetName(d.arquivo)!;
+  for (let n = 1; n <= 10; n++) for (const celular of [false, true]) {
+    const d = ctx.prepararEnvio({ tipo: 'banner', numero: String(n), tempo: true, celular }), t = bannerTargetName(d.arquivo)!;
     assert.deepEqual([t.slot, t.mobile, t.target, t.temporario], [n, celular, d.arquivo, true]);
     assert.match(d.ver, /\?banners=previa$/);
     assert.equal(ctx.fichaDaImagem_({ path: d.caminho, sha: 'x', size: 1 }, {}, {}).nome, d.titulo);
   }
-  for (const lugar of ['0', '6', '', 'x', undefined]) assert.throws(() => ctx.prepararEnvio({ tipo: 'temporario', lugar }));
-  assert.match(ADM, /<option value="temporario">/);
+  for (const numero of ['0', '11', '', 'x', undefined]) assert.throws(() => ctx.prepararEnvio({ tipo: 'banner', numero, tempo: true }));
+  assert.equal(ctx.prepararEnvio({ tipo: 'banner', numero: '3' }).arquivo, '3.webp');
+  // Luciano 16h14: uma opção só ("é só mais uma opção para confundir"); a 1ª escolha é a que nunca apaga o banner antigo.
+  assert.doesNotMatch(ADM, /Banner temporário|Banner normal/);
+  assert.match(ADM, /<select id="quanto"><option value="1">/);
 });

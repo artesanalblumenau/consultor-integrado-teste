@@ -1246,7 +1246,7 @@
         show(slides.indexOf(atual));
         return true;
       };
-      /* Banner temporário (Luciano 25/12): entra NO LUGAR de um dos 5, só depois que a imagem abriu. Se falhar, fica o de sempre. */
+      /* Banner temporário (Luciano 25/12): entra NO LUGAR do banner de mesmo número, só depois que a imagem abriu. Se falhar, fica o de sempre. */
       window.abBannerTrocar = async function(b){
         const pasta = '/site/banners/';
         if (!(await abBannerProbe(pasta + encodeURIComponent(bannerMobileQuery.matches ? b.celular : b.pc)))) return false;
@@ -1259,6 +1259,11 @@
         img.src = pasta + encodeURIComponent(b.pc);
         img.alt = b.alt;
         return true;
+      };
+      /* "Fora das datas: Não aparece" (aba Banners): tira um dos 5 escritos na página. O último que sobrar nunca sai. */
+      window.abBannerTirar = function(n){
+        const img = root.querySelector('.ab-banner-file[data-banner-slot="' + n + '"]');
+        if (img) abBannerRemove(img.closest('.ab-banner-slide'));
       };
       root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
       root.addEventListener('focusin',stop);root.addEventListener('focusout',start);
@@ -4500,12 +4505,23 @@
       .map(function (x) { return x.n; });
   }
 
-  /* Banners temporários (aba Banners; Luciano 25/12): lugares (1 a 5) que hoje estão dentro das datas.
+  /* Banners com data (aba Banners; Luciano 25/12): números (1 a 10) que hoje estão dentro das datas.
      Sem planilha e sem nada guardado = nenhum: fica o banner de sempre. ?banners=previa mostra todos, só para quem abriu. */
   function lugaresTemporarios(dados, hoje, previa) {
-    if (previa) return [1, 2, 3, 4, 5];
+    if (previa) return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     return (dados && Array.isArray(dados.banners) ? dados.banners : []).filter(function (b) {
-      return b && b.lugar >= 1 && b.lugar <= 5 && semAcento(b.situacao) === "ativo" && comecoSeDentro(b, hoje) !== null;
+      return b && b.lugar >= 1 && b.lugar <= 10 && semAcento(b.situacao) === "ativo" && comecoSeDentro(b, hoje) !== null;
+    }).map(function (b) { return Number(b.lugar); });
+  }
+  /* Números que hoje NÃO aparecem: "Fora das datas" = "Não aparece", com as duas datas certas e hoje fora delas.
+     Data vazia ou errada, DESATIVADO ou planilha fora = aparece como sempre. */
+  function lugaresVazios(dados, hoje, previa) {
+    if (previa) return [];
+    return (dados && Array.isArray(dados.banners) ? dados.banners : []).filter(function (b) {
+      if (!b || !(b.lugar >= 1 && b.lugar <= 10) || semAcento(b.situacao) !== "ativo" || semAcento(b.fora) !== "nao aparece") return false;
+      var i = lerData(b.inicio), f = lerData(b.fim);
+      if (!i || !f || (!i.a) !== (!f.a) || (i.a && num(i.a, i.m, i.d) > num(f.a, f.m, f.d))) return false;
+      return comecoSeDentro(b, hoje) === null;
     }).map(function (b) { return Number(b.lugar); });
   }
 
@@ -4565,7 +4581,7 @@
   try { corNoLink = nomeDaCor(new URLSearchParams(window.location.search).get("cor")); } catch (e) { corNoLink = ""; }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], temasLidos = [], corDoLivre = "", corEscolhida = "";
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], vaziosDeHoje = [], temasLidos = [], corDoLivre = "", corEscolhida = "";
   function fechar(dados) {
     if (resultado) return;
     temasLidos = dados && Array.isArray(dados.temas) ? dados.temas : [];
@@ -4580,6 +4596,7 @@
     var previa = false;
     try { previa = new URLSearchParams(window.location.search).get("banners") === "previa"; } catch (e) { previa = false; }
     lugaresDeHoje = lugaresTemporarios(dados, new Date(), previa);
+    vaziosDeHoje = lugaresVazios(dados, new Date(), previa);
     var fila = esperando; esperando = [];
     fila.forEach(function (cb) { try { cb(); } catch (e) { /* um tema com erro não derruba o outro */ } });
   }
@@ -4631,6 +4648,8 @@
     datasDeHoje: function () { return datasDeHoje.slice(); },
     lugaresTemporarios: lugaresTemporarios,
     lugaresDeHoje: function () { return lugaresDeHoje.slice(); },
+    lugaresVazios: lugaresVazios,
+    vaziosDeHoje: function () { return vaziosDeHoje.slice(); },
     quandoDecidir: quandoDecidir,
     ligado: ligado,
     enfeite: enfeite,
@@ -4677,7 +4696,7 @@
      Banners 6 a 10 (sempre) e um banner para cada data comemorativa (pais.webp, maes.webp, natal.webp...), que só
      aparece dentro das datas da aba "Temas" da planilha, depois dos normais. A lista do que existe na pasta é gravada
      na publicação (/site/banners/lista.json, vite.config.ts). Fora da data a imagem nem é baixada.
-     Banner temporário (25/12): temporario-tres.webp entra no lugar do 3 só nas datas da aba "Banners"; prévia ?banners=previa.
+     Banner com data (25/12), números 1 a 10: temporario-tres.webp entra no lugar do 3 só nas datas da aba "Banners"; prévia ?banners=previa.
      Prévia: ?tema=pais. Testes: src/domain/bannersProgramados.test.ts e bannersTemporarios.test.ts. ===== -->
 <script id="ab-banners-programados">
 (function () {
@@ -4708,11 +4727,19 @@
   /*ab-banners-trocas:fim*/
   if (!window.abBannerAdicionar || !window.abTemas || typeof fetch !== "function") return;
   window.abTemas.quandoDecidir(function () {
+    window.abTemas.vaziosDeHoje().forEach(function (n) { window.abBannerTirar(n); });
     fetch("/site/banners/lista.json", { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); })
       .then(function (lista) {
-        trocas(lista, window.abTemas.lugaresDeHoje()).forEach(function (b) { window.abBannerTrocar(b); });
-        escolher(lista, window.abTemas.datasDeHoje()).forEach(function (b) { window.abBannerAdicionar(b); });
+        var comData = trocas(lista, window.abTemas.lugaresDeHoje()), vazios = window.abTemas.vaziosDeHoje(), sempre = {};
+        escolher(lista, window.abTemas.datasDeHoje()).forEach(function (b) {
+          if (vazios.indexOf(b.ordem) >= 0) return;
+          if (comData.some(function (t) { return t.ordem === b.ordem; })) { sempre[b.ordem] = b; return; }
+          window.abBannerAdicionar(b);
+        });
+        comData.forEach(function (t) {
+          window.abBannerTrocar(t).then(function (deu) { if (!deu && sempre[t.ordem]) window.abBannerAdicionar(sempre[t.ordem]); });
+        });
       })
       .catch(function () { /* sem a lista: ficam só os banners de sempre */ });
   });

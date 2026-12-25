@@ -10,8 +10,8 @@ BANNERS DE DATA (só aparecem nas datas da planilha MENSAGENS DO SITE, aba Temas
   Para aparecer: Início, Fim e Situação ATIVO na linha da data. Fora das datas fica guardado aqui, sem aparecer.
   Prévia só para você: endereço do site com ?tema=pais (ou ?tema=maes, ?tema=natal...).
 
-BANNERS TEMPORÁRIOS (entram no lugar de um dos 5 banners, só nas datas da planilha MENSAGENS DO SITE, aba Banners):
-  temporario-um   temporario-dois   temporario-tres   temporario-quatro   temporario-cinco   (e com -mobile)
+BANNERS COM DATA DE INÍCIO E FIM (entram no lugar do banner de mesmo número, só nas datas da planilha MENSAGENS DO SITE, aba Banners):
+  temporario-um   temporario-dois   temporario-tres   temporario-quatro   ... até temporario-dez   (e com -mobile)
   Ex.: temporario 3.png (computador) e temporario 3 celular.png. Acabou a data, o banner de sempre volta sozinho.
   Prévia só para você: endereço do site com ?banners=previa
 
