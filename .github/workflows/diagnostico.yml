@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir a logo (so leitura, nao publica)"
-        run: node scripts/conferir-logo.mjs
+      - name: "Conferir os precos (so leitura, nao publica)"
+        run: node scripts/conferir-precos.mjs
