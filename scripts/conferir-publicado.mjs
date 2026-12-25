@@ -1,7 +1,6 @@
-// Site oficial (so le): banner temporario publicado e os 5 de sempre no lugar.
+// Site oficial e planilha (so le): banner 6 e as datas da aba Banners.
 const U = 'https://catalogo.artesanalblumenau.workers.dev';
-let h = '';
-for (let i = 0; i < 28; i++) { h = await (await fetch(U + '/?x=' + Date.now())).text(); if (h.includes('abBannerTirar')) { console.log('PAGINA NOVA NO AR'); break; } console.log('ainda nao'); await new Promise((r) => setTimeout(r, 15000)); }
-console.log('LOGO lista', await (await fetch(U + '/site/banners/lista.json')).text());
-for (let n = 1; n <= 5; n++) for (const c of ['', '-mobile']) { const r = await fetch(`${U}/site/banners/${n}${c}.webp`); console.log('LOGO banner', n + c, r.status, r.headers.get('content-type')); }
-console.log('API', (await fetch(U + '/api/health')).status);
+const P = (await (await fetch(U + '/')).text()).match(/https:\/\/script\.google\.com\/macros\/s\/AKfycbxSwAzl[^"]+/)[0];
+console.log('LOGO lista', await (await fetch(U + '/site/banners/lista.json?x=' + Date.now())).text());
+for (const f of ['temporario-seis', 'temporario-seis-mobile', '6', '6-mobile']) { const r = await fetch(`${U}/site/banners/${f}.webp?x=` + Date.now()); console.log('LOGO', f, r.status, r.headers.get('content-type'), (await r.arrayBuffer()).byteLength); }
+for (let i = 0; i < 3; i++) try { const d = await (await fetch(P, { signal: AbortSignal.timeout(30000) })).json(); console.log('LOGO planilha banners', JSON.stringify(d.banners), 'temas', (d.temas || []).length); break; } catch (e) { console.log('LOGO planilha erro', String(e)); }
