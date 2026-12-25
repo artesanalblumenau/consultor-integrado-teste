@@ -659,7 +659,7 @@ function lerManual_() {
 const SITE_IMAGENS = 'public/site/';
 const DATAS_BANNER = { carnaval: 'Carnaval', pascoa: 'Páscoa', maes: 'Dia das Mães', namorados: 'Dia dos Namorados', pais: 'Dia dos Pais', oktoberfest: 'Oktoberfest', halloween: 'Halloween', blackfriday: 'Black Friday', natal: 'Natal', anonovo: 'Ano Novo', livre: 'Tema livre' };
 const PECAS_TEMA_LIVRE = { fundo: 'Foto do computador', 'fundo-mobile': 'Foto do celular', enfeite: 'Enfeite', rodape: 'Figura do rodapé' };
-// Banner com data (Luciano 25/12): o número vai por extenso no nome do arquivo (src/domain/bannerNames.ts explica por quê).
+// Banner 1 a 10 (Luciano 25/12): a imagem nunca apaga o banner de sempre; os dias são da aba Banners. O número vai por extenso no nome do arquivo (src/domain/bannerNames.ts explica por quê).
 const LUGARES_TEMPORARIOS = ['um', 'dois', 'tres', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
 const PASTAS_PERFUME = ['masculinos', 'femininos', 'unissex'];
 
@@ -705,9 +705,8 @@ function destinoDaImagem_(p) {
   if (tipo === 'banner') {
     const n = Number(p.numero);
     if (!(n >= 1 && n <= 10 && n === Math.floor(n))) throw new Error('Escolha o número do banner, de 1 a 10.');
-    if (p.tempo) return { caminho: SITE_IMAGENS + 'banners/temporario-' + LUGARES_TEMPORARIOS[n - 1] + sufixo, titulo: 'Banner ' + n + ', só nas datas' + onde,
-      avisos: ['Só aparece para o cliente do Início ao Fim da linha ' + n + ' da aba Banners (planilha MENSAGENS DO SITE). O banner de sempre do número ' + n + ' não é apagado.'], ver: SITE + '/?banners=previa' };
-    return { caminho: SITE_IMAGENS + 'banners/' + n + sufixo, titulo: 'Banner ' + n + onde, avisos: ['Fica no ar sempre. O banner que está hoje no número ' + n + ' sai de vez.'], ver: SITE + '/' };
+    return { caminho: SITE_IMAGENS + 'banners/temporario-' + LUGARES_TEMPORARIOS[n - 1] + sufixo, titulo: 'Banner ' + n + onde,
+      avisos: ['Quem decide os dias é a linha ' + n + ' da aba Banners (MENSAGENS DO SITE). Sem data lá, ele entra no site em alguns minutos.'], ver: SITE + '/?banners=previa' };
   }
   if (tipo === 'data') {
     if (!Object.prototype.hasOwnProperty.call(DATAS_BANNER, p.data)) throw new Error('Escolha a data do banner.');
@@ -859,7 +858,6 @@ button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 <select id="tipo"><option value="perfume">Foto de perfume</option><option value="banner">Banner (1 a 10)</option><option value="data">Banner de data (Natal, Páscoa...)</option><option value="livre">Imagem do Tema livre</option></select>
 <div id="cPerfume"><label for="codigo">2. Código do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110" autocomplete="off"></div>
 <div id="cBanner" hidden><label for="numero">2. Número do banner</label><select id="numero"></select></div>
-<div id="cQuanto" hidden><label for="quanto">Quando ele aparece?</label><select id="quanto"><option value="1">Do Início ao Fim da aba Banners. Depois volta o de antes</option><option value="">Sempre, no lugar do que está hoje</option></select></div>
 <div id="cData" hidden><label for="data">2. Qual data?</label><select id="data"></select></div>
 <div id="cLivre" hidden><label for="peca">2. Qual imagem?</label><select id="peca"></select></div>
 <div id="cTela" hidden><label for="tela">Para qual tela?</label><select id="tela"><option value="">Computador (2048 x 576)</option><option value="1">Celular (1080 x 1200)</option></select></div>
@@ -876,9 +874,9 @@ function encher(id,obj){Object.keys(obj).forEach(function(k){var o=document.crea
 encher('data',DATAS);encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
 function recado(classe,textos){$('recado').textContent='';[].concat(textos).forEach(function(t){var d=document.createElement('div');d.className=classe;d.textContent=t;$('recado').appendChild(d)})}
 function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('fundo').value='normal';$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
-function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cQuanto').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTela').hidden=t!=='banner'&&t!=='data'}
-['tipo','codigo','numero','quanto','data','peca','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
-function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,tempo:$('tipo').value==='banner'&&!!$('quanto').value,data:$('data').value,peca:$('peca').value,celular:!!$('tela').value}}
+function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTela').hidden=t!=='banner'&&t!=='data'}
+['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
+function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,data:$('data').value,peca:$('peca').value,celular:!!$('tela').value}}
 function medida(p){
   if(p.tipo==='perfume')return{l:1000,a:1000,transparente:true};
   if(p.tipo==='livre')return{fundo:{l:2048,a:832},'fundo-mobile':{l:1080,a:1000},enfeite:{l:300,a:300,transparente:true},rodape:{l:600,a:600,transparente:true}}[p.peca];
@@ -1008,8 +1006,8 @@ $('conferir').addEventListener('click',function(){
 });
 $('enviar').addEventListener('click',function(){
   if(!pronto)return;var env=pronto;pronto=null;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
-  ['tipo','codigo','numero','quanto','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=true});
-  var soltar=function(){['tipo','codigo','numero','quanto','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
+  ['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=true});
+  var soltar=function(){['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
   google.script.run.withFailureHandler(function(e){soltar();$('enviar').hidden=true;$('conferir').hidden=false;falhou(e)}).withSuccessHandler(function(d){
     soltar();recado('ok',d.titulo+': enviada! Em alguns minutos está no site.');
     var a=document.createElement('a');a.href=d.ver;a.textContent='Abrir o site para conferir (espere uns 5 minutos)';$('recado').lastChild.appendChild(document.createElement('br'));$('recado').lastChild.appendChild(a);
@@ -1060,8 +1058,8 @@ function fichaDaImagem_(a, usos, antigos) {
     const lugar = LUGARES_TEMPORARIOS.indexOf(m[1].replace('temporario-', '')) + 1;
     x.tipo = 'banners';
     if (lugar) {
-      x.nome = 'Banner ' + lugar + ', só nas datas' + (m[2] ? ' (celular)' : ' (computador)');
-      x.aviso = 'Este banner só aparece do Início ao Fim da linha ' + lugar + ' da aba Banners (MENSAGENS DO SITE). Sem ele, fica o banner de sempre.';
+      x.nome = 'Banner ' + lugar + ', o novo' + (m[2] ? ' (celular)' : ' (computador)');
+      x.aviso = 'Quem decide os dias deste banner é a linha ' + lugar + ' da aba Banners (MENSAGENS DO SITE). Se tirar, fica o banner de sempre.';
       return x;
     }
     x.nome = (DATAS_BANNER[m[1]] ? 'Banner de ' + DATAS_BANNER[m[1]] : 'Banner ' + m[1]) + (m[2] ? ' (celular)' : ' (computador)');

@@ -25,8 +25,12 @@ test('site: o temporário entra no 1º dia, fica até o último e depois volta o
   assert.deepEqual(['2027-01-09', '2027-01-10', '2027-01-31', '2027-02-01'].map((x) => lugares(d, x)), [[], [3], [3], []]);
 });
 
-test('site: sem data, só uma data, DESATIVADO, lugar estranho ou planilha fora = banner de sempre', () => {
-  for (const x of [b(3, '', ''), b(3, '10/01/2027', ''), b(3, '10/01/2027', '31/01/2027', 'DESATIVADO'), b(11, '10/01/2027', '31/01/2027'), b(0, '10/01/2027', '31/01/2027'), null])
+test('site: SEM data nenhuma = o banner novo aparece sempre (Luciano 16h50: quem decide é a planilha)', () => {
+  assert.deepEqual(lugares({ banners: [b(3, '', ''), b(6, ' ', '')] }, '2027-01-15'), [3, 6]);
+});
+
+test('site: só uma data, DESATIVADO, lugar estranho ou planilha fora = banner de sempre', () => {
+  for (const x of [b(3, '', '31/01/2027'), b(3, 'x', 'y'), b(3, '', '', 'DESATIVADO'), b(3, '10/01/2027', ''), b(3, '10/01/2027', '31/01/2027', 'DESATIVADO'), b(11, '10/01/2027', '31/01/2027'), b(0, '10/01/2027', '31/01/2027'), null])
     assert.deepEqual(lugares({ banners: [x] }, '2027-01-15'), []);
   for (const d of [null, {}, { banners: 'x' }]) assert.deepEqual(lugares(d, '2027-01-15'), []);
 });
@@ -106,7 +110,8 @@ test('planilha: "Preparar" cria os 10, os 5 de hoje já com nome, no fim (a 1ª 
   const l = g.banners().linhas.slice(4, 14);
   assert.deepEqual(puro(l.map((x: any[]) => x[0])), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.ok(l.every((x: any[], i: number) => !!x[1] === i < 5 && x[5] === 'ATIVO' && x[6] === 'Fica o de sempre' && x[7] === (i < 5 ? 'Sem data: fica no ar sempre.' : 'Livre.')));
-  assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), []);
+  // Sem data = vale a imagem nova; enquanto ela não existe, nada muda (trocas só usa o que está na pasta).
+  assert.equal(bannerList(['1.webp', '3.webp']).temporarios, undefined);
   assert.ok(g.banners().linhas.some((x: any[]) => x[1] === 'Natal' && /Dentro das datas hoje/.test(x[7])), 'banners de data embaixo, só para ver');
 });
 
@@ -117,10 +122,11 @@ test('planilha → site: ele põe as datas (até sem barra) e o lugar 3 troca; "
   g.ctx.onEdit({ range: a.getRange(7, 4, 1, 2) });
   assert.ok(l[3] instanceof Date && l[4] instanceof Date);
   assert.deepEqual(puro(g.ctx.doGet().banners[2]), { lugar: 3, inicio: '10/01/2027', fim: '31/01/2027', situacao: 'ATIVO', fora: 'Fica o de sempre' });
-  assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), [3]);
+  assert.ok(lugares(g.ctx.doGet(), '2027-01-15').includes(3));
+  assert.ok(!lugares(g.ctx.doGet(), '2027-02-15').includes(3));
   g.ctx.prepararAbaBanners();
   assert.deepEqual(puro(a.linhas[6].slice(1, 3)), ['Meu nome', 'Lançamento X']);
-  assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), [3]);
+  assert.ok(!lugares(g.ctx.doGet(), '2027-02-15').includes(3));
 });
 
 test('planilha: o aviso diz em português o que vai acontecer', () => {
@@ -130,7 +136,7 @@ test('planilha: o aviso diz em português o que vai acontecer', () => {
   assert.match(a({ inicio: '01/01/2027' }), /NO AR até 31\/01\/2027/);
   assert.match(a({ inicio: '01/01/2027', fim: '04/01/2027' }), /Já acabou/);
   assert.match(a({ fim: '' }), /Falta o Fim/);
-  assert.match(a({ inicio: '', fim: '' }), /Falta o Início e o Fim/);
+  assert.match(a({ inicio: '', fim: '' }), /^Sem data: fica no ar sempre\.$/);
   assert.match(a({ inicio: 'dia 10' }), /Data escrita errada/);
   assert.match(a({ fim: '01/01/2027' }), /Fim está antes/);
   assert.match(a({ situacao: 'DESATIVADO' }), /DESATIVADO/);
@@ -161,7 +167,7 @@ test('aba da 1ª versão (5 linhas, sem "Fora das datas"): "Preparar" vira 10 li
   a.linhas[2] = ['Lugar', 'Banner de sempre', 'Banner temporário', 'Início', 'Fim', 'Situação', 'Aviso'];
   for (let i = 1; i <= 5; i++) a.linhas[3 + i] = [i, 'Nome ' + i, i === 2 ? 'Lançamento' : '', i === 2 ? '10/01/2027' : '', i === 2 ? '31/01/2027' : '', i === 4 ? 'DESATIVADO' : 'ATIVO', 'aviso antigo'];
   a.linhas[10] = ['BANNERS DE DATA', 'Só para ver']; a.linhas[11] = ['', 'Carnaval', '', '', '', 'ATIVO', ''];
-  assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), [2], 'antes de preparar já vale');
+  assert.deepEqual([lugares(g.ctx.doGet(), '2027-01-15'), lugares(g.ctx.doGet(), '2027-02-15')], [[1, 2, 3, 5], [1, 3, 5]], 'antes de preparar já vale');
   g.ctx.prepararAbaBanners();
   assert.deepEqual(puro(a.linhas[5].slice(0, 7)), [2, 'Nome 2', 'Lançamento', '10/01/2027', '31/01/2027', 'ATIVO', 'Fica o de sempre']);
   assert.equal(a.linhas[7][5], 'DESATIVADO');
@@ -177,14 +183,13 @@ test('ADM AB: menu 9 manda o banner com data para o arquivo certo, sem tocar no 
   const ctx: any = {};
   vm.runInNewContext(ADM + '\ngh_ = function () { return []; };', ctx);
   for (let n = 1; n <= 10; n++) for (const celular of [false, true]) {
-    const d = ctx.prepararEnvio({ tipo: 'banner', numero: String(n), tempo: true, celular }), t = bannerTargetName(d.arquivo)!;
+    const d = ctx.prepararEnvio({ tipo: 'banner', numero: String(n), celular }), t = bannerTargetName(d.arquivo)!;
     assert.deepEqual([t.slot, t.mobile, t.target, t.temporario], [n, celular, d.arquivo, true]);
     assert.match(d.ver, /\?banners=previa$/);
-    assert.equal(ctx.fichaDaImagem_({ path: d.caminho, sha: 'x', size: 1 }, {}, {}).nome, d.titulo);
+    assert.equal(ctx.fichaDaImagem_({ path: d.caminho, sha: 'x', size: 1 }, {}, {}).nome, d.titulo.replace(' (', ', o novo ('));
   }
-  for (const numero of ['0', '11', '', 'x', undefined]) assert.throws(() => ctx.prepararEnvio({ tipo: 'banner', numero, tempo: true }));
-  assert.equal(ctx.prepararEnvio({ tipo: 'banner', numero: '3' }).arquivo, '3.webp');
-  // Luciano 16h14: uma opção só ("é só mais uma opção para confundir"); a 1ª escolha é a que nunca apaga o banner antigo.
+  for (const numero of ['0', '11', '', 'x', undefined]) assert.throws(() => ctx.prepararEnvio({ tipo: 'banner', numero }));
+  // Luciano 16h14: uma opção só ("é só mais uma opção para confundir"), e nenhuma pergunta sobre datas (16h50: "eu é que determino na planilha"). O antigo nunca é apagado.
   assert.doesNotMatch(ADM, /Banner temporário|Banner normal/);
-  assert.match(ADM, /<select id="quanto"><option value="1">/);
+  assert.doesNotMatch(ADM, /Quando ele aparece|quanto/);
 });

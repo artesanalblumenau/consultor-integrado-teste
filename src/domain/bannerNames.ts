@@ -1,7 +1,7 @@
 // Regras dos banners (scripts/organizar-banners.ts = ajudante automático; vite.config.ts = lista da publicação).
 // O Luciano sobe na pasta public/site/banners uma imagem com:
 //  - o NÚMERO do banner (1 a 10) no nome = banner normal, aparece sempre; ou
-//  - "temporario" e o NÚMERO (1 a 10) = entra no lugar daquele banner só nas datas da aba Banners (25/12/2026); ou
+//  - "temporario" e o NÚMERO (1 a 10) = entra no lugar daquele banner nas datas da aba Banners, sem data = sempre (25/12/2026); ou
 //  - o nome de uma DATA (pais, maes, natal...) = banner programado, só aparece nas datas da planilha (22/12/2026).
 // "mobile" ou "celular" no nome = versão do celular. O ajudante grava como N.webp / N-mobile.webp ou pais.webp / pais-mobile.webp.
 

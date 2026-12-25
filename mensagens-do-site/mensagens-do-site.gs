@@ -1023,9 +1023,10 @@ function conferirInformacoes() {
 
 // ---------------- Banners do site com data (Luciano, 25/12/2026, tarefa 159) ----------------
 // Aba "Banners": uma linha para cada banner, de 1 a 10, todos com Início e Fim (Luciano 16h15: "todos, de 1 a 10").
-// Imagem mandada pela ADM AB (menu 9, Banner) "só por um tempo" entra do Início ao Fim NO LUGAR do banner de sempre daquele número.
+// A imagem mandada pela ADM AB (menu 9, Banner) entra NO LUGAR do banner de sempre daquele número: do Início ao Fim ou, SEM DATA, sempre.
+// (Luciano 16h50: "eu é que determino na planilha"; a janelinha não pergunta nada sobre datas.)
 // Coluna "Fora das datas": "Fica o de sempre" (padrão: o banner de sempre volta sozinho) ou "Não aparece" (o número some do site).
-// Sem data, DESATIVADO, data errada ou planilha fora do ar = fica o banner de sempre.
+// DESATIVADO, data errada ou planilha fora do ar = fica o banner de sempre.
 // Os nomes (colunas B e C) são só para ele se localizar: não aparecem no site.
 // Embaixo, os banners de data (Natal, Páscoa...) só para ver: as datas deles são da aba Temas.
 // Quem troca é o site (public/site/index.html, abBannerTrocar e abBannerTirar; teste: src/domain/bannersTemporarios.test.ts).
@@ -1073,9 +1074,9 @@ function prepararAbaBanners() {
   aba.getRange(1, 1, 4, 8).setValues([
     ["BANNERS DO SITE", "Todos podem ter Início e Fim. A imagem vai pela ADM AB, menu 9, Banner (o mesmo número da linha)", "", "", "", "", "", ""],
     ["", "Sem data = fica no ar sempre. Para ver antes dos clientes: endereço do site + /?banners=previa", "", "", "", "", "", ""],
-    ["Banner", "Banner de sempre", "Banner das datas", "Início", "Fim", "Situação", TITULO_FORA, "Aviso"],
-    ["Número (não mudar)", "Nome só para você se localizar", "O que entra do Início ao Fim. Nome só para você se localizar", "Primeiro dia. Pode digitar sem barra: 10012027",
-      "Último dia, inclusive. Pode digitar sem barra", "DESATIVADO = as datas não valem", "Fica o de sempre, ou o número some do site", "O script confere e avisa aqui"]
+    ["Banner", "Banner de sempre", "Banner novo", "Início", "Fim", "Situação", TITULO_FORA, "Aviso"],
+    ["Número (não mudar)", "Nome só para você se localizar", "O que você mandou pelo menu 9. Nome só para você se localizar", "Primeiro dia. Pode digitar sem barra: 10012027",
+      "Último dia, inclusive. Pode digitar sem barra", "DESATIVADO = o banner novo não aparece", "Fica o de sempre, ou o número some do site", "O script confere e avisa aqui"]
   ]);
   const linhas = BANNERS_DE_SEMPRE.map(function (nome, i) {
     const a = antes.filter(function (b) { return b.lugar === i + 1; })[0];
@@ -1105,11 +1106,11 @@ function prepararAbaBanners() {
 function avisoDoBanner_(b, hoje) {
   const i = lerDataTema_(b.inicio), f = lerDataTema_(b.fim), h = numData_(hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate());
   const some = b.fora === FORA_DAS_DATAS[1];
-  if (!b.inicio && !b.fim) return b.comData ? "Falta o Início e o Fim. Enquanto isso, nada muda no site." : b.deSempre ? "Sem data: fica no ar sempre." : "Livre.";
-  if (!b.inicio || !b.fim) return "Falta o " + (b.inicio ? "Fim" : "Início") + ". Enquanto isso, nada muda no site.";
+  if (!b.inicio && !b.fim) return b.comData || b.deSempre ? "Sem data: fica no ar sempre." : "Livre.";
+  if (!b.inicio || !b.fim) return "Falta o " + (b.inicio ? "Fim" : "Início") + ". Enquanto isso, o banner novo não aparece.";
   if (!i || !f || (!i.a) !== (!f.a) || (i.a && (i.a < 2020 || f.a < 2020))) return "Data escrita errada ou sem o ano: use 10/01/2027 ou só os números 10012027.";
   if (i.a && numData_(i.a, i.m, i.d) > numData_(f.a, f.m, f.d)) return "O Fim está antes do Início: confira as datas.";
-  if (b.situacao !== "ATIVO") return "DESATIVADO: as datas não valem.";
+  if (b.situacao !== "ATIVO") return "DESATIVADO: o banner novo não aparece" + (b.deSempre ? ", fica o de sempre." : ".");
   const depois = some ? "o número " + b.lugar + " some do site" : b.deSempre ? "volta o de sempre" : "sai do site";
   if (comecoSeDentroTema_(b, hoje) !== null) return "Dentro das datas: NO AR até " + b.fim + ". Depois, " + depois + ". (A imagem já foi enviada? ADM AB, menu 9)";
   if (i.a && h > numData_(f.a, f.m, f.d)) return "Já acabou em " + b.fim + (some ? ". O número " + b.lugar + " não aparece no site." : b.deSempre ? ". Voltou o de sempre." : ". Saiu do site.");
