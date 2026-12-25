@@ -43,6 +43,7 @@ Os códigos atuais (v5) ficam no projeto, na pasta `fidelidade/` do GitHub. Se p
 | **Vendas** | Cópia das vendas de perfume que vieram do Excel, **de todas as datas**. Não quer dizer que a pessoa participa | Não. Volta igual a cada salvamento |
 | **Histórico** | Quando alguém ganhou brinde, retirou ou zerou o ano | Não |
 | **Avisos** | Problemas de digitação: WhatsApp sem DDD, Data Venda vazia, brinde lançado sem ter 10 | Só ler e corrigir no Excel |
+| **Texto da mensagem** | O texto da boas-vindas que o cliente recebe, com uma prévia pronta (25/12/2026) | Só a célula **B3**, se quiser mudar. Vazia = texto original |
 | **Mensagens** | Controle da **boas-vindas**: Enviada, Não mandar ou Já era cliente | Só para mandar de novo a alguém: apague **a linha** dele |
 
 ### Aba Config
@@ -60,7 +61,7 @@ Mudou alguma coisa na Config? **Salve o Excel uma vez** para a Saldos se atualiz
   - **Sim:** abre o WhatsApp com o texto pronto, e você só aperta enviar;
   - **Não:** agora não, e pergunta de novo no próximo salvamento;
   - **Cancelar ou X:** não manda para esse cliente.
-- **Texto:** "Oi, Maria! Obrigado pela compra na Artesanal Blumenau! Você já está participando do nosso programa de fidelidade..." com o link da página. Sem nome: "Oi! Obrigado...".
+- **Texto** (fica na aba **Texto da mensagem**, B3; NOME vira o nome do cliente e LINK vira o endereço da página): "Oi, Maria! Obrigado pela compra na Artesanal Blumenau! Você já está participando do nosso programa de fidelidade..." com o link da página. Sem nome: "Oi! Obrigado...".
 - **Ligar depois de um tempo desligada:**
   - **Mandar para todos desde a data da B1:** coloque B3 = ATIVO e salve. **Não apague** a aba Mensagens.
   - **Mandar só para os novos dali em diante:** apague a aba Mensagens **inteira**, coloque B3 = ATIVO e salve. Os que já existem viram "Já era cliente".

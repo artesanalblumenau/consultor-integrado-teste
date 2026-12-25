@@ -248,13 +248,23 @@ function lerEnvioDoExcel(texto) {
 /** Endereço da página da fidelidade. Quando o consultor for para o endereço oficial, trocar aqui. */
 var LINK_FIDELIDADE = 'https://catalogo.artesanalblumenau.workers.dev/#informacoes-fidelidade';
 
-/** Texto da mensagem (o Luciano pode mudar à vontade; "NOME" vira o primeiro nome do cliente). */
-function mensagemBoasVindas(nome) {
-  var primeiro = primeiroNome(nome); // sem nome de verdade (vazio, número, símbolo) → "Oi!" (13/12)
-  return (primeiro ? 'Oi, ' + primeiro + '!' : 'Oi!') + ' Obrigado pela compra na Artesanal Blumenau!\n\n' +
-    'Você já está participando do nosso programa de fidelidade: a cada 10 perfumes de 60 ou 100 ml comprados em um ano, ' +
-    'você ganha um perfume de 60 ml de presente.\n\n' +
-    'Para ver quantos já tem, é só entrar aqui e digitar o seu WhatsApp:\n' + LINK_FIDELIDADE;
+/**
+ * Texto de sempre. O texto que vale fica na aba "Texto da mensagem", B3 (Luciano 25/12/2026: "quero visualizar ele").
+ * NOME vira o primeiro nome do cliente e LINK vira o endereço da página. Célula vazia, comprida demais ou erro → este aqui.
+ */
+var TEXTO_BOAS_VINDAS = 'Oi, NOME! Obrigado pela compra na Artesanal Blumenau!\n\n' +
+  'Você já está participando do nosso programa de fidelidade: a cada 10 perfumes de 60 ou 100 ml comprados em um ano, ' +
+  'você ganha um perfume de 60 ml de presente.\n\n' +
+  'Para ver quantos já tem, é só entrar aqui e digitar o seu WhatsApp:\nLINK';
+var LIMITE_TEXTO = 900; // texto maior não cabe no link que o Excel abre
+
+/** O texto pronto para um cliente. Sem nome de verdade (vazio, número, símbolo) → "Oi!" (13/12). Emoji sai: o Excel estraga. */
+function mensagemBoasVindas(nome, texto) {
+  var t = String(texto || '').replace(/\r/g, '').replace(/[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D]/g, '').trim();
+  if (!t || t.length > LIMITE_TEXTO) t = TEXTO_BOAS_VINDAS;
+  var primeiro = primeiroNome(nome);
+  t = primeiro ? t.split('NOME').join(primeiro) : t.replace(/,? *NOME/g, '');
+  return t.split('LINK').join(LINK_FIDELIDADE);
 }
 
 function linkWhatsapp(numero, texto) {
@@ -283,9 +293,9 @@ function pendentesBoasVindas(linhas, registrados, inicioIso) {
 }
 
 /** Linhas que vão de volta para o Excel: BOASVINDAS, número, "Nome — (47) 99999-1234", link do WhatsApp. */
-function respostaBoasVindas(pendentes) {
+function respostaBoasVindas(pendentes, texto) {
   return (pendentes || []).map(function (p) {
-    return ['BOASVINDAS', p.numero, (p.nome ? p.nome + ' — ' : '') + formatarNumero_(p.numero), linkWhatsapp(p.numero, mensagemBoasVindas(p.nome))].join('\t');
+    return ['BOASVINDAS', p.numero, (p.nome ? p.nome + ' — ' : '') + formatarNumero_(p.numero), linkWhatsapp(p.numero, mensagemBoasVindas(p.nome, texto))].join('\t');
   }).join('\n');
 }
 
@@ -349,6 +359,51 @@ function caixaDeSelecao_(aba) {
   aba.getRange('B3').setDataValidation(regra);
 }
 
+// ---------------------------------------------------------------- aba "Texto da mensagem" (Luciano 25/12/2026)
+var ABA_TEXTO = 'Texto da mensagem';
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Fidelidade AB').addItem('Ver o texto da mensagem de boas-vindas', 'verTextoDaMensagem').addToUi();
+  try { prepararTexto_(SpreadsheetApp.getActiveSpreadsheet()); } catch (erro) { /* o menu cria depois */ }
+}
+
+function verTextoDaMensagem() {
+  var planilha = SpreadsheetApp.getActiveSpreadsheet();
+  planilha.setActiveSheet(prepararTexto_(planilha));
+}
+
+/** Cria a aba na 1ª vez, com o texto de sempre. Já existe → não mexe em nada (nunca troca o texto do Luciano). */
+function prepararTexto_(planilha) {
+  var aba = planilha.getSheetByName(ABA_TEXTO);
+  if (aba) return aba;
+  var ativa = planilha.getActiveSheet();
+  aba = planilha.insertSheet(ABA_TEXTO, planilha.getSheets().length); // no fim, sem mudar a ordem das outras
+  aba.getRange('A1').setValue('Mensagem de boas-vindas que o cliente recebe no WhatsApp').setFontWeight('bold').setFontSize(13);
+  aba.getRange('A2').setValue('Quer mudar? Escreva na célula B3. NOME vira o nome do cliente e LINK vira o endereço da página: deixe os dois em letra maiúscula. Sem emoji. Vazia = vai o texto original.');
+  aba.getRange('A3').setValue('Texto (pode mudar)');
+  aba.getRange('B3').setValue(TEXTO_BOAS_VINDAS).setBackground('#fff8e1');
+  aba.getRange('A4').setValue('Como a Maria recebe');
+  aba.getRange('B4').setFormula('=IF(TRIM(B3)="";"Vazio: vai o texto original, da linha 7.";SUBSTITUTE(SUBSTITUTE(B3;"NOME";"Maria");"LINK";"' + LINK_FIDELIDADE + '"))');
+  aba.getRange('A5').setValue('Está certo?');
+  aba.getRange('B5').setFormula('=IF(TRIM(B3)="";"OK, vai o texto original.";IF(LEN(B3)>' + LIMITE_TEXTO + ';"ATENÇÃO: passou de ' + LIMITE_TEXTO + ' letras. Vai o texto original.";IF(ISERROR(FIND("LINK";B3));"ATENÇÃO: falta a palavra LINK. O cliente não recebe o endereço da página.";"OK")))');
+  aba.getRange('A7').setValue('Texto original (para copiar, se precisar)');
+  aba.getRange('B7').setValue(TEXTO_BOAS_VINDAS).setFontColor('#777777');
+  aba.getRange('A3:A7').setFontWeight('bold');
+  aba.getRange('A3:B7').setWrap(true).setVerticalAlignment('top');
+  aba.setColumnWidth(1, 210);
+  aba.setColumnWidth(2, 640);
+  if (ativa) planilha.setActiveSheet(ativa); // criar a aba não tira ele da que estava olhando
+  return aba;
+}
+
+/** O texto da B3; sem a aba ou com erro → '' (vale o texto de sempre). */
+function textoDaPlanilha_(planilha) {
+  try {
+    var aba = planilha.getSheetByName(ABA_TEXTO);
+    return aba ? String(aba.getRange('B3').getDisplayValue()) : '';
+  } catch (erro) { return ''; }
+}
+
 /** Para rodar 1 vez no editor (Executar → prepararConfig): cria a aba Config e a caixa de seleção sem precisar salvar o Excel. */
 function prepararConfig() {
   config_(SpreadsheetApp.getActiveSpreadsheet(), true);
@@ -388,6 +443,7 @@ function doPost(e) {
       return ContentService.createTextOutput('OK anotado');
     }
     config_(planilha, true);
+    try { prepararTexto_(planilha); } catch (erro) { /* a aba do texto nunca atrapalha a contagem */ }
     // 1. Substitui a lista inteira (nunca soma em dobro).
     var vendas = aba_(planilha, 'Vendas');
     vendas.clearContents();
@@ -399,7 +455,7 @@ function doPost(e) {
     var conta = calcularFidelidade(envio.linhas, hojeIso_(), inicioIso_(planilha));
     escreverSaldos_(planilha, conta);
     avisarQuemChegouA10_(conta, nomesPorNumero(envio.linhas));
-    var extra = boasVindasLigada_(planilha) ? respostaBoasVindas(clientesNovos_(planilha, envio.linhas)) : '';
+    var extra = boasVindasLigada_(planilha) ? respostaBoasVindas(clientesNovos_(planilha, envio.linhas), textoDaPlanilha_(planilha)) : '';
     var marcadas = respostaEnviadas(registradosBoasVindas_(planilha) || {}); // coluna "Fidelidade" do Excel = "Sim"
     var resto = [extra, marcadas].filter(function (s) { return s; }).join('\n');
     return ContentService.createTextOutput('OK ' + envio.linhas.length + ' vendas' + (resto ? '\n' + resto : ''));
