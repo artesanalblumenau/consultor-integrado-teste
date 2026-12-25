@@ -2640,6 +2640,7 @@
         currentPerfumeSort = 'random';
         const sortSelect = document.getElementById('perfumeSortSelect');
         if (sortSelect) sortSelect.value = 'random';
+        atualizarOpcoesDePreco();
 
         // Feedback de sucesso no topo
         statusIndicator.innerHTML = `
@@ -3039,8 +3040,29 @@
       return shuffled;
     }
 
+    // Classificar por preço (Luciano, 25/12/2026): as opções só aparecem quando os perfumes de 60 ml têm preços diferentes.
+    // Vale o preço do 60 ml (sem ele, o do 100 ml). Quem não mostra preço no card fica no fim.
+    function precoParaClassificar(p) {
+      if (p.emFalta || p.emBreve || p.emTestes || p.emProducao) return 0;
+      const texto = p.tem60ml ? p.preco60ml : p.tem100ml ? p.preco100ml : '';
+      return Number(String(texto || '').replace(/[^0-9,]/g, '').replace(',', '.')) || 0;
+    }
+
+    function atualizarOpcoesDePreco() {
+      const select = document.getElementById('perfumeSortSelect');
+      if (!select) return;
+      const precos = new Set(allPerfumes.filter(p => p.tem60ml).map(precoParaClassificar).filter(v => v > 0));
+      [['menor', 'Menor preço'], ['maior', 'Maior preço']].forEach(([value, textContent]) => {
+        const atual = select.querySelector('option[value="' + value + '"]');
+        if (precos.size > 1 && !atual) select.appendChild(Object.assign(document.createElement('option'), { value, textContent }));
+        if (precos.size < 2 && atual) atual.remove();
+      });
+    }
+
     function changePerfumeSort(mode) {
-      currentPerfumeSort = ['random', 'az', 'za'].includes(mode) ? mode : 'random';
+      const select = document.getElementById('perfumeSortSelect');
+      const porPreco = ['menor', 'maior'].includes(mode) && !!select && !!select.querySelector('option[value="' + mode + '"]');
+      currentPerfumeSort = porPreco || ['random', 'az', 'za'].includes(mode) ? mode : 'random';
       visiblePerfumeCount = PERFUMES_PER_BATCH;
       if (currentPerfumeSort === 'random') {
         allPerfumes = perfumeRandomOrder.slice();
@@ -3048,6 +3070,11 @@
         const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
         allPerfumes = allPerfumes.slice().sort((a, b) => {
           const result = collator.compare(a.inspiracao || '', b.inspiracao || '');
+          if (porPreco) {
+            const pa = precoParaClassificar(a), pb = precoParaClassificar(b);
+            if (!pa !== !pb) return pa ? -1 : 1;
+            return (mode === 'menor' ? pa - pb : pb - pa) || result;
+          }
           return currentPerfumeSort === 'za' ? -result : result;
         });
       }
