@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir os precos (so leitura, nao publica)"
-        run: node scripts/conferir-precos.mjs
+      - name: "Conferir o publicado (so leitura, nao publica)"
+        run: node scripts/conferir-publicado.mjs
