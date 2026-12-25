@@ -4,7 +4,7 @@
 // Uso: ARQUIVOS_ALTERADOS="<lista>" npx tsx scripts/organizar-banners.ts [pasta]
 import fs from 'node:fs';
 import path from 'node:path';
-import { BANNER_DATAS, BANNER_SLOTS, BANNER_STANDARD, bannerShapeWarning, bannerTargetName } from '../src/domain/bannerNames';
+import { BANNER_DATAS, BANNER_SLOTS, BANNER_STANDARD, LUGARES_TEMPORARIOS, bannerShapeWarning, bannerTargetName } from '../src/domain/bannerNames';
 
 // sharp só é instalado no GitHub pelo workflow (não é dependência do site); por isso o import dinâmico.
 const sharpModule: string = 'sharp';
@@ -61,7 +61,7 @@ for (const [target, list] of groups) {
   );
 }
 
-for (const nome of [...Array.from({ length: BANNER_SLOTS }, (_, i) => String(i + 1)), ...Object.keys(BANNER_DATAS)]) {
+for (const nome of [...Array.from({ length: BANNER_SLOTS }, (_, i) => String(i + 1)), ...Object.keys(BANNER_DATAS), ...LUGARES_TEMPORARIOS.map((l) => `temporario-${l}`)]) {
   const temPc = fs.existsSync(path.join(dir, `${nome}.webp`));
   const temCelular = fs.existsSync(path.join(dir, `${nome}-mobile.webp`));
   if (temPc === temCelular) continue; // tem os dois, ou não tem nenhum (espaço vazio: não aparece no site)

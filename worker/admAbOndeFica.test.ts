@@ -55,7 +55,7 @@ test('usar de novo refaz a aba sem mudar de lugar; planilha não achada fica sem
 
 test('banners: normais, de data (o 6º), os dias e ver ou tirar', () => {
   const b = planilha().linhas.filter((l) => l[0] === 'Banners').map((l) => l.join(' | '));
-  assert.equal(b.length, 4);
+  assert.equal(b.length, 6); // 25/12: mais 2 do banner temporário (os dias e a imagem)
   assert.match(b.join('\n'), /números 1 a 10.*Menu 9[^]*é o 6º.*Menu 9[^]*MENSAGENS DO SITE \| Aba Temas, colunas Início e Fim[^]*Menu 10/);
 });
 
@@ -63,7 +63,7 @@ test('o mapa não esquece nada: todo menu numerado, toda aba e toda planilha; as
   const linhas = [...planilha().linhas], tudo = linhas.map((l) => l.join(' | ')).join('\n');
   for (const [, n] of gs.matchAll(/addItem\('(\d+)\. /g)) if (n !== '15') assert.match(tudo, new RegExp(`Menus? (\\d+ e )?${n}\\b`), 'menu ' + n);
   const abas: Record<string, string[]> = {
-    'MENSAGENS DO SITE': ['Primeira aba', 'Aba Temas', 'Aba Informações', 'Aba Medidas do Tema livre'], 'Caderno de Perguntas AB': ['Aba Conversas', 'Aba Caderno'],
+    'MENSAGENS DO SITE': ['Primeira aba', 'Aba Temas', 'Aba Banners', 'Aba Informações', 'Aba Medidas do Tema livre'], 'Caderno de Perguntas AB': ['Aba Conversas', 'Aba Caderno'],
     'Fidelidade AB': ['Config', 'Saldos', 'Vendas', 'Histórico', 'Avisos', 'Mensagens', 'Brindes', 'Texto da mensagem'].map((a) => 'Aba ' + a),
     '5 MAIS VISTOS': ['RESUMO', 'cliques', 'VISITAS', 'CARRINHOS', 'CHAVE'].map((a) => 'Aba ' + a), Avaliacoes: ['Aba Avaliacoes', 'Aba Notas'], Enquete: ['Aba Enquete', 'Aba Votos'], PEFUMES: ['Aba dos perfumes'],
   };

@@ -1,0 +1,160 @@
+// Banner temporário (Luciano 25/12/2026, tarefa 159): "eu quero mexer num desses 5 e botar data, início e fim".
+// Entra no lugar de um dos 5 só nas datas da aba "Banners" (MENSAGENS DO SITE); acabou, o de sempre volta sozinho.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { bannerList, bannerTargetName, LUGARES_TEMPORARIOS } from './bannerNames';
+
+const ler = (p: string) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+const html = ler('public/site/index.html'), GS = ler('mensagens-do-site/mensagens-do-site.gs'), ADM = ler('administrativo/adm-ab.gs');
+const bloco = (id: string) => html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`))![1];
+const puro = (v: unknown) => JSON.parse(JSON.stringify(v));
+
+function motor(busca = '', caixa: Record<string, string> = {}, resposta?: unknown): any {
+  const w: any = { location: { search: busca }, localStorage: { getItem: (k: string) => caixa[k] ?? null, setItem: (k: string, v: string) => { caixa[k] = v; }, removeItem: (k: string) => { delete caixa[k]; } } };
+  const fetch = resposta === undefined ? undefined : () => Promise.resolve({ ok: true, json: () => Promise.resolve(resposta) });
+  vm.runInNewContext(bloco('ab-temas-motor'), { window: w, URLSearchParams, setTimeout: () => 0, clearTimeout() {}, fetch, console });
+  return w.abTemas;
+}
+const b = (lugar: number, inicio: string, fim: string, situacao = 'ATIVO') => ({ lugar, inicio, fim, situacao });
+const lugares = (dados: unknown, dia: string) => puro(motor().lugaresTemporarios(dados, new Date(dia + 'T12:00:00'), false));
+
+test('site: o temporário entra no 1º dia, fica até o último e depois volta o de sempre', () => {
+  const d = { banners: [b(3, '10/01/2027', '31/01/2027')] };
+  assert.deepEqual(['2027-01-09', '2027-01-10', '2027-01-31', '2027-02-01'].map((x) => lugares(d, x)), [[], [3], [3], []]);
+});
+
+test('site: sem data, só uma data, DESATIVADO, lugar estranho ou planilha fora = banner de sempre', () => {
+  for (const x of [b(3, '', ''), b(3, '10/01/2027', ''), b(3, '10/01/2027', '31/01/2027', 'DESATIVADO'), b(6, '10/01/2027', '31/01/2027'), b(0, '10/01/2027', '31/01/2027'), null])
+    assert.deepEqual(lugares({ banners: [x] }, '2027-01-15'), []);
+  for (const d of [null, {}, { banners: 'x' }]) assert.deepEqual(lugares(d, '2027-01-15'), []);
+});
+
+test('site: ?banners=previa mostra todos só para quem abriu; planilha fora usa a última leitura do aparelho', async () => {
+  assert.deepEqual(puro(motor('?banners=previa').lugaresDeHoje()), [1, 2, 3, 4, 5]);
+  assert.deepEqual(puro(motor('').lugaresDeHoje()), []);
+  const caixa: Record<string, string> = {};
+  const m = motor('', caixa, { temas: [], banners: [b(2, '01/01/2020', '31/12/2090')] });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(puro(m.lugaresDeHoje()), [2]);
+  assert.deepEqual(puro(motor('', caixa).lugaresDeHoje()), [2]);
+});
+
+test('site: só troca se a imagem do temporário existe, e no mesmo lugar', () => {
+  const js = bloco('ab-banners-programados').match(/\/\*ab-banners-trocas:inicio\*\/([\s\S]*?)\/\*ab-banners-trocas:fim\*\//)![1];
+  const trocas = new Function(js + '; return trocas;')();
+  const lista = bannerList(['3.webp', 'temporario-tres.webp', 'temporario-tres-mobile.webp', 'temporario-cinco-mobile.webp']);
+  assert.deepEqual(puro(trocas(lista, [3, 1, 5])).map((x: any) => [x.ordem, x.pc, x.celular]), [[3, 'temporario-tres.webp', 'temporario-tres-mobile.webp'], [5, 'temporario-cinco-mobile.webp', 'temporario-cinco-mobile.webp']]);
+  assert.deepEqual(trocas({ normais: {}, datas: {} }, [1, 2, 3]), []);
+  assert.deepEqual(trocas(null, [1]), []);
+  assert.deepEqual(lista.normais, {}, 'o temporário nunca vira banner normal');
+});
+
+test('nome do arquivo: temporário nunca grava por cima do banner de sempre, nem numa versão antiga do site', () => {
+  const alvo = (n: string) => bannerTargetName(n)?.target ?? null;
+  assert.equal(alvo('temporario 3.png'), 'temporario-tres.webp');
+  assert.equal(alvo('Banner temporário 5 celular.jpg'), 'temporario-cinco-mobile.webp');
+  LUGARES_TEMPORARIOS.forEach((l, i) => {
+    assert.deepEqual([alvo(`temporario-${l}.webp`), bannerTargetName(`temporario-${l}.webp`)?.slot], [`temporario-${l}.webp`, i + 1]);
+    assert.doesNotMatch(`temporario-${l}-mobile`, /\d/, 'sem número: o ajudante antigo ignora');
+  });
+  for (const n of ['temporario.png', 'temporario 6.png', 'temporario 1 e 2.png']) assert.equal(alvo(n), null);
+});
+
+/** Planilha de mentira. */
+function planilha() {
+  const abas: any[] = [];
+  const nova = (nome: string) => {
+    const linhas: any[][] = [];
+    const a: any = { nome, linhas, getName: () => nome, getIndex: () => abas.indexOf(a) + 1, getMaxColumns: () => 40, getLastRow: () => linhas.reduce((n, l, i) => (l?.some((v) => v !== '' && v != null) ? i + 1 : n), 0) };
+    for (const k of ['setColumnWidth', 'setColumnWidths', 'setFrozenRows']) a[k] = () => {};
+    a.getRange = (r: number, c: number, nr = 1, nc = 1) => {
+      assert.ok(nr > 0 && nc > 0);
+      const valores = () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => linhas[r - 1 + i]?.[c - 1 + j] ?? ''));
+      const f: any = new Proxy({}, { get: (_t, k) => ({
+        getValues: valores, getDisplayValues: () => valores().map((l) => l.map(String)), getDisplayValue: () => String(valores()[0][0]),
+        getSheet: () => a, getRow: () => r, getColumn: () => c, getNumRows: () => nr, getNumColumns: () => nc,
+        setValues: (v: any[][]) => { assert.equal(v.length, nr); v.forEach((l, i) => { assert.equal(l.length, nc); l.forEach((x, j) => { (linhas[r - 1 + i] ||= [])[c - 1 + j] = x; }); }); return f; },
+        setValue: (x: any) => { (linhas[r - 1] ||= [])[c - 1] = x; return f; },
+      } as any)[k] ?? (() => f) });
+      return f;
+    };
+    a.getDataRange = () => a.getRange(1, 1, Math.max(a.getLastRow(), 1), 7);
+    abas.push(a);
+    return a;
+  };
+  nova('MENSAGENS').linhas.push(['Letreiro', 'Olá', '', 'ATIVO', '45']);
+  const temas = nova('Temas');
+  temas.linhas[0] = ['Controle', 'AUTOMÁTICO'];
+  temas.linhas[5] = ['Natal', '03/11/2020', '26/12/2090', 'ATIVO'];
+  const p = { getSheets: () => abas, getSheetByName: (n: string) => abas.find((a) => a.nome === n) || null, insertSheet: nova, getDataRange: () => abas[0].getDataRange() };
+  const regra: any = new Proxy({}, { get: () => () => regra });
+  const z = (n: number) => String(n).padStart(2, '0');
+  const ctx: any = { Date, SpreadsheetApp: { getActiveSpreadsheet: () => p, newDataValidation: () => regra }, Session: { getScriptTimeZone: () => '' },
+    Utilities: { formatDate: (d: Date) => `${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()}` },
+    ContentService: { createTextOutput: (t: string) => ({ setMimeType: () => JSON.parse(t) }), MimeType: {} } };
+  vm.runInNewContext(GS, ctx);
+  return { ctx, abas, banners: () => abas.find((a) => a.nome === 'Banners') };
+}
+
+test('planilha: "Preparar" cria os 5 já com nome, no fim (a 1ª aba continua a do site), e nada muda no site', () => {
+  const g = planilha();
+  assert.equal(g.ctx.doGet().banners, undefined, 'sem a aba não manda nada');
+  g.ctx.prepararAbaBanners();
+  assert.equal(g.abas[0].nome, 'MENSAGENS');
+  const l = g.banners().linhas.slice(4, 9);
+  assert.deepEqual(puro(l.map((x: any[]) => x[0])), [1, 2, 3, 4, 5]);
+  assert.ok(l.every((x: any[]) => x[1] && x[5] === 'ATIVO' && x[6] === 'Fica o banner de sempre.'));
+  assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), []);
+  assert.ok(g.banners().linhas.some((x: any[]) => x[1] === 'Natal' && /Dentro das datas hoje/.test(x[6])), 'banners de data embaixo, só para ver');
+});
+
+test('planilha → site: ele põe as datas (até sem barra) e o lugar 3 troca; "Preparar" de novo não apaga o que ele escreveu', () => {
+  const g = planilha(); g.ctx.prepararAbaBanners();
+  const a = g.banners(), l = a.linhas[6];
+  l[1] = 'Meu nome'; l[2] = 'Lançamento X'; l[3] = 10012027; l[4] = 31012027;
+  g.ctx.onEdit({ range: a.getRange(7, 4, 1, 2) });
+  assert.ok(l[3] instanceof Date && l[4] instanceof Date);
+  assert.deepEqual(puro(g.ctx.doGet().banners[2]), { lugar: 3, inicio: '10/01/2027', fim: '31/01/2027', situacao: 'ATIVO' });
+  assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), [3]);
+  g.ctx.prepararAbaBanners();
+  assert.deepEqual(puro(a.linhas[6].slice(1, 3)), ['Meu nome', 'Lançamento X']);
+  assert.deepEqual(lugares(g.ctx.doGet(), '2027-01-15'), [3]);
+});
+
+test('planilha: o aviso diz em português o que vai acontecer', () => {
+  const { ctx } = planilha();
+  const a = (o: object) => ctx.avisoDoBanner_({ inicio: '10/01/2027', fim: '31/01/2027', situacao: 'ATIVO', temporario: 'X', ...o }, new Date(2027, 0, 5));
+  assert.match(a({}), /^OK: o temporário entra em 10\/01\/2027/);
+  assert.match(a({ inicio: '01/01/2027' }), /NO AR até 31\/01\/2027/);
+  assert.match(a({ inicio: '01/01/2027', fim: '04/01/2027' }), /Já acabou/);
+  assert.match(a({ fim: '' }), /Falta o Fim/);
+  assert.match(a({ inicio: '', fim: '' }), /Falta o Início e o Fim/);
+  assert.match(a({ inicio: 'dia 10' }), /Data escrita errada/);
+  assert.match(a({ fim: '01/01/2027' }), /Fim está antes/);
+  assert.match(a({ situacao: 'DESATIVADO' }), /DESATIVADO/);
+});
+
+test('erro na aba Banners nunca derruba letreiro, frete e temas; mexer na aba Temas atualiza a lista de baixo', () => {
+  const g = planilha(); g.ctx.prepararAbaBanners();
+  g.abas[1].linhas[5][2] = '01/01/2021';
+  g.ctx.onEdit({ range: g.abas[1].getRange(6, 5) });
+  assert.ok(!g.banners().linhas.some((x: any[]) => /Dentro das datas hoje/.test(x[6])));
+  g.banners().getRange = () => { throw new Error('defeito'); };
+  const r = g.ctx.doGet();
+  assert.equal(r.letreiro, 'Olá'); assert.ok(r.temas); assert.equal(r.banners, undefined);
+});
+
+test('ADM AB: menu 9 manda o temporário para o arquivo certo, sem tocar no banner de sempre; menu 10 mostra com nome claro', () => {
+  const ctx: any = {};
+  vm.runInNewContext(ADM + '\ngh_ = function () { return []; };', ctx);
+  for (let n = 1; n <= 5; n++) for (const celular of [false, true]) {
+    const d = ctx.prepararEnvio({ tipo: 'temporario', lugar: String(n), celular }), t = bannerTargetName(d.arquivo)!;
+    assert.deepEqual([t.slot, t.mobile, t.target, t.temporario], [n, celular, d.arquivo, true]);
+    assert.match(d.ver, /\?banners=previa$/);
+    assert.equal(ctx.fichaDaImagem_({ path: d.caminho, sha: 'x', size: 1 }, {}, {}).nome, d.titulo);
+  }
+  for (const lugar of ['0', '6', '', 'x', undefined]) assert.throws(() => ctx.prepararEnvio({ tipo: 'temporario', lugar }));
+  assert.match(ADM, /<option value="temporario">/);
+});

@@ -22,6 +22,7 @@
 //   "Frete seguro" = só lembrete: o SEGURO É AUTOMÁTICO (o site declara o valor dos perfumes do carrinho).
 // Menu "Frete AB" → "Preparar linhas do frete" cria as linhas do frete que faltarem (inclusive as 3 de peso). A coluna F avisa se algo está escrito errado.
 // INFORMAÇÕES E WHATSAPP (Luciano, 24/12/2026): aba "Informações" (menu "Informações AB"); explicação no fim deste código.
+// BANNERS (Luciano, 25/12/2026): aba "Banners" (menu "Banners AB"): os 5 do site, com um temporário por data; explicação no fim deste código.
 // TEMAS POR DATA (Luciano, 19/12/2026; lido pela página, bloco "MOTOR DE TEMAS" do public/site/index.html):
 //   Aba "Temas" (criada pelo menu "Temas AB" → "Preparar aba Temas"):
 //   B1 = Controle: AUTOMÁTICO (segue as datas e a Situação de cada linha) / um tema (fica ligado agora) / DESLIGADO.
@@ -252,6 +253,12 @@ function doGet() {
     if (info) resposta.informacoes = { ativo: info.ativo, whatsapp: info.whatsapp, paginas: info.paginas, perguntas: info.perguntas };
   } catch (e) { /* o site usa os textos dele */ }
 
+  // Datas dos banners temporários (aba "Banners"). Um erro nela também não derruba o resto: ficam os banners de sempre.
+  try {
+    const banners = lerAbaBanners_();
+    if (banners) resposta.banners = banners.map(function (b) { return { lugar: b.lugar, inicio: b.inicio, fim: b.fim, situacao: b.situacao }; });
+  } catch (e) { /* o site fica com os banners de sempre */ }
+
   return ContentService
     .createTextOutput(JSON.stringify(resposta))
     .setMimeType(ContentService.MimeType.JSON);
@@ -271,10 +278,16 @@ function onOpen() {
     .addItem("Conferir aba Temas", "conferirTemas")
     .addToUi();
   SpreadsheetApp.getUi()
+    .createMenu("Banners AB")
+    .addItem("Preparar aba Banners", "prepararAbaBanners")
+    .addItem("Conferir aba Banners", "conferirBanners")
+    .addToUi();
+  SpreadsheetApp.getUi()
     .createMenu("Informações AB")
     .addItem("Preparar aba Informações", "prepararAbaInformacoes")
     .addItem("Conferir aba Informações", "conferirInformacoes")
     .addToUi();
+  try { conferirBanners(); } catch (e) { /* só os avisos da aba Banners */ }
 }
 
 function abaDoSite_() {
@@ -406,7 +419,15 @@ function conferirFrete() {
 function onEdit(e) {
   if (!e || !e.range) return;
   if (e.range.getSheet().getName() === ABA_TEMAS) arrumarDatasDigitadas_(e.range);   // 08082027 vira 08/08/2027
+  if (e.range.getSheet().getName() === ABA_TEMAS) {
+    try { conferirBanners(); } catch (erro) { /* a lista da aba Banners se acerta na próxima vez */ }
+  }
   if (e.range.getSheet().getName() === ABA_TEMAS) { conferirTemas(); return; }
+  if (e.range.getSheet().getName() === ABA_BANNERS) {
+    arrumarDatasDigitadas_(e.range, { l1: PRIMEIRA_LINHA_BANNERS, l2: PRIMEIRA_LINHA_BANNERS + 4, c1: 4 });
+    conferirBanners();
+    return;
+  }
   if (e.range.getSheet().getName() === ABA_INFO) { conferirInformacoes(); return; }
   if (e.range.getSheet().getIndex() !== 1) return;
   const linha = e.range.getRow();
@@ -428,11 +449,12 @@ function dataSoNumeros_(v) {
   return data.getMonth() === m - 1 && data.getDate() === d ? data : null;
 }
 
-// Só as colunas Início (B) e Fim (C), da primeira linha de tema para baixo.
-function arrumarDatasDigitadas_(faixa) {
+// Só as colunas Início (B) e Fim (C), da primeira linha de tema para baixo (na aba Banners, "onde" diz quais).
+function arrumarDatasDigitadas_(faixa, onde) {
   const aba = faixa.getSheet();
-  const l1 = Math.max(faixa.getRow(), PRIMEIRA_LINHA_TEMAS), l2 = Math.min(faixa.getRow() + faixa.getNumRows() - 1, l1 + 30);
-  const c1 = Math.max(faixa.getColumn(), 2), c2 = Math.min(faixa.getColumn() + faixa.getNumColumns() - 1, 3);
+  const o = onde || { l1: PRIMEIRA_LINHA_TEMAS, l2: 1000, c1: 2 };
+  const l1 = Math.max(faixa.getRow(), o.l1), l2 = Math.min(faixa.getRow() + faixa.getNumRows() - 1, l1 + 30, o.l2);
+  const c1 = Math.max(faixa.getColumn(), o.c1), c2 = Math.min(faixa.getColumn() + faixa.getNumColumns() - 1, o.c1 + 1);
   for (let l = l1; l <= l2; l++) {
     for (let c = c1; c <= c2; c++) {
       const celula = aba.getRange(l, c);
@@ -997,4 +1019,103 @@ function conferirInformacoes() {
     ["Escreva o mesmo número nas duas linhas. É a segurança contra número errado"]
   ]);
   r.linhas.forEach(function (l) { aba.getRange(l.linha, 7).setValue(l.aviso); });
+}
+
+// ---------------- Banners do site com data (Luciano, 25/12/2026, tarefa 159) ----------------
+// Aba "Banners": uma linha para cada um dos 5 lugares. O temporário entra NO LUGAR do banner de sempre entre o Início e o Fim
+// e, quando acaba, o de sempre volta sozinho. A imagem vai pela ADM AB, menu 9, "Banner temporário".
+// Sem data, DESATIVADO, sem imagem ou planilha fora do ar = fica o banner de sempre.
+// Os nomes (colunas B e C) são só para ele se localizar: não aparecem no site.
+// Embaixo, os banners de data (Natal, Páscoa...) só para ver: as datas deles são da aba Temas.
+// Quem troca é o site (public/site/index.html, abBannerTrocar; teste: src/domain/bannersTemporarios.test.ts).
+
+const ABA_BANNERS = "Banners";
+const LINHA_TITULOS_BANNERS = 3;
+const PRIMEIRA_LINHA_BANNERS = 5;
+const LINHA_BANNERS_DE_DATA = 11;
+const BANNERS_DE_SEMPRE = ["Consultar o catálogo (barra de busca)", "Como comprar em 3 passos", "Perfume ABF103 (Oriental Floral)",
+  "Fixação de perfume (4 a 12 horas)", "Perfume ABU034 (NOVO)"];   // os que estavam no site em 25/12/2026
+
+// Os 5 lugares: [{ lugar, linha, deSempre, temporario, inicio, fim, situacao, celulas }]; sem a aba → null.
+function lerAbaBanners_() {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_BANNERS);
+  if (!aba) return null;
+  return aba.getRange(PRIMEIRA_LINHA_BANNERS, 1, 5, 7).getValues().map(function (l, i) {
+    return {
+      lugar: Number(l[0]), linha: PRIMEIRA_LINHA_BANNERS + i,
+      deSempre: String(l[1] || "").trim(), temporario: String(l[2] || "").trim(),
+      inicio: textoDataCelula_(l[3]), fim: textoDataCelula_(l[4]),
+      situacao: String(l[5] || "").trim().toUpperCase(), celulas: l
+    };
+  }).filter(function (b, i, todos) {
+    return b.lugar >= 1 && b.lugar <= 5 && todos.findIndex(function (x) { return x.lugar === b.lugar; }) === i;
+  });
+}
+
+// Cria a aba ou arruma a que existe. O que ele escreveu (nomes, datas, situação) nunca é trocado.
+function prepararAbaBanners() {
+  const planilha = SpreadsheetApp.getActiveSpreadsheet();
+  const antes = lerAbaBanners_() || [];
+  let aba = planilha.getSheetByName(ABA_BANNERS);
+  if (!aba) aba = planilha.insertSheet(ABA_BANNERS, planilha.getSheets().length);   // no fim: a 1ª aba continua sendo a do site
+
+  aba.getRange(1, 1, 4, 7).setValues([
+    ["BANNERS DO SITE", "Para trocar um banner só por um tempo: escreva o Início e o Fim aqui e mande a imagem pela ADM AB, menu 9, Banner temporário", "", "", "", "", ""],
+    ["", "Quando acaba o Fim, o banner de sempre volta sozinho. Para ver antes dos clientes: endereço do site + /?banners=previa", "", "", "", "", ""],
+    ["Lugar", "Banner de sempre", "Banner temporário", "Início", "Fim", "Situação", "Aviso"],
+    ["Ordem no site (não mudar)", "Nome só para você se localizar", "Nome só para você se localizar", "Dia em que entra. Pode digitar sem barra: 10012027",
+      "Último dia, inclusive. Pode digitar sem barra", "DESATIVADO = o temporário não entra", "O script confere e avisa aqui"]
+  ]);
+  const linhas = BANNERS_DE_SEMPRE.map(function (nome, i) {
+    const a = antes.filter(function (b) { return b.lugar === i + 1; })[0];
+    return a ? [i + 1].concat(a.celulas.slice(1, 5), [a.situacao || "ATIVO", ""]) : [i + 1, nome, "", "", "", "ATIVO", ""];
+  });
+  aba.getRange(PRIMEIRA_LINHA_BANNERS, 1, 5, 7).setValues(linhas);
+
+  aba.getRange(PRIMEIRA_LINHA_BANNERS, 4, 5, 2).setNumberFormat("dd/mm/yyyy")
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(true)
+      .setHelpText("Escreva a data assim: 10/01/2027 (ou só os números: 10012027)").build());
+  aba.getRange(PRIMEIRA_LINHA_BANNERS, 6, 5, 1)
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).build());
+
+  aba.getRange(1, 1).setFontWeight("bold");
+  aba.getRange(LINHA_TITULOS_BANNERS, 1, 1, 7).setFontWeight("bold");
+  aba.getRange(LINHA_TITULOS_BANNERS + 1, 1, 1, 7).setFontStyle("italic").setFontColor("#777777").setWrap(true);
+  aba.getRange(PRIMEIRA_LINHA_BANNERS, 1, 5, 1).setHorizontalAlignment("center");
+  aba.getRange(PRIMEIRA_LINHA_BANNERS, 7, 5, 1).setWrap(true);
+  [130, 280, 280, 120, 120, 120, 420].forEach(function (largura, i) { aba.setColumnWidth(i + 1, largura); });
+  aba.setFrozenRows(LINHA_TITULOS_BANNERS + 1);
+  conferirBanners();
+}
+
+function avisoDoBanner_(b, hoje) {
+  const i = lerDataTema_(b.inicio), f = lerDataTema_(b.fim), h = numData_(hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate());
+  if (!b.inicio && !b.fim) return b.temporario ? "Falta o Início e o Fim. Enquanto isso, fica o banner de sempre." : "Fica o banner de sempre.";
+  if (!b.inicio || !b.fim) return "Falta o " + (b.inicio ? "Fim" : "Início") + ". Enquanto isso, fica o banner de sempre.";
+  if (!i || !f || (!i.a) !== (!f.a) || (i.a && (i.a < 2020 || f.a < 2020))) return "Data escrita errada ou sem o ano: use 10/01/2027 ou só os números 10012027.";
+  if (i.a && numData_(i.a, i.m, i.d) > numData_(f.a, f.m, f.d)) return "O Fim está antes do Início: confira as datas.";
+  if (b.situacao !== "ATIVO") return "DESATIVADO: fica o banner de sempre, mesmo nas datas.";
+  if (comecoSeDentroTema_(b, hoje) !== null) return "O temporário está NO AR até " + b.fim + " (se a imagem já foi enviada: ADM AB, menu 9).";
+  if (i.a && h > numData_(f.a, f.m, f.d)) return "Já acabou em " + b.fim + ". Voltou o banner de sempre.";
+  return "OK: o temporário entra em " + b.inicio + " e fica até " + b.fim + " (mande a imagem pela ADM AB, menu 9).";
+}
+
+function conferirBanners() {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_BANNERS);
+  if (!aba) return;
+  const hoje = new Date();
+  lerAbaBanners_().forEach(function (b) { aba.getRange(b.linha, 7).setValue(avisoDoBanner_(b, hoje)); });
+
+  // Embaixo: os banners de data, copiados da aba Temas (só para ver).
+  const temas = (lerAbaTemas_() || { temas: [] }).temas;
+  const linhas = [["BANNERS DE DATA", "Só para ver. As datas mudam na aba Temas; a imagem vai pela ADM AB, menu 9, Banner de data", "", "", "", "", ""]]
+    .concat(temas.map(function (t) {
+      const dentro = campoSemAcento_(t.situacao) === "ativo" && comecoSeDentroTema_(t, hoje) !== null;
+      return ["", t.tema, "", t.inicio, t.fim, t.situacao, dentro ? "Dentro das datas hoje: aparece depois dos 5, se tiver imagem." : ""];
+    }));
+  const sobra = Math.max(aba.getLastRow() - LINHA_BANNERS_DE_DATA + 1, linhas.length);
+  while (linhas.length < sobra) linhas.push(["", "", "", "", "", "", ""]);
+  const area = aba.getRange(LINHA_BANNERS_DE_DATA, 1, linhas.length, 7);
+  area.setNumberFormat("@").setValues(linhas).setFontColor("#777777");
+  aba.getRange(LINHA_BANNERS_DE_DATA, 1).setFontWeight("bold");
 }

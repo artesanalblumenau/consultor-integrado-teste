@@ -1246,6 +1246,20 @@
         show(slides.indexOf(atual));
         return true;
       };
+      /* Banner temporário (Luciano 25/12): entra NO LUGAR de um dos 5, só depois que a imagem abriu. Se falhar, fica o de sempre. */
+      window.abBannerTrocar = async function(b){
+        const pasta = '/site/banners/';
+        if (!(await abBannerProbe(pasta + encodeURIComponent(bannerMobileQuery.matches ? b.celular : b.pc)))) return false;
+        const img = root.querySelector('.ab-banner-file[data-banner-slot="' + b.ordem + '"]');
+        if (!img || !slides.includes(img.closest('.ab-banner-slide'))) return window.abBannerAdicionar(b);
+        let source = img.parentElement.querySelector('source');
+        if (!source) { source = document.createElement('source'); source.media = '(max-width: 768px)'; img.before(source); }
+        delete img.dataset.bannerFallback;
+        source.srcset = pasta + encodeURIComponent(b.celular);
+        img.src = pasta + encodeURIComponent(b.pc);
+        img.alt = b.alt;
+        return true;
+      };
       root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
       root.addEventListener('focusin',stop);root.addEventListener('focusout',start);
       document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
@@ -4486,12 +4500,22 @@
       .map(function (x) { return x.n; });
   }
 
+  /* Banners temporários (aba Banners; Luciano 25/12): lugares (1 a 5) que hoje estão dentro das datas.
+     Sem planilha e sem nada guardado = nenhum: fica o banner de sempre. ?banners=previa mostra todos, só para quem abriu. */
+  function lugaresTemporarios(dados, hoje, previa) {
+    if (previa) return [1, 2, 3, 4, 5];
+    return (dados && Array.isArray(dados.banners) ? dados.banners : []).filter(function (b) {
+      return b && b.lugar >= 1 && b.lugar <= 5 && semAcento(b.situacao) === "ativo" && comecoSeDentro(b, hoje) !== null;
+    }).map(function (b) { return Number(b.lugar); });
+  }
+
   /* ---------- leitura guardada neste aparelho ---------- */
   function guardar(dados) {
     try {
       if (dados && Array.isArray(dados.temas)) {
         window.localStorage.setItem(CHAVE_GUARDADA, JSON.stringify({ temaControle: dados.temaControle || "", temas: dados.temas,
-          temaEnfeites: dados.temaEnfeites || {}, temaLivreCor: dados.temaLivreCor || "", corDoSite: dados.corDoSite || "" }));
+          temaEnfeites: dados.temaEnfeites || {}, temaLivreCor: dados.temaLivreCor || "", corDoSite: dados.corDoSite || "",
+          banners: Array.isArray(dados.banners) ? dados.banners : [] }));
       } else {
         window.localStorage.removeItem(CHAVE_GUARDADA); // planilha sem a aba Temas: esquece o que tinha
       }
@@ -4541,7 +4565,7 @@
   try { corNoLink = nomeDaCor(new URLSearchParams(window.location.search).get("cor")); } catch (e) { corNoLink = ""; }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], temasLidos = [], corDoLivre = "", corEscolhida = "";
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], temasLidos = [], corDoLivre = "", corEscolhida = "";
   function fechar(dados) {
     if (resultado) return;
     temasLidos = dados && Array.isArray(dados.temas) ? dados.temas : [];
@@ -4553,6 +4577,9 @@
     if (!pedido && corNoLink) pedido = "off"; // prévia da cor: sem nenhum tema por cima
     resultado = decidir(dados, new Date(), pedido);
     datasDeHoje = noPeriodo(dados, new Date(), pedido);
+    var previa = false;
+    try { previa = new URLSearchParams(window.location.search).get("banners") === "previa"; } catch (e) { previa = false; }
+    lugaresDeHoje = lugaresTemporarios(dados, new Date(), previa);
     var fila = esperando; esperando = [];
     fila.forEach(function (cb) { try { cb(); } catch (e) { /* um tema com erro não derruba o outro */ } });
   }
@@ -4602,6 +4629,8 @@
     decidir: decidir,
     noPeriodo: noPeriodo,
     datasDeHoje: function () { return datasDeHoje.slice(); },
+    lugaresTemporarios: lugaresTemporarios,
+    lugaresDeHoje: function () { return lugaresDeHoje.slice(); },
     quandoDecidir: quandoDecidir,
     ligado: ligado,
     enfeite: enfeite,
@@ -4648,7 +4677,8 @@
      Banners 6 a 10 (sempre) e um banner para cada data comemorativa (pais.webp, maes.webp, natal.webp...), que só
      aparece dentro das datas da aba "Temas" da planilha, depois dos normais. A lista do que existe na pasta é gravada
      na publicação (/site/banners/lista.json, vite.config.ts). Fora da data a imagem nem é baixada.
-     Prévia: ?tema=pais. Testes: src/domain/bannersProgramados.test.ts. ===== -->
+     Banner temporário (25/12): temporario-tres.webp entra no lugar do 3 só nas datas da aba "Banners"; prévia ?banners=previa.
+     Prévia: ?tema=pais. Testes: src/domain/bannersProgramados.test.ts e bannersTemporarios.test.ts. ===== -->
 <script id="ab-banners-programados">
 (function () {
   "use strict";
@@ -4668,11 +4698,22 @@
     return saida;
   }
   /*ab-banners-escolher:fim*/
+  /*ab-banners-trocas:inicio*/
+  function trocas(lista, lugares) {
+    var t = (lista && lista.temporarios) || {};
+    return lugares.filter(function (n, i) { return t[n] && lugares.indexOf(n) === i; }).map(function (n) {
+      return { ordem: n, pc: t[n].pc, celular: t[n].celular, alt: "Novidade da Artesanal Blumenau" };
+    });
+  }
+  /*ab-banners-trocas:fim*/
   if (!window.abBannerAdicionar || !window.abTemas || typeof fetch !== "function") return;
   window.abTemas.quandoDecidir(function () {
     fetch("/site/banners/lista.json", { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); })
-      .then(function (lista) { escolher(lista, window.abTemas.datasDeHoje()).forEach(function (b) { window.abBannerAdicionar(b); }); })
+      .then(function (lista) {
+        trocas(lista, window.abTemas.lugaresDeHoje()).forEach(function (b) { window.abBannerTrocar(b); });
+        escolher(lista, window.abTemas.datasDeHoje()).forEach(function (b) { window.abBannerAdicionar(b); });
+      })
       .catch(function () { /* sem a lista: ficam só os banners de sempre */ });
   });
 })();
