@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir a pagina da Fidelidade (so leitura, nao publica)"
-        run: node scripts/conferir-fidelidade.mjs
+      - name: "Conferir a aba Temas (so leitura, nao publica)"
+        run: node scripts/conferir-temas.mjs
