@@ -48,6 +48,7 @@ function onOpen() {
     .addItem('12. Fazer cópia das outras planilhas', 'copiarOutras')
     .addItem('13. Conferir os perfumes', 'conferirPerfumes')
     .addItem('14. Trocar a IA do consultor', 'trocarIA')
+    .addItem('15. Onde fica cada coisa', 'ondeFica')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -129,6 +130,7 @@ const DESCRICOES = [
   ['Cópias das outras planilhas', 'Menu 12: copia MENSAGENS DO SITE, Caderno, Fidelidade, 5 MAIS VISTOS, Avaliacoes e Enquete para a pasta "Copias de seguranca das outras planilhas" do Drive. Guarda as 4 mais novas de cada uma e mostra o espaço usado. Dá para desligar só esta cópia automática, no fim do menu. O link de cada planilha fica nesta aba, coluna B.'],
   ['Conferir os perfumes', 'Menu 13: procura na PEFUMES o que está faltando ou fora do padrão (foto, preço, notas, código repetido, escrita). Erro de escrita dá para corrigir dali: escolha em "Corrigir" e use o menu 13 de novo (ele pergunta antes de mudar). "Deixar assim" = não avisar mais daquilo.'],
   ['Trocar a IA do consultor', 'Menu 14 e aba IA: escolhe a IA principal e a reserva numa caixinha. O site testa antes; se não passar, nada muda. A lista de IAs do Google se atualiza sozinha toda segunda-feira.'],
+  ['Onde fica cada coisa', 'Menu 15 e aba "Onde fica": o mapa de todas as planilhas e abas, por assunto (banners, frete, temas...), com o link para abrir cada uma. Procure com Ctrl+F.'],
   ['Planilha Enquete', 'Pergunta para os clientes, no lugar de "Os mais vistos". STATUS ATIVA = aparece no site. Só uma por vez.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
@@ -1861,6 +1863,92 @@ function desenharIA_(aba, site, gravada, testes, escolha) {
   aba.getRange(1, 1, LINHA_LISTA_IA + lista.length, 4).setVerticalAlignment('top');
   aba.getRange(LINHA_IA, 3, 2, 2).setWrap(true);
   [190, 330, 360, 280].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
+}
+
+// ---------------------------------------------------------------- 15. onde fica cada coisa (Luciano 25/12)
+// "Eu preciso me localizar fácil": um mapa por assunto, com link. Só LÊ o Drive para achar os links; não muda nenhuma outra planilha.
+// Mudou aba ou menu de alguma planilha → mudar aqui e no manual (partes 1 e 14).
+const ABA_ONDE = 'Onde fica';
+const AQUI = 'ADM AB (esta)';
+// Assunto, Quero..., Planilha, Aba ou menu
+const ONDE_FICA = [
+  ['Avaliações', 'Aprovar as estrelas e os comentários dos clientes', 'Avaliacoes', 'Aba Avaliacoes'],
+  ['Backup', 'Guardar a versão do site que está boa', AQUI, 'Menu 1'],
+  ['Backup', 'Ver as publicações e se já têm backup', AQUI, 'Menu 2 (aba Publicações)'],
+  ['Backup', 'Voltar o site para uma versão boa', AQUI, 'Menu 11'],
+  ['Backup', 'Copiar a planilha dos perfumes', AQUI, 'Menu 7'],
+  ['Backup', 'Copiar as outras planilhas', AQUI, 'Menu 12'],
+  ['Banners', 'Pôr ou trocar um banner normal (números 1 a 10, o ano todo)', AQUI, 'Menu 9, Banner normal'],
+  ['Banners', 'Pôr o banner de uma data (Natal, Ano Novo, Páscoa...). Passa depois dos normais: com 5 normais, é o 6º', AQUI, 'Menu 9, Banner de data'],
+  ['Banners', 'Mudar os dias em que o banner de data aparece', 'MENSAGENS DO SITE', 'Aba Temas, colunas Início e Fim'],
+  ['Banners', 'Ver os banners que tenho, ou tirar um', AQUI, 'Menu 10, filtro banners'],
+  ['Carrinhos', 'Ver os carrinhos montados, com CEP e frete', '5 MAIS VISTOS', 'Aba CARRINHOS'],
+  ['Consultor (chat)', 'Ligar ou desligar o chat', 'MENSAGENS DO SITE', 'Primeira aba, linha Consultor'],
+  ['Consultor (chat)', 'Ver o que os clientes perguntaram', 'Caderno de Perguntas AB', 'Aba Conversas'],
+  ['Consultor (chat)', 'Escrever ou mudar uma resposta', 'Caderno de Perguntas AB', 'Aba Caderno'],
+  ['Consultor (chat)', 'Aprovar nota nova de perfume', 'Avaliacoes', 'Aba Notas'],
+  ['Consultor (chat)', 'Trocar a inteligência artificial', AQUI, 'Menu 14 (aba IA)'],
+  ['Cor do site', 'Mudar a cor do site', 'MENSAGENS DO SITE', 'Aba Temas, célula B3'],
+  ['Enquete', 'Escrever a pergunta e ligar', 'Enquete', 'Aba Enquete'],
+  ['Enquete', 'Ver as respostas', 'Enquete', 'Aba Votos'],
+  ['Fidelidade', 'Ligar, desligar ou mudar a data de início', 'Fidelidade AB', 'Aba Config'],
+  ['Fidelidade', 'Ver quem participa e quantos perfumes tem', 'Fidelidade AB', 'Aba Saldos'],
+  ['Fidelidade', 'Ver quem ganhou e até quando pode retirar', 'Fidelidade AB', 'Aba Brindes'],
+  ['Fidelidade', 'Ver ou mudar o que o cliente recebe no WhatsApp', 'Fidelidade AB', 'Aba Texto da mensagem'],
+  ['Fidelidade', 'Mandar as boas-vindas de novo para alguém (apague só a linha da pessoa)', 'Fidelidade AB', 'Aba Mensagens'],
+  ['Fidelidade', 'Ver erros de digitação do Excel', 'Fidelidade AB', 'Aba Avisos'],
+  ['Fidelidade', 'Ver a cópia das vendas (só para ler)', 'Fidelidade AB', 'Aba Vendas'],
+  ['Fidelidade', 'Ver os brindes ganhos e retirados (só para ler)', 'Fidelidade AB', 'Aba Histórico'],
+  ['Fotos de perfume', 'Pôr ou trocar a foto', AQUI, 'Menu 9, Foto de perfume'],
+  ['Fotos de perfume', 'Ver, procurar ou tirar uma foto', AQUI, 'Menu 10'],
+  ['Frete', 'Ligar, desligar, mudar peso, caixa ou transportadora', 'MENSAGENS DO SITE', 'Primeira aba, linhas Frete'],
+  ['Letreiro e rodapé', 'Mudar o letreiro, o rodapé ou o título', 'MENSAGENS DO SITE', 'Primeira aba'],
+  ['Manual', 'Baixar o manual', AQUI, 'Menu 8'],
+  ['Perfumes', 'Pôr perfume novo, mudar preço ou notas, marcar em falta', 'PEFUMES', 'Aba dos perfumes'],
+  ['Perfumes', 'Ver o que falta ou está errado', AQUI, 'Menu 13 (aba Conferir perfumes)'],
+  ['Site', 'Conferir se está no ar', AQUI, 'Menu 5'],
+  ['Site', 'Testar com 50 clientes ao mesmo tempo', AQUI, 'Menus 3 e 4 (aba Testes de carga)'],
+  ['Site', 'Ver tudo o que os menus já fizeram', AQUI, 'Aba Histórico'],
+  ['Site', 'Abrir o site, o GitHub ou a Cloudflare', AQUI, 'Aba Início, Atalhos'],
+  ['Tarefas', 'Ver o que falta fazer', AQUI, 'Menu 6 (aba Tarefas)'],
+  ['Temas', 'Mudar as datas, a frase ou os enfeites (Natal, Páscoa...)', 'MENSAGENS DO SITE', 'Aba Temas'],
+  ['Temas', 'Mandar as imagens do Tema livre', AQUI, 'Menu 9, Tema livre'],
+  ['Temas', 'Ver o tamanho das imagens do Tema livre', 'MENSAGENS DO SITE', 'Aba Medidas do Tema livre'],
+  ['Textos', 'Mudar Como comprar, Entrega, Dúvidas, Sobre loja', 'MENSAGENS DO SITE', 'Aba Informações'],
+  ['Visitas', 'Ver o total de visitas e cliques', '5 MAIS VISTOS', 'Aba RESUMO'],
+  ['Visitas', 'Ver as fotos mais abertas (só para ler)', '5 MAIS VISTOS', 'Aba cliques'],
+  ['Visitas', 'Ver cada visita (só para ler)', '5 MAIS VISTOS', 'Aba VISITAS'],
+  ['Visitas', 'Ligar ou desligar a contagem', '5 MAIS VISTOS', 'Aba CHAVE'],
+  ['WhatsApp', 'Mudar o número que recebe os pedidos', 'MENSAGENS DO SITE', 'Aba Informações, B2 e B3'],
+];
+
+function ondeFica() {
+  const links = {}, faltou = [];
+  ONDE_FICA.forEach(function (l) {
+    const nome = l[2];
+    if (nome === AQUI || nome in links) return;
+    try { links[nome] = 'https://docs.google.com/spreadsheets/d/' + (nome === 'PEFUMES' ? PEFUMES_ID : acharPlanilha_(nome).getId()) + '/edit'; }
+    catch (e) { links[nome] = ''; faltou.push(nome); }
+  });
+  const ss = SpreadsheetApp.getActive(), nova = !ss.getSheetByName(ABA_ONDE), aba = aba_(ABA_ONDE);
+  if (aba.getFilter()) aba.getFilter().remove();
+  aba.clear();
+  aba.getRange(1, 1, 1, 4).setValues([['Assunto', 'Quero...', 'Planilha (clique para abrir)', 'Aba ou menu']]).setFontWeight('bold').setBackground(BEGE);
+  aba.getRange(2, 1, ONDE_FICA.length, 4).setValues(ONDE_FICA).setWrap(true).setVerticalAlignment('middle');
+  let cor = false;
+  ONDE_FICA.forEach(function (l, i) {
+    if (i && l[0] !== ONDE_FICA[i - 1][0]) cor = !cor; // um assunto claro, o seguinte branco
+    if (cor) aba.getRange(i + 2, 1, 1, 4).setBackground('#faf7f0');
+    if (links[l[2]]) aba.getRange(i + 2, 3).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(l[2]).setLinkUrl(links[l[2]]).build());
+  });
+  aba.getRange(2, 1, ONDE_FICA.length, 1).setFontWeight('bold');
+  aba.setFrozenRows(1);
+  [170, 470, 230, 290].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
+  aba.getRange(1, 1, ONDE_FICA.length + 1, 4).createFilter();
+  ss.setActiveSheet(aba);
+  if (nova) ss.moveActiveSheet(2);
+  avisar_('Pronto. Procure com Ctrl+F (por exemplo: banner), ou use o filtro no título "Assunto".' +
+    (faltou.length ? '\n\nSem link: ' + faltou.join(', ') + '. Cole o link dela na aba Início, coluna B, e use o menu 15 de novo.' : ''));
 }
 
 function aba_(nome) {
