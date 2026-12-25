@@ -7582,7 +7582,8 @@
    - Na virada: clarão dourado e entram as TAÇAS; o ano velho se desfaz em brilho, vem o ano novo e os fogos estouram ATRÁS das taças.
      Quem abre o site depois da virada já cai nas taças e vê o ano trocar uma vez.
    - O ano sai da DATA do aparelho: não há número de ano escrito aqui, serve para todo ano (só mudar as datas na planilha).
-   - Fogos só dentro da foto, atrás das taças (tacas-frente.webp por cima) e refletidos na água; fora da tela ou aba escondida, param.
+   - Fogos só dentro da foto, ATRÁS das taças: a foto não tem fogo nenhum (Luciano 22h09: um fogo parado com outros por cima "não achei legal") e
+     tacas-frente.webp vai por cima, com a parte vazia do vidro transparente, e refletidos na água; fora da tela ou aba escondida, param.
    Prévia: ?tema=ano-novo (como está hoje), ?tema=ano-novo&virada=teste (vira em 10 segundos), &virada=depois (já virou).
    Cada item tem a sua caixinha na linha "Ano Novo" da aba Temas.
    ========================================================== */
@@ -7644,7 +7645,7 @@
     /* mostrador de 1500 x 1500 deitado na foto; --k = largura da cena / largura da foto */
     ".abr-mostrador{left:0;top:0;width:1500px;height:1500px;overflow:visible;transform-origin:0 0;transform:scale(var(--k,1)) matrix3d(0.4526391,0,0,0,-0.1492174,0.1488803,0,-0.0001666302,0,0,1,0,556.0206,339.6351,0,1)}",
     ".abr-ceu{left:0;top:0;width:100%;height:76.100%}.abr-agua{left:0;top:76.100%;width:100%;height:23.900%;opacity:.7}",
-    ".abr-frente{left:54.170%;top:37.770%;width:23%;height:62.230%}",
+    ".abr-frente{left:54.228%;top:38.331%;width:22.886%;height:61.669%}",
     ".abr-clarao{inset:-20%;background:radial-gradient(circle at 50% 60%,#fff8dc,rgba(255,205,96,.85) 22%,rgba(255,170,40,.25) 48%,transparent 70%);opacity:0}",
     ".abr-virando .abr-clarao{animation:abr-luz 1.500s ease-out both}@keyframes abr-luz{0%{opacity:0;transform:scale(.25)}28%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.150)}}",
 
@@ -7670,9 +7671,9 @@
     /* celular: fotos próprias; o texto em cima */
     "@media(max-width:699px){#abr-cena{--h:113vw;height:calc(var(--h) - 4px)}.abr-palco{aspect-ratio:914/1037}",
     ".abr-mostrador{transform:scale(var(--k,1)) matrix3d(0.4260133,0,0,0,-0.07681653,0.1146968,0,-0.0001666302,0,0,1,0,141.49,472.2448,0,1)}",
-    ".abr-ceu{height:85.500%}.abr-agua{top:85.500%;height:14.500%}.abr-frente{left:10.180%;top:50.630%;width:47.480%;height:49.370%}",
+    ".abr-ceu{height:85.500%}.abr-agua{top:85.500%;height:14.500%}.abr-frente{left:10.175%;top:51.109%;width:47.374%;height:48.891%}",
     ".abr-antes{top:4vw}.abr-antes strong{font-size:10vw}.abr-conta{gap:6px;margin-top:3vw}.abr-conta i{min-width:19vw;padding:7px 2px}.abr-conta b{font-size:7vw}.abr-conta small{font-size:12px}",
-    ".abr-depois{left:0;width:100%;top:3vw;transform:none}.abr-oi{font-size:8.500vw}.abr-anos{font-size:22vw}.abr-frase{display:inline-block;font-size:16px;margin-top:2vw;max-width:90vw;padding:6px 14px;border-radius:16px;line-height:1.300;background:rgba(3,8,24,.62)}}",
+    ".abr-depois{left:0;width:100%;top:3vw;transform:none}.abr-oi{font-size:8.500vw}.abr-anos{font-size:22vw}.abr-frase{display:inline-block;font-size:16px;margin-top:2vw;max-width:90vw;line-height:1.300}}",
     /* some junto com o banner (busca, Informações) */
     "body.ab-search-active #abr-cena,body.ab-info-view-active #abr-cena,#abr-cena.abr-sem-banner{display:none}",
     "@media(prefers-reduced-motion:reduce){#abr-cena *{animation:none!important}}",
@@ -7700,11 +7701,11 @@
       c.lineCap = "round"; foguetes = []; faiscas = [];
     }
     function lancar(show) {
-      var cel = celular(), longe = !cel && Math.random() < .3, x, y, raio;
+      var cel = celular(), longe = !cel && Math.random() < .22, x, y, raio;
       frota += 1;
-      if (cel) { x = frota % 2 ? rnd(.08, .4) : rnd(.55, .92); y = rnd(.16, .5); raio = rnd(.12, .19); }
-      else if (longe) { x = rnd(.06, .46); y = rnd(.74, .86); raio = rnd(.05, .08); }           // fogos pequenos, longe, em cima do horizonte
-      else { x = frota % 3 ? rnd(.52, .8) : rnd(.82, .95); y = rnd(.14, .42); raio = rnd(.17, .27); }
+      if (cel) { x = frota % 2 ? rnd(.14, .55) : rnd(.55, .9); y = rnd(.42, .66); raio = rnd(.15, .23); }        // em volta e atrás das taças, abaixo da frase
+      else if (longe) { x = rnd(.43, .53); y = rnd(.74, .86); raio = rnd(.05, .08); }           // fogos pequenos, longe, em cima do horizonte e fora da frase
+      else { x = frota % 3 ? rnd(.54, .78) : rnd(.8, .93); y = rnd(.2, .52); raio = rnd(.22, .34); }             // bem atrás das taças
       if (show && !longe) raio *= 1.15;
       var x0 = x + rnd(-.03, .03), sobe = longe ? .7 : rnd(1, 1.35);
       foguetes.push({ x0: x0 * W, x1: x * W, y0: H * (longe ? .985 : .97), y1: y * H, t: 0, dura: sobe, raio: raio * H, longe: longe });
@@ -7744,7 +7745,7 @@
     function passo(dt) {
       t += dt; proximo -= dt;
       var show = t < showAte;
-      if (proximo <= 0 && foguetes.length < 6) { lancar(show); proximo = show ? rnd(.22, .55) : rnd(1.8, 3.4); if (show && Math.random() < .3) lancar(true); }
+      if (proximo <= 0 && foguetes.length < 6) { lancar(show); proximo = show ? rnd(.22, .55) : rnd(1.1, 2.2); if (show && Math.random() < .3) lancar(true); }
       // Apaga o rastro em passos de 70 ms: apagando pouquinho a cada quadro, sobrava um risco fraco que nunca sumia.
       apagar += dt;
       if (apagar >= .07) {

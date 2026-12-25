@@ -65,7 +65,7 @@ test('Ano Novo: período que passa de um ano para o outro e vence o Natal, que n
 
 test('Ano Novo: imagens existem e são leves; a cena só entra com a foto aberta e some junto com o banner', () => {
   const t = (n: string) => fs.statSync(new URL(n, pasta)).size;
-  assert.ok(t('relogio.webp') < 170_000 && t('relogio-mobile.webp') < 110_000 && t('tacas.webp') < 100_000 && t('tacas-mobile.webp') < 90_000 && t('tacas-frente.webp') < 70_000 && t('tacas-mobile-frente.webp') < 70_000);
+  assert.ok(t('relogio.webp') < 170_000 && t('relogio-mobile.webp') < 110_000 && t('tacas.webp') < 100_000 && t('tacas-mobile.webp') < 90_000 && t('tacas-frente.webp') < 80_000 && t('tacas-mobile-frente.webp') < 80_000);
   assert.match(ANO, /im\.onload = entrar;\s+im\.src = PASTA \+ \(jaVirou \? "tacas" : "relogio"\) \+ foto;/);
   assert.match(ANO, /body\.ab-search-active #abr-cena,body\.ab-info-view-active #abr-cena,#abr-cena\.abr-sem-banner\{display:none\}/);
 });
@@ -75,6 +75,11 @@ test('Ano Novo: fogos só dentro da foto, atrás das taças, e param fora da tel
   assert.doesNotMatch(ctx.saida, /position:fixed/);
   const cena = ANO.slice(ANO.indexOf('cena.innerHTML'), ANO.indexOf('banner.parentNode.insertBefore(cena'));
   assert.ok(cena.indexOf('abr-ceu') > 0 && cena.indexOf('abr-ceu') < cena.indexOf('abr-frente'), 'as taças ficam por cima dos fogos');
+  // A parte vazia do vidro é transparente (os fogos aparecem através dela) e fogo grande não passa por cima do ano nem da frase.
+  const webp = fs.readFileSync(new URL('tacas-frente.webp', pasta));
+  assert.equal(webp.toString('latin1', 12, 16), 'VP8X');
+  assert.ok(webp[20] & 0x10, 'o recorte das taças tem transparência');
+  assert.match(ANO, /x = frota % 3 \? rnd\(\.54, \.78\) : rnd\(\.8, \.93\)/);
   assert.match(ANO, /var deve = ligado && visivel && !document\.hidden;/);
   assert.match(ANO, /if \(!deve\) rodando = false;/);
 });
