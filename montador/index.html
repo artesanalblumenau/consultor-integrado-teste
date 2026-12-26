@@ -49,30 +49,44 @@ label{display:grid;gap:4px;font-size:15px;font-weight:500}label small{font-weigh
 .ch{display:flex;gap:10px;align-items:center;min-height:44px}.ch input{width:22px;height:22px;accent-color:#1f8f9a}
 input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
 .pal{display:flex;gap:10px;align-items:center;min-height:44px;border:1px solid var(--li);border-radius:10px;padding:4px 14px 4px 8px;cursor:pointer;font-weight:400;font-size:16px}.pal.on{background:var(--pe);color:#fff;border-color:var(--pe)}input[type=color]{width:44px;height:34px;min-height:0;padding:2px;border-radius:8px;cursor:pointer}
+.lista{display:grid;gap:6px;max-height:260px;overflow-y:auto}.lista button{text-align:left;width:100%}.lista small,.n3 small{color:var(--sub);font-size:14px;font-weight:400}
+.n3{display:grid;gap:6px}.n3 .ops button{min-height:40px;padding:6px 12px;font-size:15px}
 .d{display:grid;grid-template-columns:1fr 1fr;gap:10px}.q{background:var(--cx);border-radius:12px;padding:14px}
 </style>
 <form id="f" autocomplete="off">
  <div class="g"><h2>Comece por um modelo</h2><div class="ops" id="modelos"></div><small>O modelo troca as frases, o fundo e a figura. Depois mude o que quiser.</small></div>
+ <div class="g"><h2>Perfume da planilha</h2>
+  <label>Buscar perfume <small>Código, nome ou marca. Só para posts de perfume.</small><input id="busca" type="search" placeholder="Ex.: Padrino ou ABU036"></label>
+  <p id="avisoP" role="status" hidden></p><div class="lista" id="lista"></div>
+  <div class="g q" id="cxn"><small id="qual">Notas que aparecem na imagem. Em branco, não aparecem.</small>
+   <div class="n3"><label>Topo<input id="n1" maxlength="80"></label><div class="ops" id="o1"></div></div>
+   <div class="n3"><label>Coração<input id="n2" maxlength="80"></label><div class="ops" id="o2"></div></div>
+   <div class="n3"><label>Fundo<input id="n3" maxlength="80"></label><div class="ops" id="o3"></div></div>
+   <small>Separe com vírgula. Até 3 em cada; 2 fica melhor.</small></div></div>
  <div class="g"><h2>Frases</h2>
   <label>Título<input id="titulo" maxlength="60"></label>
-  <label>Título dourado<input id="ouro" maxlength="60"></label>
+  <label>Segunda linha do título<input id="ouro" maxlength="60"></label>
   <label>Explicação<textarea id="linha" rows="2" maxlength="160"></textarea></label>
   <label>Chamada no site<input id="chamada" maxlength="70"></label>
   <label>Chamada no Instagram<input id="chamadaIg" maxlength="60"></label>
   <label>Embaixo no Stories<select id="baixo"><option value="frase">A chamada, bem grande</option><option value="link">Espaço para a figurinha de link</option></select></label>
   <label>Selo no canto <small>Ex.: NOVO. Em branco, não aparece.</small><input id="selo" maxlength="10"></label></div>
  <div class="g"><h2>Fundo</h2><div class="ops" id="fundos"></div>
-  <div class="ops" id="mais"><button type="button" data-f="auto">Combinar com o frasco</button><label class="pal" id="pal"><input type="color" id="corFundo">Escolher outra cor</label></div>
+  <div class="ops" id="mais"><button type="button" data-f="cena">Cenário com bebida, baunilha e madeira</button><button type="button" data-f="auto">Combinar com o frasco</button><label class="pal" id="pal"><input type="color" id="corFundo">Escolher outra cor</label></div>
   <label id="cxjeito" hidden>Jeito de combinar<select id="jeito"><option value="escuro">Tom escuro da cor do frasco</option><option value="claro">Tom bem clarinho</option><option value="contraste">Cor oposta, para destacar</option></select></label>
-  <label>Ou uma foto sua <small>Peça ao GPT só o cenário, sem texto.</small><input type="file" id="foto" accept="image/*"></label>
-  <div class="g q" id="cxfoto" hidden><label>Escurecer a foto<input type="range" id="escuro" min="0" max="90"></label><label>Mover para os lados<input type="range" id="fx" min="0" max="100"></label><label>Mover para cima ou para baixo<input type="range" id="fy" min="0" max="100"></label><button type="button" id="semfoto">Tirar a foto</button></div>
+  <div class="g q"><b>Ou uma foto de fundo, feita no GPT</b><small>Copie o pedido, cole no GPT, baixe a foto e escolha aqui. O pedido já leva as notas do perfume.</small>
+   <div class="ops"><button type="button" id="gptpe">Copiar pedido da foto em pé</button><button type="button" id="gptpc">Copiar pedido da foto deitada</button></div><p id="avisoG" role="status" hidden></p><textarea id="pedido" rows="8" readonly hidden aria-label="Pedido para o GPT"></textarea>
+   <label>Foto em pé <small>Post, Stories e celular. Sozinha, vale para todos.</small><input type="file" id="foto" accept="image/*"></label>
+   <label>Foto deitada <small>Só para o banner de computador. Não é obrigatória.</small><input type="file" id="foto2" accept="image/*"></label></div>
+  <label id="cxarr">Onde fica o frasco<select id="arr"><option value="">De um lado, como sempre</option><option value="meio">No meio, com as notas num quadro embaixo</option></select></label>
+  <div class="g q" id="cxfoto" hidden><label>Escurecer a foto<input type="range" id="escuro" min="0" max="90"></label><label>Mover para os lados<input type="range" id="fx" min="0" max="100"></label><label>Mover para cima ou para baixo<input type="range" id="fy" min="0" max="100"></label><button type="button" id="semfoto">Tirar as fotos</button></div>
   <label>Enfeite<select id="enfeite"><option value="">Nenhum</option><option value="brilhos">Brilhos dourados</option><option value="ondas">Ondas douradas</option></select></label>
   <label class="ch"><input type="checkbox" id="moldura">Moldura dourada fina</label></div>
  <div class="g"><h2>Figura</h2><div class="ops" id="figs"></div>
   <div class="g q" id="cxfr"></div>
   <div class="g q" id="cximg"><label>Escolha a imagem<input type="file" id="img" accept="image/*"></label><label class="ch"><input type="checkbox" id="recorta">Tirar o fundo liso da imagem</label></div>
   <div class="d q"><label>Balão do cliente<textarea id="b1" rows="2" maxlength="60"></textarea></label><label>Balão da resposta<textarea id="b2" rows="2" maxlength="60"></textarea></label></div></div>
- <div class="g"><h2>Tamanhos</h2><label>Letras<input type="range" id="tl" min="70" max="125"></label><label>Figura<input type="range" id="tf" min="60" max="130"></label></div>
+ <div class="g"><h2>Tamanhos</h2><label>Letras<input type="range" id="tl" min="70" max="125"></label><label>Figura<input type="range" id="tf" min="60" max="130"></label><label id="cxdy">Subir ou descer o frasco<input type="range" id="dy" min="-100" max="100"></label></div>
 </form>
 </main>
 <script src="figuras.js"></script>
@@ -82,11 +96,12 @@ const $=i=>document.getElementById(i),F=window.FIG;
 const FUNDOS=[['Azul petróleo','#1f7078','#0f454d','#08262c'],['Preto','#3b3226','#17130f','#070605'],['Azul marinho','#27508c','#132c57','#081530'],['Vinho','#8a2745','#561429','#2b0813'],['Marrom','#8a5426','#4f2c12','#281406'],['Verde','#2e7350','#154630','#082619'],['Roxo','#68408f','#3b2057','#1c0d2d'],['Bege claro','#fffaf0','#f5e6cd','#e4cba3',1],['Rosa claro','#fff5f6','#f9dbe1','#eab4c0',1]];
 const ROT={'Azul petróleo':'#0d4a59',Dourado:'#d9b048',Vinho:'#6d0f3f',Rosa:'#f3a6bd',Preto:'#1a1a1a',Branco:'#f7f3ea',Verde:'#1f5a3c',Marrom:'#7a4a26',Roxo:'#4c2a78',Vermelho:'#a81c24'};
 const FIGS=[['consultor','Mascote'],['frasco1','1 frasco'],['frasco2','2 frascos'],['frasco3','3 frascos'],['minha','Minha imagem'],['nada','Só o texto']];
-const PAD={titulo:'',ouro:'',linha:'',chamada:'',chamadaIg:'Link na bio.',baixo:'frase',selo:'',fundo:0,jeito:'escuro',corFundo:'#1f6f8b',k1:'#7b3f8c',k2:'#2f7d6b',k3:'#c4572e',escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100};
+const PAD={titulo:'',ouro:'',linha:'',chamada:'',chamadaIg:'Link na bio.',baixo:'frase',selo:'',fundo:0,jeito:'escuro',corFundo:'#1f6f8b',k1:'#7b3f8c',k2:'#2f7d6b',k3:'#c4572e',escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100,arr:'',n1:'',n2:'',n3:'',perf:'',dy:0};
 const MODELOS={
 Consultor:{titulo:'Não sabe qual escolher?',ouro:'Pergunte ao consultor',linha:'Conte o cheiro de que você gosta e receba sugestões na hora.',chamada:'Toque no mascote, no canto da tela.',chamadaIg:'Acesse o site pelo link da bio.',fig:'consultor',b1:'Quero um perfume doce feminino',b2:'Separei 3 opções para você!'},
 Presente:{titulo:'Vai dar perfume',ouro:'de presente?',linha:'Conte como a pessoa é e a gente ajuda você a escolher.',chamada:'Fale com o consultor ou pelo WhatsApp.',chamadaIg:'Chame no WhatsApp ou acesse o site.',fundo:3,fig:'frasco2',r1:'Rosa',enfeite:'brilhos'},
 Novidade:{titulo:'Chegou o ABU034',ouro:'Oriental baunilha',linha:'Conhaque, canela, baunilha e amêndoa cristalizada.',chamada:'Procure pelo código no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',selo:'NOVO',fundo:4,c1:'ABU034',r1:'Dourado',enfeite:'brilhos'},
+'Perfume com foto':{titulo:'ABU036',ouro:'Inspirado no Il Padrino',linha:'Oriental Amadeirado',chamada:'Procure por ABU036 no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',selo:'NOVO',fundo:'cena',arr:'meio',c1:'ABU036',r1:'Outra cor',k1:'#5a2f16',n1:'Rum, Amaretto',n2:'Âmbar, Sândalo',n3:'Baunilha, Benjoim de Sião',escuro:45,moldura:false,perf:JSON.stringify(['ABU036',['Groselha Preta','Rum','Amaretto','Bergamota'],['Âmbar','Patchouli','Sândalo'],['Baunilha','Benjoim de Sião','Ládano'],'Oriental Amadeirado','Il Padrino'])},
 Baunilha:{titulo:'Para quem gosta',ouro:'de baunilha',linha:'Perfumes quentes, doces e envolventes.',chamada:'Busque por "baunilha" no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',fundo:4,fig:'frasco2',c1:'ABF103',c2:'ABU034',r1:'Vinho'},
 'Dias quentes':{titulo:'Calor pede',ouro:'perfume fresco',linha:'Cítricos e leves para usar no dia a dia.',chamada:'Busque por "limão" ou "bergamota".',chamadaIg:'Veja no catálogo: link na bio.',fundo:7,r1:'Verde'},
 'Árabes':{titulo:'Intensos e marcantes',ouro:'Conheça os árabes',linha:'Para quem gosta de perfume com presença.',chamada:'Toque em Árabes no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',fundo:1,fig:'frasco2',r1:'Preto',enfeite:'ondas'},
@@ -94,7 +109,7 @@ Unissex:{titulo:'Perfume não tem gênero',ouro:'Tem a sua cara',linha:'Conheça
 Frete:{titulo:'Quanto fica o frete?',ouro:'Calcule no carrinho',linha:'Adicione os perfumes, informe o CEP e veja o valor estimado.',chamada:'Enviamos pelos Correios e transportadoras.',chamadaIg:'Calcule no site: link na bio.',fig:'frasco3'},
 Atendimento:{titulo:'É de Blumenau?',ouro:'Agende seu horário',linha:'Atendimento presencial, com hora marcada.',chamada:'Chame no WhatsApp para combinar.',chamadaIg:'Chame no WhatsApp para combinar.',fundo:5,fig:'consultor'},
 'Em branco':{titulo:'Seu título aqui',chamadaIg:'',fig:'nada'}};
-let S={...PAD,...MODELOS.Consultor},foto=null,minha=null,minhaOrig=null,corMinha='',im={};
+let S={...PAD,...MODELOS.Consultor},foto=null,foto2=null,minha=null,minhaOrig=null,corMinha='',im={};
 const img=u=>new Promise((r,e)=>{const i=new Image;i.onload=()=>r(i);i.onerror=e;i.src=u});
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const rgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
@@ -108,7 +123,7 @@ function corDaImagem(c){const e=Math.min(1,160/Math.max(c.width,c.height)),q=cv(
  for(let i=0;i<p.length;i+=4){if(p[i+3]<128)continue;n++;const M=Math.max(p[i],p[i+1],p[i+2]),m=Math.min(p[i],p[i+1],p[i+2]);if(M-m<36||M<40)continue;forte++;const k=hsl('#'+[p[i],p[i+1],p[i+2]].map(v=>v.toString(16).padStart(2,'0')).join(''))[0]/15|0,w=(M-m)/255;g[k][0]+=w;for(let j=0;j<3;j++)g[k][j+1]+=p[i+j]*w}
  if(forte<n*.08)return'';const b=g.reduce((a,v)=>v[0]>a[0]?v:a);return'#'+b.slice(1).map(v=>Math.round(v/b[0]).toString(16).padStart(2,'0')).join('')}
 /* fundo de hoje: [nome, centro, meio, borda]. "auto" nunca usa a mesma cor do rótulo, senão o frasco some */
-function fundoDe(){if(typeof S.fundo=='number')return FUNDOS[S.fundo]||FUNDOS[0];
+function fundoDe(){if(S.fundo=='cena')return FUNDOS[4];if(typeof S.fundo=='number')return FUNDOS[S.fundo]||FUNDOS[0];
  if(S.fundo=='cor'){const[h,q,l]=hsl(S.corFundo);const esc=contra(S.corFundo,'#ffffff')<3.6&&contra(S.corFundo,'#2a1c10')>contra(S.corFundo,'#ffffff');return esc?['',hex(h,q,l+(1-l)*.55),S.corFundo,hex(h,q,l*.93)]:['',hex(h,q,l+.07),S.corFundo,hex(h,q,l*.5)]}
  const base=S.fig.startsWith('frasco')?corRot(1):S.fig=='minha'&&minha?corMinha:'#1f7078';let[h,q,l]=base?hsl(base):[36,.25,.5];if(q<.12){h=36;q=.22}
  if(S.jeito=='claro'){q=Math.min(q,.55);return['',hex(h,q,.965),hex(h,q,.905),hex(h,q,.8)]}
@@ -143,10 +158,33 @@ function balao(x,t,bx,by,tam,max,cor,tinta,dir){x.font=`500 ${tam}px Poppins`;x.
 /* formatos em pé: y = começo do texto, a = altura máxima dele, fig = onde a figura pode começar, pe = sobra embaixo.
    No Stories, uns 210 px em cima e 270 embaixo ficam sem texto: o Instagram põe o nome da conta e os botões ali. */
 const EMPE={ce:{y:78,a:510,h:82,p:40,fig:520,pe:62},po:{ig:1,y:90,a:560,h:84,p:45,fig:560,pe:62},st:{ig:1,y:215,a:600,h:112,p:52,fig:700,pe:475}};
-function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.height,B=fundoDe(),so=S.fig=='nada'||(S.fig=='minha'&&!minha),bal=[S.b1.trim(),S.b2.trim()].filter(Boolean).length,{lt,tinta,ouro}=foto?{lt:false,tinta:'#fff',ouro:'#f0c56d'}:letras(B,so);
+const notas=()=>[['Topo',S.n1],['Coração',S.n2],['Fundo',S.n3]].map(([a,v])=>[a,v.split(',').map(t=>t.trim()).filter(Boolean).slice(0,3)]).filter(v=>v[1].length);
+const ee=v=>v.length>1?v.slice(0,-1).join(', ')+' e '+v.at(-1):v[0];
+/* frasco no meio. tx = centro e altura do texto; fr = centro, base e altura do frasco; q = quadro das notas; ch = linha da chamada; cena = escala e posição do cenário */
+const MEIO={pc:{tx:560,ty:44,ta:280,tl:800,h:104,fr:[1381,519,500],lf:860,q:[150,346,820,136],ch:534,p:27,cena:[1,0,0]},
+ce:{tx:560,ty:46,ta:236,tl:800,h:104,fr:[540,882,578],lf:900,q:[70,962,940,146],ch:1158,p:31,cena:[1,0,-250]},
+po:{tx:560,ty:52,ta:262,tl:830,h:116,fr:[540,992,650],lf:930,q:[60,1076,960,158],ch:1292,p:34,cena:[1.125,-67,-281]},
+st:{tx:540,ty:215,ta:330,tl:930,h:128,fr:[540,1262,692],lf:960,q:[70,1306,940,160],p:36,cena:[1.2,-108,-97]}};
+function noMeio(x,id,sg){const M=MEIO[id],N=notas(),st=id=='st',selo=S.selo.trim().toUpperCase(),som=(b=12)=>{x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=b};let ty=M.ty,ta=M.ta;
+ if(st&&selo){ty+=98;ta-=98}
+ const T=[['titulo','700','Playfair',M.h,1.1,'#f0c56d'],['ouro','700','Playfair',M.h*.44,1.25,'#fff8ea'],['linha','500','Poppins',M.h*.29,1.35,'#f5d695']];let k=S.tl/100,L,alt;
+ for(;;k*=.96){L=[];alt=0;let largo=false;for(const[i,ps,fa,tam,ent,cor]of T){const s=S[i].trim();if(!s)continue;x.font=`${ps} ${tam*k}px ${fa}`;for(const t of quebra(x,s,M.tl)){if(x.measureText(t).width>M.tl)largo=true;L.push([t,x.font,cor,alt+tam*k*(ent/2+.33),tam*k,i]);alt+=tam*k*ent}alt+=M.h*.07}if((alt<=ta&&!largo)||k<.35)break}
+ x.save();som();x.textAlign='center';const y0=ty+Math.max(0,(ta-alt)/(st?2:3));for(const[t,f,cor,y,tam,i]of L){x.font=f;x.fillStyle=cor;if(i=='titulo'){const q=x.createLinearGradient(0,y0+y-tam*.75,0,y0+y+tam*.1);q.addColorStop(0,'#fff0b8');q.addColorStop(.5,'#ecb651');q.addColorStop(1,'#c4852a');x.fillStyle=q}x.fillText(t,M.tx,y0+y)}x.restore();
+ // frasco (ou outra figura) no meio da foto
+ let its=[];if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha'&&minha)its=[minha];else if(S.fig.startsWith('frasco'))its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),corRot(n)));
+ if(its.length){const cena=S.fundo=='cena'&&!foto&&!foto2,ff=cena?Math.max(1,S.tf/100):S.tf/100,rz=its.reduce((a,i)=>a+i.width/i.height,0),gap=26,[cx,by,fh]=M.fr;let h=Math.min(fh*ff,(M.lf-gap*(its.length-1))/rz),X=cx-(h*rz+gap*(its.length-1))/2;const yb=by+(cena?0:S.dy*fh/250);
+  for(const i of its){const w=h*i.width/i.height;if(S.fig!='consultor'){x.save();x.translate(X+w/2,yb-h*.01);x.scale(1,.1);const q=x.createRadialGradient(0,0,0,0,0,w*.7);q.addColorStop(0,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore()}x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}}
+ // quadro das notas
+ if(N.length){const[a,b,w,h]=M.q,cw=w/N.length,li=Math.max(...N.map(n=>n[1].length));x.fillStyle='rgba(38,18,6,.78)';x.beginPath();x.roundRect(a,b,w,h,h*.27);x.fill();x.strokeStyle='#e8bd66';x.lineWidth=3;x.stroke();x.textAlign='center';
+  const e=M.p*.8,t=Math.min(M.p,(h-e*1.5-24)/(li*1.3)),y0=b+(h-(e*1.5+li*t*1.3))/2;N.forEach(([nome,v],i)=>{const X=a+cw*(i+.5);x.fillStyle='#f0c56d';x.font=`600 ${e}px Poppins`;x.fillText(nome,X,y0+e);v.forEach((s,j)=>{let p=t;x.font=`500 ${p}px Poppins`;const m=x.measureText(s).width;if(m>cw-36)x.font=`500 ${p=p*(cw-36)/m}px Poppins`;x.fillStyle='#fff8ea';x.fillText(s,X,y0+e*1.5+t*1.3*(j+.5)+p*.36)});if(i){x.fillStyle='rgba(232,189,102,.6)';x.fillRect(a+cw*i-1,b+18,2,h-36)}})}
+ const ch=st?'':(id=='po'?S.chamadaIg:S.chamada).trim();if(ch){x.save();som(8);x.textAlign='center';let p=M.p*1.02;x.font=`600 ${p}px Poppins`;const m=x.measureText(ch).width,l=id=='pc'?820:940;if(m>l)x.font=`600 ${p*l/m}px Poppins`;x.fillStyle='#f0c56d';x.fillText(ch,M.tx==560&&id!='pc'?540:M.tx,N.length?M.ch:M.q[1]+M.q[3]*.6);x.restore()}}
+function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.height,ft=cel?foto||foto2:foto2||foto,cena=!ft&&S.fundo=='cena',pic=ft||cena,meio=cena||S.arr=='meio',N=meio?[]:notas(),B=fundoDe(),so=S.fig=='nada'||(S.fig=='minha'&&!minha),bal=[S.b1.trim(),S.b2.trim()].filter(Boolean).length,{lt,tinta,ouro}=pic?{lt:false,tinta:'#fff',ouro:'#f0c56d'}:letras(B,so);
  x.clearRect(0,0,W,H);
  const cx=so?W/2:cel?W*.42:W*.62,cy=cel?H*.74:H/2,g=x.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,H)*(cel?.62:.6));g.addColorStop(0,B[1]);g.addColorStop(.42,B[2]);g.addColorStop(1,B[3]);x.fillStyle=g;x.fillRect(0,0,W,H);
- if(foto){const e=Math.max(W/foto.width,H/foto.height),w=foto.width*e,h=foto.height*e;x.drawImage(foto,(W-w)*S.fx/100,(H-h)*S.fy/100,w,h);const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);q.addColorStop(0,`rgba(0,0,0,${d})`);q.addColorStop(.45,`rgba(0,0,0,${d*.85})`);q.addColorStop(1,`rgba(0,0,0,${so?d*.85:d*.25})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
+ if(cena){const i=cel?im.cenaPe:im.cenaPc,[e,a,b]=MEIO[id].cena;x.imageSmoothingQuality='high';x.drawImage(i,a,b,i.width*e,i.height*e);const y=b+i.height*e-3;if(y<H)x.drawImage(i,0,i.height-6,i.width,3,a,y,i.width*e,H-y+2)}
+ if(ft){const e=Math.max(W/ft.width,H/ft.height),w=ft.width*e,h=ft.height*e;x.imageSmoothingQuality='high';x.drawImage(ft,(W-w)*S.fx/100,(H-h)*S.fy/100,w,h)}
+ if(pic&&meio){const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);for(const[p,v]of cel?[[0,d],[.2,d*.8],[.36,0],[.68,0],[.85,d*.8],[1,d]]:[[0,d],[.35,d],[.55,0]])q.addColorStop(p,`rgba(0,0,0,${v})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
+ else if(ft){const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);q.addColorStop(0,`rgba(0,0,0,${d})`);q.addColorStop(.45,`rgba(0,0,0,${d*.85})`);q.addColorStop(1,`rgba(0,0,0,${so?d*.85:d*.25})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
  let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
  if(S.enfeite=='brilhos')for(let i=0;i<46;i++){const X=rnd()*W,Y=rnd()*H,r=6+rnd()*rnd()*(cel?70:60),o=.08+rnd()*.2,q=x.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,`rgba(255,205,110,${o})`);q.addColorStop(.7,`rgba(255,195,90,${o*.6})`);q.addColorStop(1,'rgba(255,190,80,0)');x.fillStyle=q;x.fillRect(X-r,Y-r,2*r,2*r)}
  if(S.enfeite=='ondas')for(let i=0;i<9;i++){x.beginPath();for(let X=0;X<=W;X+=16)x.lineTo(X,H*(.8+i*.018)+Math.sin(X/W*5+i*.22)*H*(.05+i*.012));x.strokeStyle=lt?`rgba(150,95,15,${.5-i*.04})`:`rgba(240,197,109,${.5-i*.04})`;x.lineWidth=2;x.stroke()}
@@ -158,19 +196,22 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
  if(pilula){const f=sg?'Toque no link':S.chamadaIg.trim().replace(/\.$/,'');x.textAlign='center';let tam=sg?62:58;x.font=`600 ${tam}px Poppins`;const m=x.measureText(f).width;if(m>800)x.font=`600 ${tam=tam*800/m}px Poppins`;const w=x.measureText(f).width+110;
   if(sg){x.fillStyle=ouro;x.fillText(f,W/2,1535);x.strokeStyle=ouro;x.lineWidth=9;x.lineCap=x.lineJoin='round';x.beginPath();for(const y of[1566,1592]){x.moveTo(W/2-34,y);x.lineTo(W/2,y+26);x.lineTo(W/2+34,y)}x.stroke()}
   else if(f){x.fillStyle=lt?'#8f5a0c':'#f0c56d';x.beginPath();x.roundRect(W/2-w/2,1490,w,136,68);x.fill();x.fillStyle=lt?'#fff':'#2b1c02';x.fillText(f,W/2,1558+tam*.35)}}
- if(so)texto(x,{x:W/2,y:cel?(Y+H-cel.pe)/2:H/2,meio:1,c:1,l:cel?920:1500,a:cel?H-cel.pe-Y-60:H-120,h:pilula?130:cel?100:92,p:pilula?58:cel?46:40,ouro,tinta,ig:cel&&cel.ig,st:pilula});
- else if(cel)fim=texto(x,{x:W/2,y:Y,c:1,l:pilula?960:920,a:id=='ce'?cel.a-(Y-cel.y):cel.a-(Y-cel.y)*.35,h:cel.h,p:cel.p,ouro,tinta,ig:cel.ig,st:pilula});
+ if(meio)noMeio(x,id,sg);
+ else if(so)texto(x,{x:W/2,y:cel?(Y+H-cel.pe)/2:H/2,meio:1,c:1,l:cel?920:1500,a:cel?H-cel.pe-Y-60:H-120,h:pilula?130:cel?100:92,p:pilula?58:cel?46:40,ouro,tinta,ig:cel&&cel.ig,st:pilula});
+ else if(cel)fim=texto(x,{x:W/2,y:Y,c:1,l:pilula?960:920,a:id=='ce'?cel.a-(Y-cel.y):cel.a-(Y-cel.y)*.35,h:pilula&&N.length?88:cel.h,p:cel.p,ouro,tinta,ig:cel.ig,st:pilula});
  else texto(x,{x:150,y:H/2,meio:1,l:850,a:460,h:76,p:34,ouro,tinta});
  // figura
- if(!so){const z=cel?{x:pilula?45:60,y:Math.max(fim+(cel.ig?44:30),cel.fig),w:pilula?990:960}:{x:1020,y:42,w:880};z.h=(cel?H-cel.pe:H-42)-z.y;const zb=bal?(pilula?484:cel?432:400):0,junto=S.fig=='consultor'&&pilula?-8:28,ff=S.tf/100;let its;
+ if(!so&&!meio){const z=cel?{x:pilula?45:60,y:Math.max(fim+(cel.ig?44:30),pilula&&N.length?600:cel.fig),w:pilula?990:960}:{x:1020,y:42,w:880};z.h=(cel?H-cel.pe:H-42)-z.y;const zb=N.length?(pilula?490:cel?470:430):bal?(pilula?484:cel?432:400):0,junto=S.fig=='consultor'&&pilula?-8:28,ff=S.tf/100;let its;
   if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha')its=[minha];else its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),corRot(n)));
   const gap=cel?26:36,lw=z.w-zb-(zb?junto:0),r=its.reduce((a,i)=>a+i.width/i.height,0),base=S.fig=='consultor'?.94:.97;let h=Math.min(z.h*base*ff,z.h*1.04,(lw-gap*(its.length-1))/r),tw=h*r+gap*(its.length-1),X=z.x+(lw-tw)/2;const yb=S.fig=='consultor'||S.fig=='minha'?z.y+(z.h+h)/2:z.y+z.h-(z.h-h)*.45;
   for(const i of its){const w=h*i.width/i.height;if(S.fig.startsWith('frasco')){x.save();x.translate(X+w/2,yb-h*.012);x.scale(1,.09);const q=x.createRadialGradient(0,0,0,0,0,w*.72);q.addColorStop(0,'rgba(0,0,0,.55)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore()}
    x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}
-  if(bal){const t=pilula?41:cel?37:34,bs=[[S.b1.trim(),'#fff','#12343a',1],[S.b2.trim(),'#f0c56d','#2b1c02',0]].filter(b=>b[0]);x.$so=1;const hs=bs.map(b=>balao(x,b[0],0,0,t,zb));x.$so=0;let y=z.y+(z.h-hs.reduce((a,b)=>a+b,0)-28*(bs.length-1))/2;bs.forEach((b,i)=>{balao(x,b[0],z.x+z.w-zb,y,t,zb,b[1],b[2],b[3]);y+=hs[i]+28})}}
- const se=pilula?'':selo;if(se){x.save();x.translate(W-108,108);x.rotate(Math.PI/4);const q=x.createLinearGradient(-200,0,200,0);q.addColorStop(0,'#d9a441');q.addColorStop(.5,'#ffe29a');q.addColorStop(1,'#d9a441');x.fillStyle=q;x.fillRect(-220,-30,440,60);x.fillStyle='#2b1c02';x.textAlign='center';let p=38;x.font=`600 ${p}px Poppins`;const m=x.measureText(se).width;if(m>210)x.font=`600 ${p=p*210/m}px Poppins`;x.fillText(se,0,p*.35);x.restore()}}
+  if(N.length){const X=z.x+z.w-zb+14,l=zb-24,b=[];let t=pilula?48:cel?45:38;for(;;t*=.95){b.length=0;x.font=`500 ${t}px Poppins`;for(const[a,v]of N)b.push([a,quebra(x,ee(v),l)]);if(t<20||(b.every(v=>v[1].every(s=>x.measureText(s).width<=l))&&b.reduce((a,v)=>a+t+v[1].length*t*1.25,0)+(b.length-1)*t*1.3<z.h*.96))break}
+   const e=t*.68,alt=b.reduce((a,v)=>a+e*1.5+v[1].length*t*1.25,0)+(b.length-1)*t*1.3;let y=z.y+(z.h-alt)/2;x.textAlign='left';b.forEach(([a,ls],i)=>{x.font=`600 ${e}px Poppins`;x.fillStyle=ouro;x.fillText(a,X,y+e);y+=e*1.5;x.font=`500 ${t}px Poppins`;x.fillStyle=tinta;for(const s of ls){x.fillText(s,X,y+t);y+=t*1.25}if(i<b.length-1){x.globalAlpha=.45;x.fillStyle=ouro;x.fillRect(X,y+t*.72,l,2);x.globalAlpha=1;y+=t*1.3}})}
+  else if(bal){const t=pilula?41:cel?37:34,bs=[[S.b1.trim(),'#fff','#12343a',1],[S.b2.trim(),'#f0c56d','#2b1c02',0]].filter(b=>b[0]);x.$so=1;const hs=bs.map(b=>balao(x,b[0],0,0,t,zb));x.$so=0;let y=z.y+(z.h-hs.reduce((a,b)=>a+b,0)-28*(bs.length-1))/2;bs.forEach((b,i)=>{balao(x,b[0],z.x+z.w-zb,y,t,zb,b[1],b[2],b[3]);y+=hs[i]+28})}}
+ const se=pilula?'':selo;if(se){x.save();x.translate(meio?108:W-108,108);x.rotate(meio?-Math.PI/4:Math.PI/4);const q=x.createLinearGradient(-200,0,200,0);q.addColorStop(0,'#d9a441');q.addColorStop(.5,'#ffe29a');q.addColorStop(1,'#d9a441');x.fillStyle=q;x.fillRect(-220,-30,440,60);x.fillStyle='#2b1c02';x.textAlign='center';let p=38;x.font=`600 ${p}px Poppins`;const m=x.measureText(se).width;if(m>210)x.font=`600 ${p=p*210/m}px Poppins`;x.fillText(se,0,p*.35);x.restore()}}
 
-let ped=0;const pinta=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(!im.frasco)return;for(const i of['pc','ce','po','st'])desenha($(i),i);try{localStorage.setItem('abMontador',JSON.stringify(S))}catch{}})};
+let ped=0;const pinta=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(!im.frasco||!im.cenaPe||!im.cenaPc)return;for(const i of['pc','ce','po','st'])desenha($(i),i);try{localStorage.setItem('abMontador',JSON.stringify(S))}catch{}})};
 /* tira o fundo liso a partir das beiradas */
 function recorta(i){const c=cv(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);const w=c.width,h=c.height,d=x.getImageData(0,0,w,h),p=d.data;if(p[3]<20)return c;const r=[p[0],p[1],p[2]],v=new Uint8Array(w*h),q=[];const pe=k=>{if(!v[k]&&Math.max(Math.abs(p[k*4]-r[0]),Math.abs(p[k*4+1]-r[1]),Math.abs(p[k*4+2]-r[2]))<30){v[k]=1;q.push(k)}};
  for(let a=0;a<w;a++){pe(a);pe((h-1)*w+a)}for(let b=0;b<h;b++){pe(b*w);pe(b*w+w-1)}while(q.length){const k=q.pop(),a=k%w;if(a)pe(k-1);if(a<w-1)pe(k+1);if(k>=w)pe(k-w);if(k<w*(h-1))pe(k+w)}
@@ -179,25 +220,69 @@ function apara(c){const x=c.getContext('2d'),w=c.width,h=c.height,p=x.getImageDa
 async function le(inp,max){const a=inp.files[0];if(!a)return null;const u=URL.createObjectURL(a);try{const i=await img(u),e=Math.min(1,max/Math.max(i.width,i.height)),c=cv(Math.round(i.width*e),Math.round(i.height*e));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}catch{$('aviso').textContent='Não consegui abrir essa imagem. Use PNG, JPG ou WEBP.';return null}finally{URL.revokeObjectURL(u)}}
 const usa=()=>{minha=minhaOrig&&(S.recorta?recorta(minhaOrig):minhaOrig);corMinha=minha?corDaImagem(minha):'';pinta()};
 
-const CAMPOS=['jeito','corFundo','titulo','ouro','linha','chamada','chamadaIg','baixo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf'];
+const CAMPOS=['jeito','corFundo','titulo','ouro','linha','chamada','chamadaIg','baixo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf','arr','n1','n2','n3','dy'];
 $('modelos').innerHTML=Object.keys(MODELOS).map(m=>`<button type="button" data-m="${m}">${m}</button>`).join('');
 $('fundos').innerHTML=FUNDOS.map((b,i)=>`<button type="button" data-f="${i}" title="${b[0]}" aria-label="${b[0]}" style="background:radial-gradient(${b[1]},${b[2]} 60%,${b[3]})"></button>`).join('');
 $('figs').innerHTML=FIGS.map(([i,n])=>`<button type="button" data-g="${i}">${n}</button>`).join('');
 $('cxfr').innerHTML=[1,2,3].map(n=>`<div class="d" id="fr${n}"><label>Código do frasco ${n}<input id="c${n}" maxlength="8" placeholder="Ex.: ABF103"></label><label>Cor do rótulo<select id="r${n}">${[...Object.keys(ROT),'Outra cor'].map(r=>`<option>${r}</option>`).join('')}</select></label><label class="pal" id="p${n}"><input type="color" id="k${n}">Cor do rótulo ${n}</label></div>`).join('');
 for(const n of[1,2,3])CAMPOS.push('c'+n,'r'+n,'k'+n);
 function tela(){for(const i of CAMPOS){const e=$(i);e.type=='checkbox'?e.checked=S[i]:e.value=S[i]}marca()}
-function marca(){document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',!foto&&b.dataset.f==S.fundo));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==S.fig));const n=S.fig.startsWith('frasco')?+S.fig.slice(-1):0;$('cxfr').hidden=!n;for(const k of[1,2,3])$('fr'+k).hidden=k>n;for(const k of[1,2,3])$('p'+k).hidden=S['r'+k]!='Outra cor';$('cximg').hidden=S.fig!='minha';$('cxjeito').hidden=!!foto||S.fundo!='auto';$('pal').classList.toggle('on',!foto&&S.fundo=='cor');$('cxfoto').hidden=!foto;pinta()}
+function marca(){document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',!foto&&!foto2&&b.dataset.f==S.fundo));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==S.fig));const n=S.fig.startsWith('frasco')?+S.fig.slice(-1):0;$('cxfr').hidden=!n;for(const k of[1,2,3])$('fr'+k).hidden=k>n;for(const k of[1,2,3])$('p'+k).hidden=S['r'+k]!='Outra cor';$('cximg').hidden=S.fig!='minha';const f=foto||foto2,cn=!f&&S.fundo=='cena';$('cxjeito').hidden=!!f||S.fundo!='auto';$('pal').classList.toggle('on',!f&&S.fundo=='cor');$('cxfoto').hidden=!f&&!cn;for(const i of['fx','fy'])$(i).parentElement.hidden=!f;$('semfoto').hidden=!f;$('cxarr').hidden=cn;$('cxdy').hidden=cn||S.arr!='meio';opcoes();pinta()}
+const semFoto=()=>{foto=foto2=null;$('foto').value=$('foto2').value=''};
 $('f').addEventListener('submit',e=>e.preventDefault());
-$('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.id=='corFundo'){S.fundo='cor';foto=null;$('foto').value='';marca()}else if(/^r\d$/.test(t.id))marca();else t.id=='recorta'?usa():pinta()});
-$('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.m){S={...PAD,...MODELOS[d.m]};foto=null;$('foto').value='';tela()}else if(d.f){S.fundo=d.f=='auto'?'auto':+d.f;foto=null;$('foto').value='';marca()}else if(d.g){S.fig=d.g;marca()}else if(b.id=='semfoto'){foto=null;$('foto').value='';marca()}});
-$('foto').addEventListener('change',async e=>{const c=await le(e.target,2600);if(c){foto=c;marca()}});
+$('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.id=='corFundo'){S.fundo='cor';semFoto();marca()}else if(/^r\d$/.test(t.id)||t.id=='arr')marca();else if(/^n\d$/.test(t.id)){opcoes();pinta()}else t.id=='recorta'?usa():pinta()});
+$('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.m){S={...PAD,...MODELOS[d.m]};semFoto();tela()}else if(d.f){S.fundo=/^\d+$/.test(d.f)?+d.f:d.f;semFoto();if(d.f=='cena'&&!S.fig.startsWith('frasco')&&S.fig!='minha')S.fig='frasco1';marca()}else if(d.g){S.fig=d.g;if(d.g=='nada'&&S.fundo=='cena')S.fundo=4;marca()}else if(b.id=='semfoto'){semFoto();marca()}else if(d.cod)escolhe(d.cod);else if(d.nota)troca(+d.n,d.nota);else if(b.id=='gptpe')pede(0);else if(b.id=='gptpc')pede(1)});
+for(const i of['foto','foto2'])$(i).addEventListener('change',async e=>{const c=await le(e.target,2600);if(c){if(i=='foto')foto=c;else foto2=c;marca()}});
+
+/* ---- perfume da planilha PEFUMES: só leitura, pelo mesmo endereço que o site usa ---- */
+const CATALOGO='https://script.google.com/macros/s/AKfycbwbLE6xVmi_JHqb_HMYpisXcCViAUtUbzJYmDrbbT8R4qWTImVhHqoTTYNkTAnekV1C/exec';
+let PERF=[],lendo=false,lidoEm=0;const semAc=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const avisa=(i,t)=>{$(i).textContent=t;$(i).hidden=!t},limpo=s=>s.replace(/\s+/g,' ').trim();
+function lerNotas(t){const o={topo:[],coracao:[],fundo:[]};for(const m of String(t||'').matchAll(/notas?\s+de\s+(topo|cora[cç][aã]o|fundo)\s*(?:s[aã]o|é)?\s*:?\s*([^.]*)/gi))o[semAc(m[1])].push(...m[2].split(/,|\s+e\s+/).map(limpo).filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)));return[o.topo,o.coracao,o.fundo]}
+function monta(d){if(!Array.isArray(d)||d.length<2)return[];const h=d[0].map(semAc),c=n=>h.indexOf(n),[a,b,i,g,f,n,nv,di,vi]=['codigo','casa da fragrancia','inspiracao','genero','familia','notas','novidade','disponibilidade','visivel'].map(c);if(a<0||i<0||n<0)return[];const s=(r,k)=>k<0?'':limpo(String(r[k]??''));
+ return d.slice(1).filter(r=>s(r,a)).map(r=>({cod:s(r,a).toUpperCase(),casa:s(r,b),nome:s(r,i),gen:s(r,g),fam:s(r,f),notas:lerNotas(s(r,n)),novo:semAc(s(r,nv))=='sim',disp:semAc(s(r,vi))=='nao'?'Escondido no site':s(r,di)}))}
+try{const g=JSON.parse(localStorage.getItem('abPerfumes'));if(Array.isArray(g?.p)&&g.p[0]?.notas?.length==3){PERF=g.p;lidoEm=g.em}}catch{}
+function busca(){if(lendo||Date.now()-lidoEm<6e5&&PERF.length)return;lendo=true;if(!PERF.length)avisa('avisoP','Lendo a planilha...');const n='abMontadorPlanilha'+Date.now(),e=document.createElement('script');let fim=false;
+ const acaba=d=>{if(fim)return;fim=true;lendo=false;clearTimeout(tm);e.remove();window[n]=()=>{};const p=d?monta(d):[];if(p.length){PERF=p;lidoEm=Date.now();try{localStorage.setItem('abPerfumes',JSON.stringify({p,em:lidoEm}))}catch{}avisa('avisoP','')}
+  else avisa('avisoP',PERF.length?`Não consegui ler a planilha agora. Usando a lista de ${new Date(lidoEm).toLocaleDateString('pt-BR')}.`:location.protocol=='file:'?'Não consegui ler a planilha. Veja se está com internet e tente de novo, ou escreva as notas nos campos.':'A busca só funciona no arquivo do seu computador, com internet. Aqui, escreva as notas nos campos.');mostra()};
+ const tm=setTimeout(acaba,25000);window[n]=acaba;e.onerror=()=>acaba();e.src=CATALOGO+'?callback='+n+'&t='+Date.now();document.head.append(e)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function mostra(){const q=semAc($('busca').value).trim().split(/\s+/).filter(Boolean);if(!q.length||q.join('').length<2||!PERF.length){$('lista').innerHTML='';return}
+ const a=PERF.filter(p=>{const t=semAc([p.cod,p.nome,p.casa].join(' '));return q.every(w=>t.includes(w))}).slice(0,12);
+ $('lista').innerHTML=a.map(p=>`<button type="button" data-cod="${esc(p.cod)}"><b>${esc(p.cod)}</b> ${esc(p.nome)}<br><small>${esc([p.casa,p.gen,p.disp].filter(Boolean).join(' · '))}</small></button>`).join('')||'<small>Nenhum perfume com esse nome ou código.</small>'}
+$('busca').addEventListener('focus',busca);$('busca').addEventListener('input',()=>{busca();mostra()});
+function escolhe(cod){const p=PERF.find(v=>v.cod==cod);if(!p)return;const quente=/^(orient|ambar)/.test(semAc(p.fam))&&!/floral|fougere/.test(semAc(p.fam)),ft=foto||foto2;
+ Object.assign(S,{titulo:p.cod,ouro:p.nome?'Inspirado no '+p.nome:'',linha:p.fam,chamada:`Procure por ${p.cod} no catálogo.`,chamadaIg:'Veja no catálogo: link na bio.',selo:p.novo?'NOVO':'',c1:p.cod,b1:'',b2:'',arr:'meio',perf:JSON.stringify([p.cod,...p.notas,p.fam,p.nome])});
+ [1,2,3].forEach(i=>S['n'+i]=p.notas[i-1].slice(0,2).join(', '));if(S.fig!='minha')S.fig='frasco1';if(!ft){S.fundo=quente?'cena':'auto';S.escuro=45;S.moldura=!quente}
+ $('busca').value='';mostra();tela();avisa('avisoP',`${p.cod} pronto. Confira as notas e a cor do rótulo.${p.disp?' Atenção: está "'+p.disp+'" na planilha.':''}${!p.notas.some(v=>v.length)?' Não encontrei as notas dele: escreva nos campos.':''}`)}
+const perf=()=>{try{const p=JSON.parse(S.perf);if(Array.isArray(p)&&p.length==6&&p.slice(1,4).every(Array.isArray))return p}catch{}return null},doCampo=i=>S['n'+i].split(',').map(limpo).filter(Boolean);
+function opcoes(){const p=perf();$('qual').textContent=p?`Notas do ${p[0]}. Toque para pôr ou tirar.`:'Notas que aparecem na imagem. Em branco, não aparecem.';for(const i of[1,2,3]){const t=doCampo(i).map(semAc);$('o'+i).innerHTML=p?p[i].map(n=>`<button type="button" data-nota="${esc(n)}" data-n="${i}" aria-pressed="${t.includes(semAc(n))}">${esc(n)}</button>`).join(''):''}}
+function troca(i,n){let v=doCampo(i);v=v.some(t=>semAc(t)==semAc(n))?v.filter(t=>semAc(t)!=semAc(n)):[...v,n].slice(-3);S['n'+i]=v.join(', ');$('n'+i).value=S['n'+i];opcoes();pinta()}
+
+/* ---- pedido da foto para o GPT ---- */
+function pedido(deitada){const p=perf(),n=[1,2,3].flatMap(doCampo),f=p?.[4]||'';return`Crie uma foto publicitária realista, com qualidade de estúdio, ${deitada?'DEITADA, 1536 x 1024 (proporção 3:2)':'EM PÉ, 1024 x 1536 (proporção 2:3)'}.
+
+A foto é só o cenário. Depois eu vou colocar um frasco de perfume por cima, então deixe o lugar dele vazio.
+
+Ingredientes: ${n.length?n.join(', '):'[escreva aqui as notas do perfume]'}. Mostre só esses. Se algum não tiver forma própria (âmbar, almíscar, acordes), mostre como resina, cristal ou tecido, ou deixe de fora.${f?`\nEstilo do perfume: ${f}. Use luz e cores que combinem com esse estilo.`:''}
+
+Como arrumar:
+${deitada?`- Os ingredientes ficam no lado direito da foto, sobre uma mesa, dos dois lados de um espaço VAZIO. O centro desse espaço fica a 68% da largura, e ele tem a largura de 1/6 da foto.
+- O lado esquerdo inteiro fica vazio: só fundo escuro e desfocado.
+- Nada importante fica fora da faixa do meio: a foto vai ser cortada em cima e embaixo. Os ingredientes ficam entre 1/3 e 2/3 da altura.`:`- Os ingredientes ficam sobre uma mesa, à esquerda e à direita, perto do centro. O meio fica VAZIO, com 1/3 da largura.
+- A base dos ingredientes fica a 2/3 da altura.
+- O terço de cima é só fundo escuro e desfocado: nenhum ingrediente entra ali. O terço de baixo é só a mesa, também escura.
+- Deixe uma folga nas laterais, porque elas podem ser cortadas.`}
+
+Não coloque: frasco, vidro de perfume, embalagem, texto, letra, número, logo, moldura ou pessoa.`}
+async function pede(d){const t=pedido(d),c=$('pedido');c.value=t;c.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{c.focus();c.select();try{ok=document.execCommand('copy')}catch{}}avisa('avisoG',ok?'Pedido copiado. Agora cole no GPT.':'Selecione o texto abaixo e copie com Ctrl+C.')}
 $('img').addEventListener('change',async e=>{const c=await le(e.target,1400);if(c){minhaOrig=c;usa()}});
 let baixa=null;window.claude?.use?.('downloads').then(d=>baixa=d).catch(()=>{});
 for(const [b,c,n] of[['bpc','pc','computador'],['bce','ce','celular'],['bpo','po','post'],['bst','st','stories']])$(b).addEventListener('click',()=>{desenha($(c),c);$(c).toBlob(async d=>{const a=$('aviso');if(!baixa){a.textContent='Clique com o botão direito na imagem e escolha "Salvar imagem como".';return}try{await baixa.save({filename:`${slug(S.titulo+' '+S.ouro)}-${n}.png`,data:d});a.textContent=`Pronto: imagem de ${n} salva.`}catch{a.textContent='A imagem não foi salva. Tente de novo ou clique com o botão direito nela e salve.'}},'image/png')});
 
-const limpa=o=>{const r={...PAD};if(o&&typeof o=='object')for(const k in PAD)if(typeof o[k]==typeof PAD[k]||(k=='fundo'&&['auto','cor'].includes(o[k])))r[k]=o[k];if(!FIGS.some(f=>f[0]==r.fig))r.fig='nada';return r};
+const limpa=o=>{const r={...PAD};if(o&&typeof o=='object')for(const k in PAD)if(typeof o[k]==typeof PAD[k]||(k=='fundo'&&['auto','cor','cena'].includes(o[k])))r[k]=o[k];if(!FIGS.some(f=>f[0]==r.fig))r.fig='nada';return r};
 (async()=>{let g;try{g=JSON.parse(localStorage.getItem('abMontador'))}catch{}const h=window.claude?.hot,ini=d=>{if(d?.titulo!=null)g=d;if(g)S=limpa(g);tela()};h?.snapshot?.(()=>S);h?.ready?h.ready(ini):ini(h?.data);
- await Promise.all([...F.letras.map(async([n,p,u])=>{const f=new FontFace(n,`url(${u})`,{weight:p,featureSettings:'"lnum" 1'});await f.load();document.fonts.add(f)}),...['frasco','assinatura','consultor'].map(async k=>im[k]=await img(F[k]))]);pinta()})();
-window.AB={modelo(m){S={...PAD,...MODELOS[m]};tela()},S:()=>S};
+ await Promise.all([...F.letras.map(async([n,p,u])=>{const f=new FontFace(n,`url(${u})`,{weight:p,featureSettings:'"lnum" 1'});await f.load();document.fonts.add(f)}),...['frasco','assinatura','consultor','cenaPe','cenaPc'].map(async k=>im[k]=await img(F[k]))]);pinta()})();
+window.AB={monta,lerNotas,pedido,escolhe,le(p){PERF=p},modelo(m){S={...PAD,...MODELOS[m]};tela()},S:()=>S};
 }</script>
 </body></html>
