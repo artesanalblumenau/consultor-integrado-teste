@@ -38,7 +38,7 @@ figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
  <figure><canvas id="st" width="1080" height="1920" role="img" aria-label="Prévia do Stories"></canvas><figcaption>Stories, 1080 x 1920</figcaption><button class="b" id="bst">Baixar o Stories</button></figure>
  </div>
  <div class="p3"><div><h2>Para pôr no site</h2><ol><li>Baixe o de computador e o de celular.</li><li>MENSAGENS DO SITE, aba Banners: ponha Início e Fim na linha do número. Sem data, ele aparece na hora.</li><li>ADM AB, menu 9: envie as duas imagens nesse número.</li></ol></div>
- <div><h2>Para o Instagram</h2><ol><li>Baixe o post ou o Stories.</li><li>Passe para o celular e publique.</li><li>No Stories, ponha a figurinha de link no espaço vazio de baixo.</li></ol></div></div>
+ <div><h2>Para o Instagram</h2><ol><li>Baixe o post ou o Stories.</li><li>Passe para o celular e publique.</li><li>Vai usar a figurinha de link? Escolha isso em "Embaixo no Stories": a seta mostra onde ela entra.</li></ol></div></div>
 </section>
 <style>
 form{display:grid;gap:22px;align-content:start}.g{display:grid;gap:10px}
@@ -57,14 +57,14 @@ input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
   <label>Título dourado<input id="ouro" maxlength="60"></label>
   <label>Explicação<textarea id="linha" rows="2" maxlength="160"></textarea></label>
   <label>Chamada no site<input id="chamada" maxlength="70"></label>
-  <label>Chamada no Instagram<input id="chamadaIg" maxlength="70"></label>
+  <label>Chamada no Instagram<input id="chamadaIg" maxlength="60"></label>
+  <label>Embaixo no Stories<select id="baixo"><option value="frase">A chamada, bem grande</option><option value="link">Espaço para a figurinha de link</option></select></label>
   <label>Selo no canto <small>Ex.: NOVO. Em branco, não aparece.</small><input id="selo" maxlength="10"></label></div>
  <div class="g"><h2>Fundo</h2><div class="ops" id="fundos"></div>
   <label>Ou uma foto sua <small>Peça ao GPT só o cenário, sem texto.</small><input type="file" id="foto" accept="image/*"></label>
   <div class="g q" id="cxfoto" hidden><label>Escurecer a foto<input type="range" id="escuro" min="0" max="90"></label><label>Mover para os lados<input type="range" id="fx" min="0" max="100"></label><label>Mover para cima ou para baixo<input type="range" id="fy" min="0" max="100"></label><button type="button" id="semfoto">Tirar a foto</button></div>
   <label>Enfeite<select id="enfeite"><option value="">Nenhum</option><option value="brilhos">Brilhos dourados</option><option value="ondas">Ondas douradas</option></select></label>
-  <label class="ch"><input type="checkbox" id="moldura">Moldura dourada fina</label>
-  <label class="ch"><input type="checkbox" id="logo">Logo da Artesanal no post e no Stories</label></div>
+  <label class="ch"><input type="checkbox" id="moldura">Moldura dourada fina</label></div>
  <div class="g"><h2>Figura</h2><div class="ops" id="figs"></div>
   <div class="g q" id="cxfr"></div>
   <div class="g q" id="cximg"><label>Escolha a imagem<input type="file" id="img" accept="image/*"></label><label class="ch"><input type="checkbox" id="recorta">Tirar o fundo liso da imagem</label></div>
@@ -79,7 +79,7 @@ const $=i=>document.getElementById(i),F=window.FIG;
 const FUNDOS=[['Azul petróleo','#1f7078','#0f454d','#08262c'],['Preto','#3b3226','#17130f','#070605'],['Azul marinho','#27508c','#132c57','#081530'],['Vinho','#8a2745','#561429','#2b0813'],['Marrom','#8a5426','#4f2c12','#281406'],['Verde','#2e7350','#154630','#082619'],['Roxo','#68408f','#3b2057','#1c0d2d'],['Bege claro','#fffaf0','#f5e6cd','#e4cba3',1],['Rosa claro','#fff5f6','#f9dbe1','#eab4c0',1]];
 const ROT={'Azul petróleo':'#0d4a59',Dourado:'#d9b048',Vinho:'#6d0f3f',Rosa:'#f3a6bd',Preto:'#1a1a1a',Branco:'#f7f3ea',Verde:'#1f5a3c',Marrom:'#7a4a26',Roxo:'#4c2a78',Vermelho:'#a81c24'};
 const FIGS=[['consultor','Mascote'],['frasco1','1 frasco'],['frasco2','2 frascos'],['frasco3','3 frascos'],['minha','Minha imagem'],['nada','Só o texto']];
-const PAD={titulo:'',ouro:'',linha:'',chamada:'',chamadaIg:'Link na bio.',logo:true,selo:'',fundo:0,escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100};
+const PAD={titulo:'',ouro:'',linha:'',chamada:'',chamadaIg:'Link na bio.',baixo:'frase',selo:'',fundo:0,escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100};
 const MODELOS={
 Consultor:{titulo:'Não sabe qual escolher?',ouro:'Pergunte ao consultor',linha:'Conte o cheiro de que você gosta e receba sugestões na hora.',chamada:'Toque no mascote, no canto da tela.',chamadaIg:'Acesse o site pelo link da bio.',fig:'consultor',b1:'Quero um perfume doce feminino',b2:'Separei 3 opções para você!'},
 Presente:{titulo:'Vai dar perfume',ouro:'de presente?',linha:'Conte como a pessoa é e a gente ajuda você a escolher.',chamada:'Fale com o consultor ou pelo WhatsApp.',chamadaIg:'Chame no WhatsApp ou acesse o site.',fundo:3,fig:'frasco2',r1:'Rosa',enfeite:'brilhos'},
@@ -105,14 +105,13 @@ function frasco(cod,rot){const [, ,w,h]=F.recorte,c=cv(w,h),x=c.getContext('2d')
  x.fillStyle=tx;x.textAlign='center';const t=(s,p,yy)=>{x.font=`800 ${p}px Nunito`;const m=x.measureText(s).width;if(m>440)x.font=`800 ${p*440/m}px Nunito`;x.fillText(s,w/2,yy)};
  if(cod)t(cod,82,662);t('Contratipo',43,cod?728:680);t('Perfume Inspirado',43,cod?777:735);t('60ml',34,848);return c}
 
-function tinge(i,cor){const c=cv(i.width,i.height),y=c.getContext('2d');y.drawImage(i,0,0);y.globalCompositeOperation='source-in';y.fillStyle=cor;y.fillRect(0,0,c.width,c.height);return c}
 function quebra(x,t,l){const o=[];for(const p of t.split('\n')){let a='';for(const w of p.split(/\s+/)){const n=a?a+' '+w:w;if(a&&x.measureText(n).width>l){o.push(a);a=w}else a=n}if(a)o.push(a)}
  // evita uma palavra sozinha na última linha
  if(o.length>1&&!t.includes('\n')){const tot=x.measureText(t).width/o.length;let k=[],a='';for(const w of t.split(/\s+/)){const n=a?a+' '+w:w;if(a&&k.length<o.length-1&&(x.measureText(n).width>l||x.measureText(a).width>=tot*.97)){k.push(a);a=w}else a=n}k.push(a);if(k.every(s=>x.measureText(s).width<=l))return k}
  return o}
 /* mede e desenha o bloco de texto, diminuindo a letra até caber */
 function texto(x,o){const T=[['titulo','700','Playfair',o.h,1.12,0],['ouro','700','Playfair',o.h,1.12,0],['linha','400','Poppins',o.p,1.4,o.h*.36],['chamada','600','Poppins',o.p,1.4,o.h*.34]];
- let k=S.tl/100,L,alt;for(;;k*=.96){L=[];alt=0;for(const [id,ps,fa,tam,ent,esp] of T){const s=S[id=='chamada'&&o.ig?'chamadaIg':id].trim();if(!s)continue;x.font=`${ps} ${tam*k}px ${fa}`;const ls=quebra(x,s,o.l);if(alt)alt+=esp*k;for(const t of ls){L.push([t,x.font,id,alt+tam*k*(ent/2+.33)]);alt+=tam*k*ent}}
+ let k=S.tl/100,L,alt;for(;;k*=.96){L=[];alt=0;for(const [id,ps,fa,tam,ent,esp] of T){const s=(id=='chamada'&&o.ig?(o.st?'':S.chamadaIg):S[id]).trim();if(!s)continue;x.font=`${ps} ${tam*k}px ${fa}`;const ls=quebra(x,s,o.l);if(alt)alt+=esp*k;for(const t of ls){L.push([t,x.font,id,alt+tam*k*(ent/2+.33)]);alt+=tam*k*ent}}
   const largo=L.some(([t,f])=>{x.font=f;return x.measureText(t).width>o.l});if((alt<=o.a&&!largo)||k<.35)break}
  const y0=o.meio?o.y-alt/2:o.y;x.textAlign=o.c?'center':'left';for(const [t,f,id,y] of L){x.font=f;x.fillStyle=id=='ouro'||id=='chamada'?o.ouro:o.tinta;x.fillText(t,o.x,y0+y)}return y0+alt}
 
@@ -120,8 +119,8 @@ function balao(x,t,bx,by,tam,max,cor,tinta,dir){x.font=`500 ${tam}px Poppins`;x.
  if(x.$so)return h;x.fillStyle=cor;x.beginPath();x.roundRect(X,by,w,h,dir?[r,r,6,r]:[r,r,r,6]);x.fill();x.fillStyle=tinta;ls.forEach((s,i)=>x.fillText(s,X+tam,by+tam*.65+tam*1.3*(i+.77)));return h}
 
 /* formatos em pé: y = começo do texto, a = altura máxima dele, fig = onde a figura pode começar, pe = sobra embaixo.
-   No Stories, 250 px em cima e 330 embaixo ficam livres: o Instagram põe o nome da conta e os botões ali. */
-const EMPE={ce:{y:78,a:510,h:82,p:40,fig:520,pe:62},po:{ig:1,lg:58,y:88,a:520,h:82,p:42,fig:560,pe:62},st:{ig:1,lg:250,y:262,a:600,h:82,p:44,fig:900,pe:330}};
+   No Stories, uns 210 px em cima e 270 embaixo ficam sem texto: o Instagram põe o nome da conta e os botões ali. */
+const EMPE={ce:{y:78,a:510,h:82,p:40,fig:520,pe:62},po:{ig:1,y:90,a:560,h:84,p:45,fig:560,pe:62},st:{ig:1,y:215,a:600,h:112,p:52,fig:700,pe:475}};
 function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.height,B=FUNDOS[S.fundo]||FUNDOS[0],lt=B[4]&&!foto,ouro=lt?'#8f5a0c':'#f0c56d',tinta=lt?'#2a1c10':'#fff',so=S.fig=='nada'||(S.fig=='minha'&&!minha),bal=[S.b1.trim(),S.b2.trim()].filter(Boolean).length;
  x.clearRect(0,0,W,H);
  const cx=so?W/2:cel?W*.42:W*.62,cy=cel?H*.74:H/2,g=x.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,H)*(cel?.62:.6));g.addColorStop(0,B[1]);g.addColorStop(.42,B[2]);g.addColorStop(1,B[3]);x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -131,18 +130,22 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
  if(S.enfeite=='ondas')for(let i=0;i<9;i++){x.beginPath();for(let X=0;X<=W;X+=16)x.lineTo(X,H*(.8+i*.018)+Math.sin(X/W*5+i*.22)*H*(.05+i*.012));x.strokeStyle=lt?`rgba(150,95,15,${.5-i*.04})`:`rgba(240,197,109,${.5-i*.04})`;x.lineWidth=2;x.stroke()}
  if(S.moldura){x.strokeStyle=lt?'rgba(143,90,12,.5)':'rgba(217,174,90,.55)';x.lineWidth=2;x.beginPath();x.roundRect(23,23,W-46,H-46,22);x.stroke()}
  // texto
- let fim,Y=0;const selo=S.selo.trim().toUpperCase(),pilula=id=='st';if(cel){const lg=cel.ig&&S.logo;Y=cel.y+(lg?142:0);if(lg){const w=430,h=w*im.logo.height/im.logo.width;x.drawImage(tinge(im.logo,lt?'#2a1c10':'#fff'),W/2-w/2,cel.lg,w,h)}
-  if(selo&&!pilula&&!lg)Y+=62;if(selo&&pilula){x.font='600 40px Poppins';const w=Math.min(x.measureText(selo).width+70,700);x.fillStyle='#f0c56d';x.beginPath();x.roundRect(W/2-w/2,Y,w,68,34);x.fill();x.fillStyle='#2b1c02';x.textAlign='center';x.fillText(selo,W/2,Y+48);Y+=96}}
- if(so)texto(x,{x:W/2,y:cel?(Y+H-cel.pe)/2:H/2,meio:1,c:1,l:cel?900:1500,a:cel?H-cel.pe-Y-60:H-120,h:cel?100:92,p:cel?46:40,ouro,tinta,ig:cel&&cel.ig});
- else if(cel)fim=texto(x,{x:W/2,y:Y,c:1,l:920,a:id=='ce'?cel.a-(Y-cel.y):cel.a-(Y-cel.y)*.35,h:cel.h,p:cel.p,ouro,tinta,ig:cel.ig});
+ let fim,Y=0;const selo=S.selo.trim().toUpperCase(),pilula=id=='st',sg=pilula&&S.baixo=='link';if(cel){Y=cel.y;
+  if(selo&&!pilula)Y+=62;if(selo&&pilula){x.font='600 46px Poppins';const w=Math.min(x.measureText(selo).width+80,700);x.fillStyle='#f0c56d';x.beginPath();x.roundRect(W/2-w/2,Y,w,78,39);x.fill();x.fillStyle='#2b1c02';x.textAlign='center';x.fillText(selo,W/2,Y+55);Y+=112}}
+ // Stories: a chamada vai embaixo, num botão grande; ou uma seta e o lugar livre para a figurinha de link
+ if(pilula){const f=sg?'Toque no link':S.chamadaIg.trim().replace(/\.$/,'');x.textAlign='center';let tam=sg?62:58;x.font=`600 ${tam}px Poppins`;const m=x.measureText(f).width;if(m>800)x.font=`600 ${tam=tam*800/m}px Poppins`;const w=x.measureText(f).width+110;
+  if(sg){x.fillStyle=ouro;x.fillText(f,W/2,1535);x.strokeStyle=ouro;x.lineWidth=9;x.lineCap=x.lineJoin='round';x.beginPath();for(const y of[1566,1592]){x.moveTo(W/2-34,y);x.lineTo(W/2,y+26);x.lineTo(W/2+34,y)}x.stroke()}
+  else if(f){x.fillStyle=lt?'#8f5a0c':'#f0c56d';x.beginPath();x.roundRect(W/2-w/2,1490,w,136,68);x.fill();x.fillStyle=lt?'#fff':'#2b1c02';x.fillText(f,W/2,1558+tam*.35)}}
+ if(so)texto(x,{x:W/2,y:cel?(Y+H-cel.pe)/2:H/2,meio:1,c:1,l:cel?920:1500,a:cel?H-cel.pe-Y-60:H-120,h:pilula?130:cel?100:92,p:pilula?58:cel?46:40,ouro,tinta,ig:cel&&cel.ig,st:pilula});
+ else if(cel)fim=texto(x,{x:W/2,y:Y,c:1,l:pilula?960:920,a:id=='ce'?cel.a-(Y-cel.y):cel.a-(Y-cel.y)*.35,h:cel.h,p:cel.p,ouro,tinta,ig:cel.ig,st:pilula});
  else texto(x,{x:150,y:H/2,meio:1,l:850,a:460,h:76,p:34,ouro,tinta});
  // figura
- if(!so){const z=cel?{x:60,y:Math.max(fim+(cel.ig?44:30),cel.fig),w:960}:{x:1020,y:42,w:880};z.h=(cel?H-cel.pe:H-42)-z.y;const zb=bal?(cel?432:400):0,ff=S.tf/100;let its;
+ if(!so){const z=cel?{x:pilula?45:60,y:Math.max(fim+(cel.ig?44:30),cel.fig),w:pilula?990:960}:{x:1020,y:42,w:880};z.h=(cel?H-cel.pe:H-42)-z.y;const zb=bal?(pilula?484:cel?432:400):0,junto=S.fig=='consultor'&&pilula?-70:28,ff=S.tf/100;let its;
   if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha')its=[minha];else its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),S['r'+n]));
-  const gap=cel?26:36,lw=z.w-zb-(zb?28:0),r=its.reduce((a,i)=>a+i.width/i.height,0),base=S.fig=='consultor'?.94:.97;let h=Math.min(z.h*base*ff,z.h*1.04,(lw-gap*(its.length-1))/r),tw=h*r+gap*(its.length-1),X=z.x+(lw-tw)/2;const yb=S.fig=='consultor'||S.fig=='minha'?z.y+(z.h+h)/2:z.y+z.h-(z.h-h)*.45;
+  const gap=cel?26:36,lw=z.w-zb-(zb?junto:0),r=its.reduce((a,i)=>a+i.width/i.height,0),base=S.fig=='consultor'?.94:.97;let h=Math.min(z.h*base*ff,z.h*1.04,(lw-gap*(its.length-1))/r),tw=h*r+gap*(its.length-1),X=z.x+(lw-tw)/2;const yb=S.fig=='consultor'||S.fig=='minha'?z.y+(z.h+h)/2:z.y+z.h-(z.h-h)*.45;
   for(const i of its){const w=h*i.width/i.height;if(S.fig.startsWith('frasco')){x.save();x.translate(X+w/2,yb-h*.012);x.scale(1,.09);const q=x.createRadialGradient(0,0,0,0,0,w*.72);q.addColorStop(0,'rgba(0,0,0,.55)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore()}
    x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}
-  if(bal){const t=cel?37:34,bs=[[S.b1.trim(),'#fff','#12343a',1],[S.b2.trim(),'#f0c56d','#2b1c02',0]].filter(b=>b[0]);x.$so=1;const hs=bs.map(b=>balao(x,b[0],0,0,t,zb));x.$so=0;let y=z.y+(z.h-hs.reduce((a,b)=>a+b,0)-28*(bs.length-1))/2;bs.forEach((b,i)=>{balao(x,b[0],z.x+z.w-zb,y,t,zb,b[1],b[2],b[3]);y+=hs[i]+28})}}
+  if(bal){const t=pilula?41:cel?37:34,bs=[[S.b1.trim(),'#fff','#12343a',1],[S.b2.trim(),'#f0c56d','#2b1c02',0]].filter(b=>b[0]);x.$so=1;const hs=bs.map(b=>balao(x,b[0],0,0,t,zb));x.$so=0;let y=z.y+(z.h-hs.reduce((a,b)=>a+b,0)-28*(bs.length-1))/2;bs.forEach((b,i)=>{balao(x,b[0],z.x+z.w-zb,y,t,zb,b[1],b[2],b[3]);y+=hs[i]+28})}}
  const se=pilula?'':selo;if(se){x.save();x.translate(W-108,108);x.rotate(Math.PI/4);const q=x.createLinearGradient(-200,0,200,0);q.addColorStop(0,'#d9a441');q.addColorStop(.5,'#ffe29a');q.addColorStop(1,'#d9a441');x.fillStyle=q;x.fillRect(-220,-30,440,60);x.fillStyle='#2b1c02';x.textAlign='center';let p=38;x.font=`600 ${p}px Poppins`;const m=x.measureText(se).width;if(m>210)x.font=`600 ${p=p*210/m}px Poppins`;x.fillText(se,0,p*.35);x.restore()}}
 
 let ped=0;const pinta=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(!im.frasco)return;for(const i of['pc','ce','po','st'])desenha($(i),i);try{localStorage.setItem('abMontador',JSON.stringify(S))}catch{}})};
@@ -154,7 +157,7 @@ function apara(c){const x=c.getContext('2d'),w=c.width,h=c.height,p=x.getImageDa
 async function le(inp,max){const a=inp.files[0];if(!a)return null;const u=URL.createObjectURL(a);try{const i=await img(u),e=Math.min(1,max/Math.max(i.width,i.height)),c=cv(Math.round(i.width*e),Math.round(i.height*e));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}catch{$('aviso').textContent='Não consegui abrir essa imagem. Use PNG, JPG ou WEBP.';return null}finally{URL.revokeObjectURL(u)}}
 const usa=()=>{minha=minhaOrig&&(S.recorta?recorta(minhaOrig):minhaOrig);pinta()};
 
-const CAMPOS=['titulo','ouro','linha','chamada','chamadaIg','logo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf'];
+const CAMPOS=['titulo','ouro','linha','chamada','chamadaIg','baixo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf'];
 $('modelos').innerHTML=Object.keys(MODELOS).map(m=>`<button type="button" data-m="${m}">${m}</button>`).join('');
 $('fundos').innerHTML=FUNDOS.map((b,i)=>`<button type="button" data-f="${i}" title="${b[0]}" aria-label="${b[0]}" style="background:radial-gradient(${b[1]},${b[2]} 60%,${b[3]})"></button>`).join('');
 $('figs').innerHTML=FIGS.map(([i,n])=>`<button type="button" data-g="${i}">${n}</button>`).join('');
@@ -172,7 +175,7 @@ for(const [b,c,n] of[['bpc','pc','computador'],['bce','ce','celular'],['bpo','po
 
 const limpa=o=>{const r={...PAD};if(o&&typeof o=='object')for(const k in PAD)if(typeof o[k]==typeof PAD[k])r[k]=o[k];if(!FIGS.some(f=>f[0]==r.fig))r.fig='nada';return r};
 (async()=>{let g;try{g=JSON.parse(localStorage.getItem('abMontador'))}catch{}const h=window.claude?.hot,ini=d=>{if(d?.titulo!=null)g=d;if(g)S=limpa(g);tela()};h?.snapshot?.(()=>S);h?.ready?h.ready(ini):ini(h?.data);
- await Promise.all([...F.letras.map(async([n,p,u])=>{const f=new FontFace(n,`url(${u})`,{weight:p,featureSettings:'"lnum" 1'});await f.load();document.fonts.add(f)}),...['frasco','assinatura','consultor','logo'].map(async k=>im[k]=await img(F[k]))]);pinta()})();
+ await Promise.all([...F.letras.map(async([n,p,u])=>{const f=new FontFace(n,`url(${u})`,{weight:p,featureSettings:'"lnum" 1'});await f.load();document.fonts.add(f)}),...['frasco','assinatura','consultor'].map(async k=>im[k]=await img(F[k]))]);pinta()})();
 window.AB={modelo(m){S={...PAD,...MODELOS[m]};tela()},S:()=>S};
 }</script>
 </body></html>
