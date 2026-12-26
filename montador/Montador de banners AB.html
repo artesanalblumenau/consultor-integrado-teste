@@ -87,7 +87,7 @@ input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
   <label class="ch"><input type="checkbox" id="moldura">Moldura dourada fina</label></div>
  <div class="g"><h2>Figura</h2><div class="ops" id="figs"></div>
   <div class="g q" id="cxfr"></div>
-  <div class="g q" id="cximg"><label>Escolha a imagem<input type="file" id="img" accept="image/*"></label><label class="ch"><input type="checkbox" id="recorta">Tirar o fundo liso da imagem</label></div>
+  <div class="g q" id="cximg"><label>Escolha a imagem <small id="semimg">Ela não fica guardada: escolha de novo sempre que abrir o montador.</small><input type="file" id="img" accept="image/*"></label><label class="ch"><input type="checkbox" id="recorta">Tirar o fundo liso da imagem</label></div>
   <div class="d q"><label>Balão do cliente<textarea id="b1" rows="2" maxlength="60"></textarea></label><label>Balão da resposta<textarea id="b2" rows="2" maxlength="60"></textarea></label></div></div>
  <div class="g"><h2>Tamanhos</h2><label>Letras<input type="range" id="tl" min="70" max="125"></label><label>Figura<input type="range" id="tf" min="60" max="130"></label><label id="cxdy">Subir ou descer o frasco<input type="range" id="dy" min="-100" max="100"></label></div>
 </form>
@@ -204,14 +204,21 @@ const MEIO={pc:{tx:560,ty:44,ta:280,tl:800,h:104,fr:[1381,519,500],lf:860,q:[150
 ce:{tx:560,ty:46,ta:236,tl:800,h:104,fr:[540,882,578],lf:900,q:[70,962,940,146],ch:1158,p:31,cena:[1,0,-250]},
 po:{tx:560,ty:52,ta:262,tl:830,h:116,fr:[540,992,650],lf:930,q:[60,1076,960,158],ch:1292,p:34,cena:[1.125,-67,-281]},
 st:{tx:540,ty:215,ta:330,tl:930,h:128,fr:[540,1262,692],lf:960,q:[70,1306,940,160],p:36,cena:[1.2,-108,-97]}};
+/* figura do meio e a largura dela. Sem imagem escolhida, entra o frasco do montador */
+function medeFig(id){const M=MEIO[id];let its=[];if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha')its=[minha||frasco(S.c1.trim().toUpperCase(),corRot(1))];else if(S.fig.startsWith('frasco'))its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),corRot(n)));
+ const cena=S.fundo=='cena'&&!foto&&!foto2,ff=cena?Math.max(1,S.tf/100):S.tf/100,rz=its.reduce((a,i)=>a+i.width/i.height,0),gap=26,[cx,by,fh]=M.fr,h=its.length?Math.min(fh*ff,(M.lf-gap*(its.length-1))/rz):0;return{its,h,larg:h*rz+gap*(its.length-1),gap,cx,by,fh,cena}}
+/* cenário pronto: o vão do meio tem a largura do frasco antigo. Frasco mais estreito: os dois lados chegam mais perto dele */
+function desenhaCena(x,id,W,H){const i=id=='pc'?im.cenaPc:im.cenaPe,[e,a,b]=MEIO[id].cena,{larg,cx}=medeFig(id),vao=(id=='pc'?137:158)*e,novo=larg?Math.min(vao,Math.max(larg*.485,vao*.3)):vao,alt=i.height*e,s1=(cx-vao-a)/e,s2=(cx+vao-a)/e,sx=Math.max(0,-a/e),fim=Math.min(i.width,(W-a)/e),x0=a+sx*e,x3=a+fim*e;x.imageSmoothingQuality='high';
+ if(vao-novo<1){x.drawImage(i,a,b,i.width*e,alt)}else{x.drawImage(i,s1,0,s2-s1,i.height,cx-novo-1,b,2*novo+2,alt);x.drawImage(i,sx,0,s1-sx,i.height,x0,b,cx-novo-x0,alt);x.drawImage(i,s2,0,fim-s2,i.height,cx+novo,b,x3-cx-novo,alt)}
+ const y=b+alt-3;if(y<H)x.drawImage(i,0,i.height-6,i.width,3,a,y,i.width*e,H-y+2)}
 function noMeio(x,id,sg){const M=MEIO[id],N=notas(),st=id=='st',selo=S.selo.trim().toUpperCase(),som=(b=12)=>{x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=b};let ty=M.ty,ta=M.ta;
  if(st&&selo){ty+=98;ta-=98}
  const T=[['titulo','700','Playfair',M.h,1.1,'#f0c56d'],['ouro','700','Playfair',M.h*.44,1.25,'#fff8ea'],['linha','500','Poppins',M.h*.29,1.35,'#f5d695']];let k=S.tl/100,L,alt;
  for(;;k*=.96){L=[];alt=0;let largo=false;for(const[i,ps,fa,tam,ent,cor]of T){const s=S[i].trim();if(!s)continue;x.font=fonteDe(i,ps,tam*k,fa);for(const t of quebra(x,s,M.tl)){if(x.measureText(t).width>M.tl)largo=true;L.push([t,x.font,cor,alt+tam*k*(ent/2+.33),tam*k,i]);alt+=tam*k*ent}alt+=M.h*.07}if((alt<=ta&&!largo)||k<.35)break}
  x.save();som();x.textAlign='center';const y0=ty+Math.max(0,(ta-alt)/(st?2:3));for(const[t,f,cor,y,tam,i]of L){x.font=f;x.fillStyle=cor;if(i=='titulo'){const q=x.createLinearGradient(0,y0+y-tam*.75,0,y0+y+tam*.1);q.addColorStop(0,'#fff0b8');q.addColorStop(.5,'#ecb651');q.addColorStop(1,'#c4852a');x.fillStyle=q}x.fillText(t,M.tx,y0+y)}x.restore();
  // frasco (ou outra figura) no meio da foto
- let its=[];if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha'&&minha)its=[minha];else if(S.fig.startsWith('frasco'))its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),corRot(n)));
- if(its.length){const cena=S.fundo=='cena'&&!foto&&!foto2,ff=cena?Math.max(1,S.tf/100):S.tf/100,rz=its.reduce((a,i)=>a+i.width/i.height,0),gap=26,[cx,by,fh]=M.fr;let h=Math.min(fh*ff,(M.lf-gap*(its.length-1))/rz),X=cx-(h*rz+gap*(its.length-1))/2;const yb=by+(cena?0:S.dy*fh/250);
+ const{its,h,larg,gap,cx,by,fh,cena}=medeFig(id);
+ if(its.length){let X=cx-larg/2;const yb=by+(cena?0:S.dy*fh/250);
   for(const i of its){const w=h*i.width/i.height;if(S.fig!='consultor'){x.save();x.translate(X+w/2,yb-h*.01);x.scale(1,.1);const q=x.createRadialGradient(0,0,0,0,0,w*.7);q.addColorStop(0,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore()}x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}}
  // quadro das notas
  if(N.length){const[a,b,w,h]=M.q,cw=w/N.length,li=Math.max(...N.map(n=>n[1].length));x.fillStyle='rgba(38,18,6,.78)';x.beginPath();x.roundRect(a,b,w,h,h*.27);x.fill();x.strokeStyle='#e8bd66';x.lineWidth=3;x.stroke();x.textAlign='center';
@@ -220,7 +227,7 @@ function noMeio(x,id,sg){const M=MEIO[id],N=notas(),st=id=='st',selo=S.selo.trim
 function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.height,ft=cel?foto||foto2:foto2||foto,cena=!ft&&S.fundo=='cena',pic=ft||cena,meio=cena||S.arr=='meio',N=meio?[]:notas(),B=fundoDe(),so=S.fig=='nada'||(S.fig=='minha'&&!minha),bal=[S.b1.trim(),S.b2.trim()].filter(Boolean).length,{lt,tinta,ouro}=pic?{lt:false,tinta:'#fff',ouro:'#f0c56d'}:letras(B,so);
  x.clearRect(0,0,W,H);
  const cx=so?W/2:cel?W*.42:W*.62,cy=cel?H*.74:H/2,g=x.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,H)*(cel?.62:.6));g.addColorStop(0,B[1]);g.addColorStop(.42,B[2]);g.addColorStop(1,B[3]);x.fillStyle=g;x.fillRect(0,0,W,H);
- if(cena){const i=cel?im.cenaPe:im.cenaPc,[e,a,b]=MEIO[id].cena;x.imageSmoothingQuality='high';x.drawImage(i,a,b,i.width*e,i.height*e);const y=b+i.height*e-3;if(y<H)x.drawImage(i,0,i.height-6,i.width,3,a,y,i.width*e,H-y+2)}
+ if(cena)desenhaCena(x,id,W,H);
  if(ft){const e=Math.max(W/ft.width,H/ft.height),w=ft.width*e,h=ft.height*e;x.imageSmoothingQuality='high';x.drawImage(ft,(W-w)*S.fx/100,(H-h)*S.fy/100,w,h)}
  if(pic&&meio){const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);for(const[p,v]of cel?[[0,d],[.2,d*.8],[.36,0],[.68,0],[.85,d*.8],[1,d]]:[[0,d],[.35,d],[.55,0]])q.addColorStop(p,`rgba(0,0,0,${v})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
  else if(ft){const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);q.addColorStop(0,`rgba(0,0,0,${d})`);q.addColorStop(.45,`rgba(0,0,0,${d*.85})`);q.addColorStop(1,`rgba(0,0,0,${so?d*.85:d*.25})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
