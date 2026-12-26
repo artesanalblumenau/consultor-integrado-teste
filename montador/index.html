@@ -78,9 +78,9 @@ input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
   <div class="ops" id="mais"><button type="button" data-f="cena">Cenário com bebida, baunilha e madeira</button><button type="button" data-f="auto">Combinar com o frasco</button><label class="pal" id="pal"><input type="color" id="corFundo">Escolher outra cor</label></div>
   <label id="cxjeito" hidden>Jeito de combinar<select id="jeito"><option value="escuro">Tom escuro da cor do frasco</option><option value="claro">Tom bem clarinho</option><option value="contraste">Cor oposta, para destacar</option></select></label>
   <div class="g q"><b>Ou uma foto de fundo, feita no GPT</b><small>Copie o pedido, cole no GPT, baixe a foto e escolha aqui. O pedido já leva as notas do perfume.</small>
-   <div class="ops"><button type="button" id="gptpe">Copiar pedido da foto em pé</button><button type="button" id="gptpc">Copiar pedido da foto deitada</button></div><p id="avisoG" role="status" hidden></p><textarea id="pedido" rows="8" readonly hidden aria-label="Pedido para o GPT"></textarea>
+   <div class="ops"><button type="button" id="gptpe">Copiar pedido da foto em pé</button><button type="button" id="gptpc">Copiar pedido da foto larga</button></div><p id="avisoG" role="status" hidden></p><textarea id="pedido" rows="8" readonly hidden aria-label="Pedido para o GPT"></textarea>
    <label>Foto em pé <small>Post, Stories e celular. Sozinha, vale para todos.</small><input type="file" id="foto" accept="image/*"></label>
-   <label>Foto deitada <small>Só para o banner de computador. Não é obrigatória.</small><input type="file" id="foto2" accept="image/*"></label></div>
+   <label>Foto larga <small>Só para o banner de computador. Não é obrigatória.</small><input type="file" id="foto2" accept="image/*"></label></div>
   <label id="cxarr">Onde fica o frasco<select id="arr"><option value="">De um lado, como sempre</option><option value="meio">No meio, com as notas num quadro embaixo</option></select></label>
   <div class="g q" id="cxfoto" hidden><label>Escurecer a foto<input type="range" id="escuro" min="0" max="90"></label><label>Mover para os lados<input type="range" id="fx" min="0" max="100"></label><label>Mover para cima ou para baixo<input type="range" id="fy" min="0" max="100"></label><button type="button" id="semfoto">Tirar as fotos</button></div>
   <label>Enfeite<select id="enfeite"><option value="">Nenhum</option><option value="brilhos">Brilhos dourados</option><option value="ondas">Ondas douradas</option></select></label>
@@ -280,19 +280,20 @@ function opcoes(){const p=perf();$('qual').textContent=p?`Notas do ${p[0]}. Toqu
 function troca(i,n){let v=doCampo(i);v=v.some(t=>semAc(t)==semAc(n))?v.filter(t=>semAc(t)!=semAc(n)):[...v,n].slice(-3);S['n'+i]=v.join(', ');$('n'+i).value=S['n'+i];opcoes();pinta()}
 
 /* ---- pedido da foto para o GPT ---- */
-function pedido(deitada){const p=perf(),n=[1,2,3].flatMap(doCampo),f=p?.[4]||'';return`Crie uma foto publicitária realista, com qualidade de estúdio, ${deitada?'DEITADA, 1536 x 1024 (proporção 3:2)':'EM PÉ, 1024 x 1536 (proporção 2:3)'}.
+function pedido(deitada){const p=perf(),n=[1,2,3].flatMap(doCampo),f=p?.[4]||'';return`Crie uma foto publicitária realista, com qualidade de estúdio, ${deitada?'BEM LARGA E BAIXA, 2048 x 688 (proporção 3:1)':'EM PÉ, 1024 x 1536 (proporção 2:3)'}.
 
 A foto é só o cenário. Depois eu vou colocar um frasco de perfume por cima, então deixe o lugar dele vazio.
 
 Ingredientes: ${n.length?n.join(', '):'[escreva aqui as notas do perfume]'}. Mostre só esses. Se algum não tiver forma própria (âmbar, almíscar, acordes), mostre como resina, cristal ou tecido, ou deixe de fora.${f?`\nEstilo do perfume: ${f}. Use luz e cores que combinem com esse estilo.`:''}
 
 Como arrumar:
-${deitada?`- Os ingredientes ficam no lado direito da foto, sobre uma mesa, dos dois lados de um espaço VAZIO. O centro desse espaço fica a 68% da largura, e ele tem a largura de 1/6 da foto.
-- O lado esquerdo inteiro fica vazio: só fundo escuro e desfocado.
-- Nada importante fica fora da faixa do meio: a foto vai ser cortada em cima e embaixo. Os ingredientes ficam entre 1/3 e 2/3 da altura.`:`- Os ingredientes ficam sobre uma mesa, à esquerda e à direita, perto do centro. O meio fica VAZIO, com 1/3 da largura.
-- A base dos ingredientes fica a 2/3 da altura.
-- O terço de cima é só fundo escuro e desfocado: nenhum ingrediente entra ali. O terço de baixo é só a mesa, também escura.
-- Deixe uma folga nas laterais, porque elas podem ser cortadas.`}
+${deitada?`- O lado esquerdo inteiro (metade da foto) fica vazio: só fundo escuro e desfocado.
+- No lado direito, os ingredientes ficam sobre uma mesa, em dois grupos: um à esquerda e outro à direita de um espaço VAZIO. O centro desse espaço fica a 68% da largura, e ele tem 1/7 da largura da foto.
+- Os grupos ficam perto do espaço vazio, um de cada lado, sem encostar na beirada direita.
+- Todos os ingredientes aparecem INTEIROS e pequenos, lado a lado, sem empilhar. Deixe uma folga em cima e embaixo: nada encosta nas beiradas.`:`- Os ingredientes ficam sobre uma mesa, em dois grupos: um à esquerda e outro à direita. O meio fica VAZIO, com 1/3 da largura.
+- Os ingredientes ficam só entre 40% e 65% da altura, contando de cima. Nenhum fica mais embaixo do que isso.
+- O terço de cima é só fundo escuro e desfocado. O terço de baixo é só a mesa vazia, também escura.
+- Todos aparecem INTEIROS, com uma folga dos dois lados: nada encosta nas beiradas da foto.`}
 
 Não coloque: frasco, vidro de perfume, embalagem, texto, letra, número, logo, moldura ou pessoa.`}
 async function pede(d){const t=pedido(d),c=$('pedido');c.value=t;c.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{c.focus();c.select();try{ok=document.execCommand('copy')}catch{}}avisa('avisoG',ok?'Pedido copiado. Agora cole no GPT.':'Selecione o texto abaixo e copie com Ctrl+C.')}
