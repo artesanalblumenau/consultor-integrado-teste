@@ -27,7 +27,7 @@ figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
 #aviso{font-weight:500;min-height:1.5em}ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#ver{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto}}
 </style>
-<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 18h45</p></div></header>
+<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 19h</p></div></header>
 <main>
 <section id="ver" aria-label="Prévia do banner">
  <figure><canvas id="pc" width="2048" height="576" role="img" aria-label="Prévia do banner de computador"></canvas><figcaption>Computador, 2048 x 576</figcaption></figure>
@@ -182,7 +182,7 @@ function desenhaCena(x,id,W,H){const i=id=='pc'?im.cenaPc:im.cenaPe,[e,a,b0]=geo
  if(vao-novo<1&&!lado(id)){x.drawImage(i,a,b,i.width*e,alt)}else{x.drawImage(i,s1,0,s2-s1,i.height,cx-novo-1,b,2*novo+2,alt);x.drawImage(i,sx,0,s1-sx,i.height,x0,b,cx-novo-x0,alt);x.drawImage(i,s2,0,fim-s2,i.height,cx+novo,b,x3-cx-novo,alt)}
  const y=b+alt-3;if(y<H)x.drawImage(i,0,i.height-6,i.width,3,Math.min(a,0),y,Math.max(i.width*e,W-Math.min(a,0)),H-y+2)}
 /* padrão "canto": frasco à esquerda, ingredientes à direita e as notas num quadro embaixo, como no computador */
-const CANTO={pc:{...MEIO.pc},ce:{tx:560,ty:40,ta:185,tl:800,h:104,fr:[285,880,635],lf:500,q:[60,926,960,158],ch:1150,p:39},po:{tx:560,ty:46,ta:215,tl:830,h:116,fr:[290,985,705],lf:500,q:[60,1036,960,178],ch:1288,p:43},st:{tx:560,ty:212,ta:205,tl:930,h:128,fr:[305,1160,712],lf:500,q:[60,1212,960,174],p:43}};
+const CANTO={pc:{...MEIO.pc},ce:{tx:560,ty:40,ta:185,tl:800,h:104,fr:[285,880,635],lf:500,q:[60,926,960,158],ch:1150,p:39},po:{tx:560,ty:46,ta:215,tl:830,h:116,fr:[290,985,705],lf:500,q:[60,1036,960,178],ch:1288,p:43},st:{tx:690,ty:186,ta:275,tl:690,h:158,fl:.36,fr:[285,1278,884],lf:520,q:[50,1328,980,190],p:47}};
 for(const i of['ce','po','st']){const[c,b,h]=CANTO[i].fr,e=Math.max(h/572*1.05,1.22);CANTO[i].cena=[e,c-540*e,b-1132*e]}
 const geo=id=>(S.arr=='meio'?MEIO:CANTO)[id],lado=id=>S.arr!='meio'&&id!='pc';
 /* quadro das notas: cresce para cima quando tem muitas; se ainda não couber, põe notas curtas na mesma linha e diminui a letra */
@@ -192,8 +192,8 @@ function quadro(id,x){const M=geo(id),N=notas(),[a,b,w,h0]=M.q;if(!N.length)retu
  return{N,L,t,e,g,a,b:b-g,w,h,cw}}
 function noMeio(x,id,sg){const M=geo(id),Q=quadro(id,x),N=Q.N,st=id=='st',selo=S.selo.trim().toUpperCase(),som=(b=12)=>{x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=b};let ty=M.ty,ta=M.ta-(id=='pc'?Q.g*.9:0);
  if(st&&selo&&!lado(id)){ty+=98;ta-=98}
- const T=[['titulo','700','Playfair',M.h,1.1,'#f0c56d'],['ouro','700','Playfair',M.h*.44,1.25,'#fff8ea'],['linha','500','Poppins',M.h*.29,1.35,'#f5d695']];let k=S.tl/100,L,alt;
- for(;;k*=.96){L=[];alt=0;let largo=false;const tl=st&&selo?lado(id)?640:800:M.tl;for(const[i,ps,fa,tam,ent,cor]of T){const s=S[i].trim();if(!s)continue;x.font=fonteDe(i,ps,tam*k,fa);for(const t of quebra(x,s,tl)){if(x.measureText(t).width>tl)largo=true;L.push([t,x.font,cor,alt+tam*k*(ent/2+.33),tam*k,i]);alt+=tam*k*ent}alt+=M.h*.07}if((alt<=ta&&!largo)||k<.35)break}
+ const T=[['titulo','700','Playfair',M.h,1.1,'#f0c56d'],['ouro','700','Playfair',M.h*.44,1.25,'#fff8ea'],['linha','500','Poppins',M.h*(M.fl||.29),1.35,'#f5d695']];let k=S.tl/100,L,alt;
+ for(;;k*=.96){L=[];alt=0;let largo=false;const tl=st&&selo?lado(id)?M.tl:800:M.tl;for(const[i,ps,fa,tam,ent,cor]of T){const s=S[i].trim();if(!s)continue;x.font=fonteDe(i,ps,tam*k,fa);for(const t of quebra(x,s,tl)){if(x.measureText(t).width>tl)largo=true;L.push([t,x.font,cor,alt+tam*k*(ent/2+.33),tam*k,i]);alt+=tam*k*ent}alt+=M.h*.07}if((alt<=ta&&!largo)||k<.35)break}
  x.save();som();x.textAlign='center';const y0=ty+Math.max(0,(ta-alt)/(st?2:3));for(const[t,f,cor,y,tam,i]of L){x.font=f;x.fillStyle=cor;if(i=='titulo'){const q=x.createLinearGradient(0,y0+y-tam*.75,0,y0+y+tam*.1);q.addColorStop(0,'#fff0b8');q.addColorStop(.5,'#ecb651');q.addColorStop(1,'#c4852a');x.fillStyle=q}x.fillText(t,M.tx,y0+y)}x.restore();
  // frasco (ou outra figura) no meio da foto
  const{its,h,larg,gap,cx,by,fh,cena}=medeFig(id);
@@ -219,7 +219,7 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
  let fim,Y=0;const selo=S.selo.trim().toUpperCase(),pilula=id=='st',sg=pilula&&S.baixo=='link';if(cel){Y=cel.y;
   if(selo&&!pilula)Y+=62;if(selo&&pilula)Y+=150}
  // Stories: a chamada vai embaixo, num botão grande; ou uma seta e o lugar livre para a figurinha de link
- if(pilula){const sobe=meio&&S.arr!='meio'?-66:0;const f=sg?'Acesse o link abaixo':S.chamadaIg.trim().replace(/\.$/,'');x.textAlign='center';let tam=sg?62:58;x.font=fonteDe('chamada',600,tam);const m=x.measureText(f).width;if(m>800)x.font=fonteDe('chamada',600,tam=tam*800/m);const w=x.measureText(f).width+110;
+ if(pilula){const sobe=meio&&S.arr!='meio'?74:0;const f=sg?'Acesse o link abaixo':S.chamadaIg.trim().replace(/\.$/,'');x.textAlign='center';let tam=sg?62:58;x.font=fonteDe('chamada',600,tam);const m=x.measureText(f).width;if(m>800)x.font=fonteDe('chamada',600,tam=tam*800/m);const w=x.measureText(f).width+110;
   if(sg){x.fillStyle=ouro;x.fillText(f,W/2,1535+sobe);x.strokeStyle=ouro;x.lineWidth=9;x.lineCap=x.lineJoin='round';x.beginPath();for(const y of[1566+sobe,1592+sobe]){x.moveTo(W/2-34,y);x.lineTo(W/2,y+26);x.lineTo(W/2+34,y)}x.stroke()}
   else if(f){x.fillStyle=lt?'#8f5a0c':'#f0c56d';x.beginPath();x.roundRect(W/2-w/2,1490+sobe,w,136,68);x.fill();x.fillStyle=lt?'#fff':'#2b1c02';x.fillText(f,W/2,1558+sobe+tam*.35)}}
  if(meio)noMeio(x,id,sg);
@@ -261,7 +261,7 @@ const olhadas=new WeakMap,olha=c=>{if(!olhadas.has(c))olhadas.set(c,olhaFoto(c))
 /* foto de fundo com o frasco no meio: os ingredientes inteiros, apoiados na altura da base do frasco */
 const PISO={pc:548,ce:950,po:1064,st:1294};
 function encaixe(c,id,W,H){const o=olha(c)||{t:.35,b:.72,meio:null},cx=geo(id).fr[0],pc=id=='pc',canto=lado(id),larga=pc&&c.width/c.height>2.2;let e=W/c.width;if(larga)e=Math.max(e,H/c.height);else if(pc)e=Math.max(Math.min(e,(PISO.pc-14)/((o.b-o.t)*c.height)),W*.45/c.width);
- const dt=!pc&&c.width>c.height*1.1;if(dt)e=Math.max(MEIO[id].fr[2]*(canto?.8:.95)/((o.b-o.t)*c.height),W*.9/c.width);const w=c.width*e,h=c.height*e,meio=o.meio??(pc||dt?.68:.5);const xr=o.dir??(pc||dt?.62:.5);let X=pc?cx-meio*w:dt?(canto?cx+CANTO[id].fr[2]*.2-xr*w:cx-meio*w):0,Y=(canto?geo(id).fr[1]-quadro(id).g+16:PISO[id]-(pc?0:quadro(id).g))-o.b*h;if(pc&&w>=W)X=Math.min(0,Math.max(W-w,X));if(pc&&o.meio==null&&w<W)X=W-w;X-=(S.fx-50)*(larga?0:6);if(larga&&(o.b-o.t)*h>PISO.pc-10)Y=(H-(o.t+o.b)*h)/2;Y-=(S.fy-50)*4;if(pc&&h>=H)Y=Math.min(0,Math.max(H-h,Y));
+ const dt=!pc&&c.width>c.height*1.1;if(dt)e=Math.max(MEIO[id].fr[2]*(canto?.8:.95)/((o.b-o.t)*c.height),W*.9/c.width);const cheio=canto&&!dt&&id=='st';if(cheio)e*=Math.min(1.25,Math.max(1,(W-cx-150)/((1-(o.dir??.5))*W)));const w=c.width*e,h=c.height*e,meio=o.meio??(pc||dt?.68:.5);const xr=o.dir??(pc||dt?.62:.5);let X=pc?cx-meio*w:dt?(canto?cx+CANTO[id].fr[2]*.2-xr*w:cx-meio*w):cheio?W-w:0,Y=(canto?geo(id).fr[1]-quadro(id).g+16:PISO[id]-(pc?0:quadro(id).g))-o.b*h;if(pc&&w>=W)X=Math.min(0,Math.max(W-w,X));if(pc&&o.meio==null&&w<W)X=W-w;X-=(S.fx-50)*(larga?0:6);if(larga&&(o.b-o.t)*h>PISO.pc-10)Y=(H-(o.t+o.b)*h)/2;Y-=(S.fy-50)*4;if(pc&&h>=H)Y=Math.min(0,Math.max(H-h,Y));
  return{w,h,X,Y,xr:X+xr*w,cx:larga?Math.min(1800,Math.max(1130,X+meio*w)+(S.fx-50)*14):cx}}
 function desenhaFoto(x,c,id,W,H){const pc=id=='pc',{w,h,X,Y}=encaixe(c,id,W,H);
  // o que a foto não cobre: o tom do fundo dela em cada altura (o ponto mais escuro, sem os ingredientes)
