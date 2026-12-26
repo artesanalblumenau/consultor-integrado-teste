@@ -27,7 +27,7 @@ figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
 #aviso{font-weight:500;min-height:1.5em}ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#ver{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto}}
 </style>
-<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 18h</p></div></header>
+<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 18h15</p></div></header>
 <main>
 <section id="ver" aria-label="Prévia do banner">
  <figure><canvas id="pc" width="2048" height="576" role="img" aria-label="Prévia do banner de computador"></canvas><figcaption>Computador, 2048 x 576</figcaption></figure>
@@ -50,7 +50,7 @@ label{display:grid;gap:4px;font-size:15px;font-weight:500}label small{font-weigh
 input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
 .pal{display:flex;gap:10px;align-items:center;min-height:44px;border:1px solid var(--li);border-radius:10px;padding:4px 14px 4px 8px;cursor:pointer;font-weight:400;font-size:16px}.pal.on{background:var(--pe);color:#fff;border-color:var(--pe)}input[type=color]{width:44px;height:34px;min-height:0;padding:2px;border-radius:8px;cursor:pointer}
 .lista{display:grid;gap:6px;max-height:260px;overflow-y:auto}.lista button{text-align:left;width:100%}.lista small,.n3 small{color:var(--sub);font-size:14px;font-weight:400}
-#fontes button{font-size:21px;line-height:1.2;padding:6px 14px}#fontes button[data-l='']{font-size:16px}.pt::after{content:' •'}.n3{display:grid;gap:6px}.n3 .ops .tn{border-style:dashed;color:var(--sub)}.n3 .ops button{min-height:40px;padding:6px 12px;font-size:15px}
+#fontes button{font-size:21px;line-height:1.2;padding:6px 14px}#fontes button[data-l='']{font-size:16px}.pt::after{content:' •'}.n3{display:grid;gap:6px}.uso{font-size:14px;overflow-wrap:anywhere}#avisoF{font-weight:600}.n3 .ops .tn{border-style:dashed;color:var(--sub)}.n3 .ops button{min-height:40px;padding:6px 12px;font-size:15px}
 .d{display:grid;grid-template-columns:1fr 1fr;gap:10px}.q{background:var(--cx);border-radius:12px;padding:14px}
 </style>
 <form id="f" autocomplete="off">
@@ -79,10 +79,10 @@ input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
   <label id="cxjeito" hidden>Jeito de combinar<select id="jeito"><option value="escuro">Tom escuro da cor do frasco</option><option value="claro">Tom bem clarinho</option><option value="contraste">Cor oposta, para destacar</option></select></label>
   <div class="g q"><b>Ou uma foto de fundo, feita no GPT</b><small>Copie o pedido, cole no GPT, baixe a foto e escolha aqui. O pedido já leva as notas do perfume.</small>
    <div class="ops"><button type="button" id="gptpe">Copiar pedido da foto em pé</button><button type="button" id="gptpc">Copiar pedido da foto larga</button></div><p id="avisoG" role="status" hidden></p><textarea id="pedido" rows="8" readonly hidden aria-label="Pedido para o GPT"></textarea>
-   <label>Foto em pé <small>Post, Stories e celular. Sozinha, vale para todos.</small><input type="file" id="foto" accept="image/*"></label>
-   <label>Foto larga <small>Só para o banner de computador. Não é obrigatória.</small><input type="file" id="foto2" accept="image/*"></label></div>
+   <p id="avisoF" role="status" hidden></p><label>Foto em pé <small>Post, Stories e celular.</small><b class="uso" id="usofoto" hidden></b><input type="file" id="foto" accept="image/*"></label>
+   <label>Foto larga <small>Só para o banner de computador.</small><b class="uso" id="usofoto2" hidden></b><input type="file" id="foto2" accept="image/*"></label></div>
   <label id="cxarr">Onde fica o frasco<select id="arr"><option value="">De um lado, como sempre</option><option value="meio">No meio, com as notas num quadro embaixo</option></select></label>
-  <div class="g q" id="cxfoto" hidden><label>Escurecer a foto<input type="range" id="escuro" min="0" max="90"></label><label>Mover para os lados<input type="range" id="fx" min="0" max="100"></label><label>Mover para cima ou para baixo<input type="range" id="fy" min="0" max="100"></label><button type="button" id="semfoto">Tirar as fotos</button></div>
+  <div class="g q" id="cxfoto" hidden><label>Escurecer a foto<input type="range" id="escuro" min="0" max="90"></label><label>Mover para os lados <small>Na foto larga, move o frasco.</small><input type="range" id="fx" min="0" max="100"></label><label>Mover para cima ou para baixo<input type="range" id="fy" min="0" max="100"></label><button type="button" id="semfoto">Tirar as fotos</button></div>
   <label>Enfeite<select id="enfeite"><option value="">Nenhum</option><option value="brilhos">Brilhos dourados</option><option value="ondas">Ondas douradas</option></select></label>
   <label class="ch"><input type="checkbox" id="moldura">Moldura dourada fina</label></div>
  <div class="g"><h2>Figura</h2><div class="ops" id="figs"></div>
@@ -231,7 +231,7 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
   if(N.length){const X=z.x+z.w-zb+14,l=zb-24,b=[];let t=pilula?48:cel?45:38;for(;;t*=.95){b.length=0;x.font=fonteDe('notas',500,t);for(const[a,v]of N)b.push([a,quebra(x,ee(v),l)]);if(t<20||(b.every(v=>v[1].every(s=>x.measureText(s).width<=l))&&b.reduce((a,v)=>a+t+v[1].length*t*1.25,0)+(b.length-1)*t*1.3<z.h*.96))break}
    const e=t*.68,alt=b.reduce((a,v)=>a+e*1.5+v[1].length*t*1.25,0)+(b.length-1)*t*1.3;let y=z.y+(z.h-alt)/2;x.textAlign='left';b.forEach(([a,ls],i)=>{x.font=`600 ${e}px Poppins`;x.fillStyle=ouro;x.fillText(a,X,y+e);y+=e*1.5;x.font=fonteDe('notas',500,t);x.fillStyle=tinta;for(const s of ls){x.fillText(s,X,y+t);y+=t*1.25}if(i<b.length-1){x.globalAlpha=.45;x.fillStyle=ouro;x.fillRect(X,y+t*.72,l,2);x.globalAlpha=1;y+=t*1.3}})}
   else if(bal){const t=pilula?41:cel?37:34,bs=[[S.b1.trim(),'#fff','#12343a',1],[S.b2.trim(),'#f0c56d','#2b1c02',0]].filter(b=>b[0]);x.$so=1;const hs=bs.map(b=>balao(x,b[0],0,0,t,zb));x.$so=0;let y=z.y+(z.h-hs.reduce((a,b)=>a+b,0)-28*(bs.length-1))/2;bs.forEach((b,i)=>{balao(x,b[0],z.x+z.w-zb,y,t,zb,b[1],b[2],b[3]);y+=hs[i]+28})}}
- const se=selo;if(se){x.save();const[a,b]=pilula?[128,322]:[108,108];x.translate(meio?a:W-a,b);x.rotate(meio?-Math.PI/4:Math.PI/4);if(pilula)x.scale(1.25,1.25);const v=pilula?330:200,q=x.createLinearGradient(-v,0,v,0);q.addColorStop(0,'#d9a441');q.addColorStop(.5,'#ffe29a');q.addColorStop(1,'#d9a441');x.fillStyle=q;x.fillRect(-340,-30,680,60);x.fillStyle='#2b1c02';x.textAlign='center';let p=38;x.font=`600 ${p}px Poppins`;const m=x.measureText(se).width;if(m>210)x.font=`600 ${p=p*210/m}px Poppins`;x.fillText(se,0,p*.35);x.restore()}}
+ const se=selo;if(se){x.save();const[a,b]=pilula?[212,212]:[108,108];x.translate(meio?a:W-a,b);x.rotate(meio?-Math.PI/4:Math.PI/4);if(pilula)x.scale(1.25,1.25);const v=pilula?330:200,q=x.createLinearGradient(-v,0,v,0);q.addColorStop(0,'#d9a441');q.addColorStop(.5,'#ffe29a');q.addColorStop(1,'#d9a441');x.fillStyle=q;x.fillRect(-340,-30,680,60);x.fillStyle='#2b1c02';x.textAlign='center';let p=38;x.font=`600 ${p}px Poppins`;const m=x.measureText(se).width;if(m>210)x.font=`600 ${p=p*210/m}px Poppins`;x.fillText(se,0,p*.35);x.restore()}}
 
 let ped=0;const pinta=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(!im.frasco||!im.cenaPe||!im.cenaPc)return;for(const i of['pc','ce','po','st'])desenha($(i),i);const mn=S.arr=='meio'||S.fundo=='cena'?Math.min(...['ce','po','st'].map(i=>quadro(i,$(i).getContext('2d')).t??99)):99;avisa('avisoN',mn<21?'Tem muita nota: a letra ficou pequena no celular. Tire algumas.':'');try{localStorage.setItem('abMontador',JSON.stringify(S))}catch{}})};
 /* tira o fundo liso a partir das beiradas */
@@ -245,16 +245,18 @@ function apara(c){const e=Math.min(1,300/Math.max(c.width,c.height)),w=Math.max(
 /* acha onde estão os ingredientes na foto de fundo (tudo de 0 a 1): topo, base e o centro do espaço vazio */
 function olhaFoto(c){const w=200,h=Math.max(20,Math.round(c.height*200/c.width)),q=cv(w,h),x=q.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,w,h);const p=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h),l=k=>Math.max(p[k*4],p[k*4+1],p[k*4+2]);
  for(let y=1;y<h-1;y++)for(let X=1;X<w-1;X++){const k=y*w+X;g[k]=Math.abs(l(k+1)-l(k-1))+Math.abs(l(k+w)-l(k-w))}
- const o=[...g].sort((a,b)=>a-b),lim=Math.max(26,o[o.length*.97|0]*.4),L=Array(h).fill(0),C=Array(w).fill(0);for(let k=0;k<w*h;k++)if(g[k]>lim){L[k/w|0]++;C[k%w]++}
+ const o=[...g].sort((a,b)=>a-b),lim=Math.max(26,o[o.length*.97|0]*.4),L=Array(h).fill(0),C=Array(w).fill(0);const deit=c.width>c.height*1.1,alvo=deit?.68:.5,de=deit?w*.42:0;for(let k=0;k<w*h;k++)if(g[k]>lim&&k%w>=de)L[k/w|0]++;
  let t=L.findIndex(n=>n>=4),b=h-1;while(b>t&&L[b]<4)b--;if(t<0||b-t<h*.12)return null;
- const m=Math.max(2,(b-t)*.05),ini=C.findIndex(n=>n>=m);let fim=w-1;while(fim>ini&&C[fim]<m)fim--;let mel=[0,0];for(let X=ini,a=-1;X<=fim;X++){if(C[X]<m){if(a<0)a=X}else{if(a>=0&&X-a>mel[1]-mel[0])mel=[a,X];a=-1}}
- return{t:t/h,b:(b+1)/h,meio:mel[1]-mel[0]>w*.06?(mel[0]+mel[1])/2/w:null}}
+ // só a metade de baixo dos ingredientes conta: é onde eles tocam a mesa
+ for(let y=t+(b-t)*.25|0;y<=b;y++)for(let X=0;X<w;X++)if(g[y*w+X]>lim)C[X]++;
+ const m=Math.max(2,(b-t)*.07);let nota=0,meio=null;for(let X=de|0,a=-1;X<=w;X++){const vazio=X<w&&C[X]<m;if(vazio){if(a<0)a=X}else if(a>=0){const larg=(X-a)/w,cen=(a+X)/2/w,n=Math.min(larg,.3)*Math.exp(-(((cen-alvo)/.09)**2));if(larg>.05&&a>de&&X<w&&n>nota){nota=n;meio=cen}a=-1}}
+ return{t:t/h,b:(b+1)/h,meio}}
 const olhadas=new WeakMap,olha=c=>{if(!olhadas.has(c))olhadas.set(c,olhaFoto(c));return olhadas.get(c)};
 /* foto de fundo com o frasco no meio: os ingredientes inteiros, apoiados na altura da base do frasco */
 const PISO={pc:548,ce:950,po:1064,st:1294};
 function encaixe(c,id,W,H){const o=olha(c)||{t:.35,b:.72,meio:null},cx=MEIO[id].fr[0],pc=id=='pc',larga=pc&&c.width/c.height>2.2;let e=W/c.width;if(larga)e=Math.max(e,H/c.height);else if(pc)e=Math.max(Math.min(e,(PISO.pc-14)/((o.b-o.t)*c.height)),W*.45/c.width);
- const w=c.width*e,h=c.height*e,meio=o.meio??(pc?.68:.5);let X=pc?cx-meio*w:0,Y=PISO[id]-(pc?0:quadro(id).g)-o.b*h;if(pc&&w>=W)X=Math.min(0,Math.max(W-w,X));if(pc&&o.meio==null&&w<W)X=W-w;X-=(S.fx-50)*(larga?0:6);if(larga&&(o.b-o.t)*h>PISO.pc-10)Y=(H-(o.t+o.b)*h)/2;Y-=(S.fy-50)*4;if(pc&&h>=H)Y=Math.min(0,Math.max(H-h,Y));
- return{w,h,X,Y,cx:larga?Math.min(1800,Math.max(1130,X+meio*w)):cx}}
+ const dt=!pc&&c.width>c.height*1.1;if(dt)e=Math.max(MEIO[id].fr[2]*.95/((o.b-o.t)*c.height),W*.9/c.width);const w=c.width*e,h=c.height*e,meio=o.meio??(pc||dt?.68:.5);let X=pc||dt?cx-meio*w:0,Y=PISO[id]-(pc?0:quadro(id).g)-o.b*h;if(pc&&w>=W)X=Math.min(0,Math.max(W-w,X));if(pc&&o.meio==null&&w<W)X=W-w;X-=(S.fx-50)*(larga?0:6);if(larga&&(o.b-o.t)*h>PISO.pc-10)Y=(H-(o.t+o.b)*h)/2;Y-=(S.fy-50)*4;if(pc&&h>=H)Y=Math.min(0,Math.max(H-h,Y));
+ return{w,h,X,Y,cx:larga?Math.min(1800,Math.max(1130,X+meio*w+(S.fx-50)*10)):cx}}
 function desenhaFoto(x,c,id,W,H){const pc=id=='pc',{w,h,X,Y}=encaixe(c,id,W,H);
  // o que a foto não cobre: o tom do fundo dela em cada altura (o ponto mais escuro, sem os ingredientes)
  const q=cv(40,24),y=q.getContext('2d');y.drawImage(c,0,0,40,24);const p=y.getImageData(0,0,40,24).data,g=x.createLinearGradient(0,Y,0,Y+h);for(let i=0;i<24;i++){const l=[];for(let j=0;j<40;j++){const k=(i*40+j)*4;l.push([p[k]+p[k+1]+p[k+2],p[k],p[k+1],p[k+2]])}l.sort((a,b)=>a[0]-b[0]);const m=l[10];g.addColorStop((i+.5)/24,`rgb(${m[1]},${m[2]},${m[3]})`)}x.imageSmoothingQuality='high';x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -273,12 +275,16 @@ $('cxfr').innerHTML=[1,2,3].map(n=>`<div class="d" id="fr${n}"><label>Código do
 for(const n of[1,2,3])CAMPOS.push('c'+n,'r'+n,'k'+n);
 function tela(){for(const i of CAMPOS){const e=$(i);e.type=='checkbox'?e.checked=S[i]:e.value=S[i]}marca()}
 function letras2(){const l=letra();$('lugares').innerHTML=LUGAR.map(([i,n])=>`<button type="button" data-o="${i}" class="${l[i]?'pt':''}" aria-pressed="${i==lugar}">${n}</button>`).join('');$('fontes').innerHTML=[['','A de sempre'],...FONTES].map(f=>`<button type="button" data-l="${f[0]}" style="${f[0]?`font-family:${f[0]};font-weight:${f[2]}`:''}" aria-pressed="${(l[lugar]||'')==f[0]}">${f[1]}</button>`).join('');$('semletra').hidden=!Object.keys(l).length}
-function marca(){letras2();document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',!foto&&!foto2&&b.dataset.f==S.fundo));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==S.fig));const n=S.fig.startsWith('frasco')?+S.fig.slice(-1):0;$('cxfr').hidden=!n;for(const k of[1,2,3])$('fr'+k).hidden=k>n;for(const k of[1,2,3])$('p'+k).hidden=S['r'+k]!='Outra cor';$('cximg').hidden=S.fig!='minha';const f=foto||foto2,cn=!f&&S.fundo=='cena';$('cxjeito').hidden=!!f||S.fundo!='auto';$('pal').classList.toggle('on',!f&&S.fundo=='cor');$('cxfoto').hidden=!f&&!cn;for(const i of['fx','fy'])$(i).parentElement.hidden=!f;$('semfoto').hidden=!f;$('cxarr').hidden=cn;$('cxdy').hidden=cn||S.arr!='meio';opcoes();pinta()}
-const semFoto=()=>{foto=foto2=null;$('foto').value=$('foto2').value=''};
+function marca(){letras2();for(const[i,f]of[['foto',foto],['foto2',foto2]])avisa('uso'+i,f?'Em uso: '+nomes[i]:'');document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',!foto&&!foto2&&b.dataset.f==S.fundo));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==S.fig));const n=S.fig.startsWith('frasco')?+S.fig.slice(-1):0;$('cxfr').hidden=!n;for(const k of[1,2,3])$('fr'+k).hidden=k>n;for(const k of[1,2,3])$('p'+k).hidden=S['r'+k]!='Outra cor';$('cximg').hidden=S.fig!='minha';const f=foto||foto2,cn=!f&&S.fundo=='cena';$('cxjeito').hidden=!!f||S.fundo!='auto';$('pal').classList.toggle('on',!f&&S.fundo=='cor');$('cxfoto').hidden=!f&&!cn;for(const i of['fx','fy'])$(i).parentElement.hidden=!f;$('semfoto').hidden=!f;$('cxarr').hidden=cn;$('cxdy').hidden=cn||S.arr!='meio';opcoes();pinta()}
+const nomes={},semFoto=()=>{foto=foto2=null;avisa('avisoF','');$('foto').value=$('foto2').value=''};
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.id=='corFundo'){S.fundo='cor';semFoto();marca()}else if(/^r\d$/.test(t.id)||t.id=='arr')marca();else if(/^n\d$/.test(t.id)){opcoes();pinta()}else t.id=='recorta'?usa():pinta()});
 $('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.o){lugar=d.o;letras2();$('lugares').querySelector('[aria-pressed=true]').focus()}else if('l'in d){const l=letra();if(d.l)l[lugar]=d.l;else delete l[lugar];S.letras=Object.keys(l).length?JSON.stringify(l):'';letras2();$('fontes').querySelector('[aria-pressed=true]').focus();pinta()}else if(b.id=='semletra'){S.letras='';letras2();pinta()}else if(d.m){S={...PAD,...MODELOS[d.m],letras:S.letras};semFoto();tela()}else if(d.f){S.fundo=/^\d+$/.test(d.f)?+d.f:d.f;semFoto();if(d.f=='cena'&&!S.fig.startsWith('frasco')&&S.fig!='minha')S.fig='frasco1';marca()}else if(d.g){S.fig=d.g;if(d.g=='nada'&&S.fundo=='cena')S.fundo=4;marca()}else if(b.id=='semfoto'){semFoto();marca()}else if(d.cod)escolhe(d.cod);else if(d.nota)troca(+d.n,d.nota);else if(d.todas)todas(+d.todas);else if(b.id=='gptpe')pede(0);else if(b.id=='gptpc')pede(1)});
-for(const i of['foto','foto2'])$(i).addEventListener('change',async e=>{const c=await le(e.target,2600);if(c){if(i=='foto')foto=c;else foto2=c;S.fx=S.fy=50;tela()}});
+for(const i of['foto','foto2'])$(i).addEventListener('change',async e=>{const c=await le(e.target,2600);if(!c)return;const n=e.target.files[0].name,deit=c.width>c.height*1.1;let m='';e.target.value='';
+ if(deit){if(i=='foto'&&foto2&&foto2.width/foto2.height>c.width/c.height+.3)m='Essa foto é deitada e não serve para o post e o Stories. Escolha a que está em pé.';else{foto2=c;nomes.foto2=n;if(i=='foto')m='Essa foto é deitada: coloquei no lugar da foto larga. Para o post e o Stories, escolha a que está em pé.'}}
+ else{foto=c;nomes.foto=n;if(i=='foto2')m='Essa foto está em pé: coloquei no lugar da foto em pé.'}
+ if(foto2&&foto2.width/foto2.height<2.2&&!m)m='A foto deitada não é larga o bastante: os lados do banner de computador ficam escuros. Peça ao GPT na proporção 3:1.';
+ avisa('avisoF',m);S.fx=S.fy=50;tela()});
 
 /* ---- perfume da planilha PEFUMES: só leitura, pelo mesmo endereço que o site usa ---- */
 const CATALOGO='https://script.google.com/macros/s/AKfycbwbLE6xVmi_JHqb_HMYpisXcCViAUtUbzJYmDrbbT8R4qWTImVhHqoTTYNkTAnekV1C/exec';
