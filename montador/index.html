@@ -27,7 +27,7 @@ figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
 #aviso{font-weight:500;min-height:1.5em}ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#ver{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto}}
 </style>
-<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau</p></div></header>
+<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 17h30</p></div></header>
 <main>
 <section id="ver" aria-label="Prévia do banner">
  <figure><canvas id="pc" width="2048" height="576" role="img" aria-label="Prévia do banner de computador"></canvas><figcaption>Computador, 2048 x 576</figcaption></figure>
@@ -104,7 +104,7 @@ const MODELOS={
 Consultor:{titulo:'Não sabe qual escolher?',ouro:'Pergunte ao consultor',linha:'Conte o cheiro de que você gosta e receba sugestões na hora.',chamada:'Toque no mascote, no canto da tela.',chamadaIg:'Acesse o site pelo link da bio.',fig:'consultor',b1:'Quero um perfume doce feminino',b2:'Separei 3 opções para você!'},
 Presente:{titulo:'Vai dar perfume',ouro:'de presente?',linha:'Conte como a pessoa é e a gente ajuda você a escolher.',chamada:'Fale com o consultor ou pelo WhatsApp.',chamadaIg:'Chame no WhatsApp ou acesse o site.',fundo:3,fig:'frasco2',r1:'Rosa',enfeite:'brilhos'},
 Novidade:{titulo:'Chegou o ABU034',ouro:'Oriental baunilha',linha:'Conhaque, canela, baunilha e amêndoa cristalizada.',chamada:'Procure pelo código no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',selo:'NOVO',fundo:4,c1:'ABU034',r1:'Dourado',enfeite:'brilhos'},
-'Perfume com foto':{titulo:'ABU036',ouro:'Inspirado no Il Padrino',linha:'Oriental Amadeirado',chamada:'Procure por ABU036 no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',selo:'NOVO',fundo:'cena',arr:'meio',c1:'ABU036',r1:'Outra cor',k1:'#5a2f16',n1:'Rum, Amaretto',n2:'Âmbar, Sândalo',n3:'Baunilha, Benjoim de Sião',escuro:45,moldura:false,perf:JSON.stringify(['ABU036',['Groselha Preta','Rum','Amaretto','Bergamota'],['Âmbar','Patchouli','Sândalo'],['Baunilha','Benjoim de Sião','Ládano'],'Oriental Amadeirado','Il Padrino'])},
+'Perfume com foto':{titulo:'ABU036',ouro:'',linha:'Oriental Amadeirado',chamada:'Procure por ABU036 no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',selo:'NOVO',fundo:'cena',arr:'meio',c1:'ABU036',r1:'Outra cor',k1:'#5a2f16',n1:'Rum, Amaretto',n2:'Âmbar, Sândalo',n3:'Baunilha, Benjoim de Sião',escuro:45,moldura:false,perf:JSON.stringify(['ABU036',['Groselha Preta','Rum','Amaretto','Bergamota'],['Âmbar','Patchouli','Sândalo'],['Baunilha','Benjoim de Sião','Ládano'],'Oriental Amadeirado','Il Padrino'])},
 Baunilha:{titulo:'Para quem gosta',ouro:'de baunilha',linha:'Perfumes quentes, doces e envolventes.',chamada:'Busque por "baunilha" no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',fundo:4,fig:'frasco2',c1:'ABF103',c2:'ABU034',r1:'Vinho'},
 'Dias quentes':{titulo:'Calor pede',ouro:'perfume fresco',linha:'Cítricos e leves para usar no dia a dia.',chamada:'Busque por "limão" ou "bergamota".',chamadaIg:'Veja no catálogo: link na bio.',fundo:7,r1:'Verde'},
 'Árabes':{titulo:'Intensos e marcantes',ouro:'Conheça os árabes',linha:'Para quem gosta de perfume com presença.',chamada:'Toque em Árabes no catálogo.',chamadaIg:'Veja no catálogo: link na bio.',fundo:1,fig:'frasco2',r1:'Preto',enfeite:'ondas'},
@@ -189,7 +189,7 @@ function noMeio(x,id,sg){const M=MEIO[id],N=notas(),st=id=='st',selo=S.selo.trim
  // frasco (ou outra figura) no meio da foto
  const{its,h,larg,gap,cx,by,fh,cena}=medeFig(id);
  if(its.length){let X=cx-larg/2;const yb=by+(cena?0:S.dy*fh/250);
-  for(const i of its){const w=h*i.width/i.height;if(S.fig!='consultor'){x.save();x.translate(X+w/2,yb-h*.01);x.scale(1,.1);const q=x.createRadialGradient(0,0,0,0,0,w*.7);q.addColorStop(0,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore()}x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}}
+  for(const i of its){const w=h*i.width/i.height;if(S.fig!='consultor'){x.save();x.translate(X+w/2,yb-h*.01);x.scale(1,.1);const q=x.createRadialGradient(0,0,0,0,0,w*.7);q.addColorStop(0,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore();if(!cena){const rh=h*.2,R=cv(Math.ceil(w),Math.ceil(rh)),y=R.getContext('2d');y.save();y.scale(1,-1);y.drawImage(i,0,-h,w,h);y.restore();y.globalCompositeOperation='destination-in';const v=y.createLinearGradient(0,0,0,rh);v.addColorStop(0,'rgba(0,0,0,.34)');v.addColorStop(1,'rgba(0,0,0,0)');y.fillStyle=v;y.fillRect(0,0,w+1,rh+1);x.drawImage(R,X,yb-2)}}x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}}
  // quadro das notas
  if(N.length){const[a,b,w,h]=M.q,cw=w/N.length,li=Math.max(...N.map(n=>n[1].length));x.fillStyle='rgba(38,18,6,.78)';x.beginPath();x.roundRect(a,b,w,h,h*.27);x.fill();x.strokeStyle='#e8bd66';x.lineWidth=3;x.stroke();x.textAlign='center';
   const e=M.p*.8,t=Math.min(M.p,(h-e*1.5-24)/(li*1.3)),y0=b+(h-(e*1.5+li*t*1.3))/2;N.forEach(([nome,v],i)=>{const X=a+cw*(i+.5);x.fillStyle='#f0c56d';x.font=`600 ${e}px Poppins`;x.fillText(nome,X,y0+e);v.forEach((s,j)=>{let p=t;x.font=fonteDe('notas',500,p);const m=x.measureText(s).width;if(m>cw-36)x.font=fonteDe('notas',500,p=p*(cw-36)/m);x.fillStyle='#fff8ea';x.fillText(s,X,y0+e*1.5+t*1.3*(j+.5)+p*.36)});if(i){x.fillStyle='rgba(232,189,102,.6)';x.fillRect(a+cw*i-1,b+18,2,h-36)}})}
@@ -198,7 +198,8 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
  x.clearRect(0,0,W,H);
  const cx=so?W/2:cel?W*.42:W*.62,cy=cel?H*.74:H/2,g=x.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,H)*(cel?.62:.6));g.addColorStop(0,B[1]);g.addColorStop(.42,B[2]);g.addColorStop(1,B[3]);x.fillStyle=g;x.fillRect(0,0,W,H);
  if(cena)desenhaCena(x,id,W,H);
- if(ft){const e=Math.max(W/ft.width,H/ft.height),w=ft.width*e,h=ft.height*e;x.imageSmoothingQuality='high';x.drawImage(ft,(W-w)*S.fx/100,(H-h)*S.fy/100,w,h)}
+ if(ft&&meio)desenhaFoto(x,ft,id,W,H);
+ else if(ft){const e=Math.max(W/ft.width,H/ft.height),w=ft.width*e,h=ft.height*e;x.imageSmoothingQuality='high';x.drawImage(ft,(W-w)*S.fx/100,(H-h)*S.fy/100,w,h)}
  if(pic&&meio){const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);for(const[p,v]of cel?[[0,d],[.2,d*.8],[.36,0],[.68,0],[.85,d*.8],[1,d]]:[[0,d],[.35,d],[.55,0]])q.addColorStop(p,`rgba(0,0,0,${v})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
  else if(ft){const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);q.addColorStop(0,`rgba(0,0,0,${d})`);q.addColorStop(.45,`rgba(0,0,0,${d*.85})`);q.addColorStop(1,`rgba(0,0,0,${so?d*.85:d*.25})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
  let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
@@ -232,9 +233,29 @@ let ped=0;const pinta=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(!im.f
 function recorta(i){const c=cv(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);const w=c.width,h=c.height,d=x.getImageData(0,0,w,h),p=d.data;if(p[3]<20)return apara(c);const r=[p[0],p[1],p[2]],v=new Uint8Array(w*h),q=[];const pe=k=>{if(!v[k]&&Math.max(Math.abs(p[k*4]-r[0]),Math.abs(p[k*4+1]-r[1]),Math.abs(p[k*4+2]-r[2]))<30){v[k]=1;q.push(k)}};
  for(let a=0;a<w;a++){pe(a);pe((h-1)*w+a)}for(let b=0;b<h;b++){pe(b*w);pe(b*w+w-1)}while(q.length){const k=q.pop(),a=k%w;if(a)pe(k-1);if(a<w-1)pe(k+1);if(k>=w)pe(k-w);if(k<w*(h-1))pe(k+w)}
  for(let k=0;k<w*h;k++){if(v[k])p[k*4+3]=0;else{const a=k%w;if((a&&v[k-1])||(a<w-1&&v[k+1])||v[k-w]||v[k+w])p[k*4+3]*=.45}}x.putImageData(d,0,0);return apara(c)}
-function apara(c){const x=c.getContext('2d'),w=c.width,h=c.height,p=x.getImageData(0,0,w,h).data,L=new Uint32Array(h),C=new Uint32Array(w);for(let k=0;k<w*h;k++)if(p[k*4+3]>60){L[k/w|0]++;C[k%w]++}
- // linha ou coluna com só um pontinho perdido não conta como imagem
- const ponta=v=>{const m=Math.max(2,Math.max(...v)*.04);let a=v.findIndex(n=>n>=m),b=v.length-1;while(b>a&&v[b]<m)b--;return[a,b]},[a,e]=ponta(C),[b,f]=ponta(L);if(a<0||b<0)return c;const o=cv(e-a+1,f-b+1);o.getContext('2d').drawImage(c,-a,-b);return o}
+function apara(c){const e=Math.min(1,300/Math.max(c.width,c.height)),w=Math.max(1,Math.round(c.width*e)),h=Math.max(1,Math.round(c.height*e)),q=cv(w,h),y=q.getContext('2d');y.drawImage(c,0,0,w,h);const p=y.getImageData(0,0,w,h).data,v=new Uint8Array(w*h);let B=null;
+ // o maior pedaço inteiro é a figura; o resto (sobra, marca d'água, pontinho) fica de fora
+ for(let k0=0;k0<w*h;k0++){if(v[k0]||p[k0*4+3]<110)continue;const f=[k0];v[k0]=1;let n=0,x0=w,x1=0,y0=h,y1=0;while(f.length){const k=f.pop(),X=k%w,Y=k/w|0;n++;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;for(const[j,ok]of[[k-1,X>0],[k+1,X<w-1],[k-w,Y>0],[k+w,Y<h-1]])if(ok&&!v[j]&&p[j*4+3]>=110){v[j]=1;f.push(j)}}if(!B||n>B[0])B=[n,x0,y0,x1,y1]}
+ if(!B)return c;const X=Math.max(0,B[1]/e-1|0),Y=Math.max(0,B[2]/e-1|0),W=Math.min(c.width-X,Math.ceil((B[3]-B[1]+1)/e)+2),H=Math.min(c.height-Y,Math.ceil((B[4]-B[2]+1)/e)+2),o=cv(W,H);o.getContext('2d').drawImage(c,-X,-Y);return o}
+/* acha onde estão os ingredientes na foto de fundo (tudo de 0 a 1): topo, base e o centro do espaço vazio */
+function olhaFoto(c){const w=200,h=Math.max(20,Math.round(c.height*200/c.width)),q=cv(w,h),x=q.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,w,h);const p=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h),l=k=>Math.max(p[k*4],p[k*4+1],p[k*4+2]);
+ for(let y=1;y<h-1;y++)for(let X=1;X<w-1;X++){const k=y*w+X;g[k]=Math.abs(l(k+1)-l(k-1))+Math.abs(l(k+w)-l(k-w))}
+ const o=[...g].sort((a,b)=>a-b),lim=Math.max(26,o[o.length*.97|0]*.4),L=Array(h).fill(0),C=Array(w).fill(0);for(let k=0;k<w*h;k++)if(g[k]>lim){L[k/w|0]++;C[k%w]++}
+ let t=L.findIndex(n=>n>=4),b=h-1;while(b>t&&L[b]<4)b--;if(t<0||b-t<h*.12)return null;
+ const m=Math.max(2,(b-t)*.05),ini=C.findIndex(n=>n>=m);let fim=w-1;while(fim>ini&&C[fim]<m)fim--;let mel=[0,0];for(let X=ini,a=-1;X<=fim;X++){if(C[X]<m){if(a<0)a=X}else{if(a>=0&&X-a>mel[1]-mel[0])mel=[a,X];a=-1}}
+ return{t:t/h,b:(b+1)/h,meio:mel[1]-mel[0]>w*.06?(mel[0]+mel[1])/2/w:null}}
+const olhadas=new WeakMap,olha=c=>{if(!olhadas.has(c))olhadas.set(c,olhaFoto(c));return olhadas.get(c)};
+/* foto de fundo com o frasco no meio: os ingredientes inteiros, apoiados na altura da base do frasco */
+const PISO={pc:548,ce:950,po:1064,st:1294};
+function desenhaFoto(x,c,id,W,H){const o=olha(c)||{t:.35,b:.72,meio:null},[cx]=MEIO[id].fr,pc=id=='pc';
+ let e=W/c.width;if(pc)e=Math.max(Math.min(e,(PISO.pc-14)/((o.b-o.t)*c.height)),W*.45/c.width);
+ const w=c.width*e,h=c.height*e,meio=o.meio??(pc?.68:.5);let X=pc?cx-meio*w:0,Y=PISO[id]-o.b*h;if(pc&&w>=W)X=Math.min(0,Math.max(W-w,X));if(pc&&o.meio==null&&w<W)X=W-w;
+ X-=(S.fx-50)*6;Y-=(S.fy-50)*4;
+ // o que a foto não cobre: o tom do fundo dela em cada altura (o ponto mais escuro, sem os ingredientes)
+ const q=cv(40,24),y=q.getContext('2d');y.drawImage(c,0,0,40,24);const p=y.getImageData(0,0,40,24).data,g=x.createLinearGradient(0,Y,0,Y+h);for(let i=0;i<24;i++){const l=[];for(let j=0;j<40;j++){const k=(i*40+j)*4;l.push([p[k]+p[k+1]+p[k+2],p[k],p[k+1],p[k+2]])}l.sort((a,b)=>a[0]-b[0]);const m=l[10];g.addColorStop((i+.5)/24,`rgb(${m[1]},${m[2]},${m[3]})`)}x.imageSmoothingQuality='high';x.fillStyle=g;x.fillRect(0,0,W,H);
+ const f=cv(Math.ceil(w),Math.ceil(h)),z=f.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(c,0,0,f.width,f.height);z.globalCompositeOperation='destination-out';
+ const some=(a,b,c1,d,R)=>{const g=z.createLinearGradient(a,b,c1,d);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');z.fillStyle=g;z.fillRect(...R)},m=pc?190:170,F=f.width,G=f.height;
+ if(X>0)some(0,0,m,0,[0,0,m,G]);if(X+w<W-1)some(F,0,F-m,0,[F-m,0,m,G]);if(Y>0)some(0,0,0,m,[0,0,F,m]);if(Y+h<H-1)some(0,G,0,G-m,[0,G-m,F,m]);x.drawImage(f,X,Y)}
 async function le(inp,max){const a=inp.files[0];if(!a)return null;const u=URL.createObjectURL(a);try{const i=await img(u),e=Math.min(1,max/Math.max(i.width,i.height)),c=cv(Math.round(i.width*e),Math.round(i.height*e));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}catch{$('aviso').textContent='Não consegui abrir essa imagem. Use PNG, JPG ou WEBP.';return null}finally{URL.revokeObjectURL(u)}}
 const vaza=c=>c.getContext('2d').getImageData(0,0,1,1).data[3]<20;
 const usa=()=>{minha=minhaOrig&&(S.recorta||vaza(minhaOrig)?recorta(minhaOrig):minhaOrig);corMinha=minha?corDaImagem(minha):'';pinta()};
@@ -252,7 +273,7 @@ const semFoto=()=>{foto=foto2=null;$('foto').value=$('foto2').value=''};
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.id=='corFundo'){S.fundo='cor';semFoto();marca()}else if(/^r\d$/.test(t.id)||t.id=='arr')marca();else if(/^n\d$/.test(t.id)){opcoes();pinta()}else t.id=='recorta'?usa():pinta()});
 $('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.o){lugar=d.o;letras2();$('lugares').querySelector('[aria-pressed=true]').focus()}else if('l'in d){const l=letra();if(d.l)l[lugar]=d.l;else delete l[lugar];S.letras=Object.keys(l).length?JSON.stringify(l):'';letras2();$('fontes').querySelector('[aria-pressed=true]').focus();pinta()}else if(b.id=='semletra'){S.letras='';letras2();pinta()}else if(d.m){S={...PAD,...MODELOS[d.m],letras:S.letras};semFoto();tela()}else if(d.f){S.fundo=/^\d+$/.test(d.f)?+d.f:d.f;semFoto();if(d.f=='cena'&&!S.fig.startsWith('frasco')&&S.fig!='minha')S.fig='frasco1';marca()}else if(d.g){S.fig=d.g;if(d.g=='nada'&&S.fundo=='cena')S.fundo=4;marca()}else if(b.id=='semfoto'){semFoto();marca()}else if(d.cod)escolhe(d.cod);else if(d.nota)troca(+d.n,d.nota);else if(b.id=='gptpe')pede(0);else if(b.id=='gptpc')pede(1)});
-for(const i of['foto','foto2'])$(i).addEventListener('change',async e=>{const c=await le(e.target,2600);if(c){if(i=='foto')foto=c;else foto2=c;marca()}});
+for(const i of['foto','foto2'])$(i).addEventListener('change',async e=>{const c=await le(e.target,2600);if(c){if(i=='foto')foto=c;else foto2=c;S.fx=S.fy=50;tela()}});
 
 /* ---- perfume da planilha PEFUMES: só leitura, pelo mesmo endereço que o site usa ---- */
 const CATALOGO='https://script.google.com/macros/s/AKfycbwbLE6xVmi_JHqb_HMYpisXcCViAUtUbzJYmDrbbT8R4qWTImVhHqoTTYNkTAnekV1C/exec';
@@ -272,7 +293,7 @@ function mostra(){const q=semAc($('busca').value).trim().split(/\s+/).filter(Boo
  $('lista').innerHTML=a.map(p=>`<button type="button" data-cod="${esc(p.cod)}"><b>${esc(p.cod)}</b> ${esc(p.nome)}<br><small>${esc([p.casa,p.gen,p.disp].filter(Boolean).join(' · '))}</small></button>`).join('')||'<small>Nenhum perfume com esse nome ou código.</small>'}
 $('busca').addEventListener('focus',busca);$('busca').addEventListener('input',()=>{busca();mostra()});
 function escolhe(cod){const p=PERF.find(v=>v.cod==cod);if(!p)return;const quente=/^(orient|ambar)/.test(semAc(p.fam))&&!/floral|fougere/.test(semAc(p.fam)),ft=foto||foto2;
- Object.assign(S,{titulo:p.cod,ouro:p.nome?'Inspirado no '+p.nome:'',linha:p.fam,chamada:`Procure por ${p.cod} no catálogo.`,chamadaIg:'Veja no catálogo: link na bio.',selo:p.novo?'NOVO':'',c1:p.cod,b1:'',b2:'',arr:'meio',perf:JSON.stringify([p.cod,...p.notas,p.fam,p.nome])});
+ Object.assign(S,{titulo:p.cod,ouro:'',linha:p.fam,chamada:`Procure por ${p.cod} no catálogo.`,chamadaIg:'Veja no catálogo: link na bio.',selo:p.novo?'NOVO':'',c1:p.cod,b1:'',b2:'',arr:'meio',perf:JSON.stringify([p.cod,...p.notas,p.fam,p.nome])});
  [1,2,3].forEach(i=>S['n'+i]=p.notas[i-1].slice(0,2).join(', '));if(S.fig!='minha')S.fig='frasco1';if(!ft){S.fundo=quente?'cena':'auto';S.escuro=45;S.moldura=!quente}
  $('busca').value='';mostra();tela();avisa('avisoP',`${p.cod} pronto. Confira as notas e a cor do rótulo.${p.disp?' Atenção: está "'+p.disp+'" na planilha.':''}${!p.notas.some(v=>v.length)?' Não encontrei as notas dele: escreva nos campos.':''}`)}
 const perf=()=>{try{const p=JSON.parse(S.perf);if(Array.isArray(p)&&p.length==6&&p.slice(1,4).every(Array.isArray))return p}catch{}return null},doCampo=i=>S['n'+i].split(',').map(limpo).filter(Boolean);
@@ -297,7 +318,7 @@ ${deitada?`- O lado esquerdo inteiro (metade da foto) fica vazio: só fundo escu
 
 Não coloque: frasco, vidro de perfume, embalagem, texto, letra, número, logo, moldura ou pessoa.`}
 async function pede(d){const t=pedido(d),c=$('pedido');c.value=t;c.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{c.focus();c.select();try{ok=document.execCommand('copy')}catch{}}avisa('avisoG',ok?'Pedido copiado. Agora cole no GPT.':'Selecione o texto abaixo e copie com Ctrl+C.')}
-$('img').addEventListener('change',async e=>{const c=await le(e.target,1400);if(c){minhaOrig=c;usa()}});
+$('img').addEventListener('change',async e=>{const c=await le(e.target,1400);if(c){minhaOrig=c;S.tf=100;S.dy=0;tela();usa()}});
 let baixa=null;window.claude?.use?.('downloads').then(d=>baixa=d).catch(()=>{});
 for(const [b,c,n] of[['bpc','pc','computador'],['bce','ce','celular'],['bpo','po','post'],['bst','st','stories']])$(b).addEventListener('click',()=>{desenha($(c),c);$(c).toBlob(async d=>{const a=$('aviso');if(!baixa){a.textContent='Clique com o botão direito na imagem e escolha "Salvar imagem como".';return}try{await baixa.save({filename:`${slug(S.titulo+' '+S.ouro)}-${n}.png`,data:d});a.textContent=`Pronto: imagem de ${n} salva.`}catch{a.textContent='A imagem não foi salva. Tente de novo ou clique com o botão direito nela e salve.'}},'image/png')});
 
