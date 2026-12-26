@@ -27,7 +27,7 @@ figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
 #aviso{font-weight:500;min-height:1.5em}ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#ver{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto}}
 </style>
-<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 17h30</p></div></header>
+<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 17h45</p></div></header>
 <main>
 <section id="ver" aria-label="Prévia do banner">
  <figure><canvas id="pc" width="2048" height="576" role="img" aria-label="Prévia do banner de computador"></canvas><figcaption>Computador, 2048 x 576</figcaption></figure>
@@ -176,7 +176,7 @@ po:{tx:560,ty:52,ta:262,tl:830,h:116,fr:[540,992,650],lf:930,q:[60,1076,960,158]
 st:{tx:540,ty:215,ta:330,tl:930,h:128,fr:[540,1262,692],lf:960,q:[70,1306,940,160],p:36,cena:[1.2,-108,-97]}};
 /* figura do meio e a largura dela. Sem imagem escolhida, entra o frasco do montador */
 function medeFig(id){const M=MEIO[id];let its=[];if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha')its=[minha||frasco(S.c1.trim().toUpperCase(),corRot(1))];else if(S.fig.startsWith('frasco'))its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),corRot(n)));
- const cena=S.fundo=='cena'&&!foto&&!foto2,ff=cena?Math.max(1,S.tf/100):S.tf/100,rz=its.reduce((a,i)=>a+i.width/i.height,0),gap=26,[cx,by,fh]=M.fr,h=its.length?Math.min(fh*ff,(M.lf-gap*(its.length-1))/rz):0;return{its,h,larg:h*rz+gap*(its.length-1),gap,cx,by,fh,cena}}
+ const cena=S.fundo=='cena'&&!foto&&!foto2,ff=cena?Math.max(1,S.tf/100):S.tf/100,rz=its.reduce((a,i)=>a+i.width/i.height,0),gap=26,[c0,by,fh]=M.fr,ft=id=='pc'&&(foto2||foto),cx=ft?encaixe(ft,id,2048,576).cx:c0,h=its.length?Math.min(fh*ff,(M.lf-gap*(its.length-1))/rz):0;return{its,h,larg:h*rz+gap*(its.length-1),gap,cx,by,fh,cena}}
 /* cenário pronto: o vão do meio tem a largura do frasco antigo. Frasco mais estreito: os dois lados chegam mais perto dele */
 function desenhaCena(x,id,W,H){const i=id=='pc'?im.cenaPc:im.cenaPe,[e,a,b]=MEIO[id].cena,{larg,cx}=medeFig(id),vao=(id=='pc'?137:158)*e,novo=larg?Math.min(vao,Math.max(larg*.485,vao*.3)):vao,alt=i.height*e,s1=(cx-vao-a)/e,s2=(cx+vao-a)/e,sx=Math.max(0,-a/e),fim=Math.min(i.width,(W-a)/e),x0=a+sx*e,x3=a+fim*e;x.imageSmoothingQuality='high';
  if(vao-novo<1){x.drawImage(i,a,b,i.width*e,alt)}else{x.drawImage(i,s1,0,s2-s1,i.height,cx-novo-1,b,2*novo+2,alt);x.drawImage(i,sx,0,s1-sx,i.height,x0,b,cx-novo-x0,alt);x.drawImage(i,s2,0,fim-s2,i.height,cx+novo,b,x3-cx-novo,alt)}
@@ -184,7 +184,7 @@ function desenhaCena(x,id,W,H){const i=id=='pc'?im.cenaPc:im.cenaPe,[e,a,b]=MEIO
 function noMeio(x,id,sg){const M=MEIO[id],N=notas(),st=id=='st',selo=S.selo.trim().toUpperCase(),som=(b=12)=>{x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=b};let ty=M.ty,ta=M.ta;
  if(st&&selo){ty+=98;ta-=98}
  const T=[['titulo','700','Playfair',M.h,1.1,'#f0c56d'],['ouro','700','Playfair',M.h*.44,1.25,'#fff8ea'],['linha','500','Poppins',M.h*.29,1.35,'#f5d695']];let k=S.tl/100,L,alt;
- for(;;k*=.96){L=[];alt=0;let largo=false;for(const[i,ps,fa,tam,ent,cor]of T){const s=S[i].trim();if(!s)continue;x.font=fonteDe(i,ps,tam*k,fa);for(const t of quebra(x,s,M.tl)){if(x.measureText(t).width>M.tl)largo=true;L.push([t,x.font,cor,alt+tam*k*(ent/2+.33),tam*k,i]);alt+=tam*k*ent}alt+=M.h*.07}if((alt<=ta&&!largo)||k<.35)break}
+ for(;;k*=.96){L=[];alt=0;let largo=false;const tl=st&&selo?800:M.tl;for(const[i,ps,fa,tam,ent,cor]of T){const s=S[i].trim();if(!s)continue;x.font=fonteDe(i,ps,tam*k,fa);for(const t of quebra(x,s,tl)){if(x.measureText(t).width>tl)largo=true;L.push([t,x.font,cor,alt+tam*k*(ent/2+.33),tam*k,i]);alt+=tam*k*ent}alt+=M.h*.07}if((alt<=ta&&!largo)||k<.35)break}
  x.save();som();x.textAlign='center';const y0=ty+Math.max(0,(ta-alt)/(st?2:3));for(const[t,f,cor,y,tam,i]of L){x.font=f;x.fillStyle=cor;if(i=='titulo'){const q=x.createLinearGradient(0,y0+y-tam*.75,0,y0+y+tam*.1);q.addColorStop(0,'#fff0b8');q.addColorStop(.5,'#ecb651');q.addColorStop(1,'#c4852a');x.fillStyle=q}x.fillText(t,M.tx,y0+y)}x.restore();
  // frasco (ou outra figura) no meio da foto
  const{its,h,larg,gap,cx,by,fh,cena}=medeFig(id);
@@ -208,14 +208,14 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
  if(S.moldura){x.strokeStyle=lt?'rgba(143,90,12,.5)':'rgba(217,174,90,.55)';x.lineWidth=2;x.beginPath();x.roundRect(23,23,W-46,H-46,22);x.stroke()}
  // texto
  let fim,Y=0;const selo=S.selo.trim().toUpperCase(),pilula=id=='st',sg=pilula&&S.baixo=='link';if(cel){Y=cel.y;
-  if(selo&&!pilula)Y+=62;if(selo&&pilula){x.font='600 46px Poppins';const w=Math.min(x.measureText(selo).width+80,700);x.fillStyle='#f0c56d';x.beginPath();x.roundRect(W/2-w/2,Y,w,78,39);x.fill();x.fillStyle='#2b1c02';x.textAlign='center';x.fillText(selo,W/2,Y+55);Y+=112}}
+  if(selo&&!pilula)Y+=62;if(selo&&pilula)Y+=150}
  // Stories: a chamada vai embaixo, num botão grande; ou uma seta e o lugar livre para a figurinha de link
  if(pilula){const f=sg?'Toque no link':S.chamadaIg.trim().replace(/\.$/,'');x.textAlign='center';let tam=sg?62:58;x.font=fonteDe('chamada',600,tam);const m=x.measureText(f).width;if(m>800)x.font=fonteDe('chamada',600,tam=tam*800/m);const w=x.measureText(f).width+110;
   if(sg){x.fillStyle=ouro;x.fillText(f,W/2,1535);x.strokeStyle=ouro;x.lineWidth=9;x.lineCap=x.lineJoin='round';x.beginPath();for(const y of[1566,1592]){x.moveTo(W/2-34,y);x.lineTo(W/2,y+26);x.lineTo(W/2+34,y)}x.stroke()}
   else if(f){x.fillStyle=lt?'#8f5a0c':'#f0c56d';x.beginPath();x.roundRect(W/2-w/2,1490,w,136,68);x.fill();x.fillStyle=lt?'#fff':'#2b1c02';x.fillText(f,W/2,1558+tam*.35)}}
  if(meio)noMeio(x,id,sg);
  else if(so)texto(x,{x:W/2,y:cel?(Y+H-cel.pe)/2:H/2,meio:1,c:1,l:cel?920:1500,a:cel?H-cel.pe-Y-60:H-120,h:pilula?130:cel?100:92,p:pilula?58:cel?46:40,ouro,tinta,ig:cel&&cel.ig,st:pilula});
- else if(cel)fim=texto(x,{x:W/2,y:Y,c:1,l:pilula?960:920,a:id=='ce'?cel.a-(Y-cel.y):cel.a-(Y-cel.y)*.35,h:pilula&&N.length?88:cel.h,p:cel.p,ouro,tinta,ig:cel.ig,st:pilula});
+ else if(cel)fim=texto(x,{x:W/2,y:Y,c:1,l:pilula?selo?740:960:920,a:id=='ce'?cel.a-(Y-cel.y):cel.a-(Y-cel.y)*.35,h:pilula&&N.length?88:cel.h,p:cel.p,ouro,tinta,ig:cel.ig,st:pilula});
  else texto(x,{x:150,y:H/2,meio:1,l:850,a:460,h:76,p:34,ouro,tinta});
  // figura
  if(!so&&!meio){const z=cel?{x:pilula?45:60,y:Math.max(fim+(cel.ig?44:30),pilula&&N.length?600:cel.fig),w:pilula?990:960}:{x:1020,y:42,w:880};z.h=(cel?H-cel.pe:H-42)-z.y;const zb=N.length?(pilula?490:cel?470:430):bal?(pilula?484:cel?432:400):0,junto=S.fig=='consultor'&&pilula?-8:28,ff=S.tf/100;let its;
@@ -226,7 +226,7 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
   if(N.length){const X=z.x+z.w-zb+14,l=zb-24,b=[];let t=pilula?48:cel?45:38;for(;;t*=.95){b.length=0;x.font=fonteDe('notas',500,t);for(const[a,v]of N)b.push([a,quebra(x,ee(v),l)]);if(t<20||(b.every(v=>v[1].every(s=>x.measureText(s).width<=l))&&b.reduce((a,v)=>a+t+v[1].length*t*1.25,0)+(b.length-1)*t*1.3<z.h*.96))break}
    const e=t*.68,alt=b.reduce((a,v)=>a+e*1.5+v[1].length*t*1.25,0)+(b.length-1)*t*1.3;let y=z.y+(z.h-alt)/2;x.textAlign='left';b.forEach(([a,ls],i)=>{x.font=`600 ${e}px Poppins`;x.fillStyle=ouro;x.fillText(a,X,y+e);y+=e*1.5;x.font=fonteDe('notas',500,t);x.fillStyle=tinta;for(const s of ls){x.fillText(s,X,y+t);y+=t*1.25}if(i<b.length-1){x.globalAlpha=.45;x.fillStyle=ouro;x.fillRect(X,y+t*.72,l,2);x.globalAlpha=1;y+=t*1.3}})}
   else if(bal){const t=pilula?41:cel?37:34,bs=[[S.b1.trim(),'#fff','#12343a',1],[S.b2.trim(),'#f0c56d','#2b1c02',0]].filter(b=>b[0]);x.$so=1;const hs=bs.map(b=>balao(x,b[0],0,0,t,zb));x.$so=0;let y=z.y+(z.h-hs.reduce((a,b)=>a+b,0)-28*(bs.length-1))/2;bs.forEach((b,i)=>{balao(x,b[0],z.x+z.w-zb,y,t,zb,b[1],b[2],b[3]);y+=hs[i]+28})}}
- const se=pilula?'':selo;if(se){x.save();x.translate(meio?108:W-108,108);x.rotate(meio?-Math.PI/4:Math.PI/4);const q=x.createLinearGradient(-200,0,200,0);q.addColorStop(0,'#d9a441');q.addColorStop(.5,'#ffe29a');q.addColorStop(1,'#d9a441');x.fillStyle=q;x.fillRect(-220,-30,440,60);x.fillStyle='#2b1c02';x.textAlign='center';let p=38;x.font=`600 ${p}px Poppins`;const m=x.measureText(se).width;if(m>210)x.font=`600 ${p=p*210/m}px Poppins`;x.fillText(se,0,p*.35);x.restore()}}
+ const se=selo;if(se){x.save();const[a,b]=pilula?[128,322]:[108,108];x.translate(meio?a:W-a,b);x.rotate(meio?-Math.PI/4:Math.PI/4);if(pilula)x.scale(1.25,1.25);const v=pilula?330:200,q=x.createLinearGradient(-v,0,v,0);q.addColorStop(0,'#d9a441');q.addColorStop(.5,'#ffe29a');q.addColorStop(1,'#d9a441');x.fillStyle=q;x.fillRect(-340,-30,680,60);x.fillStyle='#2b1c02';x.textAlign='center';let p=38;x.font=`600 ${p}px Poppins`;const m=x.measureText(se).width;if(m>210)x.font=`600 ${p=p*210/m}px Poppins`;x.fillText(se,0,p*.35);x.restore()}}
 
 let ped=0;const pinta=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(!im.frasco||!im.cenaPe||!im.cenaPc)return;for(const i of['pc','ce','po','st'])desenha($(i),i);try{localStorage.setItem('abMontador',JSON.stringify(S))}catch{}})};
 /* tira o fundo liso a partir das beiradas */
@@ -247,10 +247,10 @@ function olhaFoto(c){const w=200,h=Math.max(20,Math.round(c.height*200/c.width))
 const olhadas=new WeakMap,olha=c=>{if(!olhadas.has(c))olhadas.set(c,olhaFoto(c));return olhadas.get(c)};
 /* foto de fundo com o frasco no meio: os ingredientes inteiros, apoiados na altura da base do frasco */
 const PISO={pc:548,ce:950,po:1064,st:1294};
-function desenhaFoto(x,c,id,W,H){const o=olha(c)||{t:.35,b:.72,meio:null},[cx]=MEIO[id].fr,pc=id=='pc';
- let e=W/c.width;if(pc)e=Math.max(Math.min(e,(PISO.pc-14)/((o.b-o.t)*c.height)),W*.45/c.width);
- const w=c.width*e,h=c.height*e,meio=o.meio??(pc?.68:.5);let X=pc?cx-meio*w:0,Y=PISO[id]-o.b*h;if(pc&&w>=W)X=Math.min(0,Math.max(W-w,X));if(pc&&o.meio==null&&w<W)X=W-w;
- X-=(S.fx-50)*6;Y-=(S.fy-50)*4;
+function encaixe(c,id,W,H){const o=olha(c)||{t:.35,b:.72,meio:null},cx=MEIO[id].fr[0],pc=id=='pc',larga=pc&&c.width/c.height>2.2;let e=W/c.width;if(larga)e=Math.max(e,H/c.height);else if(pc)e=Math.max(Math.min(e,(PISO.pc-14)/((o.b-o.t)*c.height)),W*.45/c.width);
+ const w=c.width*e,h=c.height*e,meio=o.meio??(pc?.68:.5);let X=pc?cx-meio*w:0,Y=PISO[id]-o.b*h;if(pc&&w>=W)X=Math.min(0,Math.max(W-w,X));if(pc&&o.meio==null&&w<W)X=W-w;X-=(S.fx-50)*(larga?0:6);if(larga&&(o.b-o.t)*h>PISO.pc-10)Y=(H-(o.t+o.b)*h)/2;Y-=(S.fy-50)*4;if(pc&&h>=H)Y=Math.min(0,Math.max(H-h,Y));
+ return{w,h,X,Y,cx:larga?Math.min(1800,Math.max(1130,X+meio*w)):cx}}
+function desenhaFoto(x,c,id,W,H){const pc=id=='pc',{w,h,X,Y}=encaixe(c,id,W,H);
  // o que a foto não cobre: o tom do fundo dela em cada altura (o ponto mais escuro, sem os ingredientes)
  const q=cv(40,24),y=q.getContext('2d');y.drawImage(c,0,0,40,24);const p=y.getImageData(0,0,40,24).data,g=x.createLinearGradient(0,Y,0,Y+h);for(let i=0;i<24;i++){const l=[];for(let j=0;j<40;j++){const k=(i*40+j)*4;l.push([p[k]+p[k+1]+p[k+2],p[k],p[k+1],p[k+2]])}l.sort((a,b)=>a[0]-b[0]);const m=l[10];g.addColorStop((i+.5)/24,`rgb(${m[1]},${m[2]},${m[3]})`)}x.imageSmoothingQuality='high';x.fillStyle=g;x.fillRect(0,0,W,H);
  const f=cv(Math.ceil(w),Math.ceil(h)),z=f.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(c,0,0,f.width,f.height);z.globalCompositeOperation='destination-out';
@@ -308,10 +308,12 @@ A foto é só o cenário. Depois eu vou colocar um frasco de perfume por cima, e
 Ingredientes: ${n.length?n.join(', '):'[escreva aqui as notas do perfume]'}. Mostre só esses. Se algum não tiver forma própria (âmbar, almíscar, acordes), mostre como resina, cristal ou tecido, ou deixe de fora.${f?`\nEstilo do perfume: ${f}. Use luz e cores que combinem com esse estilo.`:''}
 
 Como arrumar:
-${deitada?`- O lado esquerdo inteiro (metade da foto) fica vazio: só fundo escuro e desfocado.
-- No lado direito, os ingredientes ficam sobre uma mesa, em dois grupos: um à esquerda e outro à direita de um espaço VAZIO. O centro desse espaço fica a 68% da largura, e ele tem 1/7 da largura da foto.
-- Os grupos ficam perto do espaço vazio, um de cada lado, sem encostar na beirada direita.
-- Todos os ingredientes aparecem INTEIROS e pequenos, lado a lado, sem empilhar. Deixe uma folga em cima e embaixo: nada encosta nas beiradas.`:`- Os ingredientes ficam sobre uma mesa, em dois grupos: um à esquerda e outro à direita. O meio fica VAZIO, com 1/3 da largura.
+${deitada?`- É um cenário completo, DE PONTA A PONTA: a mesa e o fundo desfocado ocupam a foto inteira, inclusive o lado esquerdo e a beirada direita. Nada de área preta ou lisa.
+- O fundo tem luzes suaves desfocadas na foto toda, também no lado esquerdo, com clima de foto de perfume de luxo.
+- Lado esquerdo (45% da foto): só a mesa e o fundo desfocado, um pouco mais escuros, sem nenhum ingrediente. Ali vai entrar texto.
+- Lado direito: os ingredientes ficam sobre a mesa em dois grupos, com um espaço VAZIO entre eles. O centro desse espaço fica a 68% da largura, e ele tem 1/7 da largura da foto. O grupo da direita vai até perto da beirada.
+- Os ingredientes aparecem inteiros, entre 15% e 85% da altura.
+- Câmera de frente, na altura da mesa, não de cima.`:`- Os ingredientes ficam sobre uma mesa, em dois grupos: um à esquerda e outro à direita. O meio fica VAZIO, com 1/3 da largura.
 - Os ingredientes ficam só entre 40% e 65% da altura, contando de cima. Nenhum fica mais embaixo do que isso.
 - O terço de cima é só fundo escuro e desfocado. O terço de baixo é só a mesa vazia, também escura.
 - Todos aparecem INTEIROS, com uma folga dos dois lados: nada encosta nas beiradas da foto.`}
