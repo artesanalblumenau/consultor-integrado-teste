@@ -257,6 +257,8 @@ function doGet() {
   try {
     const banners = lerAbaBanners_();
     if (banners) resposta.banners = banners.map(function (b) { return { lugar: b.lugar, inicio: b.inicio, fim: b.fim, situacao: b.situacao, fora: b.fora }; });
+    const segundos = lerSegundosDosBanners_();
+    if (segundos) resposta.bannerSegundos = segundos;
   } catch (e) { /* o site fica com os banners de sempre */ }
 
   return ContentService
@@ -1036,6 +1038,8 @@ const LINHA_TITULOS_BANNERS = 3;
 const PRIMEIRA_LINHA_BANNERS = 5;
 const QUANTOS_BANNERS = 10;
 const LINHA_BANNERS_DE_DATA = 16;
+const TITULO_SEGUNDOS = "Segundos de cada banner";   // F1; o número fica na H1 e o aviso na H2 (Luciano 26/12)
+const SEGUNDOS_DE_SEMPRE = 6, SEGUNDOS_MINIMO = 3, SEGUNDOS_MAXIMO = 20;
 const TITULO_FORA = "Fora das datas";
 const FORA_DAS_DATAS = ["Fica o de sempre", "Não aparece"];
 const BANNERS_DE_SEMPRE = ["Consultar o catálogo (barra de busca)", "Como comprar em 3 passos", "Perfume ABF103 (Oriental Floral)",
@@ -1064,15 +1068,26 @@ function lerAbaBanners_() {
   });
 }
 
+// Quantos segundos cada banner fica na tela (o mesmo para todos). Em branco ou fora de 3 a 20 → 0, e o site usa 6.
+function lerSegundosDosBanners_() {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_BANNERS);
+  if (!aba || !temSegundos_(aba)) return 0;
+  const n = Number(textoDosSegundos_(aba).replace(",", "."));
+  return n >= SEGUNDOS_MINIMO && n <= SEGUNDOS_MAXIMO ? n : 0;
+}
+function temSegundos_(aba) { return String(aba.getRange(1, 6).getDisplayValue()).trim() === TITULO_SEGUNDOS; }
+function textoDosSegundos_(aba) { return String(aba.getRange(1, 8).getDisplayValue()).trim(); }
+
 // Cria a aba ou arruma a que existe. O que ele escreveu (nomes, datas, situação) nunca é trocado.
 function prepararAbaBanners() {
   const planilha = SpreadsheetApp.getActiveSpreadsheet();
   const antes = lerAbaBanners_() || [];
   let aba = planilha.getSheetByName(ABA_BANNERS);
+  const segundos = lerSegundosDosBanners_() || SEGUNDOS_DE_SEMPRE;
   if (!aba) aba = planilha.insertSheet(ABA_BANNERS, planilha.getSheets().length);   // no fim: a 1ª aba continua sendo a do site
 
   aba.getRange(1, 1, 4, 8).setValues([
-    ["BANNERS DO SITE", "Todos podem ter Início e Fim. A imagem vai pela ADM AB, menu 9, Banner (o mesmo número da linha)", "", "", "", "", "", ""],
+    ["BANNERS DO SITE", "Todos podem ter Início e Fim. A imagem vai pela ADM AB, menu 9, Banner (o mesmo número da linha)", "", "", "", TITULO_SEGUNDOS, "", segundos],
     ["", "Sem data = fica no ar sempre. Para ver antes dos clientes: endereço do site + /?banners=previa", "", "", "", "", "", ""],
     ["Banner", "Banner de sempre", "Banner novo", "Início", "Fim", "Situação", TITULO_FORA, "Aviso"],
     ["Número (não mudar)", "Nome só para você se localizar", "O que você mandou pelo menu 9. Nome só para você se localizar", "Primeiro dia. Pode digitar sem barra: 10012027",
@@ -1093,6 +1108,10 @@ function prepararAbaBanners() {
   aba.getRange(PRIMEIRA_LINHA_BANNERS, 7, QUANTOS_BANNERS, 1)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(FORA_DAS_DATAS, true).build());
 
+  aba.getRange(1, 8).setNumberFormat("General").setHorizontalAlignment("left").setFontWeight("bold")
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(SEGUNDOS_MINIMO, SEGUNDOS_MAXIMO).setAllowInvalid(true)
+      .setHelpText("Só o número, de " + SEGUNDOS_MINIMO + " a " + SEGUNDOS_MAXIMO + ". Vale para todos os banners.").build());
+  aba.getRange(1, 6).setFontWeight("bold");
   aba.getRange(1, 1).setFontWeight("bold");
   aba.getRange(LINHA_TITULOS_BANNERS, 1, 1, 8).setFontWeight("bold");
   aba.getRange(LINHA_TITULOS_BANNERS + 1, 1, 1, 8).setFontStyle("italic").setFontColor("#777777").setWrap(true);
@@ -1121,6 +1140,11 @@ function conferirBanners() {
   const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_BANNERS);
   if (!aba || !abaBannersNova_(aba)) return;
   const hoje = new Date();
+  if (temSegundos_(aba)) {
+    const s = lerSegundosDosBanners_();
+    aba.getRange(2, 8).setValue(s ? "OK: cada banner fica " + String(s).replace(".", ",") + " segundos. Muda no site em alguns minutos."
+      : (textoDosSegundos_(aba) ? "Escreva só um número, de " + SEGUNDOS_MINIMO + " a " + SEGUNDOS_MAXIMO + ". Enquanto isso" : "Em branco") + ": o site usa " + SEGUNDOS_DE_SEMPRE + " segundos.");
+  }
   lerAbaBanners_().forEach(function (b) { aba.getRange(b.linha, 8).setValue(avisoDoBanner_(b, hoje)); });
 
   // Embaixo: os banners de data, copiados da aba Temas (só para ver).

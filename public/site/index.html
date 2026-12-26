@@ -1121,12 +1121,13 @@
       async function abBannerSearch(img){
         if (img.dataset.bannerSearching === '1') return;
         img.dataset.bannerSearching = '1';
-        const current = img.currentSrc || img.src || '';
+        const current = img.currentSrc || img.src || '', pedido = img.getAttribute('src');
         const base = current.replace(/[^\/]*$/, '');
         const list = abBannerCandidates(base, img.dataset.bannerSlot, bannerMobileQuery.matches).filter(url => url !== current);
         const results = await Promise.all(list.map(abBannerProbe));
         const found = list[results.indexOf(true)];
         img.dataset.bannerSearching = '';
+        if (img.getAttribute('src') !== pedido) return; // o banner novo entrou enquanto procurava (o antigo foi apagado)
         if (!found) { abBannerFailed(img); return; }
         const source = img.parentElement && img.parentElement.querySelector('source');
         if (source) source.remove();
@@ -1145,14 +1146,15 @@
           abBannerRemove(img.closest('.ab-banner-slide'));
         });
       });
-      let active = 0, timer = null;
+      let active = 0, timer = null, segundos = 6; // tempo de cada banner: aba Banners, H1 (Luciano 26/12); 6 = o de sempre
       function show(index){
         active = (index + slides.length) % slides.length;
         slides.forEach((slide,i)=>{slide.classList.toggle('is-active',i===active);slide.setAttribute('aria-hidden',i===active?'false':'true');});
         dots.forEach((dot,i)=>{dot.classList.toggle('is-active',i===active);if(i===active)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});
       }
       function stop(){if(timer){clearInterval(timer);timer=null;}}
-      function start(){stop();if(slides.length>1 && !lightboxOpen)timer=setInterval(()=>show(active+1),6000);}
+      function start(){stop();if(slides.length>1 && !lightboxOpen)timer=setInterval(()=>show(active+1),segundos*1000);}
+      window.abBannerTempo = function(s){ if (!(s >= 3 && s <= 20) || s === segundos) return; segundos = s; if (timer) start(); };
       /* No celular, toque no banner ativo para ampliar. O desktop permanece inalterado. */
       const mobileBannerZoom = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
       let lightboxOpen = false;
@@ -4583,7 +4585,7 @@
   try { corNoLink = nomeDaCor(new URLSearchParams(window.location.search).get("cor")); } catch (e) { corNoLink = ""; }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], vaziosDeHoje = [], temasLidos = [], corDoLivre = "", corEscolhida = "";
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], vaziosDeHoje = [], segundosDosBanners = 6, semPlanilha = false, temasLidos = [], corDoLivre = "", corEscolhida = "";
   function fechar(dados) {
     if (resultado) return;
     temasLidos = dados && Array.isArray(dados.temas) ? dados.temas : [];
@@ -4599,6 +4601,9 @@
     try { previa = new URLSearchParams(window.location.search).get("banners") === "previa"; } catch (e) { previa = false; }
     lugaresDeHoje = lugaresTemporarios(dados, new Date(), previa);
     vaziosDeHoje = lugaresVazios(dados, new Date(), previa);
+    semPlanilha = !(dados && Array.isArray(dados.banners));
+    var seg = Number(dados && dados.bannerSegundos);
+    segundosDosBanners = seg >= 3 && seg <= 20 ? seg : 6;
     var fila = esperando; esperando = [];
     fila.forEach(function (cb) { try { cb(); } catch (e) { /* um tema com erro não derruba o outro */ } });
   }
@@ -4652,6 +4657,8 @@
     lugaresDeHoje: function () { return lugaresDeHoje.slice(); },
     lugaresVazios: lugaresVazios,
     vaziosDeHoje: function () { return vaziosDeHoje.slice(); },
+    decidiuSemPlanilha: function () { return semPlanilha; },
+    segundosDosBanners: function () { return segundosDosBanners; },
     quandoDecidir: quandoDecidir,
     ligado: ligado,
     enfeite: enfeite,
@@ -4728,11 +4735,34 @@
   }
   /*ab-banners-trocas:fim*/
   if (!window.abBannerAdicionar || !window.abTemas || typeof fetch !== "function") return;
+  /*ab-banners-atrasados:inicio*/
+  // Planilha lenta (a decisão saiu sem ela): quando ela responde, os banners novos entram, para o número não ficar vazio. (6 a 10 que já entraram pela lista ficam como estão: não repetir.)
+  function atrasados(lista, lugares) {
+    var n = (lista && lista.normais) || {};
+    return trocas(lista, lugares).filter(function (b) { return !n[b.ordem]; });
+  }
+  /*ab-banners-atrasados:fim*/
+  var listaLida = null, planilhaTarde = null;
+  function entrarAtrasados() {
+    if (!listaLida || !planilhaTarde) return;
+    var jaForam = window.abTemas.lugaresDeHoje();
+    atrasados(listaLida, window.abTemas.lugaresTemporarios(planilhaTarde, new Date(), false)).forEach(function (b) {
+      if (jaForam.indexOf(b.ordem) < 0) window.abBannerTrocar(b);
+    });
+  }
+  window.addEventListener("ab-planilha", function (e) {
+    if (!e.detail || !window.abTemas.decidiuSemPlanilha()) return;
+    planilhaTarde = e.detail;
+    entrarAtrasados();
+  });
   window.abTemas.quandoDecidir(function () {
+    if (window.abBannerTempo) window.abBannerTempo(window.abTemas.segundosDosBanners());
     window.abTemas.vaziosDeHoje().forEach(function (n) { window.abBannerTirar(n); });
     fetch("/site/banners/lista.json", { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); })
       .then(function (lista) {
+        listaLida = lista;
+        entrarAtrasados();
         var comData = trocas(lista, window.abTemas.lugaresDeHoje()), vazios = window.abTemas.vaziosDeHoje(), sempre = {};
         escolher(lista, window.abTemas.datasDeHoje()).forEach(function (b) {
           if (vazios.indexOf(b.ordem) >= 0) return;

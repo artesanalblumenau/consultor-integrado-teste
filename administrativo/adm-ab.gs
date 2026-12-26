@@ -682,7 +682,31 @@ function prepararEnvio(pedido) {
   d.fotoAtual = d.atual ? SITE + '/site/' + d.atual.slice(SITE_IMAGENS.length).split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now() : '';
   d.formato = arquivo.split('.').pop().toLowerCase();
   d.arquivo = arquivo;
+  if (String(pedido.tipo) === 'banner') d.antigos = bannersAntigos_(pedido.numero, listarPasta_(SITE_IMAGENS + 'banners')).length;
   return d;
+}
+
+/** O banner antigo ("de sempre") deste número, nos dois tamanhos. O novo que ele manda tem outro nome (temporario-...). */
+function bannersAntigos_(numero, arquivos) {
+  const n = String(Number(numero));
+  return arquivos.filter(function (a) { return a.name === n + '.webp' || a.name === n + '-mobile.webp'; });
+}
+
+/** Caixinha "Apagar o banner antigo" (Luciano 26/12): grava o novo e tira o antigo de uma vez só. O antigo fica em "Removidas" (menu 10). */
+function gravarBannerApagandoAntigo_(d, numero, bytes) {
+  const pasta = listarPasta_(SITE_IMAGENS + 'banners'), antigos = bannersAntigos_(numero, pasta);
+  if (!antigos.length) return 0;
+  const outros = pasta.filter(function (a) { return /^\d+(-mobile)?\.webp$/.test(a.name) && antigos.indexOf(a) < 0; });
+  if (!outros.length) throw new Error('Este é o último banner antigo do site: ele não pode ser apagado. Desmarque a caixinha e envie de novo. Nada foi enviado.');
+  const quando = Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm');
+  const saem = antigos.map(function (a) {
+    return { caminho: SITE_IMAGENS + 'banners/' + a.name, sha: a.sha, nome: 'Banner ' + Number(numero) + (a.name.indexOf('-mobile') > 0 ? ' (celular)' : ' (computador)'), quando: quando };
+  });
+  const jaTirados = lerRemovidas_().lista.filter(function (r) { return !saem.some(function (s) { return s.caminho === r.caminho; }); });
+  const novo = gh_('POST', '/git/blobs', { content: Utilities.base64Encode(bytes), encoding: 'base64' });
+  mudarImagem_([{ path: d.caminho, sha: novo.sha }].concat(saem.map(function (s) { return { path: s.caminho, sha: null }; })), saem.concat(jaTirados),
+    'Imagem pela ADM AB (Luciano): ' + d.titulo + (d.sha ? ' (trocada)' : ' (nova)') + ', e o banner antigo saiu');
+  return saem.length;
 }
 
 /** Chamada pelo botão Enviar. Refaz a conta do destino (não confia na janelinha) e grava só esse arquivo. */
@@ -692,6 +716,11 @@ function gravarEnvio(pedido, base64, shaVisto) {
   const bytes = Utilities.base64Decode(String(base64 || ''));
   if (formatoDosBytes_(bytes) !== d.formato.replace('jpeg', 'jpg')) throw new Error('A imagem chegou com defeito. Nada foi enviado. Tente de novo.');
   if (bytes.length > 3 * 1024 * 1024) throw new Error('A imagem ficou pesada demais. Nada foi enviado.');
+  const apagou = pedido.tipo === 'banner' && pedido.apagarAntigo === true ? gravarBannerApagandoAntigo_(d, pedido.numero, bytes) : 0;
+  if (apagou) {
+    historico_('Enviar imagem', 'Nova, e o antigo saiu', d.titulo + ' → ' + d.caminho.slice(SITE_IMAGENS.length) + '. O antigo está no menu 10, Removidas.');
+    return { titulo: d.titulo, ver: d.ver, apagou: true };
+  }
   const dados = { message: 'Imagem pela ADM AB (Luciano): ' + d.titulo + (d.sha ? ' (trocada)' : ' (nova)'), content: Utilities.base64Encode(bytes), branch: BRANCH_SITE };
   if (d.sha) dados.sha = d.sha;
   gh_('PUT', '/contents/' + d.caminho.split('/').map(encodeURIComponent).join('/'), dados);
@@ -866,6 +895,7 @@ button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 <div id="recado" role="status"></div>
 <div id="fotos" class="fotos" hidden><div id="qAtual">Está no site hoje<img id="atual" alt="Imagem que está no site hoje"></div><div>Vai ficar assim<img id="nova" alt="Imagem que você vai enviar"></div></div>
 <div id="cFundo" hidden><label for="fundo">Recorte do fundo</label><select id="fundo"><option value="normal">Automático</option><option value="forte">Sobrou fundo: tirar mais</option><option value="cuidado">Comeu parte do frasco: tirar menos</option><option value="nada">Deixar o fundo como está</option></select></div>
+<label id="cApagar" class="aviso" hidden><input type="checkbox" id="apagar"> <span id="tApagar"></span></label>
 <div id="botoes"><button id="enviar" hidden>Enviar para o site</button> <button id="cancelar" class="claro" hidden>Cancelar esta imagem</button> <button id="outra" hidden>Enviar outra imagem</button></div>
 <script>
 var DATAS=/*DATAS*/,PECAS=/*PECAS*/;
@@ -873,7 +903,7 @@ var $=function(i){return document.getElementById(i)},pronto=null,vez=0,mostrar=n
 function encher(id,obj){Object.keys(obj).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=obj[k];$(id).appendChild(o)})}
 encher('data',DATAS);encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
 function recado(classe,textos){$('recado').textContent='';[].concat(textos).forEach(function(t){var d=document.createElement('div');d.className=classe;d.textContent=t;$('recado').appendChild(d)})}
-function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('fundo').value='normal';$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
+function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('fundo').value='normal';$('cApagar').hidden=true;$('apagar').checked=false;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
 function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTela').hidden=t!=='banner'&&t!=='data'}
 ['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
 function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,data:$('data').value,peca:$('peca').value,celular:!!$('tela').value}}
@@ -1000,16 +1030,17 @@ $('conferir').addEventListener('click',function(){
         $('enviar').disabled=false;
       };
       if(d.fotoAtual)$('atual').src=d.fotoAtual;mostrar();
+      $('cApagar').hidden=!d.antigos;$('tApagar').textContent='Apagar o banner antigo do número '+p.numero+' (computador e celular). Marque só para trocar de vez. Se este número tiver data na aba Banners, depois do Fim ele fica sem banner.';
       $('conferir').hidden=true;$('enviar').textContent=d.atual?'Trocar a imagem no site':'Enviar para o site';$('enviar').hidden=false;$('cancelar').hidden=false;
     }).catch(function(e){if(esta===vez)falhou(e)});
   }).prepararEnvio(p);
 });
 $('enviar').addEventListener('click',function(){
-  if(!pronto)return;var env=pronto;pronto=null;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
+  if(!pronto)return;var env=pronto;pronto=null;env.pedido.apagarAntigo=!$('cApagar').hidden&&$('apagar').checked;$('cApagar').hidden=true;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
   ['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=true});
   var soltar=function(){['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
   google.script.run.withFailureHandler(function(e){soltar();$('enviar').hidden=true;$('conferir').hidden=false;falhou(e)}).withSuccessHandler(function(d){
-    soltar();recado('ok',d.titulo+': enviada! Em alguns minutos está no site.');
+    soltar();recado('ok',d.titulo+': enviada! Em alguns minutos está no site.'+(d.apagou?' O banner antigo saiu. Para voltar com ele: menu 10, Removidas.':''));
     var a=document.createElement('a');a.href=d.ver;a.textContent='Abrir o site para conferir (espere uns 5 minutos)';$('recado').lastChild.appendChild(document.createElement('br'));$('recado').lastChild.appendChild(a);
     $('enviar').hidden=true;$('outra').hidden=false;
   }).gravarEnvio(env.pedido,env.url.split(',')[1],env.sha);
@@ -1134,12 +1165,12 @@ function lerRemovidas_() {
 
 /** Uma gravação só: a imagem (sai ou volta) + o registro. Nunca força; se o site mudou no meio, o GitHub recusa e nada muda. */
 function mudarImagem_(mudanca, removidas, mensagem) {
-  travaDoDestino_(mudanca.path);
+  const mudancas = [].concat(mudanca);
+  mudancas.forEach(function (m) { travaDoDestino_(m.path); });
   const pai = gh_('GET', '/git/commits/' + gh_('GET', '/git/ref/heads/' + BRANCH_SITE).object.sha);
-  const arvore = gh_('POST', '/git/trees', { base_tree: pai.tree.sha, tree: [
-    { path: mudanca.path, mode: '100644', type: 'blob', sha: mudanca.sha },
+  const arvore = gh_('POST', '/git/trees', { base_tree: pai.tree.sha, tree: mudancas.map(function (m) { return { path: m.path, mode: '100644', type: 'blob', sha: m.sha }; }).concat([
     { path: ARQUIVO_REMOVIDAS, mode: '100644', type: 'blob', content: JSON.stringify({ sobre: 'Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.', removidas: removidas }, null, 1) + '\n' },
-  ] });
+  ]) });
   const novo = gh_('POST', '/git/commits', { message: mensagem, tree: arvore.sha, parents: [pai.sha] });
   gh_('PATCH', '/git/refs/heads/' + BRANCH_SITE, { sha: novo.sha, force: false });
 }
@@ -1889,6 +1920,8 @@ const ONDE_FICA = [
   ['Backup', 'Copiar as outras planilhas', AQUI, 'Menu 12'],
   ['Banners', 'Pôr ou trocar um banner (números 1 a 10): a imagem', AQUI, 'Menu 9, Banner'],
   ['Banners', 'Mudar o Início e o Fim dos banners 1 a 10', 'MENSAGENS DO SITE', 'Aba Banners'],
+  ['Banners', 'Mudar quantos segundos cada banner fica na tela', 'MENSAGENS DO SITE', 'Aba Banners, célula H1 (de 3 a 20)'],
+  ['Banners', 'Trocar um banner de vez e apagar o antigo', AQUI, 'Menu 9, Banner: caixinha "Apagar o banner antigo"'],
   ['Banners', 'Pôr o banner de uma data (Natal, Ano Novo, Páscoa...). Passa depois dos normais: com 5 normais, é o 6º', AQUI, 'Menu 9, Banner de data'],
   ['Banners', 'Mudar os dias em que o banner de data aparece', 'MENSAGENS DO SITE', 'Aba Temas, colunas Início e Fim'],
   ['Banners', 'Ver os banners que tenho, ou tirar um', AQUI, 'Menu 10, filtro banners'],

@@ -193,3 +193,15 @@ test('ADM AB: menu 9 manda o banner com data para o arquivo certo, sem tocar no 
   assert.doesNotMatch(ADM, /Banner temporário|Banner normal/);
   assert.doesNotMatch(ADM, /Quando ele aparece|id="quanto"|cQuanto|p\.tempo/);
 });
+
+test('aba Banners: "Preparar" cria os segundos em 6, guarda o que ele escolheu e o aviso acompanha (Luciano 26/12)', () => {
+  const g = planilha(); g.ctx.prepararAbaBanners();
+  const a = g.banners(), l = a.linhas;
+  assert.deepEqual([l[0][5], l[0][7], g.ctx.doGet().bannerSegundos], ['Segundos de cada banner', 6, 6]);
+  l[0][7] = 8; g.ctx.onEdit({ range: a.getRange(1, 8) });
+  assert.match(l[1][7], /cada banner fica 8 segundos/);
+  g.ctx.prepararAbaBanners();
+  assert.deepEqual([l[0][7], g.ctx.doGet().bannerSegundos, g.ctx.doGet().banners.length], [8, 8, 10]);
+  l[0][7] = 90; g.ctx.conferirBanners();
+  assert.match(l[1][7], /de 3 a 20.*usa 6 segundos/); assert.equal(g.ctx.doGet().bannerSegundos, undefined);
+});

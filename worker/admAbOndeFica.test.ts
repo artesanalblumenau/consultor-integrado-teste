@@ -55,7 +55,7 @@ test('usar de novo refaz a aba sem mudar de lugar; planilha não achada fica sem
 
 test('banners: normais, de data (o 6º), os dias e ver ou tirar', () => {
   const b = planilha().linhas.filter((l) => l[0] === 'Banners').map((l) => l.join(' | '));
-  assert.equal(b.length, 5); // 25/12: mais 1, a aba Banners (Início e Fim)
+  assert.equal(b.length, 7); // 25/12: mais 1, a aba Banners (Início e Fim); 26/12: mais 2, os segundos e apagar o antigo
   assert.match(b.join('\n'), /números 1 a 10.*Menu 9[^]*é o 6º.*Menu 9[^]*MENSAGENS DO SITE \| Aba Temas, colunas Início e Fim[^]*Menu 10/);
 });
 
