@@ -2,6 +2,12 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/banners/temporario-um.webp",
+   "sha": "a77ce571bf09c72a289061f7bd4f6ae47cc813df",
+   "nome": "Banner 1, o novo (computador)",
+   "quando": "26/12/2026 09:12"
+  },
+  {
    "caminho": "public/site/imagens/femininos/ABF003_Miracle_Lanc#U00f4me.webp",
    "sha": "e7c47cbe67225b914487053431bdb7f862884425",
    "nome": "ABF003 Miracle Lancôme",
