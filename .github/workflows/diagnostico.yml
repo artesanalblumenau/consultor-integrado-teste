@@ -14,4 +14,4 @@ jobs:
         with:
           node-version: 22
       - name: "Conferir o publicado (so leitura, nao publica)"
-        run: node scripts/conferir-publicado.mjs
+        run: node scripts/ler-pefumes.mjs
