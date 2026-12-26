@@ -8,19 +8,25 @@ const ler = (p: string) => fs.readFileSync(new URL('../../' + p, import.meta.url
 const html = ler('public/site/index.html'), GS = ler('mensagens-do-site/mensagens-do-site.gs'), ADM = ler('administrativo/adm-ab.gs');
 const bloco = (id: string) => html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`))![1];
 
-async function segundosNoSite(resposta: unknown) {
+async function segundosNoSite(resposta: unknown, qual = 'segundosDosBanners') {
   const w: any = { location: { search: '' }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
   vm.runInNewContext(bloco('ab-temas-motor'), { window: w, URLSearchParams, setTimeout: () => 0, clearTimeout() {}, console, fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(resposta) }) });
   await new Promise((r) => setTimeout(r, 5));
-  return w.abTemas.segundosDosBanners();
+  return JSON.parse(JSON.stringify(w.abTemas[qual]()));
 }
 
 test('site: usa os segundos da planilha; sem número, fora de 3 a 20 ou planilha antiga = 6, como sempre foi', async () => {
   for (const [v, certo] of [[8, 8], [3, 3], [20, 20], ['7.5', 7.5], [2, 6], [21, 6], [0, 6], ['', 6], ['x', 6], [undefined, 6], [null, 6]] as [unknown, number][])
     assert.equal(await segundosNoSite({ temas: [], bannerSegundos: v }), certo, String(v));
-  assert.match(html, /timer = null, segundos = 6;/);
-  assert.match(html, /setInterval\(\(\)=>show\(active\+1\),segundos\*1000\)/);
-  assert.match(bloco('ab-banners-programados'), /abBannerTempo\(window\.abTemas\.segundosDosBanners\(\)\)/);
+  assert.match(html, /timer = null, segundos = 6, segundosDoLugar = \{\};/);
+  assert.match(html, /setTimeout\(\(\)=>\{show\(active\+1\);start\(\);\},segundosDe\(slides\[active\]\)\*1000\)/);
+  assert.match(bloco('ab-banners-programados'), /abBannerTempo\(window\.abTemas\.segundosDosBanners\(\), window\.abTemas\.segundosPorBanner\(\)\)/);
+});
+
+test('site: um banner pode ter o seu tempo; em branco ou errado vale o de todos', async () => {
+  const b = (lugar: any, segundos?: any) => ({ lugar, segundos, inicio: '', fim: '' });
+  assert.deepEqual(await segundosNoSite({ temas: [], banners: [b(1), b(2, 8), b(3, 2), b(4, '10'), b(5, 'x'), b(11, 8), null] }, 'segundosPorBanner'), { 2: 8, 4: 10 });
+  assert.deepEqual(await segundosNoSite({ temas: [] }, 'segundosPorBanner'), {});
 });
 
 test('site: se o banner novo entra enquanto o antigo (apagado) ainda é procurado, o novo não é tirado', () => {
@@ -38,7 +44,7 @@ test('site: planilha lenta e antigo apagado → o novo entra quando ela responde
 
 /** Só a aba Banners, de mentira. */
 function planilha(celulas: Record<string, any> = {}) {
-  const c: Record<string, any> = { '1,6': 'Segundos de cada banner', '3,7': 'Fora das datas', ...celulas };
+  const c: Record<string, any> = { '3,8': 'Segundos', '3,7': 'Fora das datas', ...celulas };
   const aba = { getRange: (l: number, k: number) => ({ getDisplayValue: () => String(c[l + ',' + k] ?? ''), getValue: () => c[l + ',' + k], setValue: (v: any) => { c[l + ',' + k] = v; } }) };
   const ctx: any = { SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => aba }) } };
   vm.runInNewContext(GS, ctx);
@@ -49,7 +55,7 @@ test('planilha: lê a H1 (vírgula vale), recusa número errado e não confunde 
   const n = (v: any, extra = {}) => planilha({ '1,8': v, ...extra }).ctx.lerSegundosDosBanners_();
   assert.deepEqual([n(8), n('7,5'), n(3), n(20)], [8, 7.5, 3, 20]);
   assert.deepEqual([n(''), n(2), n(30), n('oito'), n(-5)], [0, 0, 0, 0, 0]);
-  assert.equal(n(8, { '1,6': '' }), 0);
+  assert.equal(n(8, { '3,8': 'Aviso' }), 0);
 });
 
 // ---- ADM AB

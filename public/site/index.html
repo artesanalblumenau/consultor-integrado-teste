@@ -1146,15 +1146,16 @@
           abBannerRemove(img.closest('.ab-banner-slide'));
         });
       });
-      let active = 0, timer = null, segundos = 6; // tempo de cada banner: aba Banners, H1 (Luciano 26/12); 6 = o de sempre
+      let active = 0, timer = null, segundos = 6, segundosDoLugar = {}; // aba Banners: H1 = para todos, coluna H da linha = só daquele (Luciano 26/12); 6 = o de sempre
       function show(index){
         active = (index + slides.length) % slides.length;
         slides.forEach((slide,i)=>{slide.classList.toggle('is-active',i===active);slide.setAttribute('aria-hidden',i===active?'false':'true');});
         dots.forEach((dot,i)=>{dot.classList.toggle('is-active',i===active);if(i===active)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});
       }
-      function stop(){if(timer){clearInterval(timer);timer=null;}}
-      function start(){stop();if(slides.length>1 && !lightboxOpen)timer=setInterval(()=>show(active+1),segundos*1000);}
-      window.abBannerTempo = function(s){ if (!(s >= 3 && s <= 20) || s === segundos) return; segundos = s; if (timer) start(); };
+      function stop(){if(timer){clearTimeout(timer);timer=null;}}
+      function segundosDe(slide){ return segundosDoLugar[slide.dataset.ordem || Number(slide.dataset.slide) + 1] || segundos; }
+      function start(){stop();if(slides.length>1 && !lightboxOpen)timer=setTimeout(()=>{show(active+1);start();},segundosDe(slides[active])*1000);}
+      window.abBannerTempo = function(todos, porLugar){ if (todos >= 3 && todos <= 20) segundos = todos; segundosDoLugar = porLugar || {}; if (timer) start(); };
       /* No celular, toque no banner ativo para ampliar. O desktop permanece inalterado. */
       const mobileBannerZoom = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
       let lightboxOpen = false;
@@ -4585,7 +4586,7 @@
   try { corNoLink = nomeDaCor(new URLSearchParams(window.location.search).get("cor")); } catch (e) { corNoLink = ""; }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], vaziosDeHoje = [], segundosDosBanners = 6, semPlanilha = false, temasLidos = [], corDoLivre = "", corEscolhida = "";
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], vaziosDeHoje = [], segundosDosBanners = 6, segundosPorBanner = {}, semPlanilha = false, temasLidos = [], corDoLivre = "", corEscolhida = "";
   function fechar(dados) {
     if (resultado) return;
     temasLidos = dados && Array.isArray(dados.temas) ? dados.temas : [];
@@ -4604,6 +4605,10 @@
     semPlanilha = !(dados && Array.isArray(dados.banners));
     var seg = Number(dados && dados.bannerSegundos);
     segundosDosBanners = seg >= 3 && seg <= 20 ? seg : 6;
+    (semPlanilha ? [] : dados.banners).forEach(function (b) {
+      var s = Number(b && b.segundos);
+      if (b && b.lugar >= 1 && b.lugar <= 10 && s >= 3 && s <= 20) segundosPorBanner[b.lugar] = s;
+    });
     var fila = esperando; esperando = [];
     fila.forEach(function (cb) { try { cb(); } catch (e) { /* um tema com erro não derruba o outro */ } });
   }
@@ -4659,6 +4664,7 @@
     vaziosDeHoje: function () { return vaziosDeHoje.slice(); },
     decidiuSemPlanilha: function () { return semPlanilha; },
     segundosDosBanners: function () { return segundosDosBanners; },
+    segundosPorBanner: function () { return segundosPorBanner; },
     quandoDecidir: quandoDecidir,
     ligado: ligado,
     enfeite: enfeite,
@@ -4756,7 +4762,7 @@
     entrarAtrasados();
   });
   window.abTemas.quandoDecidir(function () {
-    if (window.abBannerTempo) window.abBannerTempo(window.abTemas.segundosDosBanners());
+    if (window.abBannerTempo) window.abBannerTempo(window.abTemas.segundosDosBanners(), window.abTemas.segundosPorBanner());
     window.abTemas.vaziosDeHoje().forEach(function (n) { window.abBannerTirar(n); });
     fetch("/site/banners/lista.json", { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); })

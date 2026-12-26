@@ -1920,7 +1920,7 @@ const ONDE_FICA = [
   ['Backup', 'Copiar as outras planilhas', AQUI, 'Menu 12'],
   ['Banners', 'Pôr ou trocar um banner (números 1 a 10): a imagem', AQUI, 'Menu 9, Banner'],
   ['Banners', 'Mudar o Início e o Fim dos banners 1 a 10', 'MENSAGENS DO SITE', 'Aba Banners'],
-  ['Banners', 'Mudar quantos segundos cada banner fica na tela', 'MENSAGENS DO SITE', 'Aba Banners, célula H1 (de 3 a 20)'],
+  ['Banners', 'Mudar quantos segundos cada banner fica na tela', 'MENSAGENS DO SITE', 'Aba Banners: H1 vale para todos; coluna Segundos, só para aquele'],
   ['Banners', 'Trocar um banner de vez e apagar o antigo', AQUI, 'Menu 9, Banner: caixinha "Apagar o banner antigo"'],
   ['Banners', 'Pôr o banner de uma data (Natal, Ano Novo, Páscoa...). Passa depois dos normais: com 5 normais, é o 6º', AQUI, 'Menu 9, Banner de data'],
   ['Banners', 'Mudar os dias em que o banner de data aparece', 'MENSAGENS DO SITE', 'Aba Temas, colunas Início e Fim'],
