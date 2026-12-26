@@ -22,6 +22,7 @@ N='node_modules/@fontsource/'
 fs=[('Playfair','700',N+'playfair-display/files/playfair-display-latin-700-normal.woff2')]+[('Poppins',p,N+f'poppins/files/poppins-latin-{p}-normal.woff2') for p in('400','500','600')]+[('Nunito','800',N+'nunito/files/nunito-latin-800-normal.woff2')]
 o='// Figuras e letras do montador (geradas por figuras.py). Recorte do frasco na foto original: x,y,w,h\nwindow.FIG={\n recorte:[%d,%d,%d,%d],\n'%(x,y,w,h)
 for n in('frasco','assinatura','consultor'):o+=f' {n}:"data:image/webp;base64,{b(n+".webp")}",\n'
+o+=f' logo:"data:image/webp;base64,{b("logo.webp")}",\n'  # logo.webp: feita uma vez do logo-ab.svg do site
 o+=' letras:[\n'+''.join(f'  ["{n}","{p}","data:font/woff2;base64,{b(f)}"],\n' for n,p,f in fs)+' ]\n};\n'
 open('figuras.js','w').write(o);print(len(o))
 t=Image.new('RGB',(1200,1080),(15,69,77));i=Image.open('frasco.webp');t.paste(i,(20,10),i);i=Image.open('assinatura.webp');w_=Image.new('RGBA',i.size,(255,255,255,0));w_=Image.composite(Image.new('RGBA',i.size,'white'),w_,i.split()[3]);t.paste(w_,(620,100),w_);t.save('/tmp/t.png')
