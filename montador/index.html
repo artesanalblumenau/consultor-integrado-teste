@@ -140,7 +140,7 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
  else if(cel)fim=texto(x,{x:W/2,y:Y,c:1,l:pilula?960:920,a:id=='ce'?cel.a-(Y-cel.y):cel.a-(Y-cel.y)*.35,h:cel.h,p:cel.p,ouro,tinta,ig:cel.ig,st:pilula});
  else texto(x,{x:150,y:H/2,meio:1,l:850,a:460,h:76,p:34,ouro,tinta});
  // figura
- if(!so){const z=cel?{x:pilula?45:60,y:Math.max(fim+(cel.ig?44:30),cel.fig),w:pilula?990:960}:{x:1020,y:42,w:880};z.h=(cel?H-cel.pe:H-42)-z.y;const zb=bal?(pilula?484:cel?432:400):0,junto=S.fig=='consultor'&&pilula?-70:28,ff=S.tf/100;let its;
+ if(!so){const z=cel?{x:pilula?45:60,y:Math.max(fim+(cel.ig?44:30),cel.fig),w:pilula?990:960}:{x:1020,y:42,w:880};z.h=(cel?H-cel.pe:H-42)-z.y;const zb=bal?(pilula?484:cel?432:400):0,junto=S.fig=='consultor'&&pilula?-8:28,ff=S.tf/100;let its;
   if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha')its=[minha];else its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),S['r'+n]));
   const gap=cel?26:36,lw=z.w-zb-(zb?junto:0),r=its.reduce((a,i)=>a+i.width/i.height,0),base=S.fig=='consultor'?.94:.97;let h=Math.min(z.h*base*ff,z.h*1.04,(lw-gap*(its.length-1))/r),tw=h*r+gap*(its.length-1),X=z.x+(lw-tw)/2;const yb=S.fig=='consultor'||S.fig=='minha'?z.y+(z.h+h)/2:z.y+z.h-(z.h-h)*.45;
   for(const i of its){const w=h*i.width/i.height;if(S.fig.startsWith('frasco')){x.save();x.translate(X+w/2,yb-h*.012);x.scale(1,.09);const q=x.createRadialGradient(0,0,0,0,0,w*.72);q.addColorStop(0,'rgba(0,0,0,.55)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore()}
