@@ -2,6 +2,18 @@
  "sobre": "Fotos tiradas do site pelo menu 10 da ADM AB. Nao editar a mao.",
  "removidas": [
   {
+   "caminho": "public/site/banners/5-mobile.webp",
+   "sha": "c86a4e23cab2fc786bbeb94f81037991a6466059",
+   "nome": "Banner 5 (celular)",
+   "quando": "26/12/2026 19:24"
+  },
+  {
+   "caminho": "public/site/banners/5.webp",
+   "sha": "01ca8173dccf93379bf87373c5cc24ea3857c181",
+   "nome": "Banner 5 (computador)",
+   "quando": "26/12/2026 19:24"
+  },
+  {
    "caminho": "public/site/banners/temporario-um.webp",
    "sha": "a77ce571bf09c72a289061f7bd4f6ae47cc813df",
    "nome": "Banner 1, o novo (computador)",
