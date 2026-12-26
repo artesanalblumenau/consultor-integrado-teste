@@ -48,6 +48,7 @@ label{display:grid;gap:4px;font-size:15px;font-weight:500}label small{font-weigh
 #fundos button[aria-pressed=true]{box-shadow:0 0 0 4px #1f8f9a}
 .ch{display:flex;gap:10px;align-items:center;min-height:44px}.ch input{width:22px;height:22px;accent-color:#1f8f9a}
 input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
+.pal{display:flex;gap:10px;align-items:center;min-height:44px;border:1px solid var(--li);border-radius:10px;padding:4px 14px 4px 8px;cursor:pointer;font-weight:400;font-size:16px}.pal.on{background:var(--pe);color:#fff;border-color:var(--pe)}input[type=color]{width:44px;height:34px;min-height:0;padding:2px;border-radius:8px;cursor:pointer}
 .d{display:grid;grid-template-columns:1fr 1fr;gap:10px}.q{background:var(--cx);border-radius:12px;padding:14px}
 </style>
 <form id="f" autocomplete="off">
@@ -61,6 +62,8 @@ input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
   <label>Embaixo no Stories<select id="baixo"><option value="frase">A chamada, bem grande</option><option value="link">Espaço para a figurinha de link</option></select></label>
   <label>Selo no canto <small>Ex.: NOVO. Em branco, não aparece.</small><input id="selo" maxlength="10"></label></div>
  <div class="g"><h2>Fundo</h2><div class="ops" id="fundos"></div>
+  <div class="ops" id="mais"><button type="button" data-f="auto">Combinar com o frasco</button><label class="pal" id="pal"><input type="color" id="corFundo">Escolher outra cor</label></div>
+  <label id="cxjeito" hidden>Jeito de combinar<select id="jeito"><option value="escuro">Tom escuro da cor do frasco</option><option value="claro">Tom bem clarinho</option><option value="contraste">Cor oposta, para destacar</option></select></label>
   <label>Ou uma foto sua <small>Peça ao GPT só o cenário, sem texto.</small><input type="file" id="foto" accept="image/*"></label>
   <div class="g q" id="cxfoto" hidden><label>Escurecer a foto<input type="range" id="escuro" min="0" max="90"></label><label>Mover para os lados<input type="range" id="fx" min="0" max="100"></label><label>Mover para cima ou para baixo<input type="range" id="fy" min="0" max="100"></label><button type="button" id="semfoto">Tirar a foto</button></div>
   <label>Enfeite<select id="enfeite"><option value="">Nenhum</option><option value="brilhos">Brilhos dourados</option><option value="ondas">Ondas douradas</option></select></label>
@@ -79,7 +82,7 @@ const $=i=>document.getElementById(i),F=window.FIG;
 const FUNDOS=[['Azul petróleo','#1f7078','#0f454d','#08262c'],['Preto','#3b3226','#17130f','#070605'],['Azul marinho','#27508c','#132c57','#081530'],['Vinho','#8a2745','#561429','#2b0813'],['Marrom','#8a5426','#4f2c12','#281406'],['Verde','#2e7350','#154630','#082619'],['Roxo','#68408f','#3b2057','#1c0d2d'],['Bege claro','#fffaf0','#f5e6cd','#e4cba3',1],['Rosa claro','#fff5f6','#f9dbe1','#eab4c0',1]];
 const ROT={'Azul petróleo':'#0d4a59',Dourado:'#d9b048',Vinho:'#6d0f3f',Rosa:'#f3a6bd',Preto:'#1a1a1a',Branco:'#f7f3ea',Verde:'#1f5a3c',Marrom:'#7a4a26',Roxo:'#4c2a78',Vermelho:'#a81c24'};
 const FIGS=[['consultor','Mascote'],['frasco1','1 frasco'],['frasco2','2 frascos'],['frasco3','3 frascos'],['minha','Minha imagem'],['nada','Só o texto']];
-const PAD={titulo:'',ouro:'',linha:'',chamada:'',chamadaIg:'Link na bio.',baixo:'frase',selo:'',fundo:0,escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100};
+const PAD={titulo:'',ouro:'',linha:'',chamada:'',chamadaIg:'Link na bio.',baixo:'frase',selo:'',fundo:0,jeito:'escuro',corFundo:'#1f6f8b',k1:'#7b3f8c',k2:'#2f7d6b',k3:'#c4572e',escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100};
 const MODELOS={
 Consultor:{titulo:'Não sabe qual escolher?',ouro:'Pergunte ao consultor',linha:'Conte o cheiro de que você gosta e receba sugestões na hora.',chamada:'Toque no mascote, no canto da tela.',chamadaIg:'Acesse o site pelo link da bio.',fig:'consultor',b1:'Quero um perfume doce feminino',b2:'Separei 3 opções para você!'},
 Presente:{titulo:'Vai dar perfume',ouro:'de presente?',linha:'Conte como a pessoa é e a gente ajuda você a escolher.',chamada:'Fale com o consultor ou pelo WhatsApp.',chamadaIg:'Chame no WhatsApp ou acesse o site.',fundo:3,fig:'frasco2',r1:'Rosa',enfeite:'brilhos'},
@@ -91,14 +94,33 @@ Unissex:{titulo:'Perfume não tem gênero',ouro:'Tem a sua cara',linha:'Conheça
 Frete:{titulo:'Quanto fica o frete?',ouro:'Calcule no carrinho',linha:'Adicione os perfumes, informe o CEP e veja o valor estimado.',chamada:'Enviamos pelos Correios e transportadoras.',chamadaIg:'Calcule no site: link na bio.',fig:'frasco3'},
 Atendimento:{titulo:'É de Blumenau?',ouro:'Agende seu horário',linha:'Atendimento presencial, com hora marcada.',chamada:'Chame no WhatsApp para combinar.',chamadaIg:'Chame no WhatsApp para combinar.',fundo:5,fig:'consultor'},
 'Em branco':{titulo:'Seu título aqui',chamadaIg:'',fig:'nada'}};
-let S={...PAD,...MODELOS.Consultor},foto=null,minha=null,minhaOrig=null,im={};
+let S={...PAD,...MODELOS.Consultor},foto=null,minha=null,minhaOrig=null,corMinha='',im={};
 const img=u=>new Promise((r,e)=>{const i=new Image;i.onload=()=>r(i);i.onerror=e;i.src=u});
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const rgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
+const lum=h=>{const[r,g,b]=rgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+const contra=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const hsl=h=>{const[r,g,b]=rgb(h).map(v=>v/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;return[d?((M==r?(g-b)/d+6:M==g?(b-r)/d+2:(r-g)/d+4)*60)%360:0,d?d/(1-Math.abs(2*l-1)):0,l]};
+const hex=(h,s,l)=>{h=(h+360)%360;l=Math.max(0,Math.min(1,l));const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+const corRot=n=>S['r'+n]=='Outra cor'?S['k'+n]:ROT[S['r'+n]]||ROT.Dourado;
+/* cor mais forte de uma imagem recortada; '' = sem cor (preto, branco, cinza) */
+function corDaImagem(c){const e=Math.min(1,160/Math.max(c.width,c.height)),q=cv(Math.max(1,c.width*e|0),Math.max(1,c.height*e|0)),x=q.getContext('2d');x.drawImage(c,0,0,q.width,q.height);const p=x.getImageData(0,0,q.width,q.height).data,g=Array.from({length:24},()=>[0,0,0,0]);let n=0,forte=0;
+ for(let i=0;i<p.length;i+=4){if(p[i+3]<128)continue;n++;const M=Math.max(p[i],p[i+1],p[i+2]),m=Math.min(p[i],p[i+1],p[i+2]);if(M-m<36||M<40)continue;forte++;const k=hsl('#'+[p[i],p[i+1],p[i+2]].map(v=>v.toString(16).padStart(2,'0')).join(''))[0]/15|0,w=(M-m)/255;g[k][0]+=w;for(let j=0;j<3;j++)g[k][j+1]+=p[i+j]*w}
+ if(forte<n*.08)return'';const b=g.reduce((a,v)=>v[0]>a[0]?v:a);return'#'+b.slice(1).map(v=>Math.round(v/b[0]).toString(16).padStart(2,'0')).join('')}
+/* fundo de hoje: [nome, centro, meio, borda]. "auto" nunca usa a mesma cor do rótulo, senão o frasco some */
+function fundoDe(){if(typeof S.fundo=='number')return FUNDOS[S.fundo]||FUNDOS[0];
+ if(S.fundo=='cor'){const[h,q,l]=hsl(S.corFundo);const esc=contra(S.corFundo,'#ffffff')<3.6&&contra(S.corFundo,'#2a1c10')>contra(S.corFundo,'#ffffff');return esc?['',hex(h,q,l+(1-l)*.55),S.corFundo,hex(h,q,l*.93)]:['',hex(h,q,l+.07),S.corFundo,hex(h,q,l*.5)]}
+ const base=S.fig.startsWith('frasco')?corRot(1):S.fig=='minha'&&minha?corMinha:'#1f7078';let[h,q,l]=base?hsl(base):[36,.25,.5];if(q<.12){h=36;q=.22}
+ if(S.jeito=='claro'){q=Math.min(q,.55);return['',hex(h,q,.965),hex(h,q,.905),hex(h,q,.8)]}
+ if(S.jeito=='contraste'){q=Math.min(Math.max(q,.3),.5);return['',hex(h+180,q,.34),hex(h+180,q,.2),hex(h+180,q,.1)]}
+ const e=base&&l<.27;q=Math.min(q,e?.42:.62);return e?['',hex(h,q,.42),hex(h,q,.25),hex(h,q,.12)]:['',hex(h,q,.32),hex(h,q,.18),hex(h,q,.09)]}
+/* letra que dá para ler em qualquer fundo */
+function letras(B,so){const f=so?[B[1],B[2]]:[B[2],B[3]],pior=c=>Math.min(...f.map(x=>contra(c,x))),lt=pior('#ffffff')<3.6&&pior('#2a1c10')>pior('#ffffff'),L=lt?['#8f5a0c','#6b4206','#3a2405']:['#f0c56d','#ffe3a3','#ffffff'];return{lt,tinta:lt?'#2a1c10':'#fff',ouro:L.find(c=>pior(c)>=3.4)||L[2]}}
 const claro=h=>{const n=parseInt(h.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>140};
 const slug=s=>(s||'banner').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'banner';
 
 /* frasco do Luciano com o rótulo redesenhado: cor e código à escolha */
-function frasco(cod,rot){const [, ,w,h]=F.recorte,c=cv(w,h),x=c.getContext('2d'),cor=ROT[rot]||ROT.Dourado,tx=claro(cor)?'#111':'#fff';
+function frasco(cod,cor){const [, ,w,h]=F.recorte,c=cv(w,h),x=c.getContext('2d'),tx=claro(cor)?'#111':'#fff';
  x.drawImage(im.frasco,0,0);x.save();x.beginPath();x.moveTo(11,440);x.quadraticCurveTo(w/2,466,w-9,441);x.lineTo(w-10,849);x.quadraticCurveTo(w/2,906,10,845);x.closePath();x.clip();
  x.fillStyle=cor;x.fillRect(0,400,w,520);const g=x.createLinearGradient(0,0,w,0);[[0,'rgba(0,0,0,.42)'],[.1,'rgba(0,0,0,.08)'],[.3,'rgba(255,255,255,.2)'],[.45,'rgba(255,255,255,.02)'],[.75,'rgba(255,255,255,.12)'],[.92,'rgba(0,0,0,.1)'],[1,'rgba(0,0,0,.42)']].forEach(a=>g.addColorStop(...a));x.fillStyle=g;x.fillRect(0,400,w,520);x.restore();
  const a=cv(im.assinatura.width,im.assinatura.height),y=a.getContext('2d');y.drawImage(im.assinatura,0,0);y.globalCompositeOperation='source-in';y.fillStyle=tx;y.fillRect(0,0,a.width,a.height);x.drawImage(a,18,cod?472:500);
@@ -121,7 +143,7 @@ function balao(x,t,bx,by,tam,max,cor,tinta,dir){x.font=`500 ${tam}px Poppins`;x.
 /* formatos em pé: y = começo do texto, a = altura máxima dele, fig = onde a figura pode começar, pe = sobra embaixo.
    No Stories, uns 210 px em cima e 270 embaixo ficam sem texto: o Instagram põe o nome da conta e os botões ali. */
 const EMPE={ce:{y:78,a:510,h:82,p:40,fig:520,pe:62},po:{ig:1,y:90,a:560,h:84,p:45,fig:560,pe:62},st:{ig:1,y:215,a:600,h:112,p:52,fig:700,pe:475}};
-function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.height,B=FUNDOS[S.fundo]||FUNDOS[0],lt=B[4]&&!foto,ouro=lt?'#8f5a0c':'#f0c56d',tinta=lt?'#2a1c10':'#fff',so=S.fig=='nada'||(S.fig=='minha'&&!minha),bal=[S.b1.trim(),S.b2.trim()].filter(Boolean).length;
+function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.height,B=fundoDe(),so=S.fig=='nada'||(S.fig=='minha'&&!minha),bal=[S.b1.trim(),S.b2.trim()].filter(Boolean).length,{lt,tinta,ouro}=foto?{lt:false,tinta:'#fff',ouro:'#f0c56d'}:letras(B,so);
  x.clearRect(0,0,W,H);
  const cx=so?W/2:cel?W*.42:W*.62,cy=cel?H*.74:H/2,g=x.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,H)*(cel?.62:.6));g.addColorStop(0,B[1]);g.addColorStop(.42,B[2]);g.addColorStop(1,B[3]);x.fillStyle=g;x.fillRect(0,0,W,H);
  if(foto){const e=Math.max(W/foto.width,H/foto.height),w=foto.width*e,h=foto.height*e;x.drawImage(foto,(W-w)*S.fx/100,(H-h)*S.fy/100,w,h);const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);q.addColorStop(0,`rgba(0,0,0,${d})`);q.addColorStop(.45,`rgba(0,0,0,${d*.85})`);q.addColorStop(1,`rgba(0,0,0,${so?d*.85:d*.25})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
@@ -141,7 +163,7 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
  else texto(x,{x:150,y:H/2,meio:1,l:850,a:460,h:76,p:34,ouro,tinta});
  // figura
  if(!so){const z=cel?{x:pilula?45:60,y:Math.max(fim+(cel.ig?44:30),cel.fig),w:pilula?990:960}:{x:1020,y:42,w:880};z.h=(cel?H-cel.pe:H-42)-z.y;const zb=bal?(pilula?484:cel?432:400):0,junto=S.fig=='consultor'&&pilula?-8:28,ff=S.tf/100;let its;
-  if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha')its=[minha];else its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),S['r'+n]));
+  if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha')its=[minha];else its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),corRot(n)));
   const gap=cel?26:36,lw=z.w-zb-(zb?junto:0),r=its.reduce((a,i)=>a+i.width/i.height,0),base=S.fig=='consultor'?.94:.97;let h=Math.min(z.h*base*ff,z.h*1.04,(lw-gap*(its.length-1))/r),tw=h*r+gap*(its.length-1),X=z.x+(lw-tw)/2;const yb=S.fig=='consultor'||S.fig=='minha'?z.y+(z.h+h)/2:z.y+z.h-(z.h-h)*.45;
   for(const i of its){const w=h*i.width/i.height;if(S.fig.startsWith('frasco')){x.save();x.translate(X+w/2,yb-h*.012);x.scale(1,.09);const q=x.createRadialGradient(0,0,0,0,0,w*.72);q.addColorStop(0,'rgba(0,0,0,.55)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore()}
    x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}
@@ -155,25 +177,25 @@ function recorta(i){const c=cv(i.width,i.height),x=c.getContext('2d');x.drawImag
  for(let k=0;k<w*h;k++){if(v[k])p[k*4+3]=0;else{const a=k%w;if((a&&v[k-1])||(a<w-1&&v[k+1])||v[k-w]||v[k+w])p[k*4+3]*=.45}}x.putImageData(d,0,0);return apara(c)}
 function apara(c){const x=c.getContext('2d'),w=c.width,h=c.height,p=x.getImageData(0,0,w,h).data;let a=w,b=h,e=-1,f=-1;for(let k=0;k<w*h;k++)if(p[k*4+3]>20){const X=k%w,Y=k/w|0;if(X<a)a=X;if(X>e)e=X;if(Y<b)b=Y;if(Y>f)f=Y}if(e<0)return c;const o=cv(e-a+1,f-b+1);o.getContext('2d').drawImage(c,-a,-b);return o}
 async function le(inp,max){const a=inp.files[0];if(!a)return null;const u=URL.createObjectURL(a);try{const i=await img(u),e=Math.min(1,max/Math.max(i.width,i.height)),c=cv(Math.round(i.width*e),Math.round(i.height*e));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}catch{$('aviso').textContent='Não consegui abrir essa imagem. Use PNG, JPG ou WEBP.';return null}finally{URL.revokeObjectURL(u)}}
-const usa=()=>{minha=minhaOrig&&(S.recorta?recorta(minhaOrig):minhaOrig);pinta()};
+const usa=()=>{minha=minhaOrig&&(S.recorta?recorta(minhaOrig):minhaOrig);corMinha=minha?corDaImagem(minha):'';pinta()};
 
-const CAMPOS=['titulo','ouro','linha','chamada','chamadaIg','baixo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf'];
+const CAMPOS=['jeito','corFundo','titulo','ouro','linha','chamada','chamadaIg','baixo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf'];
 $('modelos').innerHTML=Object.keys(MODELOS).map(m=>`<button type="button" data-m="${m}">${m}</button>`).join('');
 $('fundos').innerHTML=FUNDOS.map((b,i)=>`<button type="button" data-f="${i}" title="${b[0]}" aria-label="${b[0]}" style="background:radial-gradient(${b[1]},${b[2]} 60%,${b[3]})"></button>`).join('');
 $('figs').innerHTML=FIGS.map(([i,n])=>`<button type="button" data-g="${i}">${n}</button>`).join('');
-$('cxfr').innerHTML=[1,2,3].map(n=>`<div class="d" id="fr${n}"><label>Código do frasco ${n}<input id="c${n}" maxlength="8" placeholder="Ex.: ABF103"></label><label>Cor do rótulo<select id="r${n}">${Object.keys(ROT).map(r=>`<option>${r}</option>`).join('')}</select></label></div>`).join('');
-for(const n of[1,2,3])CAMPOS.push('c'+n,'r'+n);
+$('cxfr').innerHTML=[1,2,3].map(n=>`<div class="d" id="fr${n}"><label>Código do frasco ${n}<input id="c${n}" maxlength="8" placeholder="Ex.: ABF103"></label><label>Cor do rótulo<select id="r${n}">${[...Object.keys(ROT),'Outra cor'].map(r=>`<option>${r}</option>`).join('')}</select></label><label class="pal" id="p${n}"><input type="color" id="k${n}">Cor do rótulo ${n}</label></div>`).join('');
+for(const n of[1,2,3])CAMPOS.push('c'+n,'r'+n,'k'+n);
 function tela(){for(const i of CAMPOS){const e=$(i);e.type=='checkbox'?e.checked=S[i]:e.value=S[i]}marca()}
-function marca(){document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',!foto&&b.dataset.f==S.fundo));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==S.fig));const n=S.fig.startsWith('frasco')?+S.fig.slice(-1):0;$('cxfr').hidden=!n;for(const k of[1,2,3])$('fr'+k).hidden=k>n;$('cximg').hidden=S.fig!='minha';$('cxfoto').hidden=!foto;pinta()}
+function marca(){document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',!foto&&b.dataset.f==S.fundo));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==S.fig));const n=S.fig.startsWith('frasco')?+S.fig.slice(-1):0;$('cxfr').hidden=!n;for(const k of[1,2,3])$('fr'+k).hidden=k>n;for(const k of[1,2,3])$('p'+k).hidden=S['r'+k]!='Outra cor';$('cximg').hidden=S.fig!='minha';$('cxjeito').hidden=!!foto||S.fundo!='auto';$('pal').classList.toggle('on',!foto&&S.fundo=='cor');$('cxfoto').hidden=!foto;pinta()}
 $('f').addEventListener('submit',e=>e.preventDefault());
-$('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;t.id=='recorta'?usa():pinta()});
-$('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.m){S={...PAD,...MODELOS[d.m]};foto=null;$('foto').value='';tela()}else if(d.f){S.fundo=+d.f;foto=null;$('foto').value='';marca()}else if(d.g){S.fig=d.g;marca()}else if(b.id=='semfoto'){foto=null;$('foto').value='';marca()}});
+$('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.id=='corFundo'){S.fundo='cor';foto=null;$('foto').value='';marca()}else if(/^r\d$/.test(t.id))marca();else t.id=='recorta'?usa():pinta()});
+$('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.m){S={...PAD,...MODELOS[d.m]};foto=null;$('foto').value='';tela()}else if(d.f){S.fundo=d.f=='auto'?'auto':+d.f;foto=null;$('foto').value='';marca()}else if(d.g){S.fig=d.g;marca()}else if(b.id=='semfoto'){foto=null;$('foto').value='';marca()}});
 $('foto').addEventListener('change',async e=>{const c=await le(e.target,2600);if(c){foto=c;marca()}});
 $('img').addEventListener('change',async e=>{const c=await le(e.target,1400);if(c){minhaOrig=c;usa()}});
 let baixa=null;window.claude?.use?.('downloads').then(d=>baixa=d).catch(()=>{});
 for(const [b,c,n] of[['bpc','pc','computador'],['bce','ce','celular'],['bpo','po','post'],['bst','st','stories']])$(b).addEventListener('click',()=>{desenha($(c),c);$(c).toBlob(async d=>{const a=$('aviso');if(!baixa){a.textContent='Clique com o botão direito na imagem e escolha "Salvar imagem como".';return}try{await baixa.save({filename:`${slug(S.titulo+' '+S.ouro)}-${n}.png`,data:d});a.textContent=`Pronto: imagem de ${n} salva.`}catch{a.textContent='A imagem não foi salva. Tente de novo ou clique com o botão direito nela e salve.'}},'image/png')});
 
-const limpa=o=>{const r={...PAD};if(o&&typeof o=='object')for(const k in PAD)if(typeof o[k]==typeof PAD[k])r[k]=o[k];if(!FIGS.some(f=>f[0]==r.fig))r.fig='nada';return r};
+const limpa=o=>{const r={...PAD};if(o&&typeof o=='object')for(const k in PAD)if(typeof o[k]==typeof PAD[k]||(k=='fundo'&&['auto','cor'].includes(o[k])))r[k]=o[k];if(!FIGS.some(f=>f[0]==r.fig))r.fig='nada';return r};
 (async()=>{let g;try{g=JSON.parse(localStorage.getItem('abMontador'))}catch{}const h=window.claude?.hot,ini=d=>{if(d?.titulo!=null)g=d;if(g)S=limpa(g);tela()};h?.snapshot?.(()=>S);h?.ready?h.ready(ini):ini(h?.data);
  await Promise.all([...F.letras.map(async([n,p,u])=>{const f=new FontFace(n,`url(${u})`,{weight:p,featureSettings:'"lnum" 1'});await f.load();document.fonts.add(f)}),...['frasco','assinatura','consultor'].map(async k=>im[k]=await img(F[k]))]);pinta()})();
 window.AB={modelo(m){S={...PAD,...MODELOS[m]};tela()},S:()=>S};
