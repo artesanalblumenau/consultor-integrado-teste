@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Montador de banners AB</title>
+<meta name="claude:search" content="Montador de banners da Artesanal Blumenau. A pessoa escolhe um modelo, o fundo, a figura (mascote, frascos com o código no rótulo ou uma imagem própria), escreve as frases e baixa o banner nos tamanhos de computador (2048 x 576) e celular (1080 x 1200). Gerador ou editor de banner para site.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1c20);--ink:light-dark(#12292e,#e9f1f1);--sub:light-dark(#4c6368,#a3b8bb);--cx:light-dark(#eef4f4,#132b30);--li:light-dark(#b9cccd,#35545a);--pe:#0f454d;--ou:#f0c56d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h2{font-size:18px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input:not([type=checkbox],[type=range]),textarea{min-height:44px;border:1px solid var(--li);border-radius:10px;background:var(--bg);padding:8px 12px;width:100%}
+button{cursor:pointer;width:auto}[hidden]{display:none!important}
+:focus-visible{outline:3px solid #1f8f9a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--pe);color:#fff;padding:18px 16px}
+header div{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline}
+h1{font:700 32px/1.05 Playfair,Georgia,serif}
+main{max-width:1240px;margin:auto;padding:20px 16px 48px;display:grid;gap:24px}
+#ver{display:grid;gap:14px;align-content:start}
+canvas{display:block;width:100%;height:auto;border-radius:8px}
+figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
+#cel{max-width:300px}
+#pe{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}#pe>*{flex:1 1 220px}
+.b{background:var(--pe);color:#fff;border-color:var(--pe);font-weight:600;width:100%;margin-bottom:10px}
+#aviso{font-weight:500;min-height:1.5em}ol{margin:8px 0 0;padding-left:20px;font-size:15px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#ver{position:sticky;top:12px;align-self:start}}
+</style>
+<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau</p></div></header>
+<main>
+<section id="ver" aria-label="Prévia do banner">
+ <figure><canvas id="pc" width="2048" height="576" role="img" aria-label="Prévia do banner de computador"></canvas><figcaption>Computador, 2048 x 576</figcaption></figure>
+ <div id="pe"><figure id="cel"><canvas id="ce" width="1080" height="1200" role="img" aria-label="Prévia do banner de celular"></canvas><figcaption>Celular, 1080 x 1200</figcaption></figure>
+ <div><button class="b" id="bpc">Baixar o de computador</button><button class="b" id="bce">Baixar o de celular</button><p id="aviso" role="status"></p>
+ <h2>Para pôr no site</h2><ol><li>Baixe as duas imagens.</li><li>MENSAGENS DO SITE, aba Banners: ponha Início e Fim na linha do número.</li><li>ADM AB, menu 9: envie as duas imagens nesse número.</li></ol><p style="font-size:15px;margin-top:8px">Sem data, o banner aparece na hora.</p></div></div>
+</section>
+<style>
+form{display:grid;gap:22px;align-content:start}.g{display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:15px;font-weight:500}label small{font-weight:400;color:var(--sub);font-size:14px}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button[aria-pressed=true]{background:var(--pe);color:#fff;border-color:var(--pe)}
+#fundos button{width:54px;height:54px;padding:0;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--li)}
+#fundos button[aria-pressed=true]{box-shadow:0 0 0 4px #1f8f9a}
+.ch{display:flex;gap:10px;align-items:center;min-height:44px}.ch input{width:22px;height:22px;accent-color:#1f8f9a}
+input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
+.d{display:grid;grid-template-columns:1fr 1fr;gap:10px}.q{background:var(--cx);border-radius:12px;padding:14px}
+</style>
+<form id="f" autocomplete="off">
+ <div class="g"><h2>Comece por um modelo</h2><div class="ops" id="modelos"></div><small>O modelo troca as frases, o fundo e a figura. Depois mude o que quiser.</small></div>
+ <div class="g"><h2>Frases</h2>
+  <label>Título<input id="titulo" maxlength="60"></label>
+  <label>Título dourado<input id="ouro" maxlength="60"></label>
+  <label>Explicação<textarea id="linha" rows="2" maxlength="160"></textarea></label>
+  <label>Chamada<input id="chamada" maxlength="70"></label>
+  <label>Selo no canto <small>Ex.: NOVO. Em branco, não aparece.</small><input id="selo" maxlength="10"></label></div>
+ <div class="g"><h2>Fundo</h2><div class="ops" id="fundos"></div>
+  <label>Ou uma foto sua <small>Peça ao GPT só o cenário, sem texto.</small><input type="file" id="foto" accept="image/*"></label>
+  <div class="g q" id="cxfoto" hidden><label>Escurecer a foto<input type="range" id="escuro" min="0" max="90"></label><label>Mover para os lados<input type="range" id="fx" min="0" max="100"></label><label>Mover para cima ou para baixo<input type="range" id="fy" min="0" max="100"></label><button type="button" id="semfoto">Tirar a foto</button></div>
+  <label>Enfeite<select id="enfeite"><option value="">Nenhum</option><option value="brilhos">Brilhos dourados</option><option value="ondas">Ondas douradas</option></select></label>
+  <label class="ch"><input type="checkbox" id="moldura">Moldura dourada fina</label></div>
+ <div class="g"><h2>Figura</h2><div class="ops" id="figs"></div>
+  <div class="g q" id="cxfr"></div>
+  <div class="g q" id="cximg"><label>Escolha a imagem<input type="file" id="img" accept="image/*"></label><label class="ch"><input type="checkbox" id="recorta">Tirar o fundo liso da imagem</label></div>
+  <div class="d q"><label>Balão do cliente<textarea id="b1" rows="2" maxlength="60"></textarea></label><label>Balão da resposta<textarea id="b2" rows="2" maxlength="60"></textarea></label></div></div>
+ <div class="g"><h2>Tamanhos</h2><label>Letras<input type="range" id="tl" min="70" max="125"></label><label>Figura<input type="range" id="tf" min="60" max="130"></label></div>
+</form>
+</main>
+<script src="figuras.js"></script>
+<script>{
+const $=i=>document.getElementById(i),F=window.FIG;
+// Fundos: [nome, centro, meio, borda, texto, destaque, claro?]
+const FUNDOS=[['Azul petróleo','#1f7078','#0f454d','#08262c'],['Preto','#3b3226','#17130f','#070605'],['Azul marinho','#27508c','#132c57','#081530'],['Vinho','#8a2745','#561429','#2b0813'],['Marrom','#8a5426','#4f2c12','#281406'],['Verde','#2e7350','#154630','#082619'],['Roxo','#68408f','#3b2057','#1c0d2d'],['Bege claro','#fffaf0','#f5e6cd','#e4cba3',1],['Rosa claro','#fff5f6','#f9dbe1','#eab4c0',1]];
+const ROT={'Azul petróleo':'#0d4a59',Dourado:'#d9b048',Vinho:'#6d0f3f',Rosa:'#f3a6bd',Preto:'#1a1a1a',Branco:'#f7f3ea',Verde:'#1f5a3c',Marrom:'#7a4a26',Roxo:'#4c2a78',Vermelho:'#a81c24'};
+const FIGS=[['consultor','Mascote'],['frasco1','1 frasco'],['frasco2','2 frascos'],['frasco3','3 frascos'],['minha','Minha imagem'],['nada','Só o texto']];
+const PAD={titulo:'',ouro:'',linha:'',chamada:'',selo:'',fundo:0,escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100};
+const MODELOS={
+Consultor:{titulo:'Não sabe qual escolher?',ouro:'Pergunte ao consultor',linha:'Conte o cheiro de que você gosta e receba sugestões na hora.',chamada:'Toque no mascote, no canto da tela.',fig:'consultor',b1:'Quero um perfume doce feminino',b2:'Separei 3 opções para você!'},
+Presente:{titulo:'Vai dar perfume',ouro:'de presente?',linha:'Conte como a pessoa é e a gente ajuda você a escolher.',chamada:'Fale com o consultor ou pelo WhatsApp.',fundo:3,fig:'frasco2',r1:'Rosa',enfeite:'brilhos'},
+Novidade:{titulo:'Chegou o ABU034',ouro:'Oriental baunilha',linha:'Conhaque, canela, baunilha e amêndoa cristalizada.',chamada:'Procure pelo código no catálogo.',selo:'NOVO',fundo:4,c1:'ABU034',r1:'Dourado',enfeite:'brilhos'},
+Baunilha:{titulo:'Para quem gosta',ouro:'de baunilha',linha:'Perfumes quentes, doces e envolventes.',chamada:'Busque por "baunilha" no catálogo.',fundo:4,fig:'frasco2',c1:'ABF103',c2:'ABU034',r1:'Vinho'},
+'Dias quentes':{titulo:'Calor pede',ouro:'perfume fresco',linha:'Cítricos e leves para usar no dia a dia.',chamada:'Busque por "limão" ou "bergamota".',fundo:7,r1:'Verde'},
+'Árabes':{titulo:'Intensos e marcantes',ouro:'Conheça os árabes',linha:'Para quem gosta de perfume com presença.',chamada:'Toque em Árabes no catálogo.',fundo:1,fig:'frasco2',r1:'Preto',enfeite:'ondas'},
+Unissex:{titulo:'Perfume não tem gênero',ouro:'Tem a sua cara',linha:'Conheça os perfumes unissex.',chamada:'Toque em Unissex no catálogo.',fig:'frasco2',c1:'ABU032',c2:'ABU034',fundo:2},
+Frete:{titulo:'Quanto fica o frete?',ouro:'Calcule no carrinho',linha:'Adicione os perfumes, informe o CEP e veja o valor estimado.',chamada:'Enviamos pelos Correios e transportadoras.',fig:'frasco3'},
+Atendimento:{titulo:'É de Blumenau?',ouro:'Agende seu horário',linha:'Atendimento presencial, com hora marcada.',chamada:'Chame no WhatsApp para combinar.',fundo:5,fig:'consultor'},
+'Em branco':{titulo:'Seu título aqui',fig:'nada'}};
+let S={...PAD,...MODELOS.Consultor},foto=null,minha=null,minhaOrig=null,im={};
+const img=u=>new Promise((r,e)=>{const i=new Image;i.onload=()=>r(i);i.onerror=e;i.src=u});
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const claro=h=>{const n=parseInt(h.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>140};
+const slug=s=>(s||'banner').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'banner';
+
+/* frasco do Luciano com o rótulo redesenhado: cor e código à escolha */
+function frasco(cod,rot){const [, ,w,h]=F.recorte,c=cv(w,h),x=c.getContext('2d'),cor=ROT[rot]||ROT.Dourado,tx=claro(cor)?'#111':'#fff';
+ x.drawImage(im.frasco,0,0);x.save();x.beginPath();x.moveTo(11,440);x.quadraticCurveTo(w/2,466,w-9,441);x.lineTo(w-10,849);x.quadraticCurveTo(w/2,906,10,845);x.closePath();x.clip();
+ x.fillStyle=cor;x.fillRect(0,400,w,520);const g=x.createLinearGradient(0,0,w,0);[[0,'rgba(0,0,0,.42)'],[.1,'rgba(0,0,0,.08)'],[.3,'rgba(255,255,255,.2)'],[.45,'rgba(255,255,255,.02)'],[.75,'rgba(255,255,255,.12)'],[.92,'rgba(0,0,0,.1)'],[1,'rgba(0,0,0,.42)']].forEach(a=>g.addColorStop(...a));x.fillStyle=g;x.fillRect(0,400,w,520);x.restore();
+ const a=cv(im.assinatura.width,im.assinatura.height),y=a.getContext('2d');y.drawImage(im.assinatura,0,0);y.globalCompositeOperation='source-in';y.fillStyle=tx;y.fillRect(0,0,a.width,a.height);x.drawImage(a,18,cod?472:500);
+ x.fillStyle=tx;x.textAlign='center';const t=(s,p,yy)=>{x.font=`800 ${p}px Nunito`;const m=x.measureText(s).width;if(m>440)x.font=`800 ${p*440/m}px Nunito`;x.fillText(s,w/2,yy)};
+ if(cod)t(cod,82,662);t('Contratipo',43,cod?728:680);t('Perfume Inspirado',43,cod?777:735);t('60ml',34,848);return c}
+
+function quebra(x,t,l){const o=[];for(const p of t.split('\n')){let a='';for(const w of p.split(/\s+/)){const n=a?a+' '+w:w;if(a&&x.measureText(n).width>l){o.push(a);a=w}else a=n}if(a)o.push(a)}
+ // evita uma palavra sozinha na última linha
+ if(o.length>1&&!t.includes('\n')){const tot=x.measureText(t).width/o.length;let k=[],a='';for(const w of t.split(/\s+/)){const n=a?a+' '+w:w;if(a&&k.length<o.length-1&&(x.measureText(n).width>l||x.measureText(a).width>=tot*.97)){k.push(a);a=w}else a=n}k.push(a);if(k.every(s=>x.measureText(s).width<=l))return k}
+ return o}
+/* mede e desenha o bloco de texto, diminuindo a letra até caber */
+function texto(x,o){const T=[['titulo','700','Playfair',o.h,1.12,0],['ouro','700','Playfair',o.h,1.12,0],['linha','400','Poppins',o.p,1.4,o.h*.36],['chamada','600','Poppins',o.p,1.4,o.h*.34]];
+ let k=S.tl/100,L,alt;for(;;k*=.96){L=[];alt=0;for(const [id,ps,fa,tam,ent,esp] of T){const s=S[id].trim();if(!s)continue;x.font=`${ps} ${tam*k}px ${fa}`;const ls=quebra(x,s,o.l);if(alt)alt+=esp*k;for(const t of ls){L.push([t,x.font,id,alt+tam*k*(ent/2+.33)]);alt+=tam*k*ent}}
+  const largo=L.some(([t,f])=>{x.font=f;return x.measureText(t).width>o.l});if((alt<=o.a&&!largo)||k<.35)break}
+ const y0=o.meio?o.y-alt/2:o.y;x.textAlign=o.c?'center':'left';for(const [t,f,id,y] of L){x.font=f;x.fillStyle=id=='ouro'||id=='chamada'?o.ouro:o.tinta;x.fillText(t,o.x,y0+y)}return y0+alt}
+
+function balao(x,t,bx,by,tam,max,cor,tinta,dir){x.font=`500 ${tam}px Poppins`;x.textAlign='left';const ls=quebra(x,t,max-tam*2),w=Math.max(...ls.map(s=>x.measureText(s).width))+tam*2,h=ls.length*tam*1.3+tam*1.3,r=Math.min(30,h/2),X=dir?bx+max-w:bx;
+ if(x.$so)return h;x.fillStyle=cor;x.beginPath();x.roundRect(X,by,w,h,dir?[r,r,6,r]:[r,r,r,6]);x.fill();x.fillStyle=tinta;ls.forEach((s,i)=>x.fillText(s,X+tam,by+tam*.65+tam*1.3*(i+.77)));return h}
+
+function desenha(c,cel){const x=c.getContext('2d'),W=c.width,H=c.height,B=FUNDOS[S.fundo]||FUNDOS[0],lt=B[4]&&!foto,ouro=lt?'#8f5a0c':'#f0c56d',tinta=lt?'#2a1c10':'#fff',so=S.fig=='nada'||(S.fig=='minha'&&!minha),bal=[S.b1.trim(),S.b2.trim()].filter(Boolean).length;
+ x.clearRect(0,0,W,H);
+ const cx=so?W/2:cel?W*.42:W*.62,cy=cel?H*.74:H/2,g=x.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,H)*(cel?.62:.6));g.addColorStop(0,B[1]);g.addColorStop(.42,B[2]);g.addColorStop(1,B[3]);x.fillStyle=g;x.fillRect(0,0,W,H);
+ if(foto){const e=Math.max(W/foto.width,H/foto.height),w=foto.width*e,h=foto.height*e;x.drawImage(foto,(W-w)*S.fx/100,(H-h)*S.fy/100,w,h);const d=S.escuro/100,q=cel?x.createLinearGradient(0,0,0,H):x.createLinearGradient(0,0,W,0);q.addColorStop(0,`rgba(0,0,0,${d})`);q.addColorStop(.45,`rgba(0,0,0,${d*.85})`);q.addColorStop(1,`rgba(0,0,0,${so?d*.85:d*.25})`);x.fillStyle=q;x.fillRect(0,0,W,H)}
+ let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ if(S.enfeite=='brilhos')for(let i=0;i<46;i++){const X=rnd()*W,Y=rnd()*H,r=6+rnd()*rnd()*(cel?70:60),o=.08+rnd()*.2,q=x.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,`rgba(255,205,110,${o})`);q.addColorStop(.7,`rgba(255,195,90,${o*.6})`);q.addColorStop(1,'rgba(255,190,80,0)');x.fillStyle=q;x.fillRect(X-r,Y-r,2*r,2*r)}
+ if(S.enfeite=='ondas')for(let i=0;i<9;i++){x.beginPath();for(let X=0;X<=W;X+=16)x.lineTo(X,H*(.8+i*.018)+Math.sin(X/W*5+i*.22)*H*(.05+i*.012));x.strokeStyle=lt?`rgba(150,95,15,${.5-i*.04})`:`rgba(240,197,109,${.5-i*.04})`;x.lineWidth=2;x.stroke()}
+ if(S.moldura){x.strokeStyle=lt?'rgba(143,90,12,.5)':'rgba(217,174,90,.55)';x.lineWidth=2;x.beginPath();x.roundRect(23,23,W-46,H-46,22);x.stroke()}
+ // texto
+ let fim;const Y=S.selo.trim()&&cel?140:78;
+ if(so)texto(x,{x:W/2,y:H/2,meio:1,c:1,l:cel?900:1500,a:H-(cel?260:120),h:cel?100:92,p:cel?46:40,ouro,tinta});
+ else if(cel)fim=texto(x,{x:W/2,y:Y,c:1,l:920,a:510-(Y-78),h:82,p:40,ouro,tinta});
+ else texto(x,{x:150,y:H/2,meio:1,l:850,a:460,h:76,p:34,ouro,tinta});
+ // figura
+ if(!so){const z=cel?{x:60,y:Math.max(fim+30,520),w:960}:{x:1020,y:42,w:880};z.h=(cel?H-62:H-42)-z.y;const zb=bal?(cel?432:400):0,ff=S.tf/100;let its;
+  if(S.fig=='consultor')its=[im.consultor];else if(S.fig=='minha')its=[minha];else its=[1,2,3].slice(0,+S.fig.slice(-1)).map(n=>frasco(S['c'+n].trim().toUpperCase(),S['r'+n]));
+  const gap=cel?26:36,lw=z.w-zb-(zb?28:0),r=its.reduce((a,i)=>a+i.width/i.height,0),base=S.fig=='consultor'?.94:.97;let h=Math.min(z.h*base*ff,z.h*1.04,(lw-gap*(its.length-1))/r),tw=h*r+gap*(its.length-1),X=z.x+(lw-tw)/2;const yb=S.fig=='consultor'||S.fig=='minha'?z.y+(z.h+h)/2:z.y+z.h-(z.h-h)*.45;
+  for(const i of its){const w=h*i.width/i.height;if(S.fig.startsWith('frasco')){x.save();x.translate(X+w/2,yb-h*.012);x.scale(1,.09);const q=x.createRadialGradient(0,0,0,0,0,w*.72);q.addColorStop(0,'rgba(0,0,0,.55)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore()}
+   x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}
+  if(bal){const t=cel?37:34,bs=[[S.b1.trim(),'#fff','#12343a',1],[S.b2.trim(),'#f0c56d','#2b1c02',0]].filter(b=>b[0]);x.$so=1;const hs=bs.map(b=>balao(x,b[0],0,0,t,zb));x.$so=0;let y=z.y+(z.h-hs.reduce((a,b)=>a+b,0)-28*(bs.length-1))/2;bs.forEach((b,i)=>{balao(x,b[0],z.x+z.w-zb,y,t,zb,b[1],b[2],b[3]);y+=hs[i]+28})}}
+ const se=S.selo.trim().toUpperCase();if(se){x.save();x.translate(W-108,108);x.rotate(Math.PI/4);const q=x.createLinearGradient(-200,0,200,0);q.addColorStop(0,'#d9a441');q.addColorStop(.5,'#ffe29a');q.addColorStop(1,'#d9a441');x.fillStyle=q;x.fillRect(-220,-30,440,60);x.fillStyle='#2b1c02';x.textAlign='center';let p=38;x.font=`600 ${p}px Poppins`;const m=x.measureText(se).width;if(m>210)x.font=`600 ${p=p*210/m}px Poppins`;x.fillText(se,0,p*.35);x.restore()}}
+
+let ped=0;const pinta=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(!im.frasco)return;desenha($('pc'),0);desenha($('ce'),1);try{localStorage.setItem('abMontador',JSON.stringify(S))}catch{}})};
+/* tira o fundo liso a partir das beiradas */
+function recorta(i){const c=cv(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);const w=c.width,h=c.height,d=x.getImageData(0,0,w,h),p=d.data;if(p[3]<20)return c;const r=[p[0],p[1],p[2]],v=new Uint8Array(w*h),q=[];const pe=k=>{if(!v[k]&&Math.max(Math.abs(p[k*4]-r[0]),Math.abs(p[k*4+1]-r[1]),Math.abs(p[k*4+2]-r[2]))<30){v[k]=1;q.push(k)}};
+ for(let a=0;a<w;a++){pe(a);pe((h-1)*w+a)}for(let b=0;b<h;b++){pe(b*w);pe(b*w+w-1)}while(q.length){const k=q.pop(),a=k%w;if(a)pe(k-1);if(a<w-1)pe(k+1);if(k>=w)pe(k-w);if(k<w*(h-1))pe(k+w)}
+ for(let k=0;k<w*h;k++){if(v[k])p[k*4+3]=0;else{const a=k%w;if((a&&v[k-1])||(a<w-1&&v[k+1])||v[k-w]||v[k+w])p[k*4+3]*=.45}}x.putImageData(d,0,0);return apara(c)}
+function apara(c){const x=c.getContext('2d'),w=c.width,h=c.height,p=x.getImageData(0,0,w,h).data;let a=w,b=h,e=-1,f=-1;for(let k=0;k<w*h;k++)if(p[k*4+3]>20){const X=k%w,Y=k/w|0;if(X<a)a=X;if(X>e)e=X;if(Y<b)b=Y;if(Y>f)f=Y}if(e<0)return c;const o=cv(e-a+1,f-b+1);o.getContext('2d').drawImage(c,-a,-b);return o}
+async function le(inp,max){const a=inp.files[0];if(!a)return null;const u=URL.createObjectURL(a);try{const i=await img(u),e=Math.min(1,max/Math.max(i.width,i.height)),c=cv(Math.round(i.width*e),Math.round(i.height*e));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}catch{$('aviso').textContent='Não consegui abrir essa imagem. Use PNG, JPG ou WEBP.';return null}finally{URL.revokeObjectURL(u)}}
+const usa=()=>{minha=minhaOrig&&(S.recorta?recorta(minhaOrig):minhaOrig);pinta()};
+
+const CAMPOS=['titulo','ouro','linha','chamada','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf'];
+$('modelos').innerHTML=Object.keys(MODELOS).map(m=>`<button type="button" data-m="${m}">${m}</button>`).join('');
+$('fundos').innerHTML=FUNDOS.map((b,i)=>`<button type="button" data-f="${i}" title="${b[0]}" aria-label="${b[0]}" style="background:radial-gradient(${b[1]},${b[2]} 60%,${b[3]})"></button>`).join('');
+$('figs').innerHTML=FIGS.map(([i,n])=>`<button type="button" data-g="${i}">${n}</button>`).join('');
+$('cxfr').innerHTML=[1,2,3].map(n=>`<div class="d" id="fr${n}"><label>Código do frasco ${n}<input id="c${n}" maxlength="8" placeholder="Ex.: ABF103"></label><label>Cor do rótulo<select id="r${n}">${Object.keys(ROT).map(r=>`<option>${r}</option>`).join('')}</select></label></div>`).join('');
+for(const n of[1,2,3])CAMPOS.push('c'+n,'r'+n);
+function tela(){for(const i of CAMPOS){const e=$(i);e.type=='checkbox'?e.checked=S[i]:e.value=S[i]}marca()}
+function marca(){document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',!foto&&b.dataset.f==S.fundo));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==S.fig));const n=S.fig.startsWith('frasco')?+S.fig.slice(-1):0;$('cxfr').hidden=!n;for(const k of[1,2,3])$('fr'+k).hidden=k>n;$('cximg').hidden=S.fig!='minha';$('cxfoto').hidden=!foto;pinta()}
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;t.id=='recorta'?usa():pinta()});
+$('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.m){S={...PAD,...MODELOS[d.m]};foto=null;$('foto').value='';tela()}else if(d.f){S.fundo=+d.f;foto=null;$('foto').value='';marca()}else if(d.g){S.fig=d.g;marca()}else if(b.id=='semfoto'){foto=null;$('foto').value='';marca()}});
+$('foto').addEventListener('change',async e=>{const c=await le(e.target,2600);if(c){foto=c;marca()}});
+$('img').addEventListener('change',async e=>{const c=await le(e.target,1400);if(c){minhaOrig=c;usa()}});
+let baixa=null;window.claude?.use?.('downloads').then(d=>baixa=d).catch(()=>{});
+for(const [b,c,n] of[['bpc','pc','computador'],['bce','ce','celular']])$(b).addEventListener('click',()=>{desenha($(c),c=='ce');$(c).toBlob(async d=>{const a=$('aviso');if(!baixa){a.textContent='Clique com o botão direito na imagem e escolha "Salvar imagem como".';return}try{await baixa.save({filename:`${slug(S.titulo+' '+S.ouro)}-${n}.png`,data:d});a.textContent=`Imagem de ${n} salva.`}catch{a.textContent='A imagem não foi salva. Tente de novo ou clique com o botão direito nela e salve.'}},'image/png')});
+
+const limpa=o=>{const r={...PAD};if(o&&typeof o=='object')for(const k in PAD)if(typeof o[k]==typeof PAD[k])r[k]=o[k];if(!FIGS.some(f=>f[0]==r.fig))r.fig='nada';return r};
+(async()=>{let g;try{g=JSON.parse(localStorage.getItem('abMontador'))}catch{}const h=window.claude?.hot,ini=d=>{if(d?.titulo!=null)g=d;if(g)S=limpa(g);tela()};h?.snapshot?.(()=>S);h?.ready?h.ready(ini):ini(h?.data);
+ await Promise.all([...F.letras.map(async([n,p,u])=>{const f=new FontFace(n,`url(${u})`,{weight:p,featureSettings:'"lnum" 1'});await f.load();document.fonts.add(f)}),...['frasco','assinatura','consultor'].map(async k=>im[k]=await img(F[k]))]);pinta()})();
+window.AB={modelo(m){S={...PAD,...MODELOS[m]};tela()},S:()=>S};
+}</script>
+</body></html>
