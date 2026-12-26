@@ -4,17 +4,14 @@ import cv2,numpy as np,base64,re
 B=lambda i,s:cv2.GaussianBlur(i,(0,0),s)
 def mistura(a,b,m,s):
     f=B(m.astype(np.float32),s)[...,None];return (a*(1-f)+b*f).astype(np.uint8)
-def vazio(i,cx,base,alt,s):
-    """tira o frasco pelo contorno dele: em cada linha liga a cor de um lado com a do outro"""
-    f=cv2.imdecode(np.frombuffer(base64.b64decode(re.search(r'frasco:"data:image/webp;base64,([^"]*)',open('figuras.js').read())[1]),np.uint8),cv2.IMREAD_UNCHANGED)[...,3];lg=int(alt*f.shape[1]/f.shape[0]);f=cv2.resize(f,(lg,alt))
-    z=np.zeros(i.shape[:2],np.uint8);x0=int(cx-lg/2);y0=base-alt;z[y0:base,x0:x0+lg]=(f>60)*255
+def vazio(i,cx,base,alt,col):
+    """tira o frasco pelo contorno dele e poe no lugar o fundo desfocado e a mesa, tirados de um pedaco limpo da foto (col)"""
+    f=cv2.imdecode(np.frombuffer(base64.b64decode(re.search(r'frasco:"data:image/webp;base64,([^"]*)',open('figuras.js').read())[1]),np.uint8),cv2.IMREAD_UNCHANGED)[...,3]
+    lg=int(alt*f.shape[1]/f.shape[0]);f=cv2.resize(f,(lg,alt));z=np.zeros(i.shape[:2],np.uint8);x0=int(cx-lg/2);y0=base-alt;z[y0:base,x0:x0+lg]=(f>60)*255
     z=cv2.dilate(z,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(23,23)));z[base+4:]=0
-    o=i.copy();l=B(i,5)
-    for y in range(max(0,y0-12),base+4):
-        q=np.flatnonzero(z[y])
-        if len(q):
-            a,b=q[0],q[-1];t=np.linspace(0,1,b-a+1)[:,None];o[y,a:b+1]=l[y,max(a-6,0)]*(1-t)+l[y,b+6]*t
-    return mistura(i,B(o,s),z>0,2.5)
+    p=B(np.median(i[:,col[0]:col[1]],1,keepdims=True).astype(np.float32),9).reshape(-1,1,3);o=np.repeat(p,i.shape[1],1)
+    x=np.arange(i.shape[1]);luz=.85+.15*np.exp(-((x-cx)/(lg*.45))**2);o=np.clip(o*luz[None,:,None],0,255).astype(np.uint8)
+    return mistura(i,o,z>0,5)
 # ---- em pe
 i=cv2.imread('fontes/banner5-mobile.webp');h,w=i.shape[:2];g=cv2.cvtColor(i,cv2.COLOR_BGR2GRAY)
 t=np.zeros((h,w),np.uint8);r=g[28:290,308:775]
@@ -26,7 +23,7 @@ o=i.copy()
 for x in range(0,372):
     y=int(max(0,262*(1-x/333.))+34);c=i[y:y+4,x].mean(0);o[:y,x]=c
 z=np.zeros((h,w));cv2.fillPoly(z,[np.array([[0,0],[372,0],[0,292]])],1);i=mistura(i,B(o,12),z,4)
-i=vazio(i,540,882,572,11)
+i=vazio(i,540,882,572,(1005,1075))
 # estica para cima (fundo desfocado) e para baixo (mesa escurecendo): serve do 4:5 ao Stories
 C,D=250,1410;a=np.zeros((C+D,w,3),np.uint8);a[C:C+975]=i[:975]
 topo=np.repeat(B(i,14)[6:7],C,0);k=np.linspace(.55,1,C)[:,None,None];a[:C]=topo*k
@@ -43,7 +40,7 @@ o=np.where(z[...,None]>0,(L*.9).astype(np.uint8),i)
 o=mistura(i,o,(z>0)*1.,1);o2=B(o,60);m=np.zeros((h,w));m[:,:905]=1
 o=mistura(o,o2,m,30)
 k=np.interp(np.arange(w),[0,780,1010],[.42,.5,1])[None,:,None];o=(o*k).astype(np.uint8)
-o=vazio(o,1381,520,500,9)
+o=vazio(o,1381,520,500,(1880,2040))
 cv2.imwrite('cena-pc.webp',o,[cv2.IMWRITE_WEBP_QUALITY,84])
 b=lambda p:base64.b64encode(open(p,'rb').read()).decode()
 s=open('figuras.js').read();s=re.sub(r' cena(Pe|Pc):"[^"]*",\n','',s)

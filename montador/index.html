@@ -222,12 +222,15 @@ function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.hei
 
 let ped=0;const pinta=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;if(!im.frasco||!im.cenaPe||!im.cenaPc)return;for(const i of['pc','ce','po','st'])desenha($(i),i);try{localStorage.setItem('abMontador',JSON.stringify(S))}catch{}})};
 /* tira o fundo liso a partir das beiradas */
-function recorta(i){const c=cv(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);const w=c.width,h=c.height,d=x.getImageData(0,0,w,h),p=d.data;if(p[3]<20)return c;const r=[p[0],p[1],p[2]],v=new Uint8Array(w*h),q=[];const pe=k=>{if(!v[k]&&Math.max(Math.abs(p[k*4]-r[0]),Math.abs(p[k*4+1]-r[1]),Math.abs(p[k*4+2]-r[2]))<30){v[k]=1;q.push(k)}};
+function recorta(i){const c=cv(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);const w=c.width,h=c.height,d=x.getImageData(0,0,w,h),p=d.data;if(p[3]<20)return apara(c);const r=[p[0],p[1],p[2]],v=new Uint8Array(w*h),q=[];const pe=k=>{if(!v[k]&&Math.max(Math.abs(p[k*4]-r[0]),Math.abs(p[k*4+1]-r[1]),Math.abs(p[k*4+2]-r[2]))<30){v[k]=1;q.push(k)}};
  for(let a=0;a<w;a++){pe(a);pe((h-1)*w+a)}for(let b=0;b<h;b++){pe(b*w);pe(b*w+w-1)}while(q.length){const k=q.pop(),a=k%w;if(a)pe(k-1);if(a<w-1)pe(k+1);if(k>=w)pe(k-w);if(k<w*(h-1))pe(k+w)}
  for(let k=0;k<w*h;k++){if(v[k])p[k*4+3]=0;else{const a=k%w;if((a&&v[k-1])||(a<w-1&&v[k+1])||v[k-w]||v[k+w])p[k*4+3]*=.45}}x.putImageData(d,0,0);return apara(c)}
-function apara(c){const x=c.getContext('2d'),w=c.width,h=c.height,p=x.getImageData(0,0,w,h).data;let a=w,b=h,e=-1,f=-1;for(let k=0;k<w*h;k++)if(p[k*4+3]>20){const X=k%w,Y=k/w|0;if(X<a)a=X;if(X>e)e=X;if(Y<b)b=Y;if(Y>f)f=Y}if(e<0)return c;const o=cv(e-a+1,f-b+1);o.getContext('2d').drawImage(c,-a,-b);return o}
+function apara(c){const x=c.getContext('2d'),w=c.width,h=c.height,p=x.getImageData(0,0,w,h).data,L=new Uint32Array(h),C=new Uint32Array(w);for(let k=0;k<w*h;k++)if(p[k*4+3]>60){L[k/w|0]++;C[k%w]++}
+ // linha ou coluna com só um pontinho perdido não conta como imagem
+ const ponta=v=>{const m=Math.max(2,Math.max(...v)*.04);let a=v.findIndex(n=>n>=m),b=v.length-1;while(b>a&&v[b]<m)b--;return[a,b]},[a,e]=ponta(C),[b,f]=ponta(L);if(a<0||b<0)return c;const o=cv(e-a+1,f-b+1);o.getContext('2d').drawImage(c,-a,-b);return o}
 async function le(inp,max){const a=inp.files[0];if(!a)return null;const u=URL.createObjectURL(a);try{const i=await img(u),e=Math.min(1,max/Math.max(i.width,i.height)),c=cv(Math.round(i.width*e),Math.round(i.height*e));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}catch{$('aviso').textContent='Não consegui abrir essa imagem. Use PNG, JPG ou WEBP.';return null}finally{URL.revokeObjectURL(u)}}
-const usa=()=>{minha=minhaOrig&&(S.recorta?recorta(minhaOrig):minhaOrig);corMinha=minha?corDaImagem(minha):'';pinta()};
+const vaza=c=>c.getContext('2d').getImageData(0,0,1,1).data[3]<20;
+const usa=()=>{minha=minhaOrig&&(S.recorta||vaza(minhaOrig)?recorta(minhaOrig):minhaOrig);corMinha=minha?corDaImagem(minha):'';pinta()};
 
 const CAMPOS=['jeito','corFundo','titulo','ouro','linha','chamada','chamadaIg','baixo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf','arr','n1','n2','n3','dy'];
 $('modelos').innerHTML=Object.keys(MODELOS).map(m=>`<button type="button" data-m="${m}">${m}</button>`).join('');
