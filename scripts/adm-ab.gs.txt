@@ -1986,7 +1986,7 @@ const FRETE_PADRAO = ['PAC', 'SEDEX', 'Package Centralizado', 'Loggi Express', '
 const PEDIDOS_FRETE = [
   { nome: 'Florianópolis (SC), 1 frasco de 60 ml', cep: '88054020', f60: 1, f100: 0, valor: 92 },
   { nome: 'São Paulo (SP), 1 frasco de 100 ml', cep: '01310100', f60: 0, f100: 1, valor: 150 },
-  { nome: 'Salvador (BA), 1 de 60 ml e 1 de 100 ml', cep: '40020000', f60: 1, f100: 1, valor: 242 },
+  { nome: 'Salvador (BA), 1 de 60 ml e 1 de 100 ml', cep: '40140110', f60: 1, f100: 1, valor: 242 },
   { nome: 'Florianópolis (SC), 4 frascos de 100 ml', cep: '88054020', f60: 0, f100: 4, valor: 600 },
 ];
 const NIVEIS_FRETE = { ok: ['✅ Certo', '#e6f4ea'], aviso: ['⚠️ Atenção', '#fff4d6'], erro: ['❌ Problema', '#fde2e0'] };
@@ -2086,7 +2086,7 @@ function motivoDoFrete_(r) {
   if (/chave não encontrada/.test(m)) return diz('A chave do Melhor Envio não está na Cloudflare.', 'Chame o Claude para o passo a passo. Nunca mande a chave por mensagem.');
   if (/\(401\)/.test(m)) return diz('O Melhor Envio recusou a chave: ela venceu ou foi trocada.', 'Gere uma chave nova no Melhor Envio e troque na Cloudflare. Chame o Claude para o passo a passo; nunca mande a chave por mensagem.');
   if (/\(403\)/.test(m)) return diz('O Melhor Envio bloqueou o pedido: a chave está sem permissão de cotação.', 'Veja as permissões da chave no Melhor Envio, ou chame o Claude.');
-  if (/\(422\)/.test(m)) return diz('O Melhor Envio não aceitou os dados do pacote.', 'Confira as medidas e os pesos das linhas "Frete" na aba Página1.');
+  if (/\(422\)/.test(m)) return diz('O Melhor Envio não aceitou os dados do pacote ou o CEP.', 'Se foi em todos os exemplos, confira as medidas e os pesos das linhas "Frete" na aba Página1. Se foi só neste, o CEP do exemplo pode ter mudado: chame o Claude.');
   if (/demorou|conexão|Melhor Envio respondeu/.test(m)) return diz('O Melhor Envio está com problema agora: ' + m + '.', 'Não é a sua planilha. Espere alguns minutos e teste de novo.');
   if (/planilha/.test(m)) return diz('O site não conseguiu ler a planilha MENSAGENS DO SITE a tempo.', 'O Google está lento. Espere alguns minutos e teste de novo.');
   return diz('O site respondeu ' + r.codigo + (m || c.error ? ': ' + (m || c.error) : '') + '.', 'Teste de novo em alguns minutos. Se continuar, mande um print ao Claude.');
