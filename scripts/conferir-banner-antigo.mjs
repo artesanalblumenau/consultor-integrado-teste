@@ -10,6 +10,9 @@ for (const [nome,vp] of [['computador',{width:1366,height:768}],['celular',{widt
   const p=await c.newPage();p.on('pageerror',e=>console.log('VER|ERRO '+String(e).slice(0,200)));
   await p.goto(S+'?tema=off#informacoes',{waitUntil:'domcontentloaded'});await p.waitForTimeout(9000);
   console.log('VER|'+nome+(teste?' [teste: extra 1 ativo]':' [como esta]')+'|'+await p.evaluate(()=>[...document.querySelectorAll('.ab-hub-card')].filter(x=>x.offsetParent).map(x=>x.querySelector('.ab-hub-titulo').textContent).join(' / ')+' || planilha: '+window.__i));
+  const av=()=>p.evaluate(()=>{const a=document.querySelector('.ab-mais-assuntos');return a?(a.hidden?'escondido':'aparece'):'NAO EXISTE'});
+  const antes=await av();await p.mouse.move(vp.width/2,vp.height/2);await p.mouse.wheel(0,300);await p.waitForTimeout(900);
+  console.log('VER|'+nome+(teste?' com 1 extra':'')+' aviso ao abrir: '+antes+' / depois de rolar: '+await av());
   if(teste){await p.locator('.ab-hub-card').last().click();await p.waitForTimeout(1200);console.log('VER|'+nome+' aberto|'+await p.evaluate(()=>location.hash+' '+document.querySelector('.ab-info-title').textContent+' | '+document.querySelector('.ab-info-back-fim').innerText.trim()+' | '+document.querySelector('.ab-info-action').innerText.trim()));}
   await c.close();
 }
