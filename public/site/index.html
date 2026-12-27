@@ -1083,6 +1083,12 @@
       root.dataset.ready = '1';
       const slides = Array.from(root.querySelectorAll('.ab-banner-slide'));
       const dots = Array.from(root.querySelectorAll('[data-go-slide]'));
+      const pista = root.querySelector('.ab-banner-slides'), bolinhas = root.querySelector('.ab-carousel-dots');
+      /* Lista escrita na publicação (Luciano 26/12): número com banner novo não vem na página, entra já com o certo; ?v= = nunca a imagem antiga guardada. */
+      const daPublicacao = window.abListaDosBanners || {};
+      const arquivoDoBanner = nome => '/site/banners/' + encodeURIComponent(nome) + ((daPublicacao.v || {})[nome] ? '?v=' + daPublicacao.v[nome] : '');
+      /* O banner 1 está para entrar: espera por ele (até 4 s) em vez de começar pelo 2. */
+      let esperandoPrimeiro = !!((daPublicacao.temporarios || {})[1]);
       if (window.matchMedia('(max-width: 768px)').matches) {
         root.querySelectorAll('.ab-banner-file').forEach(img => { img.loading = 'eager'; });
       }
@@ -1148,13 +1154,17 @@
       });
       let active = 0, timer = null, segundos = 6, segundosDoLugar = {}; // aba Banners: H1 = para todos, coluna H da linha = só daquele (Luciano 26/12); 6 = o de sempre
       function show(index){
+        if (!slides.length) { active = 0; return; }
         active = (index + slides.length) % slides.length;
+        if (esperandoPrimeiro) { slides.forEach(slide=>slide.classList.remove('is-active')); return; }
         slides.forEach((slide,i)=>{slide.classList.toggle('is-active',i===active);slide.setAttribute('aria-hidden',i===active?'false':'true');});
         dots.forEach((dot,i)=>{dot.classList.toggle('is-active',i===active);if(i===active)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});
       }
       function stop(){if(timer){clearTimeout(timer);timer=null;}}
       function segundosDe(slide){ return segundosDoLugar[slide.dataset.ordem || Number(slide.dataset.slide) + 1] || segundos; }
-      function start(){stop();if(slides.length>1 && !lightboxOpen)timer=setTimeout(()=>{show(active+1);start();},segundosDe(slides[active])*1000);}
+      function start(){stop();if(slides.length>1 && !lightboxOpen && !esperandoPrimeiro)timer=setTimeout(()=>{show(active+1);start();},segundosDe(slides[active])*1000);}
+      window.abBannerPrimeiro = function(){ if (!esperandoPrimeiro) return; esperandoPrimeiro = false; show(0); start(); };
+      if (esperandoPrimeiro) setTimeout(function semPrimeiro(){ if (!slides.length) setTimeout(semPrimeiro, 500); else window.abBannerPrimeiro(); }, 4000);
       window.abBannerTempo = function(todos, porLugar){ if (todos >= 3 && todos <= 20) segundos = todos; segundosDoLugar = porLugar || {}; if (timer) start(); };
       /* No celular, toque no banner ativo para ampliar. O desktop permanece inalterado. */
       const mobileBannerZoom = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
@@ -1217,8 +1227,7 @@
          Quem chama é o bloco ab-banners-programados. b = { ordem, pc, celular, alt }. */
       const ordemDe = slide => Number(slide.dataset.ordem || Number(slide.dataset.slide) + 1);
       window.abBannerAdicionar = async function(b){
-        const pasta = '/site/banners/';
-        if (!(await abBannerProbe(pasta + encodeURIComponent(bannerMobileQuery.matches ? b.celular : b.pc)))) return false;
+        if (!(await abBannerProbe(arquivoDoBanner(bannerMobileQuery.matches ? b.celular : b.pc)))) return false;
         const slide = document.createElement('div');
         slide.className = 'ab-banner-slide has-image';
         slide.dataset.ordem = String(b.ordem);
@@ -1226,12 +1235,12 @@
         const picture = document.createElement('picture');
         const source = document.createElement('source');
         source.media = '(max-width: 768px)';
-        source.srcset = pasta + encodeURIComponent(b.celular);
+        source.srcset = arquivoDoBanner(b.celular);
         const img = document.createElement('img');
         img.className = 'ab-hero-produced-image ab-banner-file is-loaded';
         img.alt = b.alt;
         img.addEventListener('error', () => abBannerRemove(slide));
-        img.src = pasta + encodeURIComponent(b.pc);
+        img.src = arquivoDoBanner(b.pc);
         picture.append(source, img);
         slide.append(picture);
         const dot = document.createElement('button');
@@ -1240,26 +1249,26 @@
         let i = slides.findIndex(s => ordemDe(s) > b.ordem);
         if (i < 0) i = slides.length;
         const atual = slides[active];
-        slides[0].parentElement.insertBefore(slide, slides[i] || null);
-        dots[0].parentElement.insertBefore(dot, dots[i] || null);
+        pista.insertBefore(slide, slides[i] || null);
+        bolinhas.insertBefore(dot, dots[i] || null);
         slides.splice(i, 0, slide);
         dots.splice(i, 0, dot);
         prepararToque(slide);
         prepararBolinha(dot);
-        show(slides.indexOf(atual));
+        show(Math.max(0, slides.indexOf(atual)));
+        if (slides.length === 2 && !document.hidden) start(); // o carrossel só anda a partir do 2º
         return true;
       };
       /* Banner temporário (Luciano 25/12): entra NO LUGAR do banner de mesmo número, só depois que a imagem abriu. Se falhar, fica o de sempre. */
       window.abBannerTrocar = async function(b){
-        const pasta = '/site/banners/';
-        if (!(await abBannerProbe(pasta + encodeURIComponent(bannerMobileQuery.matches ? b.celular : b.pc)))) return false;
+        if (!(await abBannerProbe(arquivoDoBanner(bannerMobileQuery.matches ? b.celular : b.pc)))) return false;
         const img = root.querySelector('.ab-banner-file[data-banner-slot="' + b.ordem + '"]');
         if (!img || !slides.includes(img.closest('.ab-banner-slide'))) return window.abBannerAdicionar(b);
         let source = img.parentElement.querySelector('source');
         if (!source) { source = document.createElement('source'); source.media = '(max-width: 768px)'; img.before(source); }
         delete img.dataset.bannerFallback;
-        source.srcset = pasta + encodeURIComponent(b.celular);
-        img.src = pasta + encodeURIComponent(b.pc);
+        source.srcset = arquivoDoBanner(b.celular);
+        img.src = arquivoDoBanner(b.pc);
         img.alt = b.alt;
         return true;
       };
@@ -4703,7 +4712,12 @@
       fechar(dados && Array.isArray(dados.temas) ? dados : null);
       try { window.dispatchEvent(new CustomEvent("ab-planilha", { detail: dados })); } catch (e) { /* navegador antigo: textos do site */ }
     })
-    .catch(function () { clearTimeout(relogio); fechar(guardado()); });
+    .catch(function () {
+      clearTimeout(relogio);
+      window.abPlanilhaFalhou = true; // os banners não precisam mais esperar por ela
+      fechar(guardado());
+      try { window.dispatchEvent(new CustomEvent("ab-planilha-falhou")); } catch (e) { /* navegador antigo: espera o tempo */ }
+    });
 })();
 </script>
 
@@ -4722,6 +4736,7 @@
       oktoberfest: "Oktoberfest", halloween: "Halloween", blackfriday: "Black Friday", natal: "Natal", anonovo: "Ano Novo", livre: "Tema livre" };
     var saida = [], normais = (lista && lista.normais) || {}, deData = (lista && lista.datas) || {};
     Object.keys(normais).forEach(function (n) {
+      if (lista.espera && lista.espera[n]) return; // tem o de sempre e um novo: quem decide é esperados()
       saida.push({ ordem: Number(n), pc: normais[n].pc, celular: normais[n].celular, alt: "Banner " + n + " da Artesanal Blumenau" });
     });
     datas.forEach(function (d, i) {
@@ -4740,6 +4755,15 @@
     });
   }
   /*ab-banners-trocas:fim*/
+  /*ab-banners-esperados:inicio*/
+  // Números que têm o banner de sempre E um novo (Luciano 26/12: nada de aparecer o antigo antes do certo): o de sempre só entra quando a planilha diz que é ele.
+  function esperados(lista, lugares, vazios) {
+    var e = (lista && lista.espera) || {};
+    return Object.keys(e).map(Number).filter(function (n) { return lugares.indexOf(n) < 0 && vazios.indexOf(n) < 0; }).map(function (n) {
+      return { ordem: n, pc: e[n].pc, celular: e[n].celular, alt: "Banner " + n + " da Artesanal Blumenau" };
+    });
+  }
+  /*ab-banners-esperados:fim*/
   if (!window.abBannerAdicionar || !window.abTemas || typeof fetch !== "function") return;
   /*ab-banners-atrasados:inicio*/
   // Planilha lenta (a decisão saiu sem ela): quando ela responde, os banners novos entram, para o número não ficar vazio. (6 a 10 que já entraram pela lista ficam como estão: não repetir.)
@@ -4748,13 +4772,24 @@
     return trocas(lista, lugares).filter(function (b) { return !n[b.ordem]; });
   }
   /*ab-banners-atrasados:fim*/
-  var listaLida = null, planilhaTarde = null;
+  var listaLida = null, planilhaTarde = null, resolvido = false;
+  function adicionarTodos(bs) { return Promise.all(bs.map(function (b) { return window.abBannerAdicionar(b); })); }
+  // Põe os novos; se a imagem de um falhar, entra o de sempre daquele número.
+  function porNovos(novos) {
+    var e = (listaLida && listaLida.espera) || {};
+    return Promise.all(novos.map(function (t) {
+      return window.abBannerTrocar(t).then(function (deu) {
+        if (!deu && e[t.ordem]) return window.abBannerAdicionar({ ordem: t.ordem, pc: e[t.ordem].pc, celular: e[t.ordem].celular, alt: "Banner " + t.ordem + " da Artesanal Blumenau" });
+      });
+    }));
+  }
+  function pronto() { if (window.abBannerPrimeiro) window.abBannerPrimeiro(); }
   function entrarAtrasados() {
-    if (!listaLida || !planilhaTarde) return;
-    var jaForam = window.abTemas.lugaresDeHoje();
-    atrasados(listaLida, window.abTemas.lugaresTemporarios(planilhaTarde, new Date(), false)).forEach(function (b) {
-      if (jaForam.indexOf(b.ordem) < 0) window.abBannerTrocar(b);
-    });
+    if (!listaLida || !planilhaTarde || resolvido) return;
+    resolvido = true;
+    var hoje = new Date(), lugares = window.abTemas.lugaresTemporarios(planilhaTarde, hoje, false), jaForam = window.abTemas.lugaresDeHoje();
+    Promise.all([porNovos(atrasados(listaLida, lugares).filter(function (b) { return jaForam.indexOf(b.ordem) < 0; })),
+      adicionarTodos(esperados(listaLida, lugares, window.abTemas.lugaresVazios(planilhaTarde, hoje, false)))]).then(pronto, pronto);
   }
   window.addEventListener("ab-planilha", function (e) {
     if (!e.detail || !window.abTemas.decidiuSemPlanilha()) return;
@@ -4764,22 +4799,31 @@
   window.abTemas.quandoDecidir(function () {
     if (window.abBannerTempo) window.abBannerTempo(window.abTemas.segundosDosBanners(), window.abTemas.segundosPorBanner());
     window.abTemas.vaziosDeHoje().forEach(function (n) { window.abBannerTirar(n); });
-    fetch("/site/banners/lista.json", { cache: "no-cache" })
-      .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); })
+    (window.abListaDosBanners ? Promise.resolve(window.abListaDosBanners) : fetch("/site/banners/lista.json", { cache: "no-cache" })
+      .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); }))
       .then(function (lista) {
         listaLida = lista;
-        entrarAtrasados();
-        var comData = trocas(lista, window.abTemas.lugaresDeHoje()), vazios = window.abTemas.vaziosDeHoje(), sempre = {};
-        escolher(lista, window.abTemas.datasDeHoje()).forEach(function (b) {
-          if (vazios.indexOf(b.ordem) >= 0) return;
-          if (comData.some(function (t) { return t.ordem === b.ordem; })) { sempre[b.ordem] = b; return; }
-          window.abBannerAdicionar(b);
-        });
-        comData.forEach(function (t) {
-          window.abBannerTrocar(t).then(function (deu) { if (!deu && sempre[t.ordem]) window.abBannerAdicionar(sempre[t.ordem]); });
-        });
+        var lugares = window.abTemas.lugaresDeHoje(), vazios = window.abTemas.vaziosDeHoje(), comData = trocas(lista, lugares);
+        var outros = escolher(lista, window.abTemas.datasDeHoje()).filter(function (b) { return vazios.indexOf(b.ordem) < 0 && !comData.some(function (t) { return t.ordem === b.ordem; }); });
+        if (window.abTemas.decidiuSemPlanilha()) {
+          // Sem planilha ainda: não mostra o de sempre onde existe um novo. Se em 8 s ela não vier, aí sim entra o de sempre.
+          porNovos(comData); adicionarTodos(outros);
+          entrarAtrasados();
+          var desistir = function () {
+            if (resolvido) return;
+            resolvido = true;
+            adicionarTodos(esperados(lista, lugares, vazios)).then(pronto, pronto);
+          };
+          if (window.abPlanilhaFalhou) { desistir(); return; }
+          window.addEventListener("ab-planilha-falhou", desistir);
+          setTimeout(desistir, 8000);
+          return;
+        }
+        resolvido = true;
+        adicionarTodos(outros);
+        Promise.all([porNovos(comData), adicionarTodos(esperados(lista, lugares, vazios))]).then(pronto, pronto);
       })
-      .catch(function () { /* sem a lista: ficam só os banners de sempre */ });
+      .catch(function () { pronto(); /* sem a lista: ficam só os banners de sempre */ });
   });
 })();
 </script>

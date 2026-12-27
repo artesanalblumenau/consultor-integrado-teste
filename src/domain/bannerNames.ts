@@ -88,6 +88,42 @@ export function bannerList(files: string[]): BannerList {
   return lista;
 }
 
+/** O que vai escrito DENTRO da página publicada: a lista, a versão de cada arquivo (imagem trocada nunca vem a antiga guardada
+ *  no navegador) e "espera" = números que têm o banner de sempre E um novo: só a planilha diz qual vale. */
+export interface BannersDaPagina extends BannerList { v: Record<string, string>; espera: Record<string, BannerArquivos> }
+
+/**
+ * Sem resquício do banner antigo (Luciano 26/12/2026: "em nenhum pode ter esse resquício, nem no mobile"). A página trazia os
+ * 5 antigos escritos e só trocava quando a planilha respondia: na 1ª visita o antigo ficava até 2,8 s na tela.
+ * Na publicação, sai da página o número (1 a 5) que tem banner novo ou que ficou sem o de sempre; ele entra depois,
+ * já com o banner certo (bloco ab-banners-programados). Os outros continuam aparecendo na hora.
+ */
+export function prepararPaginaDosBanners(html: string, files: string[], versao: (file: string) => string): { html: string; lista: BannersDaPagina } {
+  const lista: BannersDaPagina = { ...bannerList(files), v: {}, espera: {} };
+  const sempre = new Map<number, BannerArquivos>();
+  for (const mobile of [false, true]) for (const file of [...files].sort()) {
+    const t = bannerTargetName(file);
+    if (!t || t.data || t.temporario || t.mobile !== mobile) continue;
+    const atual = sempre.get(t.slot), lado = mobile ? 'celular' : 'pc';
+    if (!atual) sempre.set(t.slot, { pc: file, celular: file });
+    else if (mobile && (atual.celular === atual.pc || file === t.target)) atual.celular = file;
+    else if (!mobile && file === t.target) { atual[lado] = file; atual.celular = file; }
+  }
+  for (const file of files) if (bannerTargetName(file)) lista.v[file] = versao(file);
+  for (const n of Object.keys(lista.temporarios ?? {})) { const s = sempre.get(Number(n)); if (s) lista.espera[n] = s; }
+
+  let pagina = html;
+  for (let n = 1; n <= BANNERS_NA_PAGINA; n++) {
+    if (sempre.has(n) && !lista.temporarios?.[n]) continue;
+    pagina = pagina
+      .replace(new RegExp(`[ \\t]*<div class="ab-banner-slide[^"]*" data-slide="${n - 1}"[^>]*>[\\s\\S]*?</div>\\n?`), '')
+      .replace(new RegExp(`[ \\t]*<button type="button"[^>]*data-go-slide="${n - 1}"[^>]*></button>\\n?`), '');
+  }
+  pagina = pagina.replace(/\/site\/banners\/([\w-]+\.webp)"/g, (tudo, file: string) => (lista.v[file] ? `/site/banners/${file}?v=${lista.v[file]}"` : tudo));
+  const dados = `<script>window.abListaDosBanners=${JSON.stringify(lista).replace(/</g, '\\u003c')};</script>\n  `;
+  return { html: pagina.replace('<section class="ab-banner-carousel"', () => dados + '<section class="ab-banner-carousel"'), lista };
+}
+
 /** Aviso em português quando a imagem foge do formato padrão (tolerância de 3%). Null = está certo. */
 export function bannerShapeWarning(width: number, height: number, mobile: boolean): string | null {
   const standard = mobile ? BANNER_STANDARD.mobile : BANNER_STANDARD.desktop;

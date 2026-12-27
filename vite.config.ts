@@ -1,9 +1,10 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import {createHash} from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
-import {bannerList} from './src/domain/bannerNames';
+import {bannerList, prepararPaginaDosBanners} from './src/domain/bannerNames';
 import {listaLivre} from './src/domain/temaLivre';
 
 export default defineConfig(() => {
@@ -37,7 +38,12 @@ export default defineConfig(() => {
         closeBundle(error?: Error): void {
           const pasta = path.resolve(__dirname, 'dist/site/banners');
           if (error || !fs.existsSync(pasta)) return;
-          fs.writeFileSync(path.join(pasta, 'lista.json'), JSON.stringify(bannerList(fs.readdirSync(pasta))));
+          const arquivos = fs.readdirSync(pasta).filter((f) => f !== 'lista.json');
+          fs.writeFileSync(path.join(pasta, 'lista.json'), JSON.stringify(bannerList(arquivos)));
+          // A mesma lista vai dentro da página, e o número que tem banner novo sai dela: assim o antigo nunca aparece antes.
+          const pagina = path.resolve(__dirname, 'dist/site/index.html');
+          const versao = (f: string) => createHash('sha1').update(fs.readFileSync(path.join(pasta, f))).digest('hex').slice(0, 8);
+          fs.writeFileSync(pagina, prepararPaginaDosBanners(fs.readFileSync(pagina, 'utf8'), arquivos, versao).html);
         },
       },
       // O que existe na pasta do Tema livre (imagens que o Luciano sobe), lido pelo bloco ab-livre da página.
