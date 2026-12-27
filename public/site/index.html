@@ -1593,7 +1593,7 @@
   (function(){
     'use strict';
     var API='https://script.google.com/macros/s/AKfycbx0EDxHbT0VENFpekARspByDpAChWlYzIIQAaZUPs6p7p6jNgHJ2nOz1JORrD98fpPzTg/exec';
-    var CACHE_KEY='ab_top5_cache_v4';
+    var CACHE_KEY='ab_top5_cache_v5';
     var REFRESH_MS=5*60*1000;
     var section=document.getElementById('abTopMaisProcurados');
     var grid=document.getElementById('abTop5Grid');
@@ -1708,11 +1708,11 @@
     function requestTop(){
       var cached=loadCache();
       if(cached&&cached.length){if(draw(cached))return;}
-      fetch(API+'?acao=top&n=5&t='+Date.now(),{method:'GET',mode:'cors',cache:'no-store'})
+      fetch(API+'?acao=top&n=15&t='+Date.now(),{method:'GET',mode:'cors',cache:'no-store'})
         .then(function(response){if(!response.ok)throw new Error('Falha ao consultar ranking');return response.json();})
         .then(function(data){
           if(!data||data.ok!==true||!Array.isArray(data.codigos))return;
-          var codes=data.codigos.map(safeCode).filter(Boolean).slice(0,5);
+          var codes=data.codigos.map(safeCode).filter(Boolean).slice(0,15); // pede 15 e mostra os 5 primeiros que estão no site (perfume escondido deixava um lugar vazio, 27/12)
           saveCache(codes);draw(codes);
         })
         .catch(function(error){console.warn('Top 5: não foi possível consultar o ranking.',error);});
@@ -4565,6 +4565,7 @@
      e a célula de controle: AUTOMÁTICO (segue as datas) / um tema à mão / DESLIGADO.
    - Prévia sem afetar cliente: ?tema=carnaval, ?tema=natal ... e ?tema=off (desliga só naquela aba).
    - Planilha fora do ar ou demorando (2,5 s) → usa a última leitura guardada neste aparelho.
+   - 1ª visita (nada guardado) e planilha demorando → espera até 8 s antes de decidir sem ela.
    - Planilha ainda sem a aba "Temas" e nada guardado → cada tema não sabe de nada (ligado = null):
      o Natal segue as datas escritas no bloco dele; os outros não ligam.
    - Dois temas ATIVOS na mesma data → vale o que começou mais perto de hoje (ex.: Black Friday dentro do Natal).
@@ -4577,6 +4578,7 @@
   var URL_PLANILHA = "https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec";
   var CHAVE_GUARDADA = "abTemasPlanilha";
   var ESPERA_MS = 2500;
+  var ESPERA_PRIMEIRA_MS = 8000; // 1ª visita (nada guardado): espera a planilha até aqui, para não entrar o tema errado (27/12: vinha o Natal, já acabado)
 
   function semAcento(v) {
     return String(v == null ? "" : v).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -4876,7 +4878,11 @@
   // (menos no Tema livre: a prévia espera a planilha, para mostrar o texto e a cor que o Luciano acabou de escrever)
   if (pedidoNoLink && temaDoLink(pedidoNoLink) !== "tema-livre") fechar(guardado()); // o link manda: decide na hora (usa as frases guardadas, se houver)
 
-  var relogio = setTimeout(function () { fechar(guardado()); }, ESPERA_MS);
+  var relogio = setTimeout(function () {
+    var g = guardado();
+    if (g) { fechar(g); return; }
+    relogio = setTimeout(function () { window.abPlanilhaFalhou = true; fechar(null); }, ESPERA_PRIMEIRA_MS - ESPERA_MS); // os banners já esperaram junto
+  }, ESPERA_MS);
   if (typeof fetch !== "function") { clearTimeout(relogio); fechar(guardado()); return; }
   fetch(URL_PLANILHA, { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error("planilha"); return r.json(); })

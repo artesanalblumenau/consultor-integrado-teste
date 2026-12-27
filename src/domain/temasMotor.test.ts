@@ -235,3 +235,25 @@ test('Natal: cada caixinha desliga o seu enfeite (faixa, luzes, neve, laços, tr
   assert.match(NATAL, /if \(auto && \(CONFIG\.renas \|\| CONFIG\.papaiNoel\)\) agendar\(\);/);
   assert.match(NATAL, /var treno = CONFIG\.renas \? voarTreno : descerPapaiNoel;/);
 });
+
+test('1ª visita com a planilha demorando mais de 2,5 s: espera por ela, em vez de entrar o Natal que já acabou (auditoria 27/12: 2 de 12 visitas)', async () => {
+  let responder: (v: unknown) => void = () => {};
+  const m = rodarMotor({ fetch: () => new Promise((r) => { responder = r as (v: unknown) => void; }) });
+  let decidiu = 0;
+  m.temas.quandoDecidir(() => { decidiu++; });
+  m.estourarRelogio();
+  assert.equal(m.temas.resultado(), null, 'aos 2,5 s, sem nada guardado, ainda não decide');
+  const h = new Date(), data = `${h.getDate()}/${h.getMonth() + 1}/${h.getFullYear()}`;
+  responder({ ok: true, json: () => Promise.resolve({ temaControle: 'AUTOMÁTICO', temas: [{ tema: 'Ano Novo', inicio: data, fim: data, situacao: 'ATIVO' }, { tema: 'Natal', inicio: '03/11/2020', fim: '26/12/2020', situacao: 'ATIVO' }] }) });
+  await esperar();
+  assert.deepEqual([m.temas.ligado('ano-novo'), m.temas.ligado('natal'), decidiu], [true, false, 1]);
+});
+
+test('1ª visita e a planilha nunca responde: decide sem ela aos 8 s e solta os banners (não fica preso)', () => {
+  const m = rodarMotor(); let decidiu = 0;
+  m.temas.quandoDecidir(() => { decidiu++; });
+  m.estourarRelogio(); assert.equal(decidiu, 0);
+  m.estourarRelogio(); assert.equal(decidiu, 1); assert.equal(m.temas.ligado('natal'), null);
+  assert.match(MOTOR, /ESPERA_PRIMEIRA_MS = 8000/);
+  assert.match(MOTOR, /abPlanilhaFalhou = true; fechar\(null\); \}, ESPERA_PRIMEIRA_MS - ESPERA_MS/);
+});

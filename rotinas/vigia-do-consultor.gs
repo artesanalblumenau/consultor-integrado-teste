@@ -6,6 +6,7 @@
  *   1) o consultor está no ar?          2) a página do site abre?
  *   3) o catálogo carrega os perfumes?  4) o chat responde "quero perfume masculino doce" com cards?
  *   5) "quanto custa o ABM060?" traz o preço?
+ *   6) cada planilha está mandando os dados para o site, e o frete está ligado? (27/12/2026: o frete saiu do site sem ninguém avisar)
  * Tudo certo → não faz nada. Algum problema → manda e-mail para você.
  *
  * COMO USAR (uma vez só):
@@ -20,6 +21,21 @@
 const SITE = 'https://catalogo.artesanalblumenau.workers.dev';
 // E-mail que recebe os avisos. Vazio = o e-mail da conta Google que roda o script.
 const EMAIL_AVISO = '';
+
+// Planilhas que o site lê (só leitura, os mesmos endereços que o site usa). "certo" recebe a resposta e diz se veio o que tinha de vir.
+const G_ = 'https://script.google.com/macros/s/';
+const PLANILHAS = [
+  { nome: 'MENSAGENS DO SITE', url: G_ + 'AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec', certo: function (d) { return !!(d.titulo || d.rodapePC || d.rodapeCelular || d.letreiro); }, dica: 'Veja se a aba Página1 existe e se as linhas dela estão lá.' },
+  { nome: 'MENSAGENS DO SITE, aba Temas', url: 'mesma', certo: function (d) { return Array.isArray(d.temas) && d.temas.length > 0; }, dica: 'Veja se a aba se chama Temas.' },
+  { nome: 'MENSAGENS DO SITE, aba Banners', url: 'mesma', certo: function (d) { return Array.isArray(d.banners) && d.banners.length > 0; }, dica: 'Veja se a aba se chama Banners.' },
+  { nome: 'MENSAGENS DO SITE, aba Informações', url: 'mesma', certo: function (d) { return !!d.informacoes; }, dica: 'Veja se a aba se chama Informações.' },
+  { nome: 'Fidelidade AB', url: G_ + 'AKfycbzBtBC_2w0pRiWlOy3Z8iy_mmgQLZbe76kyHSGngsIQi5OTyqO1-2FYHxCf6u_PtA8C/exec?status=1', certo: function (d) { return d.ok === true; }, dica: 'Veja se a aba Config existe.' },
+  { nome: 'Caderno de Perguntas', url: G_ + 'AKfycbx0_C-qrkUdVDjby4BMXBsn1Ki6kkK79xA0i7t-GN1G2Q76X2QkqpeYA59PmQx3vZPhHA/exec', certo: function (d) { return Array.isArray(d.respostas) && d.respostas.length > 0; }, dica: 'Veja se a aba se chama Caderno e se há respostas APROVADO.' },
+  { nome: 'Avaliacoes', url: G_ + 'AKfycbx9XMcPIjNgiPzL4Bz_YZN59z67Lq2JW6BHyS7nnkdeImvX1ft8mMH_yR1zTLHxdPkvjA/exec?acao=listar', certo: function (d) { return d.ok === true && Array.isArray(d.avaliacoes) && d.avaliacoes.length > 0; }, dica: 'Veja se a aba se chama Avaliacoes.' },
+  { nome: 'Avaliacoes, aba Notas', url: G_ + 'AKfycbxstZpkwl7Wd1cWHPoKNDeK0Lj3EwNeh8sbN0z6U5HR6xKIO882cqRICfM0DPowzWJ_PQ/exec', certo: function (d) { return !!d.grupos; }, dica: 'Veja se a aba se chama Notas.' },
+  { nome: '5 MAIS VISTOS', url: G_ + 'AKfycbx0EDxHbT0VENFpekARspByDpAChWlYzIIQAaZUPs6p7p6jNgHJ2nOz1JORrD98fpPzTg/exec?acao=top&n=5', certo: function (d) { return d.ok === true && Array.isArray(d.codigos); }, dica: 'Abra a planilha e veja se as abas estão lá.' },
+  { nome: 'Enquete', url: G_ + 'AKfycby38E40MhKAQI4SgpACP-Az5z0Q9Op_kDZCLlR71KxAVbdhKxk2FHvJu0qOgbnPplKfBQ/exec?action=getPoll', certo: function (d) { return d.success === true; }, dica: 'Veja se as abas se chamam Enquete e Votos.' },
+];
 
 /** Rodado pelo acionador diário: só manda e-mail se houver problema ou aviso. */
 function vigiar() {
@@ -44,6 +60,8 @@ function conferirConsultor_() {
   r.site = pedir_('/');
   r.config = pedir_('/api/config');
   r.catalogo = pedir_('/api/catalog');
+  r.frete = pedir_('/api/frete/status');
+  r.planilhas = conferirPlanilhas_();
   const desligado = r.config.body && r.config.body.consultantEnabled === false;
   if (!desligado) {
     r.chat = perguntar_('quero perfume masculino doce', sessao);
@@ -56,6 +74,8 @@ function conferirConsultor_() {
     problemas: avaliacao.problemas,
     avisos: avaliacao.avisos,
     detalhes: {
+      planilhasCertas: r.planilhas.filter(function (p) { return p.ok; }).length + ' de ' + r.planilhas.length,
+      freteLigado: r.frete.body && r.frete.body.ativo === true ? 'sim' : 'NÃO',
       perfumesNoCatalogo: ((r.catalogo.body && r.catalogo.body.products) || []).length,
       modeloQueRespondeu: (r.chat && r.chat.body && r.chat.body.model) || '-',
       cardsMostrados: recs.map(function (p) {
@@ -76,6 +96,8 @@ function avaliar_(r, desligado) {
   const total = ((r.catalogo.body && r.catalogo.body.products) || []).length;
   if (r.catalogo.status !== 200 || total === 0) problemas.push('O catálogo não carregou (código ' + r.catalogo.status + ', ' + total + ' perfumes).');
   else if (total < 100) avisos.push('O catálogo carregou só ' + total + ' perfumes (normalmente são mais de 190). Confira a planilha.');
+  (r.planilhas || []).forEach(function (p) { if (!p.ok) problemas.push('A planilha ' + p.nome + ' não está mandando os dados para o site. ' + p.dica); });
+  if (r.frete && !(r.frete.body && r.frete.body.ativo === true)) avisos.push('O FRETE está desligado no site (o cliente não consegue calcular). Se não foi você, veja a linha Frete na aba Página1 da MENSAGENS DO SITE.');
   if (desligado) {
     avisos.push('O consultor está DESLIGADO (pela planilha MENSAGENS DO SITE ou pela Cloudflare). Se não foi você, confira.');
     return { problemas: problemas, avisos: avisos };
@@ -94,6 +116,29 @@ function avaliar_(r, desligado) {
   const precoTexto = (r.preco && r.preco.body && r.preco.body.replyText) || '';
   if (!r.preco || r.preco.status !== 200 || precoTexto.indexOf('R$') === -1) problemas.push('A pergunta "quanto custa o ABM060?" não trouxe o preço.');
   return { problemas: problemas, avisos: avisos };
+}
+
+/** Lê cada planilha como o site lê. Falhou → espera e tenta mais duas vezes, porque o Google às vezes demora. */
+function conferirPlanilhas_() {
+  const lidas = {};
+  let anterior = '';
+  return PLANILHAS.map(function (p) {
+    const url = p.url === 'mesma' ? anterior : p.url;
+    anterior = url;
+    let ok = false;
+    for (let i = 0; i < 3 && !ok; i++) {
+      if (i || !lidas[url]) {
+        if (i) Utilities.sleep(4000);
+        lidas[url] = lerJson_(url);
+      }
+      try { ok = !!lidas[url] && p.certo(lidas[url]); } catch (e) { ok = false; }
+    }
+    return { nome: p.nome, ok: ok, dica: p.dica };
+  });
+}
+
+function lerJson_(url) {
+  try { return JSON.parse(UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText()) || {}; } catch (e) { return {}; }
 }
 
 function pedir_(caminho) {
@@ -148,6 +193,8 @@ function enviarEmail_(resultado) {
   if (ok && !resultado.avisos.length) linhas.push('Tudo certo com o consultor.', '');
   const d = resultado.detalhes;
   linhas.push('Detalhes:');
+  linhas.push('- Planilhas mandando os dados: ' + d.planilhasCertas);
+  linhas.push('- Frete ligado: ' + d.freteLigado);
   linhas.push('- Perfumes no catálogo: ' + d.perfumesNoCatalogo);
   linhas.push('- Pergunta "quero perfume masculino doce": ' + d.cardsMostrados + ' (modelo: ' + d.modeloQueRespondeu + ', ' + d.tempoDoChatSegundos + ' s)');
   linhas.push('- Pergunta "quanto custa o ABM060?": ' + d.respostaDoPreco);
