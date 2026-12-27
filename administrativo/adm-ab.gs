@@ -124,7 +124,7 @@ const DESCRICOES = [
   ['Planilha do catálogo (perfumes)', 'Lista dos perfumes que o site e o consultor mostram (preço, volumes, notas, disponibilidade). Perfume que ainda não chegou: Disponibilidade = "Em breve". Coluna "Imagem" é opcional.'],
   ['Cópias de segurança da PEFUMES', 'Pasta "Copias de seguranca PEFUMES" no seu Google Drive (menu 7). Guarda as 12 mais novas. Para recuperar: abrir a cópia, copiar o que se perdeu e colar na PEFUMES de verdade. Nunca apagar a PEFUMES nem pôr a cópia no lugar dela: o site só lê a original.'],
   ['Manual do site', 'Menu 8 (Baixar o manual): explica cada planilha, o GitHub, os temas, a fidelidade e o que fazer se der problema. O menu sempre pega a versão mais nova.'],
-  ['Enviar imagem para o site', 'Menu 9: foto de perfume, banner (1 a 10 ou de data) ou imagem do Tema livre, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
+  ['Enviar imagem para o site', 'Menu 9: foto de perfume, banner (1 a 10 ou de data), imagem do Tema livre ou de tópico extra das Informações, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
   ['Ver e remover imagens', 'Menu 10: mostra todas as fotos de perfume, banners e imagens do Tema livre em miniatura. Procura pelo código ou nome, mostra as que estão sem uso, remove uma por vez e volta uma que foi removida. Foto de perfume que está na PEFUMES não sai.'],
   ['Voltar o site para uma versão boa', 'Menu 11: escolhe um dos seus backups de segurança e põe o site como era naquele dia, sem abrir a Cloudflare. A versão de agora fica guardada e aparece na mesma lista, para desfazer. As planilhas não mudam.'],
   ['Cópias das outras planilhas', 'Menu 12: copia MENSAGENS DO SITE, Caderno, Fidelidade, 5 MAIS VISTOS, Avaliacoes e Enquete para a pasta "Copias de seguranca das outras planilhas" do Drive. Guarda as 4 mais novas de cada uma e mostra o espaço usado. Dá para desligar só esta cópia automática, no fim do menu. O link de cada planilha fica nesta aba, coluna B.'],
@@ -747,6 +747,12 @@ function destinoDaImagem_(p) {
     return { caminho: SITE_IMAGENS + 'imagens/temas/livre/' + p.peca + '.webp', titulo: 'Tema livre: ' + PECAS_TEMA_LIVRE[p.peca],
       avisos: ['Só aparece para o cliente nas datas do Tema livre na aba Temas.'], ver: SITE + '/?tema=livre' };
   }
+  if (tipo === 'topico') {
+    const n = Number(p.topico);
+    if (!(n >= 1 && n <= 5 && n === Math.floor(n))) throw new Error('Escolha o número do tópico extra, de 1 a 5.');
+    return { caminho: SITE_IMAGENS + 'imagens/informacoes/topico-extra-' + n + '.webp', titulo: 'Tópico extra ' + n + ' das Informações',
+      avisos: ['O tópico só aparece no site com ATIVO na linha "Tópico extra ' + n + '" da aba Informações (MENSAGENS DO SITE).'], ver: SITE + '/#informacoes' };
+  }
   if (tipo === 'perfume') return destinoDoPerfume_(p.codigo);
   throw new Error('Escolha o tipo de imagem.');
 }
@@ -858,7 +864,8 @@ function travaDoDestino_(caminho) {
   const banner = /^public\/site\/banners\/(10|[1-9]|carnaval|pascoa|maes|namorados|pais|oktoberfest|halloween|blackfriday|natal|anonovo|livre|temporario-(um|dois|tres|quatro|cinco|seis|sete|oito|nove|dez))(-mobile)?\.webp$/;
   const livre = /^public\/site\/imagens\/temas\/livre\/(fundo|fundo-mobile|enfeite|rodape)\.webp$/;
   const perfume = /^public\/site\/imagens\/(masculinos|femininos|unissex)\/[^\/\\]+\.(webp|png|jpg|jpeg)$/i;
-  if (!(banner.test(caminho) || livre.test(caminho) || perfume.test(caminho)) || caminho.indexOf('..') >= 0) throw new Error('Trava: este menu só grava imagens. Nada foi enviado.');
+  const topico = /^public\/site\/imagens\/informacoes\/topico-extra-[1-5]\.webp$/;
+  if (!(banner.test(caminho) || livre.test(caminho) || topico.test(caminho) || perfume.test(caminho)) || caminho.indexOf('..') >= 0) throw new Error('Trava: este menu só grava imagens. Nada foi enviado.');
 }
 
 function formatoDosBytes_(b) {
@@ -884,11 +891,12 @@ button{font-size:15px;padding:9px 18px;border-radius:5px;border:0;background:#5b
 button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 </style></head><body>
 <label for="tipo">1. O que você vai enviar?</label>
-<select id="tipo"><option value="perfume">Foto de perfume</option><option value="banner">Banner (1 a 10)</option><option value="data">Banner de data (Natal, Páscoa...)</option><option value="livre">Imagem do Tema livre</option></select>
+<select id="tipo"><option value="perfume">Foto de perfume</option><option value="banner">Banner (1 a 10)</option><option value="data">Banner de data (Natal, Páscoa...)</option><option value="livre">Imagem do Tema livre</option><option value="topico">Imagem de tópico extra (Informações)</option></select>
 <div id="cPerfume"><label for="codigo">2. Código do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110" autocomplete="off"></div>
 <div id="cBanner" hidden><label for="numero">2. Número do banner</label><select id="numero"></select></div>
 <div id="cData" hidden><label for="data">2. Qual data?</label><select id="data"></select></div>
 <div id="cLivre" hidden><label for="peca">2. Qual imagem?</label><select id="peca"></select></div>
+<div id="cTopico" hidden><label for="topico">2. Qual tópico extra?</label><select id="topico"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
 <div id="cTela" hidden><label for="tela">Para qual tela?</label><select id="tela"><option value="">Computador (2048 x 576)</option><option value="1">Celular (1080 x 1200)</option></select></div>
 <label for="arquivo">3. Escolha a imagem no computador</label><input type="file" id="arquivo" accept=".png,.jpg,.jpeg,.webp">
 <button id="conferir">Conferir</button>
@@ -904,11 +912,12 @@ function encher(id,obj){Object.keys(obj).forEach(function(k){var o=document.crea
 encher('data',DATAS);encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
 function recado(classe,textos){$('recado').textContent='';[].concat(textos).forEach(function(t){var d=document.createElement('div');d.className=classe;d.textContent=t;$('recado').appendChild(d)})}
 function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('fundo').value='normal';$('cApagar').hidden=true;$('apagar').checked=false;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
-function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTela').hidden=t!=='banner'&&t!=='data'}
-['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
-function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,data:$('data').value,peca:$('peca').value,celular:!!$('tela').value}}
+function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTopico').hidden=t!=='topico';$('cTela').hidden=t!=='banner'&&t!=='data'}
+['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
+function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,data:$('data').value,peca:$('peca').value,topico:$('topico').value,celular:!!$('tela').value}}
 function medida(p){
   if(p.tipo==='perfume')return{l:1000,a:1000,transparente:true};
+  if(p.tipo==='topico')return{l:600,a:480,transparente:true};
   if(p.tipo==='livre')return{fundo:{l:2048,a:832},'fundo-mobile':{l:1080,a:1000},enfeite:{l:300,a:300,transparente:true},rodape:{l:600,a:600,transparente:true}}[p.peca];
   return p.celular?{l:1080,a:1200}:{l:2048,a:576};
 }
@@ -1037,8 +1046,8 @@ $('conferir').addEventListener('click',function(){
 });
 $('enviar').addEventListener('click',function(){
   if(!pronto)return;var env=pronto;pronto=null;env.pedido.apagarAntigo=!$('cApagar').hidden&&$('apagar').checked;$('cApagar').hidden=true;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
-  ['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=true});
-  var soltar=function(){['tipo','codigo','numero','data','peca','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
+  ['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=true});
+  var soltar=function(){['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
   google.script.run.withFailureHandler(function(e){soltar();$('enviar').hidden=true;$('conferir').hidden=false;falhou(e)}).withSuccessHandler(function(d){
     soltar();recado('ok',d.titulo+': enviada! Em alguns minutos está no site.'+(d.apagou?' O banner antigo saiu. Para voltar com ele: menu 10, Removidas.':''));
     var a=document.createElement('a');a.href=d.ver;a.textContent='Abrir o site para conferir (espere uns 5 minutos)';$('recado').lastChild.appendChild(document.createElement('br'));$('recado').lastChild.appendChild(a);
@@ -1056,7 +1065,7 @@ campos();
 // Foto usada por um perfume da PEFUMES não sai (nem com Visível = Não): primeiro ele tira a linha da planilha.
 // O registro das removidas (com o endereço da cópia no histórico do GitHub) permite voltar a foto e avisa os testes do site.
 const ARQUIVO_REMOVIDAS = 'administrativo/fotos-removidas.json';
-const TIPOS_IMAGEM = { masculinos: 'Perfumes masculinos', femininos: 'Perfumes femininos', unissex: 'Perfumes unissex', banners: 'Banners', livre: 'Tema livre' };
+const TIPOS_IMAGEM = { masculinos: 'Perfumes masculinos', femininos: 'Perfumes femininos', unissex: 'Perfumes unissex', banners: 'Banners', livre: 'Tema livre', informacoes: 'Tópicos extras' };
 
 function verImagens() {
   const tela = HtmlService.createHtmlOutput(TELA_IMAGENS.replace('/*TIPOS*/', JSON.stringify(TIPOS_IMAGEM)).replace('/*SITE*/', SITE)).setWidth(900).setHeight(720);
@@ -1101,6 +1110,12 @@ function fichaDaImagem_(a, usos, antigos) {
     x.tipo = 'livre';
     x.nome = 'Tema livre: ' + (PECAS_TEMA_LIVRE[semFim] || semFim);
     x.aviso = 'Sem esta imagem, o Tema livre aparece sem ela.';
+    return x;
+  }
+  if (curto.indexOf('imagens/informacoes/') === 0) {
+    x.tipo = 'informacoes';
+    x.nome = 'Tópico extra ' + semFim.slice(-1) + ' das Informações';
+    x.aviso = 'Sem esta imagem, o tópico mostra o desenho padrão.';
     return x;
   }
   x.tipo = curto.split('/')[1];
@@ -1196,7 +1211,7 @@ var TIPOS=/*TIPOS*/,SITE='/*SITE*/',itens=[],removidas=[],atual=null,fila=[],peg
 var $=function(i){return document.getElementById(i)};
 function limpo(t){return String(t||'').normalize('NFD').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()}
 function url(x){return SITE+'/site/'+x.caminho.slice(12).split('/').map(encodeURIComponent).join('/')+'?v='+x.sha.slice(0,8)}
-function semUso(x){return x.pode&&!!TIPOS[x.tipo]&&x.tipo!=='banners'&&x.tipo!=='livre'}
+function semUso(x){return x.pode&&!!TIPOS[x.tipo]&&x.tipo!=='banners'&&x.tipo!=='livre'&&x.tipo!=='informacoes'}
 function filtros(){
   var ant=$('filtro').value||'todas';$('filtro').textContent='';
   var por=function(v,t,n){var o=document.createElement('option');o.value=v;o.textContent=t+' ('+n+')';$('filtro').appendChild(o)};
@@ -1921,6 +1936,7 @@ const ONDE_FICA = [
   ['Banners', 'Pôr ou trocar um banner (números 1 a 10): a imagem', AQUI, 'Menu 9, Banner'],
   ['Banners', 'Mudar o Início e o Fim dos banners 1 a 10', 'MENSAGENS DO SITE', 'Aba Banners'],
   ['Banners', 'Mudar quantos segundos cada banner fica na tela', 'MENSAGENS DO SITE', 'Aba Banners: H1 vale para todos; coluna Segundos, só para aquele'],
+  ['Banners', 'Mudar a ordem dos banners', 'MENSAGENS DO SITE', 'Aba Banners, coluna Posição'],
   ['Banners', 'Trocar um banner de vez e apagar o antigo', AQUI, 'Menu 9, Banner: caixinha "Apagar o banner antigo"'],
   ['Banners', 'Pôr o banner de uma data (Natal, Ano Novo, Páscoa...). Passa depois dos normais: com 5 normais, é o 6º', AQUI, 'Menu 9, Banner de data'],
   ['Banners', 'Mudar os dias em que o banner de data aparece', 'MENSAGENS DO SITE', 'Aba Temas, colunas Início e Fim'],
@@ -1958,6 +1974,8 @@ const ONDE_FICA = [
   ['Temas', 'Mandar as imagens do Tema livre', AQUI, 'Menu 9, Tema livre'],
   ['Temas', 'Ver o tamanho das imagens do Tema livre', 'MENSAGENS DO SITE', 'Aba Medidas do Tema livre'],
   ['Textos', 'Mudar Como comprar, Entrega, Dúvidas, Sobre loja', 'MENSAGENS DO SITE', 'Aba Informações'],
+  ['Textos', 'Criar um tópico novo nas Informações, ou esconder um', 'MENSAGENS DO SITE', 'Aba Informações, coluna Situação'],
+  ['Textos', 'Mandar a imagem de um tópico extra', AQUI, 'Menu 9, Imagem de tópico extra'],
   ['Visitas', 'Ver o total de visitas e cliques', '5 MAIS VISTOS', 'Aba RESUMO'],
   ['Visitas', 'Ver as fotos mais abertas (só para ler)', '5 MAIS VISTOS', 'Aba cliques'],
   ['Visitas', 'Ver cada visita (só para ler)', '5 MAIS VISTOS', 'Aba VISITAS'],

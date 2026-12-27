@@ -61,7 +61,7 @@ test('ao preparar a aba nada muda no site: as 5 páginas e os cards ficam iguais
   igual(p.pecas.topics, original.topics);
   igual(p.pecas.hubCards, original.hubCards);
   assert.equal(p.w.abWhatsappLoja(), '5547999321202');
-  assert.ok(g.info().linhas.slice(5).every((l: any[]) => l[6] === 'OK'));
+  assert.ok(g.info().linhas.slice(5).every((l: any[]) => l[7] === 'OK' || /^Tópico extra [1-5]$/.test(l[0])));
 });
 
 test('mudar o texto na planilha muda só aquela página', () => {
@@ -86,8 +86,8 @@ test('perguntas: nova entra, apagada sai, sem resposta não aparece; todas apaga
   const h = p.pecas.topics.duvidas.html;
   assert.ok(h.includes('<details><summary>Tem amostra?</summary><p>Sim.</p></details>'));
   assert.doesNotMatch(h, /outras cidades|Sem resposta/);
-  assert.match(linhas.find((l) => l[1] === 'Sem resposta')![6], /falta a resposta/);
-  assert.match(linhas.find((l) => l[0] === 'Pagina X')![6], /Não conheço/);
+  assert.match(linhas.find((l) => l[1] === 'Sem resposta')![7], /falta a resposta/);
+  assert.match(linhas.find((l) => l[0] === 'Pagina X')![7], /Não conheço/);
   p.planilha({ ...info, perguntas: [] });
   igual(p.pecas.topics.duvidas, pecasDoSite().topics.duvidas);
 });

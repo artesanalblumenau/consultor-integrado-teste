@@ -250,7 +250,7 @@ function doGet() {
   // Textos das Informações e WhatsApp (aba "Informações"). Um erro nela nunca derruba o letreiro, o frete e os temas.
   try {
     const info = lerAbaInformacoes_();
-    if (info) resposta.informacoes = { ativo: info.ativo, whatsapp: info.whatsapp, paginas: info.paginas, perguntas: info.perguntas };
+    if (info) resposta.informacoes = { ativo: info.ativo, whatsapp: info.whatsapp, paginas: info.paginas, perguntas: info.perguntas, extras: info.extras, escondidas: info.escondidas };
   } catch (e) { /* o site usa os textos dele */ }
 
   // Datas dos banners temporários (aba "Banners"). Um erro nela também não derruba o resto: ficam os banners de sempre.
@@ -905,12 +905,16 @@ function conferirTemas() {
 // (só vale se as duas forem iguais: um número errado mandaria os pedidos para outra pessoa).
 // Da linha 6 em diante: uma linha por página e uma linha "Pergunta" para cada dúvida frequente.
 // Célula vazia = o site usa o texto dele. "-" = deixar sem nada. No texto: "# " subtítulo, "- " item da lista, *dourado*.
+// Coluna G "Situação" (Luciano 27/12): DESATIVADO = a página (ou a pergunta) não aparece no site. Em branco = aparece, como sempre foi.
+// "Tópico extra 1" a "Tópico extra 5": tópicos prontos no mesmo molde, criados DESATIVADOS. Só aparecem com ATIVO, título e texto;
+// botão do WhatsApp só se a coluna F estiver escrita. A imagem vai pela ADM AB, menu 9 (sem ela, um desenho padrão).
 // Quem monta a página é o bloco "ab-informacoes" do public/site/index.html (teste: src/domain/informacoesPlanilha.test.ts).
 
 const ABA_INFO = "Informações";
 const LINHA_TITULOS_INFO = 4;
 const PRIMEIRA_LINHA_INFO = 6;
 const PAGINAS_INFO = { "agendamento presencial": "agendamento", "como comprar": "comprar", "entrega e retirada": "entrega", "duvidas frequentes": "duvidas", "sobre loja": "sobre-loja" };
+const TITULO_SITUACAO_INFO = "Situação", EXTRAS_INFO = 5;
 const LIMITES_INFO = { titulo: 60, card: 160, abertura: 200, texto: 3000, botao: 40, perguntas: 25 };
 // Os textos que estavam no site em 24/12/2026 (iguais, letra por letra; o teste confere).
 const TEXTOS_INFO = [
@@ -945,28 +949,46 @@ function lerAbaInformacoes_() {
   if (!aba) return null;
   const topo = aba.getRange(1, 2, 3, 1).getDisplayValues().map(function (l) { return String(l[0]).trim(); });
   const n1 = whatsappLimpo_(topo[1]), n2 = whatsappLimpo_(topo[2]);
-  const r = { ativo: campoSemAcento_(topo[0]) === "ativo", whatsapp: n1 && n1 === n2 ? n1 : "", paginas: {}, perguntas: [], linhas: [], topo: topo };
+  const r = { ativo: campoSemAcento_(topo[0]) === "ativo", whatsapp: n1 && n1 === n2 ? n1 : "", paginas: {}, perguntas: [], extras: [], escondidas: [], linhas: [], topo: topo };
+  const comSituacao = temSituacaoInfo_(aba);
   const ultima = aba.getLastRow();
   if (ultima < PRIMEIRA_LINHA_INFO) return r;
-  aba.getRange(PRIMEIRA_LINHA_INFO, 1, ultima - PRIMEIRA_LINHA_INFO + 1, 6).getDisplayValues().forEach(function (l, i) {
-    const c = l.map(function (v) { return String(v == null ? "" : v).trim(); }), tipo = campoSemAcento_(c[0]), linha = PRIMEIRA_LINHA_INFO + i;
-    if (!c.join("")) return;
+  aba.getRange(PRIMEIRA_LINHA_INFO, 1, ultima - PRIMEIRA_LINHA_INFO + 1, 7).getDisplayValues().forEach(function (l, i) {
+    const c = l.map(function (v) { return String(v == null ? "" : v).trim(); }), situacao = comSituacao ? campoSemAcento_(c[6]) : "", desligada = situacao === "desativado", tipo = campoSemAcento_(c[0]), linha = PRIMEIRA_LINHA_INFO + i;
+    if (!c.slice(0, 6).join("")) return;
     const p = { titulo: c[1], card: c[2], abertura: c[3], texto: c[4], botao: c[5] };
     let aviso = avisoDoTextoInfo_(p);
-    if (tipo === "pergunta") {
-      if (!p.titulo || !p.texto) aviso = "Não aparece: falta a " + (p.titulo ? "resposta (coluna E)" : "pergunta (coluna B)") + ".";
+    const extra = (tipo.match(/^topico extra ([1-5])$/) || [])[1];
+    if (extra) {
+      const falta = [p.titulo && p.titulo !== "-" ? "" : "o título (coluna B)", p.texto && p.texto !== "-" ? "" : "o texto (coluna E)"].filter(String).join(" e ");
+      if (r.extras.some(function (x) { return x.n === Number(extra); })) aviso = "Tópico repetido: vale a primeira linha.";
+      else if (situacao !== "ativo") aviso = "DESATIVADO: não aparece no site." + (falta ? "" : " Está pronto: mude para ATIVO quando quiser.");
+      else if (falta) aviso = "Não aparece: falta " + falta + ".";
+      else {
+        const x = { n: Number(extra) };
+        Object.keys(p).forEach(function (k) { x[k] = p[k].slice(0, LIMITES_INFO[k]); });
+        r.extras.push(x);
+        if (!aviso) aviso = "OK: NO AR, depois dos outros tópicos." + (p.card ? "" : " Falta a frase no card (coluna C).");
+      }
+    } else if (tipo === "pergunta") {
+      if (desligada) aviso = "DESATIVADO: esta pergunta não aparece no site.";
+      else if (!p.titulo || !p.texto) aviso = "Não aparece: falta a " + (p.titulo ? "resposta (coluna E)" : "pergunta (coluna B)") + ".";
       else if (r.perguntas.length >= LIMITES_INFO.perguntas) aviso = "Não aparece: o limite é " + LIMITES_INFO.perguntas + " perguntas.";
       else r.perguntas.push({ p: p.titulo.slice(0, 160), r: p.texto.slice(0, LIMITES_INFO.texto) });
     } else if (PAGINAS_INFO[tipo] && !r.paginas[PAGINAS_INFO[tipo]]) {
       Object.keys(p).forEach(function (k) { p[k] = p[k].slice(0, LIMITES_INFO[k]); });
       r.paginas[PAGINAS_INFO[tipo]] = p;
+      if (desligada) { r.escondidas.push(PAGINAS_INFO[tipo]); aviso = "DESATIVADO: este tópico não aparece no site."; }
     } else {
-      aviso = PAGINAS_INFO[tipo] ? "Página repetida: vale a primeira linha." : "Não conheço esta página. Na coluna A use o nome original ou a palavra Pergunta.";
+      aviso = PAGINAS_INFO[tipo] ? "Página repetida: vale a primeira linha." : "Não conheço esta página. Na coluna A use o nome original, Tópico extra (1 a 5) ou a palavra Pergunta.";
     }
     r.linhas.push({ linha: linha, aviso: aviso || "OK" });
   });
   return r;
 }
+
+// Antes de usar "Preparar aba Informações" com este código, a coluna G ainda é a do Aviso.
+function temSituacaoInfo_(aba) { return String(aba.getRange(LINHA_TITULOS_INFO, 7).getDisplayValues()[0][0]).trim() === TITULO_SITUACAO_INFO; }
 
 function avisoDoTextoInfo_(p) {
   const longo = Object.keys(p).filter(function (k) { return p[k].length > LIMITES_INFO[k] && k !== "titulo"; })[0];
@@ -989,23 +1011,34 @@ function prepararAbaInformacoes() {
     ]);
   }
   aba.getRange(1, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).build());
-  aba.getRange(LINHA_TITULOS_INFO, 1, 2, 7).setValues([
-    ["Página", "Título", "Frase no card", "Frase embaixo do título", "Texto", "Botão do WhatsApp", "Aviso"],
+  // A coluna G era a do Aviso até 27/12: os avisos velhos saem antes de ela virar a Situação.
+  if (!temSituacaoInfo_(aba) && aba.getLastRow() >= PRIMEIRA_LINHA_INFO) aba.getRange(PRIMEIRA_LINHA_INFO, 7, aba.getLastRow() - PRIMEIRA_LINHA_INFO + 1, 1).setValue("");
+  aba.getRange(LINHA_TITULOS_INFO, 1, 2, 8).setValues([
+    ["Página", "Título", "Frase no card", "Frase embaixo do título", "Texto", "Botão do WhatsApp", TITULO_SITUACAO_INFO, "Aviso"],
     ["Não mudar. Dúvida nova: escreva Pergunta numa linha nova", "Título da página, ou a pergunta", "Aparece na Central de Informações", "Aparece no alto da página",
       "Uma linha para cada parágrafo (Ctrl + Enter pula linha). # no começo = subtítulo. - no começo = item da lista. *assim* = dourado",
-      "O que está escrito no botão", "O script confere e avisa aqui"]
+      "O que está escrito no botão. No tópico extra, em branco = sem botão", "ATIVO = aparece no site. DESATIVADO = não aparece", "O script confere e avisa aqui"]
   ]);
   const lida = lerAbaInformacoes_();
   const linhas = TEXTOS_INFO.filter(function (t) { return !lida.paginas[PAGINAS_INFO[campoSemAcento_(t[0])]]; });
   if (nova) PERGUNTAS_INFO.forEach(function (p) { linhas.push(["Pergunta", p[0], "", "", p[1], ""]); }); // só na 1ª vez: pergunta apagada por ele não volta
+  const nomes = aba.getRange(PRIMEIRA_LINHA_INFO, 1, Math.max(aba.getLastRow() - PRIMEIRA_LINHA_INFO + 1, 1), 1).getDisplayValues().map(function (l) { return campoSemAcento_(l[0]); });
+  for (let i = 1; i <= EXTRAS_INFO; i++) if (nomes.indexOf("topico extra " + i) < 0) linhas.push(["Tópico extra " + i, "", "", "", "", ""]);
   if (linhas.length) aba.getRange(Math.max(aba.getLastRow() + 1, PRIMEIRA_LINHA_INFO), 1, linhas.length, 6).setValues(linhas);
 
   const n = Math.max(aba.getLastRow() - PRIMEIRA_LINHA_INFO + 1, 1);
+  // Situação: o que ele já escolheu fica; em branco vira ATIVO, e o tópico extra vira DESATIVADO.
+  aba.getRange(PRIMEIRA_LINHA_INFO, 7, n, 1).setValues(aba.getRange(PRIMEIRA_LINHA_INFO, 1, n, 7).getDisplayValues().map(function (l) {
+    if (!l.slice(0, 6).join("").trim()) return [""];
+    return [String(l[6]).trim() || (/^topico extra/.test(campoSemAcento_(l[0])) ? "DESATIVADO" : "ATIVO")];
+  }));
+  aba.getRange(PRIMEIRA_LINHA_INFO, 7, n + 30, 1).setHorizontalAlignment("center")
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).build());
   aba.getRange(1, 1, 3, 1).setFontWeight("bold");
-  aba.getRange(LINHA_TITULOS_INFO, 1, 1, 7).setFontWeight("bold");
-  aba.getRange(LINHA_TITULOS_INFO + 1, 1, 1, 7).setFontStyle("italic").setFontColor("#777777").setWrap(true);
-  aba.getRange(PRIMEIRA_LINHA_INFO, 1, n, 7).setWrap(true).setVerticalAlignment("top");
-  [170, 220, 240, 240, 560, 170, 260].forEach(function (largura, i) { aba.setColumnWidth(i + 1, largura); });
+  aba.getRange(LINHA_TITULOS_INFO, 1, 1, 8).setFontWeight("bold");
+  aba.getRange(LINHA_TITULOS_INFO + 1, 1, 1, 8).setFontStyle("italic").setFontColor("#777777").setWrap(true);
+  aba.getRange(PRIMEIRA_LINHA_INFO, 1, n, 8).setWrap(true).setVerticalAlignment("top");
+  [170, 220, 240, 240, 560, 170, 120, 260].forEach(function (largura, i) { aba.setColumnWidth(i + 1, largura); });
   aba.setFrozenRows(LINHA_TITULOS_INFO + 1);
   conferirInformacoes();
 }
@@ -1024,7 +1057,7 @@ function conferirInformacoes() {
     [numero],
     ["Escreva o mesmo número nas duas linhas. É a segurança contra número errado"]
   ]);
-  r.linhas.forEach(function (l) { aba.getRange(l.linha, 7).setValue(l.aviso); });
+  r.linhas.forEach(function (l) { aba.getRange(l.linha, temSituacaoInfo_(aba) ? 8 : 7).setValue(l.aviso); });
 }
 
 // ---------------- Banners do site com data (Luciano, 25/12/2026, tarefa 159) ----------------
