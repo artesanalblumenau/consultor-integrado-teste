@@ -3,7 +3,8 @@
 // liga/desliga do consultor (linha "Consultor", coluna STATUS; lido pelo Worker em worker/consultorSheetSwitch.ts).
 // Colunas: A campo | B mensagem | C tamanho | D status (ativo/desativado) | E tempo do letreiro (10 a 180 s).
 // Caixa seletora no STATUS (Luciano 27/12/2026): ATIVO ou DESATIVADO em todas as linhas de liga e desliga da 1ª aba, colocada sozinha ao abrir
-// a planilha (caixasDaPrimeiraAba_). Só ATIVO liga. O doGet não mudou: para isto basta salvar, sem Nova versão.
+// a planilha (caixasDaPrimeiraAba_). Só ATIVO liga. 
+// Página1 em qualquer lugar da fila de abas (Luciano 27/12/2026): abaDoSite_ acha pelo que está escrito, também para o site (doGet). Precisa de Nova versão.
 // Frete (Luciano, 17/12/2026; lido pelo Worker em worker/freteConfig.ts):
 //   "Frete"            D = ATIVO (cálculo do frete no carrinho para todos) ou DESATIVADO (só com ?frete=teste)
 //   "Frete 1 frasco"   B = Peso 0,30 | A 9 | L 14 | C 18   (peso em kg; A altura, L largura, C comprimento, em cm)
@@ -42,7 +43,7 @@
 
 function doGet() {
   const planilha = SpreadsheetApp.getActiveSpreadsheet();
-  const dados = planilha.getDataRange().getDisplayValues();
+  const dados = abaDoSite_().getDataRange().getDisplayValues();
 
   let titulo = "";
   let statusTitulo = "desativado";
@@ -305,7 +306,7 @@ function onOpen() {
 function colocarCaixasDoStatus() {
   const n = caixasDaPrimeiraAba_();
   SpreadsheetApp.flush();
-  SpreadsheetApp.getUi().alert(n ? "Pronto: " + n + " linhas com a caixa ATIVO / DESATIVADO na coluna D." : "Não achei as linhas na primeira aba. Mande um print para o Claude.");
+  SpreadsheetApp.getUi().alert(n ? "Pronto: " + n + " linhas com a caixa ATIVO / DESATIVADO na coluna D." : "Não achei as linhas (Aba do navegador, Letreiro, Rodape...). Mande um print para o Claude.");
 }
 
 // As linhas da 1ª aba que ligam e desligam (coluna D). As outras linhas do frete são medidas e pesos, sem status.
@@ -327,8 +328,22 @@ function caixasDaPrimeiraAba_() {
   return quantas;
 }
 
+// A aba do letreiro, rodapé, consultor e frete (Página1) é achada pelo que está ESCRITO nela, em qualquer lugar da fila de abas.
+// Antes valia a primeira aba: em 27/12/2026 a Página1 foi para o 3º lugar e o frete, o rodapé e o título saíram do site.
+// As linhas "Frete..." sozinhas não contam: o "Preparar linhas do frete" pode ter criado linhas dessas na aba errada.
+const LINHAS_DA_ABA_DO_SITE = ["aba do navegador", "letreiro", "letreiro pc", "letreiro mobile", "letreiro celular", "rodape pc", "rodape celular", "rodape mobile", "consultor"];
 function abaDoSite_() {
-  return SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  const abas = SpreadsheetApp.getActiveSpreadsheet().getSheets();
+  const outras = [ABA_TEMAS, ABA_MEDIDAS, ABA_INFO, ABA_BANNERS];
+  let melhor = null, mais = 0;
+  abas.forEach(function (aba) {
+    if (outras.indexOf(aba.getName()) >= 0) return;
+    const linhas = Math.min(aba.getLastRow(), 100);
+    if (!linhas) return;
+    const achadas = aba.getRange(1, 1, linhas, 1).getDisplayValues().filter(function (l) { return LINHAS_DA_ABA_DO_SITE.indexOf(campoSemAcento_(l[0])) >= 0; }).length;
+    if (achadas > mais) { mais = achadas; melhor = aba; }
+  });
+  return melhor || abas[0];
 }
 
 // "frete 3 frascos" → 3 (de 1 a 10); outra coisa → 0.

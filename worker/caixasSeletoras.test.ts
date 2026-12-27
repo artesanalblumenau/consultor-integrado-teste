@@ -13,7 +13,7 @@ function folha(dados: string[][], maximo = dados.length + 5) {
   const caixas: Record<string, any> = {}, formulas = new Set<string>(), ordem: string[] = [];
   const cel = (l: number, c: number) => dados[l - 1]?.[c - 1] ?? '';
   const aba: any = {
-    getMaxRows: () => maximo, getLastRow: () => dados.length,
+    getName: () => 'Página1', getMaxRows: () => maximo, getLastRow: () => dados.length,
     getDataRange: () => aba.getRange(1, 1, dados.length, dados[0].length),
     getRange: (l: number, c: number, nl = 1, nc = 1) => ({
       getDisplayValues: () => Array.from({ length: nl }, (_, i) => Array.from({ length: nc }, (_, j) => cel(l + i, c + j))),
@@ -127,4 +127,25 @@ test('MENSAGENS DO SITE: a planilha do print do Luciano (27/12 10h36) ganha a ca
   assert.deepEqual(Object.keys(b.caixas), linhas); assert.match(rb.avisos[0], /Pronto: 7 linhas/);
   const abrir = MENSAGENS.slice(MENSAGENS.indexOf('function onOpen'), MENSAGENS.indexOf('function colocarCaixasDoStatus'));
   assert.ok(abrir.indexOf('caixasDaPrimeiraAba_()') < abrir.indexOf('conferirBanners(); }'), 'as caixas vêm antes: abrir a planilha tem tempo contado no Google');
+});
+
+test('MENSAGENS DO SITE: a Página1 é achada em QUALQUER lugar da fila de abas (Luciano 27/12: em 3º lugar, o frete e o rodapé saíram do site)', () => {
+  const pagina1 = () => folha([['LOCAL', 'MENSAGEM', 'FONTE/TAMANHO', 'STATUS', ''], ['Aba do Navegador', 'Artesanal Blumenau', '', 'ATIVO', ''], ['Letreiro PC', 'x', '', 'DESATIVADO', ''], ['Rodape PC', 'rodape', '14', 'ATIVO', ''], ['Consultor', '', '', 'ATIVO', ''], ['Frete', '', '', 'ATIVO', '']]);
+  // como estava de verdade: a aba de medidas em 1º, com linhas de frete perdidas no fim e o Frete desligado
+  const medidas = () => folha([['Medidas do Tema livre', '', '', '', ''], ['Frete', '', '', 'DESATIVADO', '']]);
+  const nomeada = (f: ReturnType<typeof folha>, nome: string) => { f.aba.getName = () => nome; return f; };
+  for (const nomeErrado of ['Medidas do Tema livre', 'Medidas do Tema livre (cópia)']) for (const lugar of [0, 1, 2]) {
+    const p = nomeada(pagina1(), 'Página1'), m = nomeada(medidas(), nomeErrado), abas = [m.aba, nomeada(folha([['x', '', '', '', '']]), 'Outra').aba];
+    abas.splice(lugar, 0, p.aba);
+    const r = rodar(MENSAGENS, p, `lerAbaTemas_ = function () { return null; };`);
+    const planilha = { getSheets: () => abas, getSheetByName: () => null, getDataRange: () => abas[0].getDataRange(), toast() {} };
+    r.ctx.SpreadsheetApp.getActiveSpreadsheet = () => planilha;
+    let texto = '';
+    r.ctx.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (t: string) => { texto = t; return { setMimeType: () => ({}) }; } };
+    r.ctx.doGet();
+    const d = JSON.parse(texto);
+    assert.deepEqual([d.titulo, d.rodapePC, d.statusConsultor, d.statusFrete], ['Artesanal Blumenau', 'rodape', 'ativo', 'ativo'], `${nomeErrado}, lugar ${lugar}`);
+    r.ctx.onOpen();
+    assert.deepEqual(Object.keys(p.caixas), ['2,4', '3,4', '4,4', '5,4', '6,4']); assert.deepEqual(m.caixas, {});
+  }
 });
