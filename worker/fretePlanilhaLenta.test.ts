@@ -65,3 +65,11 @@ test('frete: já leu uma vez e agora a planilha caiu → continua com a última 
     assert.deepEqual(Object.keys(depois.caixas), ['1', '2', '3', '4']);
   });
 });
+
+test('frete/status: sem conseguir ler a planilha pede para a página tentar de novo; leitura boa (ligado ou DESATIVADO) não pede', async () => {
+  const status = async (r: unknown[]) => { resetFrete(); resetFreteConfig(); return comPlanilha(r, async () => (await pedir('/api/frete/status')).json() as Promise<any>); };
+  const lenta = await status([]);
+  assert.deepEqual([lenta.ativo, lenta.tentarDeNovo], [false, true]);
+  assert.deepEqual(await status([BOA]), { ativo: true, frascos: [1, 2, 3, 4] });
+  assert.deepEqual(await status([{ ...BOA, statusFrete: 'desativado' }]), { ativo: false, frascos: [1, 2, 3, 4] });
+});

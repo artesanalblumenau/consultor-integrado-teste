@@ -4506,7 +4506,11 @@
   var frascos=[1,2];
   window.abFreteFrascos=frascos.slice();
   if(typeof fetch==='function'){
+    var tentativas=0;
+    // Planilha lenta (27/12): sem conseguir ler, o servidor manda tentarDeNovo e a página pergunta de novo, até 3 vezes.
+    (function perguntar(){
     fetch('/api/frete/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(b){
+      if(b&&b.tentarDeNovo===true&&tentativas<3){tentativas++;setTimeout(perguntar,6000);}
       if(b&&Array.isArray(b.frascos)){var lista=b.frascos.filter(function(n){return n===Math.floor(n)&&n>=1&&n<=10;});if(lista.length)frascos=lista;}
       window.abFreteFrascos=frascos.slice();
       if(b&&b.ativo===true)window.abFreteLigado=true;
@@ -4514,6 +4518,7 @@
       // (Luciano 20/12) Avisa o carrinho, que pode já estar aberto com "consultar taxa".
       try{window.dispatchEvent(new Event('ab-frete-status'));}catch(e){}
     });
+    })();
   }
 })();
 </script>

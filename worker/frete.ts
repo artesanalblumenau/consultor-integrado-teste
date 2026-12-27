@@ -57,7 +57,8 @@ export interface FreteEnv {
 /** GET /api/frete/status → { ativo, frascos } (linha "Frete" e linhas "Frete N frascos" da planilha). */
 export async function handleFreteStatus(env: FreteEnv): Promise<Response> {
   const config = await freteConfig(env.MENSAGENS_SITE_URL);
-  return resposta({ ativo: config.ativo, frascos: frascosDisponiveis(config) });
+  // Planilha lenta demais e nada guardado neste servidor: avisa a página para perguntar de novo (27/12), em vez de o cliente ficar sem frete.
+  return resposta({ ativo: config.ativo, frascos: frascosDisponiveis(config), ...(config.semLeitura ? { tentarDeNovo: true } : {}) });
 }
 
 const consultasPorPessoa = new Map<string, number[]>();
