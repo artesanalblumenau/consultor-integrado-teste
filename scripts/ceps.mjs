@@ -1,0 +1,1 @@
+for (const c of ['40140110','40301110','50030230','60060440','69010060','20040020','70040010']) { const r = await fetch(`https://catalogo.artesanalblumenau.workers.dev/api/frete?cep=${c}&f60=1&f100=1&valor=242`); const j = await r.json(); console.log('CEP', c, r.status, (j.opcoes || []).map((o) => o.transportadora + ' ' + o.servico + ' ' + o.preco).join('; '), j.motivo || ''); }
