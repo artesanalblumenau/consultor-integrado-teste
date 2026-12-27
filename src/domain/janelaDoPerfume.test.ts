@@ -45,3 +45,47 @@ test('com a janela aberta a setinha de voltar ao topo some; fechou, volta', () =
   const abrir = site.slice(site.indexOf('function openFor(trigger)'), site.indexOf("closeBtn.focus();"));
   assert.match(abrir, /classList\.add\('ab-perfume-aberto'\)/);
 });
+
+test('perfume sem avaliação não fica com as estrelas do perfume aberto antes', () => {
+  const funcao = site.match(/function renderApprovedReviews\(\) \{[\s\S]*?\n      \}\n/);
+  const estrelas = site.match(/function starsFor\(value\) \{[\s\S]*?\n      \}/);
+  assert.ok(funcao && estrelas);
+  const alto = { textContent: '☆☆☆☆☆' };
+  const no = () => ({ setAttribute() {}, append() {}, replaceChildren() {}, appendChild() {}, textContent: '' });
+  const ctx: Record<string, any> = {
+    currentReviewCode: 'ABM060',
+    reviewsByCode: { ABM060: [{ nota: 5, comentario: 'bom' }] },
+    escapeReviewText: String,
+    modal: { querySelector: () => ({ parentElement: { parentElement: { querySelector: () => alto } } }) },
+    document: { getElementById: no, createElement: no },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(estrelas![0] + funcao![0] + '\nthis.mostrar = renderApprovedReviews;', ctx);
+  ctx.mostrar();
+  assert.equal(alto.textContent, '★★★★★');
+  ctx.currentReviewCode = 'ABM021';
+  ctx.mostrar();
+  assert.equal(alto.textContent, '☆☆☆☆☆');
+});
+
+test('todo perfume abre do começo, depois que a janela já está na tela', () => {
+  const funcao = site.match(/function voltarAoComeco\(\) \{[\s\S]*?\n      \}/);
+  assert.ok(funcao);
+  const partes: Record<string, { scrollTop: number }> = { perfumeModalPanel: { scrollTop: 477 }, approvedReviewsList: { scrollTop: 90 } };
+  vm.runInNewContext(funcao![0] + '\nvoltarAoComeco();', { document: { getElementById: (id: string) => partes[id] } });
+  assert.equal(partes.perfumeModalPanel.scrollTop, 0);
+  assert.equal(partes.approvedReviewsList.scrollTop, 0);
+  assert.match(site, /modal\.classList\.remove\('hidden'\);[^\n]*voltarAoComeco\(\); closeBtn\.focus\(\);/);
+});
+
+test('no celular a bolinha do mascote some com a janela aberta', () => {
+  assert.match(site, /@media \(max-width: 1199px\) \{\s*body\.ab-perfume-aberto #ab-consultor-launcher, body\.ab-perfume-aberto #ab-atendimento-menu \{ visibility: hidden !important; pointer-events: none !important; \}/);
+});
+
+test('a procura do perfume pelo nome não perde números nem letras', () => {
+  const linha = site.match(/const normalizeLookup = (value => [^\n]*);\n/);
+  assert.ok(linha);
+  const normal = vm.runInNewContext('(' + linha![1] + ')') as (v: string) => string;
+  assert.equal(normal('212 VIP Rosé'), '212viprose');
+  assert.notEqual(normal('212 VIP'), normal('ANGEL'));
+});

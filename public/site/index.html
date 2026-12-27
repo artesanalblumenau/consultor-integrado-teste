@@ -85,6 +85,10 @@
       #perfumeModalPanel #perfumeModalNotes > * + * { margin-top: .5rem; padding-top: .5rem; }
       #perfumeModalPanel .ab-janela-dados h3.mb-3 { margin-bottom: .4rem; }
     }
+    /* No celular e no tablet a bolinha tampava as notas e a ponta do "Enviar avaliação" (como no carrinho). */
+    @media (max-width: 1199px) {
+      body.ab-perfume-aberto #ab-consultor-launcher, body.ab-perfume-aberto #ab-atendimento-menu { visibility: hidden !important; pointer-events: none !important; }
+    }
     body.ab-perfume-aberto #abVoltarTopo { visibility: hidden !important; pointer-events: none !important; }
     /* Suavização de rolagem e fontes */
     html {
@@ -3898,13 +3902,15 @@
         const summary = document.getElementById('reviewSummary');
         const reviews = reviewsByCode[currentReviewCode] || [];
         list.replaceChildren();
+        const headerStars = modal.querySelector('#reviewSectionTitle')?.parentElement?.parentElement?.querySelector('.review-stars');
         if (!reviews.length) {
+          // Sem isto ficavam as estrelas do perfume aberto antes (27/12).
+          if (headerStars) headerStars.textContent = starsFor(0);
           summary.textContent = 'Ainda não há avaliações publicadas.';
           return;
         }
         const average = reviews.reduce(function (sum, item) { return sum + (Number(item.nota) || 0); }, 0) / reviews.length;
         summary.textContent = average.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' de 5 · ' + reviews.length + (reviews.length === 1 ? ' avaliação publicada' : ' avaliações publicadas');
-        const headerStars = modal.querySelector('#reviewSectionTitle')?.parentElement?.parentElement?.querySelector('.review-stars');
         if (headerStars) headerStars.textContent = starsFor(average);
         reviews.slice().reverse().forEach(function (item) {
           const card = document.createElement('div');
@@ -4076,13 +4082,17 @@
           }
         }
       }
+      // O navegador lembrava onde o perfume anterior tinha parado: o seguinte abria já no meio (27/12).
+      function voltarAoComeco() {
+        ['perfumeModalPanel', 'approvedReviewsList'].forEach(function (id) { document.getElementById(id).scrollTop = 0; });
+      }
       function closeImageModal() {
         modal.classList.add('hidden'); modal.classList.remove('flex'); modalImg.src = ''; document.body.style.overflow = ''; document.body.classList.remove('ab-perfume-aberto');
       }
       function openFor(trigger) {
         const code = (trigger.dataset.imageCode || '').trim().toUpperCase();
         const triggerTitle = (trigger.dataset.imageTitle || '').trim();
-        const normalizeLookup = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const normalizeLookup = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const products = (typeof allPerfumes !== 'undefined' && Array.isArray(allPerfumes)) ? allPerfumes : [];
         // Usa primeiro o índice do mesmo registro que gerou o cartão. Isso funciona
         // mesmo quando o código está vazio e evita associar a ampliação a outro perfume.
@@ -4116,7 +4126,7 @@
         setText('perfumeModalHouse', product ? (product.casaFragrancia || '') : '');
         setText('perfumeModalFamily', product ? (product.familia || '') : '');
         renderModalNotes(product ? (product.notas || '') : 'Não foi possível carregar as notas deste perfume.');
-        modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; document.body.classList.add('ab-perfume-aberto'); closeBtn.focus();
+        modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; document.body.classList.add('ab-perfume-aberto'); voltarAoComeco(); closeBtn.focus();
       }
       document.addEventListener('click', function (event) {
         const trigger = event.target.closest('.perfume-image-trigger');
