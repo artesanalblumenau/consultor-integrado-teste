@@ -13,7 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Conferir o PAC (so leitura, nao publica)"
-        env:
-          ESPIAO_TOKEN: ${{ secrets.ESPIAO_TOKEN }}
-        run: node scripts/conferir-pac.mjs
+      - name: "Conferir a seta e o menu 17 (so leitura, nao publica)"
+        run: npm i --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node scripts/conferir-seta.mjs && node scripts/rodar-menu17.mjs
