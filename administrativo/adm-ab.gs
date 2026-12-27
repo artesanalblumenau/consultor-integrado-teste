@@ -8,8 +8,8 @@
  * - Este código só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup, e recusa qualquer outra
  *   branch e qualquer outro nome de backup. O que ele muda no site: IMAGENS, pelos menus 9 e 10, só nas pastas de fotos de
  *   perfume, banners e Tema livre (travaDoDestino_); o nome da IA, pelo menu 14 (só administrativo/ia.json); e o menu 11, que põe de volta os arquivos de um backup (planoDaVolta_).
- * - As cópias só LEEM as planilhas originais. A PEFUMES só é escrita num lugar: corrigirNaPefumes_ (menu 13), depois do "Sim"
- *   do Luciano, com cópia antes e só nas células que ele escolheu.
+ * - As cópias só LEEM as planilhas originais. O que está escrito na PEFUMES só muda num lugar: corrigirNaPefumes_ (menus 13 e 16),
+ *   depois do "Sim" do Luciano, com cópia antes e só nas células mostradas a ele. O menu 16 também põe as caixas seletoras nas colunas.
  */
 
 const REPO = 'artesanalblumenau/consultor-integrado-teste';
@@ -49,6 +49,7 @@ function onOpen() {
     .addItem('13. Conferir os perfumes', 'conferirPerfumes')
     .addItem('14. Trocar a IA do consultor', 'trocarIA')
     .addItem('15. Onde fica cada coisa', 'ondeFica')
+    .addItem('16. Colocar caixas seletoras na PEFUMES', 'caixasPefumes')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -131,6 +132,7 @@ const DESCRICOES = [
   ['Conferir os perfumes', 'Menu 13: procura na PEFUMES o que está faltando ou fora do padrão (foto, preço, notas, código repetido, escrita). Erro de escrita dá para corrigir dali: escolha em "Corrigir" e use o menu 13 de novo (ele pergunta antes de mudar). "Deixar assim" = não avisar mais daquilo.'],
   ['Trocar a IA do consultor', 'Menu 14 e aba IA: escolhe a IA principal e a reserva numa caixinha. O site testa antes; se não passar, nada muda. A lista de IAs do Google se atualiza sozinha toda segunda-feira.'],
   ['Onde fica cada coisa', 'Menu 15 e aba "Onde fica": o mapa de todas as planilhas e abas, por assunto (banners, frete, temas...), com o link para abrir cada uma. Procure com Ctrl+F.'],
+  ['Caixas seletoras na PEFUMES', 'Menu 16: põe a listinha de escolha em Gênero, Árabe, Tem 60ml, Tem 100ml, Novidade, Disponibilidade e Visível, para não precisar adivinhar a palavra. Mostra o que vai fazer e copia a planilha antes. Só precisa usar uma vez.'],
   ['Planilha Enquete', 'Pergunta para os clientes, no lugar de "Os mais vistos". STATUS ATIVA = aparece no site. Só uma por vez.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
@@ -1613,6 +1615,59 @@ function corrigirNaPefumes_(plano) {
 }
 
 /** Cópia com outro nome, para não tirar o lugar das 12 semanais. Ficam só as 3 mais novas. */
+// ---------------------------------------------------------------- 16. caixas seletoras na PEFUMES (Luciano 27/12)
+// "Todas as planilhas que precisam de alguma ação minha têm que ter caixa seletora dizendo qual a palavra." Só palavras que o site entende.
+const SIM_NAO = ['SIM', 'NÃO'];
+const CAIXAS_PEFUMES = [
+  { titulo: 'genero', opcoes: ['Feminino', 'Masculino', 'Unissex'] },
+  { titulo: 'arabe', opcoes: SIM_NAO }, { titulo: 'tem60ml', opcoes: SIM_NAO }, { titulo: 'tem100ml', opcoes: SIM_NAO }, { titulo: 'novidade', opcoes: SIM_NAO },
+  { titulo: 'disponibilidade', opcoes: ['Disponível', 'Em Falta', 'Em Breve', 'Em Testes', 'Em Produção'] },
+  { titulo: 'visivel', opcoes: SIM_NAO },
+];
+
+function caixasPefumes() {
+  const ui = SpreadsheetApp.getUi(), p = planoDasCaixas_(abaPefumes_().getDataRange().getDisplayValues());
+  if (p.faltam.length) { avisar_('Não achei estas colunas na PEFUMES: ' + p.faltam.join(', ') + '. Nada foi mudado. Chame o Claude.'); return; }
+  const trocas = Object.keys(p.resumo).map(function (k) { return k + ' (' + p.resumo[k] + ')'; });
+  const resp = ui.alert('Caixas seletoras na PEFUMES', 'Vou colocar a caixa seletora em ' + p.colunas.length + ' colunas:\n' + p.colunas.map(function (c) { return '- ' + c.nome + ': ' + c.opcoes.join(', '); }).join('\n') +
+    (trocas.length ? '\n\nE deixar a escrita igual, sem mudar o sentido:\n- ' + trocas.join('\n- ') : '') +
+    '\n\nCélula vazia continua vazia. Antes faço uma cópia da planilha. Pode colocar?', ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) { avisar_('Nada foi mudado.'); return; }
+  corrigirNaPefumes_(p.plano); // confere se a planilha não encolheu, copia antes e só então escreve
+  const aba = abaPefumes_(), erros = [];
+  p.colunas.forEach(function (c) {
+    try {
+      aba.getRange(2, c.coluna, aba.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(c.opcoes, true).setAllowInvalid(false).setHelpText('Escolha: ' + c.opcoes.join(', ') + '. Ou deixe vazia.').build());
+    } catch (e) { erros.push(c.nome); }
+  });
+  SpreadsheetApp.flush();
+  historico_('Caixas seletoras na PEFUMES', erros.length ? 'Faltou alguma' : 'Feito', p.colunas.length - erros.length + ' colunas' + (erros.length ? ' | Não consegui: ' + erros.join(', ') : ''));
+  avisar_((erros.length ? 'Não consegui colocar em: ' + erros.join(', ') + '. Mande um print para o Claude.' : 'Pronto: as ' + p.colunas.length + ' colunas têm a caixa seletora, também nas linhas vazias de baixo.') +
+    (p.estranhas.length ? '\n\nEstas palavras o site não conhece. Escolha de novo na PEFUMES:\n- ' + p.estranhas.slice(0, 20).join('\n- ') : ''));
+}
+
+/** Só muda maiúscula, acento e espaço ("feminino" → "Feminino"). Palavra que não é uma das opções fica como está e é avisada. */
+function planoDasCaixas_(linhas) {
+  const titulos = (linhas[0] || []).map(chaveDoNome_), r = { colunas: [], faltam: [], plano: [], resumo: {}, estranhas: [] };
+  CAIXAS_PEFUMES.forEach(function (c) {
+    const i = titulos.indexOf(c.titulo);
+    if (i < 0) { r.faltam.push(c.titulo); return; }
+    const nome = String(linhas[0][i]).trim();
+    r.colunas.push({ nome: nome, coluna: i + 1, opcoes: c.opcoes });
+    linhas.slice(1).forEach(function (l, n) {
+      const antes = String(l[i] == null ? '' : l[i]);
+      if (!antes.trim()) return;
+      const certo = c.opcoes.filter(function (o) { return chaveDoNome_(o) === chaveDoNome_(antes); })[0];
+      if (!certo) { r.estranhas.push('linha ' + (n + 2) + ', ' + nome + ': ' + antes.trim()); return; }
+      if (certo === antes) return;
+      const troca = nome + ': ' + antes.trim() + ' → ' + certo;
+      r.resumo[troca] = (r.resumo[troca] || 0) + 1;
+      r.plano.push({ linha: n + 2, coluna: i + 1, antes: antes, depois: certo, itens: ['Linha ' + (n + 2) + ', ' + troca] });
+    });
+  });
+  return r;
+}
+
 function copiaAntesDeCorrigir_() {
   const pastas = DriveApp.getFoldersByName(PASTA_COPIAS);
   const pasta = pastas.hasNext() ? pastas.next() : DriveApp.createFolder(PASTA_COPIAS);
@@ -1964,6 +2019,7 @@ const ONDE_FICA = [
   ['Letreiro e rodapé', 'Mudar o letreiro, o rodapé ou o título', 'MENSAGENS DO SITE', 'Primeira aba'],
   ['Manual', 'Baixar o manual', AQUI, 'Menu 8'],
   ['Perfumes', 'Pôr perfume novo, mudar preço ou notas, marcar em falta', 'PEFUMES', 'Aba dos perfumes'],
+  ['Perfumes', 'Colocar as caixas seletoras (gênero, disponibilidade, sim ou não)', AQUI, 'Menu 16'],
   ['Perfumes', 'Ver o que falta ou está errado', AQUI, 'Menu 13 (aba Conferir perfumes)'],
   ['Site', 'Conferir se está no ar', AQUI, 'Menu 5'],
   ['Site', 'Testar com 50 clientes ao mesmo tempo', AQUI, 'Menus 3 e 4 (aba Testes de carga)'],

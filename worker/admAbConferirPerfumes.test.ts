@@ -143,7 +143,9 @@ test('menu 13: sem o "Sim", com a célula mudada no meio, com fórmula ou planil
 
 test('a PEFUMES só é escrita em corrigirNaPefumes_, e a rotina de segunda-feira nunca corrige', () => {
   const corpo = (n: string) => gs.slice(gs.indexOf('function ' + n + '('), gs.indexOf('\n}\n', gs.indexOf('function ' + n + '(')));
-  assert.equal((gs.match(/corrigirNaPefumes_\(/g) || []).length, 2, 'a função e uma chamada só');
+  assert.equal((gs.match(/corrigirNaPefumes_\(/g) || []).length, 3, 'a função e duas chamadas: menu 13 e, desde 27/12, menu 16 (caixas seletoras)');
+  assert.ok(corpo('caixasPefumes').includes('corrigirNaPefumes_('));
+  assert.doesNotMatch(corpo('copiaSemanalPefumes'), /caixasPefumes/);
   assert.ok(corpo('conferirPerfumes').includes('corrigirNaPefumes_('));
   assert.doesNotMatch(corpo('copiaSemanalPefumes'), /conferirPerfumes\(|corrigir/);
   assert.doesNotMatch(gs, /abaPefumes_\(\)\.(?!getDataRange)/);

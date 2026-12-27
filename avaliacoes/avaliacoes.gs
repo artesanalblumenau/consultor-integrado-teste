@@ -1,5 +1,7 @@
 // Planilha "Avaliacoes" (Google) — Extensões → Apps Script. Cópia guardada em 17/12/2026, colada pelo Luciano (feita com o GPT).
 // Usada pelo site do consultor E pelo catálogo oficial ("☆ Avaliar"): doPost grava avaliação Pendente no topo; doGet?acao=listar devolve só as Aprovadas.
+// Caixa seletora no Status (Luciano 27/12/2026): Pendente, Aprovado ou Reprovado; colocada sozinha ao abrir a planilha (onOpen), também nas
+// avaliações novas. Só "Aprovado" aparece no site. O que o site usa (doGet e doPost) não mudou: basta salvar, sem Nova versão.
 // A aba "Notas" desta mesma planilha é preenchida por outro script (Rotinas de Notas), que não está aqui.
 
 const PLANILHA_ID = '1Mtr4oSgt7LHdmry7gQASHL6YUcgi4KV3a_jzV3gr_h8';
@@ -13,6 +15,48 @@ const CABECALHOS = [
   'Comentário',
   'Status'
 ];
+
+const OPCOES_STATUS = ['Pendente', 'Aprovado', 'Reprovado'];
+const COLUNA_STATUS = 6;
+
+// ---------- menu e caixa seletora (Luciano 27/12/2026) ----------
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Avaliacoes AB')
+    .addItem('Colocar a caixa seletora no Status', 'colocarCaixas')
+    .addItem('Ordenar (mais nova em cima)', 'ordenarAvaliacoesMaisRecentesPrimeiro')
+    .addToUi();
+  try { caixaDoStatus_(); } catch (e) { /* o menu aparece do mesmo jeito */ }
+}
+
+function caixaDoStatus_() {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(NOME_ABA);
+  if (!aba || aba.getMaxRows() < 2) return null;
+  const regra = SpreadsheetApp.newDataValidation().requireValueInList(OPCOES_STATUS, true).setAllowInvalid(false)
+    .setHelpText('Escolha: Pendente, Aprovado ou Reprovado. Só Aprovado aparece no site.').build();
+  aba.getRange(2, COLUNA_STATUS, aba.getMaxRows() - 1, 1).setDataValidation(regra);
+  return aba;
+}
+
+// Pelo menu: além da caixa, deixa a escrita no padrão ("aprovado" vira "Aprovado") e avisa o que não reconheceu.
+function colocarCaixas() {
+  const trava = LockService.getScriptLock();   // uma avaliação chegando no meio empurraria as linhas
+  trava.waitLock(15000);
+  try {
+    const aba = caixaDoStatus_();
+    if (!aba) { SpreadsheetApp.getUi().alert('Não achei a aba ' + NOME_ABA + '.'); return; }
+    const ultima = aba.getLastRow(), estranhas = [];
+    let arrumadas = 0;
+    if (ultima > 1) aba.getRange(2, COLUNA_STATUS, ultima - 1, 1).getDisplayValues().forEach(function (l, i) {
+      const texto = String(l[0]), certo = OPCOES_STATUS.filter(function (o) { return o.toLowerCase() === texto.trim().toLowerCase(); })[0];
+      if (certo && certo !== texto) { aba.getRange(i + 2, COLUNA_STATUS).setValue(certo); arrumadas++; }
+      if (!certo && texto.trim()) estranhas.push('linha ' + (i + 2) + ' (' + texto.trim() + ')');
+    });
+    SpreadsheetApp.flush();
+    SpreadsheetApp.getUi().alert('Pronto: o Status tem a caixa seletora em todas as linhas.\n\nSó Aprovado aparece no site.' +
+      (arrumadas ? '\nArrumei a escrita em ' + arrumadas + ' linha(s).' : '') +
+      (estranhas.length ? '\n\nEscolha de novo, porque esta palavra não vale: ' + estranhas.slice(0, 20).join(', ') + '.' : ''));
+  } finally { trava.releaseLock(); }
+}
 
 function doGet(e) {
   const parametros = (e && e.parameter) || {};

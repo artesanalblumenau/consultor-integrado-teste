@@ -2,6 +2,8 @@
 // Usada pelo site do consultor E pelo catálogo oficial: título da aba, letreiros PC/celular, rodapés e
 // liga/desliga do consultor (linha "Consultor", coluna STATUS; lido pelo Worker em worker/consultorSheetSwitch.ts).
 // Colunas: A campo | B mensagem | C tamanho | D status (ativo/desativado) | E tempo do letreiro (10 a 180 s).
+// Caixa seletora no STATUS (Luciano 27/12/2026): ATIVO ou DESATIVADO em todas as linhas de liga e desliga da 1ª aba, colocada sozinha ao abrir
+// a planilha (caixasDaPrimeiraAba_). Só ATIVO liga. O doGet não mudou: para isto basta salvar, sem Nova versão.
 // Frete (Luciano, 17/12/2026; lido pelo Worker em worker/freteConfig.ts):
 //   "Frete"            D = ATIVO (cálculo do frete no carrinho para todos) ou DESATIVADO (só com ?frete=teste)
 //   "Frete 1 frasco"   B = Peso 0,30 | A 9 | L 14 | C 18   (peso em kg; A altura, L largura, C comprimento, em cm)
@@ -294,6 +296,23 @@ function onOpen() {
     .addItem("Conferir aba Informações", "conferirInformacoes")
     .addToUi();
   try { conferirBanners(); } catch (e) { /* só os avisos da aba Banners */ }
+  try { caixasDaPrimeiraAba_(); } catch (e) { /* os menus aparecem do mesmo jeito */ }
+}
+
+// As linhas da 1ª aba que ligam e desligam (coluna D). As outras linhas do frete são medidas e pesos, sem status.
+const LINHAS_COM_STATUS = ["aba do navegador", "letreiro", "letreiro pc", "letreiro mobile", "letreiro celular", "rodape pc", "rodape celular", "rodape mobile", "consultor", "frete"];
+function caixasDaPrimeiraAba_() {
+  const aba = abaDoSite_(), estranhas = [];
+  const regra = SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).setAllowInvalid(false)
+    .setHelpText("Escolha ATIVO ou DESATIVADO. Só ATIVO liga.").build();
+  aba.getDataRange().getDisplayValues().forEach(function (linha, i) {
+    if (LINHAS_COM_STATUS.indexOf(campoSemAcento_(linha[0])) < 0) return;
+    const celula = aba.getRange(i + 1, 4), texto = String(linha[3] || ""), certo = campoSemAcento_(texto).toUpperCase();
+    celula.setDataValidation(regra);
+    if (certo === "ATIVO" || certo === "DESATIVADO") { if (texto !== certo) celula.setValue(certo); }   // "ativo" vira "ATIVO"; o site entende igual
+    else if (certo) estranhas.push(String(linha[0]).trim() + " (" + texto.trim() + ")");
+  });
+  if (estranhas.length) SpreadsheetApp.getActiveSpreadsheet().toast("Esta palavra não vale e está contando como DESATIVADO: " + estranhas.join(", ") + ". Escolha na caixinha da coluna D.", "STATUS", 20);
 }
 
 function abaDoSite_() {
