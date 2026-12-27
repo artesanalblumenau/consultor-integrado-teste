@@ -81,7 +81,7 @@ test('menu 17: falha passageira não vira problema; Google lento, transportadora
   assert.match(rodar({ demora: 12000 }).texto, /⚠️ Atenção \| Respondeu, mas demorou 12,0 s/);
   assert.match(rodar({ frete: [200, { opcoes: CINCO.slice(0, 4) }] }).texto, /Transportadoras \| ⚠️ Atenção \| Não apareceu em nenhum dos exemplos: SEDEX\./);
   const limite = rodar({ frete: [429, { code: 'MUITAS_CONSULTAS' }] }); assert.doesNotMatch(limite.texto, /❌/); assert.match(limite.texto, /Espere 10 minutos/);
-  const so = rodar({ frete: (u) => (/40020000/.test(u) ? [200, { opcoes: CINCO.slice(1) }] : [200, { opcoes: CINCO }]) }); assert.match(so.aviso, /^✅/); assert.match(so.texto, /Não veio: Loggi Express \(pode não atender/);
+  const so = rodar({ frete: (u) => (/40140110/.test(u) ? [200, { opcoes: CINCO.slice(1) }] : [200, { opcoes: CINCO }]) }); assert.match(so.aviso, /^✅/); assert.match(so.texto, /Não veio: Loggi Express \(pode não atender/);
 });
 
 test('menu 17: planilha ou site fora do ar, peso vazio e quantidade sem caixa', () => {
