@@ -893,6 +893,12 @@
     .ab-hub-so-celular{display:none!important}
     @media (max-width:639px){.ab-hub-grid{grid-template-columns:minmax(0,1fr);gap:12px}.ab-hub-card{gap:14px;padding:12px 14px;border-radius:16px}.ab-hub-icone{flex-basis:72px;width:72px;height:64px}.ab-hub-titulo{font-size:18px}.ab-hub-frase{font-size:13px;line-height:1.4}.ab-hub-texto{gap:4px}.ab-hub-seta{flex-basis:10px;width:10px;height:10px}.ab-hub-so-celular{display:flex!important}body:not(.ab-fidelidade-on) .ab-hub-so-celular[data-fidelidade-menu]{display:none!important}.ab-fidelidade .ab-fid-icone{display:none}}
     .ab-info-back-fim{margin:28px 0 0}
+    /* "Mais assuntos abaixo" (Luciano 27/12): só na Central, enquanto tem tópico escondido embaixo e a pessoa ainda não rolou. */
+    .ab-mais-assuntos{position:fixed;left:50%;bottom:16px;z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;padding:10px 18px;border-radius:999px;border:1.5px solid #e5bd67;background:rgba(16,18,24,.96);color:#e5bd67;font-size:14px;font-weight:700;line-height:1.2;box-shadow:0 0 0 6px rgba(13,16,23,.55),0 10px 26px rgba(0,0,0,.6);cursor:pointer;transition:opacity .25s}
+    .ab-mais-assuntos i{width:9px;height:9px;border-right:2.5px solid #e5bd67;border-bottom:2.5px solid #e5bd67;transform:translateY(-3px) rotate(45deg)}
+    @media (max-width:639px){.ab-mais-assuntos{left:calc(50% - 17px);padding:9px 13px;gap:8px;font-size:12.5px}} /* celular: entre o carrinho e o mascote */
+    .ab-mais-assuntos[hidden]{display:none}
+    body.ab-carrinho-aberto .ab-mais-assuntos{display:none}
     @media (prefers-reduced-motion:reduce){.ab-hub-card{transition:none}.ab-hub-card:hover{transform:none}}
     /* Nossos frascos: lado a lado no computador e empilhados no celular. */
     .ab-info-bottles{width:100%;max-width:960px;margin:0 auto}
@@ -4124,8 +4130,15 @@
   const semImagem=" onerror=\"this.onerror=null;this.src='/site/imagens/informacoes/icone-topico.webp'\"";
   const gradeDaCentral=function(){return hubCards.map(function(c){return '<button type="button" class="ab-hub-card'+(c[4]||'')+'" onclick="abAbrirDaCentral(\''+c[0]+'\')"><img class="ab-hub-icone" src="/site/imagens/informacoes/'+c[1]+'" alt="" loading="lazy" decoding="async"'+(c[5]?semImagem:'')+'><span class="ab-hub-texto"><span class="ab-hub-titulo">'+c[2]+'</span><span class="ab-hub-frase">'+c[3]+'</span></span><span class="ab-hub-seta" aria-hidden="true"></span></button>';}).join('');};
   let veioDaCentral=false,abrindoDaCentral=false;
-  window.openInfoHub=function(){content.innerHTML='<span class="ab-info-kicker">Informações</span><h1 class="ab-info-title">Central de Informações</h1><p class="ab-info-intro">Acesse abaixo os principais assuntos sobre nossos perfumes e pedidos.</p><div class="ab-hub-grid">'+gradeDaCentral()+'</div>';veioDaCentral=false;if(backText)backText.textContent='Voltar ao catálogo';document.body.classList.add('ab-info-view-active');history.replaceState(null,'','#informacoes');window.scrollTo({top:0,behavior:'smooth'});};
+  window.openInfoHub=function(){content.innerHTML='<span class="ab-info-kicker">Informações</span><h1 class="ab-info-title">Central de Informações</h1><p class="ab-info-intro">Acesse abaixo os principais assuntos sobre nossos perfumes e pedidos.</p><div class="ab-hub-grid">'+gradeDaCentral()+'</div><button type="button" class="ab-mais-assuntos" onclick="abMaisAssuntosIr()" hidden>Mais assuntos abaixo <i aria-hidden="true"></i></button>';veioDaCentral=false;if(backText)backText.textContent='Voltar ao catálogo';document.body.classList.add('ab-info-view-active');history.replaceState(null,'','#informacoes');window.scrollTo({top:0,behavior:'smooth'});window.abMaisAssuntos();};
   window.abInfoClique=function(){window.openInfoHub();};
+  window.abMaisAssuntos=function(){
+    const aviso=content.querySelector('.ab-mais-assuntos');if(!aviso)return;
+    const visiveis=Array.from(content.querySelectorAll('.ab-hub-card')).filter(function(c){return c.offsetParent!==null;}),ultimo=visiveis[visiveis.length-1];
+    aviso.hidden=!ultimo||window.scrollY>40||ultimo.getBoundingClientRect().top<window.innerHeight-60;
+  };
+  window.abMaisAssuntosIr=function(){window.scrollBy({top:Math.round(window.innerHeight*.6),behavior:'smooth'});};
+  ['scroll','resize'].forEach(function(ev){window.addEventListener(ev,function(){window.abMaisAssuntos();},{passive:true});});
   window.abAbrirDaCentral=function(key){abrindoDaCentral=true;try{window.openInfoTopic(key);}finally{abrindoDaCentral=false;}};
   window.abInfoVoltar=function(){if(veioDaCentral)window.openInfoHub();else window.closeInfoTopic();};
   window.toggleInfoMenu=window.openInfoHub;
@@ -4244,7 +4257,7 @@
     });
     pecas.hubCards.splice.apply(pecas.hubCards, [0, pecas.hubCards.length].concat(lista));
     var grade = window.location.hash === "#informacoes" && pecas.content.querySelector(".ab-hub-grid");
-    if (grade && antes !== JSON.stringify(pecas.hubCards)) grade.innerHTML = pecas.grade();
+    if (grade && antes !== JSON.stringify(pecas.hubCards)) { grade.innerHTML = pecas.grade(); if (window.abMaisAssuntos) window.abMaisAssuntos(); }
     // Link direto de um tópico extra: ele só existe depois que a planilha (ou a última leitura) chegou. Saiu do ar com a página aberta → Central.
     var extra = /^#informacoes-(extra-[1-5])$/.exec(window.location.hash);
     if (extra && !!pecas.topics[extra[1]] !== document.body.classList.contains("ab-info-view-active")) {
