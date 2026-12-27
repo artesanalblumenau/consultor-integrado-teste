@@ -14,4 +14,4 @@ jobs:
         with:
           node-version: 22
       - name: "Conferir a seta e o menu 17 (so leitura, nao publica)"
-        run: npm i --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node scripts/pos-luc.mjs
+        run: node scripts/reteste.mjs
