@@ -14,4 +14,4 @@ jobs:
         with:
           node-version: 22
       - name: "Conferir a seta e o menu 17 (so leitura, nao publica)"
-        run: node scripts/reteste.mjs
+        run: node scripts/auditoria-planilhas.mjs
