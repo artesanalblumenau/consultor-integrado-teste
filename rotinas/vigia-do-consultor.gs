@@ -7,6 +7,7 @@
  *   3) o catálogo carrega os perfumes?  4) o chat responde "quero perfume masculino doce" com cards?
  *   5) "quanto custa o ABM060?" traz o preço?
  *   6) cada planilha está mandando os dados para o site, e o frete está ligado? (27/12/2026: o frete saiu do site sem ninguém avisar)
+ *   7) calcula um frete de verdade e olha a validade da chave do Melhor Envio (27/12/2026): avisa mais de 30 dias antes de vencer
  * Tudo certo → não faz nada. Algum problema → manda e-mail para você.
  *
  * COMO USAR (uma vez só):
@@ -21,6 +22,11 @@
 const SITE = 'https://catalogo.artesanalblumenau.workers.dev';
 // E-mail que recebe os avisos. Vazio = o e-mail da conta Google que roda o script.
 const EMAIL_AVISO = '';
+
+// Chave (token) do Melhor Envio: a data vem do site sozinha. Esta aqui é só a reserva, para quando o site não disser.
+const CHAVE_DO_FRETE_VENCE = '2027-12-18';
+// Dias antes de vencer em que ele manda o aviso; de 3 dias para baixo, todo dia.
+const AVISAR_CHAVE_FALTANDO = [35, 30, 15, 7];
 
 // Planilhas que o site lê (só leitura, os mesmos endereços que o site usa). "certo" recebe a resposta e diz se veio o que tinha de vir.
 const G_ = 'https://script.google.com/macros/s/';
@@ -62,6 +68,8 @@ function conferirConsultor_() {
   r.catalogo = pedir_('/api/catalog');
   r.frete = pedir_('/api/frete/status');
   r.planilhas = conferirPlanilhas_();
+  r.cotacao = r.frete.body && r.frete.body.ativo === true ? calcularFrete_() : null;
+  r.chave = validadeDaChave_();
   const desligado = r.config.body && r.config.body.consultantEnabled === false;
   if (!desligado) {
     r.chat = perguntar_('quero perfume masculino doce', sessao);
@@ -76,6 +84,8 @@ function conferirConsultor_() {
     detalhes: {
       planilhasCertas: r.planilhas.filter(function (p) { return p.ok; }).length + ' de ' + r.planilhas.length,
       freteLigado: r.frete.body && r.frete.body.ativo === true ? 'sim' : 'NÃO',
+      freteCalculado: !r.cotacao ? '-' : r.cotacao.opcoes ? 'sim, ' + r.cotacao.opcoes + ' opções' : 'NÃO',
+      chaveDoFrete: r.chave.texto,
       perfumesNoCatalogo: ((r.catalogo.body && r.catalogo.body.products) || []).length,
       modeloQueRespondeu: (r.chat && r.chat.body && r.chat.body.model) || '-',
       cardsMostrados: recs.map(function (p) {
@@ -98,6 +108,13 @@ function avaliar_(r, desligado) {
   else if (total < 100) avisos.push('O catálogo carregou só ' + total + ' perfumes (normalmente são mais de 190). Confira a planilha.');
   (r.planilhas || []).forEach(function (p) { if (!p.ok) problemas.push('A planilha ' + p.nome + ' não está mandando os dados para o site. ' + p.dica); });
   if (r.frete && !(r.frete.body && r.frete.body.ativo === true)) avisos.push('O FRETE está desligado no site (o cliente não consegue calcular). Se não foi você, veja a linha Frete na aba Página1 da MENSAGENS DO SITE.');
+  if (r.cotacao && !r.cotacao.opcoes) {
+    if (/\(401\)|\(403\)|chave não encontrada/.test(r.cotacao.motivo)) problemas.push('O FRETE parou de calcular: o Melhor Envio recusou a chave (venceu ou foi trocada). Gere uma nova e troque na Cloudflare; o passo a passo está no manual, "Trocar a chave do frete".');
+    else avisos.push('O FRETE está ligado, mas não calculou em 3 tentativas: ' + r.cotacao.motivo + '. Use o menu 17 da ADM AB para ver se já voltou.');
+  }
+  const c = r.chave;
+  if (c && c.faltam < 0) problemas.push('A chave do frete (Melhor Envio) VENCEU em ' + c.data + '. Gere uma nova e troque na Cloudflare; o passo a passo está no manual, "Trocar a chave do frete".');
+  else if (c && (c.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(c.faltam) >= 0)) avisos.push('A chave do frete (Melhor Envio) vence em ' + c.data + (c.faltam ? ', faltam ' + c.faltam + ' dia(s)' : ', é HOJE') + '. Gere uma nova e troque na Cloudflare antes disso; o passo a passo está no manual, "Trocar a chave do frete".');
   if (desligado) {
     avisos.push('O consultor está DESLIGADO (pela planilha MENSAGENS DO SITE ou pela Cloudflare). Se não foi você, confira.');
     return { problemas: problemas, avisos: avisos };
@@ -135,6 +152,27 @@ function conferirPlanilhas_() {
     }
     return { nome: p.nome, ok: ok, dica: p.dica };
   });
+}
+
+/** Calcula um frete de verdade (1 frasco de 60 ml para Florianópolis), como o carrinho faz. 3 tentativas. */
+function calcularFrete_() {
+  let motivo = '';
+  for (let i = 0; i < 3; i++) {
+    if (i) Utilities.sleep(8000);
+    const f = pedir_('/api/frete?cep=88054020&f60=1&f100=0&valor=92'), b = f.body || {};
+    if (f.status === 200 && Array.isArray(b.opcoes) && b.opcoes.length) return { opcoes: b.opcoes.length, motivo: '' };
+    motivo = b.motivo || b.error || 'o site respondeu ' + f.status;
+  }
+  return { opcoes: 0, motivo: String(motivo).replace(/[.\s]+$/, '') };
+}
+
+/** Quantos dias faltam para a chave do Melhor Envio vencer. */
+function validadeDaChave_() {
+  const b = pedir_('/api/frete/chave').body || {};
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(b.vence) ? b.vence : CHAVE_DO_FRETE_VENCE;
+  const hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  const faltam = Math.round((Date.parse(dia) - Date.parse(hoje)) / 86400000), data = dia.split('-').reverse().join('/');
+  return { data: data, faltam: faltam, texto: 'vale até ' + data + (faltam < 0 ? ' (VENCIDA)' : ' (faltam ' + faltam + ' dias)') };
 }
 
 function lerJson_(url) {
@@ -195,6 +233,8 @@ function enviarEmail_(resultado) {
   linhas.push('Detalhes:');
   linhas.push('- Planilhas mandando os dados: ' + d.planilhasCertas);
   linhas.push('- Frete ligado: ' + d.freteLigado);
+  linhas.push('- Frete calculado de verdade: ' + d.freteCalculado);
+  linhas.push('- Chave do Melhor Envio: ' + d.chaveDoFrete);
   linhas.push('- Perfumes no catálogo: ' + d.perfumesNoCatalogo);
   linhas.push('- Pergunta "quero perfume masculino doce": ' + d.cardsMostrados + ' (modelo: ' + d.modeloQueRespondeu + ', ' + d.tempoDoChatSegundos + ' s)');
   linhas.push('- Pergunta "quanto custa o ABM060?": ' + d.respostaDoPreco);

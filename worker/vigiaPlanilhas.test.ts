@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { handleFreteChave, motivoDaFalha, vencimentoDaChave } from './frete.ts';
 
 // Luciano 27/12: "não pode haver erros como esse do frete". O Vigia (e-mail diário) passa a conferir as planilhas e o frete.
 const ler = (c: string) => fs.readFileSync(new URL('../' + c, import.meta.url), 'utf8');
@@ -10,20 +11,20 @@ const boas: Record<string, unknown> = {
   AKfycbxSwAzl: { titulo: 'Artesanal Blumenau', rodapePC: 'x', temas: [{}], banners: [{}], informacoes: {} }, AKfycbzBtBC_: { ok: true }, 'AKfycbx0_C-q': { respostas: [{}] },
   AKfycbx9XMcP: { ok: true, avaliacoes: [{}] }, AKfycbxstZpk: { grupos: {} }, AKfycbx0EDxH: { ok: true, codigos: [] }, AKfycby38E40: { success: true, active: false },
 };
-function rodar(muda: Record<string, unknown> = {}, frete: unknown = { ativo: true }, falhasAntes = 0) {
+function rodar(muda: Record<string, unknown> = {}, frete: unknown = { ativo: true }, falhasAntes = 0, o: { hoje?: string; vence?: string | null; cotacao?: unknown; funcao?: string } = {}) {
   const emails: string[][] = [], falhas: Record<string, number> = {};
   const chat = { replyText: 'R$ 92', model: 'gemini', recommendations: [{ code: 'ABM001', genderProfile: 'masculino' }] };
   const ctx: any = {
-    console: { log() {} }, Utilities: { formatDate: () => 'hoje', sleep() {} }, Session: { getEffectiveUser: () => ({ getEmail: () => 'x' }) },
+    console: { log() {} }, Utilities: { formatDate: (_d: unknown, _f: string, m: string) => (m === 'yyyy-MM-dd' ? o.hoje ?? '2026-12-28' : 'hoje'), sleep() {} }, Session: { getEffectiveUser: () => ({ getEmail: () => 'x' }) },
     MailApp: { sendEmail: (...a: string[]) => emails.push(a) },
     UrlFetchApp: { fetch: (u: string) => {
       const id = u.match(/macros\/s\/(.{12})/)?.[1];
-      let corpo: unknown = id ? { ...boas, ...muda }[id] : u.includes('/frete/') ? frete : u.includes('/api/catalog') ? { products: Array(196).fill({}) } : u.includes('/api/chat') ? chat : { consultantEnabled: true };
+      let corpo: unknown = id ? { ...boas, ...muda }[id] : u.includes('/api/frete?') ? o.cotacao ?? { opcoes: [{}, {}, {}, {}, {}] } : u.includes('/frete/chave') ? { vence: o.vence ?? null } : u.includes('/frete/') ? frete : u.includes('/api/catalog') ? { products: Array(196).fill({}) } : u.includes('/api/chat') ? chat : { consultantEnabled: true };
       if (id && (falhas[id] = (falhas[id] || 0) + 1) <= falhasAntes) corpo = '<html>erro do Google';
       return { getContentText: () => (typeof corpo === 'string' ? corpo : JSON.stringify(corpo)), getResponseCode: () => 200 };
     } },
   };
-  vm.createContext(ctx); vm.runInContext(VIGIA, ctx); ctx.vigiar();
+  vm.createContext(ctx); vm.runInContext(VIGIA, ctx); ctx[o.funcao ?? 'vigiar']();
   return emails;
 }
 
@@ -48,4 +49,34 @@ test('Vigia: usa os mesmos endereços que o site usa', () => {
   const site = ler('public/site/index.html') + ler('wrangler.jsonc');
   const ids = [...new Set([...VIGIA.matchAll(/'(AKfycb[\w-]+)\/exec/g)].map((m) => m[1]))];
   assert.equal(ids.length, 7); for (const id of ids) assert.ok(site.includes(id), id);
+});
+
+// Luciano 27/12: "seria interessante eu receber aviso com pelo menos 30 dias antes" (a chave do Melhor Envio tem validade).
+test('Vigia: chave do frete avisa mais de 30 dias antes, repete perto do fim e não enche a caixa', () => {
+  const em = (hoje: string, vence: string | null = '2027-12-18') => rodar({}, { ativo: true }, 0, { hoje, vence });
+  for (const quieto of ['2026-12-28', '2027-11-12', '2027-11-14', '2027-12-01']) assert.deepEqual(em(quieto), [], quieto);
+  assert.match(em('2027-11-13')[0][2], /vence em 18\/12\/2027, faltam 35 dia/);
+  for (const dia of ['2027-11-18', '2027-12-03', '2027-12-11', '2027-12-15', '2027-12-16', '2027-12-17', '2027-12-18']) assert.equal(em(dia).length, 1, dia);
+  assert.match(em('2027-12-18')[0][2], /é HOJE/);
+  assert.match(em('2027-12-19')[0][1], /encontrou problema/); assert.match(em('2027-12-19')[0][2], /VENCEU em 18\/12\/2027/);
+  // chave nova: a data do site manda, sem mexer no código; site sem a data → a reserva escrita no código
+  assert.deepEqual(em('2027-12-18', '2028-12-10'), []); assert.equal(em('2027-11-13', null).length, 1);
+});
+
+test('Vigia: calcula um frete de verdade; chave recusada é problema, falha passageira do Melhor Envio é aviso, frete desligado não calcula', () => {
+  const recusou = rodar({}, { ativo: true }, 0, { cotacao: { motivo: motivoDaFalha(new Error('Melhor Envio respondeu 401')) } })[0];
+  assert.match(recusou[1], /encontrou problema/); assert.match(recusou[2], /recusou a chave[^]*Trocar a chave do frete/);
+  const lento = rodar({}, { ativo: true }, 0, { cotacao: { motivo: motivoDaFalha(new Error('timeout')) } })[0];
+  assert.match(lento[1], /aviso/); assert.match(lento[2], /não calculou em 3 tentativas: Melhor Envio demorou/);
+  assert.doesNotMatch(rodar({}, { ativo: false }, 0, { cotacao: { motivo: 'x' } })[0][2], /não calculou/);
+  const teste = rodar({}, { ativo: true }, 0, { funcao: 'testarAgora' })[0];
+  assert.match(teste[1], /tudo certo/); assert.match(teste[2], /Frete calculado de verdade: sim, 5 opções\n- Chave do Melhor Envio: vale até 18\/12\/2027 \(faltam 355 dias\)/);
+});
+
+test('site: /api/frete/chave diz só o dia em que a chave vence, nunca a chave', async () => {
+  const jwt = 'aaa.' + Buffer.from(JSON.stringify({ exp: Date.parse('2027-12-18T21:40:00-03:00') / 1000, sub: 'x' })).toString('base64url') + '.segredo';
+  assert.equal(vencimentoDaChave(jwt), '2027-12-18');
+  for (const ruim of [undefined, '', 'abc', 'a.b.c']) assert.equal(vencimentoDaChave(ruim), null);
+  assert.equal(await handleFreteChave({ MELHOR_ENVIO_TOKEN: jwt }).text(), '{"vence":"2027-12-18"}');
+  assert.match(ler('worker/index.ts'), /path === '\/api\/frete\/chave'/);
 });

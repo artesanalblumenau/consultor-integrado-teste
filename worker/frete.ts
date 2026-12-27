@@ -61,6 +61,22 @@ export async function handleFreteStatus(env: FreteEnv): Promise<Response> {
   return resposta({ ativo: config.ativo, frascos: frascosDisponiveis(config), ...(config.semLeitura ? { tentarDeNovo: true } : {}) });
 }
 
+/** Dia em que a chave do Melhor Envio vence (AAAA-MM-DD, horário de Brasília), lido de dentro dela; null se não der para saber. */
+export function vencimentoDaChave(token: string | undefined): string | null {
+  try {
+    const meio = (token ?? '').trim().split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const exp = Number(JSON.parse(atob(meio)).exp);
+    return exp > 0 ? new Date((exp - 3 * 3600) * 1000).toISOString().slice(0, 10) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** GET /api/frete/chave → { vence } (Luciano 27/12: aviso 30 dias antes, pelo Vigia). Só a data; a chave nunca sai daqui. */
+export function handleFreteChave(env: FreteEnv): Response {
+  return resposta({ vence: vencimentoDaChave(env.MELHOR_ENVIO_TOKEN?.trim() || env.MELHOR_ENVIO_TOKEN_SANDBOX) });
+}
+
 const consultasPorPessoa = new Map<string, number[]>();
 const guardados = new Map<string, { opcoes: OpcaoFrete[]; ate: number }>();
 
