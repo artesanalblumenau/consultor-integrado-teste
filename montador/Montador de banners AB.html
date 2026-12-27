@@ -27,7 +27,7 @@ figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
 #aviso{font-weight:500;min-height:1.5em}ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#ver{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto}}
 </style>
-<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 19h</p></div></header>
+<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 21h50</p></div></header>
 <main>
 <section id="ver" aria-label="Prévia do banner">
  <figure><canvas id="pc" width="2048" height="576" role="img" aria-label="Prévia do banner de computador"></canvas><figcaption>Computador, 2048 x 576</figcaption></figure>
@@ -78,6 +78,7 @@ input[type=range]{width:100%;min-height:32px;accent-color:#1f8f9a}
   <div class="ops" id="mais"><button type="button" data-f="cena">Cenário com bebida, baunilha e madeira</button><button type="button" data-f="auto">Combinar com o frasco</button><label class="pal" id="pal"><input type="color" id="corFundo">Escolher outra cor</label></div>
   <label id="cxjeito" hidden>Jeito de combinar<select id="jeito"><option value="escuro">Tom escuro da cor do frasco</option><option value="claro">Tom bem clarinho</option><option value="contraste">Cor oposta, para destacar</option></select></label>
   <div class="g q"><b>Ou uma foto de fundo, feita no GPT</b><small>Copie o pedido, cole no GPT, baixe a foto e escolha aqui. O pedido já leva as notas do perfume.</small>
+   <label>Cor do cenário <small>Vai escrita no pedido. Mude para os fundos não ficarem iguais.</small><select id="cen"></select></label>
    <div class="ops"><button type="button" id="gptpe">Copiar pedido da foto em pé</button><button type="button" id="gptpc">Copiar pedido da foto larga</button></div><p id="avisoG" role="status" hidden></p><textarea id="pedido" rows="8" readonly hidden aria-label="Pedido para o GPT"></textarea>
    <p id="avisoF" role="status" hidden></p><label>Foto em pé <small>Post, Stories e celular.</small><b class="uso" id="usofoto" hidden></b><input type="file" id="foto" accept="image/*"></label>
    <label>Foto larga <small>Só para o banner de computador.</small><b class="uso" id="usofoto2" hidden></b><input type="file" id="foto2" accept="image/*"></label></div>
@@ -129,7 +130,7 @@ const $=i=>document.getElementById(i),F=window.FIG;
 const FUNDOS=[['Azul petróleo','#1f7078','#0f454d','#08262c'],['Preto','#3b3226','#17130f','#070605'],['Azul marinho','#27508c','#132c57','#081530'],['Vinho','#8a2745','#561429','#2b0813'],['Marrom','#8a5426','#4f2c12','#281406'],['Verde','#2e7350','#154630','#082619'],['Roxo','#68408f','#3b2057','#1c0d2d'],['Bege claro','#fffaf0','#f5e6cd','#e4cba3',1],['Rosa claro','#fff5f6','#f9dbe1','#eab4c0',1]];
 const ROT={'Azul petróleo':'#0d4a59',Dourado:'#d9b048',Vinho:'#6d0f3f',Rosa:'#f3a6bd',Preto:'#1a1a1a',Branco:'#f7f3ea',Verde:'#1f5a3c',Marrom:'#7a4a26',Roxo:'#4c2a78',Vermelho:'#a81c24'};
 const FIGS=[['consultor','Mascote'],['frasco1','1 frasco'],['frasco2','2 frascos'],['frasco3','3 frascos'],['minha','Minha imagem'],['nada','Só o texto']];
-const PAD={titulo:'',ouro:'',linha:'',chamada:'',chamadaIg:'Link na bio.',baixo:'link',selo:'',fundo:0,jeito:'escuro',corFundo:'#1f6f8b',k1:'#7b3f8c',k2:'#2f7d6b',k3:'#c4572e',escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100,arr:'',n1:'',n2:'',n3:'',perf:'',dy:0,letras:'',vs:3};
+const PAD={titulo:'',ouro:'',linha:'',chamada:'',chamadaIg:'Link na bio.',baixo:'link',selo:'',fundo:0,jeito:'escuro',corFundo:'#1f6f8b',k1:'#7b3f8c',k2:'#2f7d6b',k3:'#c4572e',escuro:60,fx:50,fy:50,enfeite:'',moldura:true,fig:'frasco1',c1:'',c2:'',c3:'',r1:'Azul petróleo',r2:'Dourado',r3:'Vinho',recorta:true,b1:'',b2:'',tl:100,tf:100,arr:'',n1:'',n2:'',n3:'',perf:'',dy:0,letras:'',cen:'',vs:3};
 const MODELOS={
 Consultor:{titulo:'Não sabe qual escolher?',ouro:'Pergunte ao consultor',linha:'Conte o cheiro de que você gosta e receba sugestões na hora.',chamada:'Toque no mascote, no canto da tela.',chamadaIg:'Acesse o site pelo link da bio.',fig:'consultor',b1:'Quero um perfume doce feminino',b2:'Separei 3 opções para você!'},
 Presente:{titulo:'Vai dar perfume',ouro:'de presente?',linha:'Conte como a pessoa é e a gente ajuda você a escolher.',chamada:'Fale com o consultor ou pelo WhatsApp.',chamadaIg:'Chame no WhatsApp ou acesse o site.',fundo:3,fig:'frasco2',r1:'Rosa',enfeite:'brilhos'},
@@ -212,7 +213,7 @@ function desenhaCena(x,id,W,H){const i=id=='pc'?im.cenaPc:im.cenaPe,[e,a,b0]=geo
  if(vao-novo<1&&!lado(id)){x.drawImage(i,a,b,i.width*e,alt)}else{x.drawImage(i,s1,0,s2-s1,i.height,cx-novo-1,b,2*novo+2,alt);x.drawImage(i,sx,0,s1-sx,i.height,x0,b,cx-novo-x0,alt);x.drawImage(i,s2,0,fim-s2,i.height,cx+novo,b,x3-cx-novo,alt)}
  const y=b+alt-3;if(y<H)x.drawImage(i,0,i.height-6,i.width,3,Math.min(a,0),y,Math.max(i.width*e,W-Math.min(a,0)),H-y+2)}
 /* padrão "canto": frasco à esquerda, ingredientes à direita e as notas num quadro embaixo, como no computador */
-const CANTO={pc:{...MEIO.pc},ce:{tx:560,ty:40,ta:185,tl:800,h:104,fr:[285,880,635],lf:500,q:[60,926,960,158],ch:1150,p:39},po:{tx:560,ty:46,ta:215,tl:830,h:116,fr:[290,985,705],lf:500,q:[60,1036,960,178],ch:1288,p:43},st:{tx:690,ty:186,ta:275,tl:690,h:158,fl:.36,fr:[285,1278,884],lf:520,q:[50,1328,980,190],p:47}};
+const CANTO={pc:{...MEIO.pc},ce:{tx:560,ty:40,ta:185,tl:800,h:104,fr:[285,880,635],lf:500,q:[60,926,960,158],ch:1150,p:39},po:{tx:560,ty:46,ta:215,tl:830,h:116,fr:[290,985,705],lf:500,q:[60,1036,960,178],ch:1288,p:43},st:{tx:708,ty:186,ta:275,tl:625,h:158,fl:.36,fr:[285,1278,884],lf:520,q:[50,1328,980,190],p:47}};
 for(const i of['ce','po','st']){const[c,b,h]=CANTO[i].fr,e=Math.max(h/572*1.05,1.22);CANTO[i].cena=[e,c-540*e,b-1132*e]}
 const geo=id=>(S.arr=='meio'?MEIO:CANTO)[id],lado=id=>S.arr!='meio'&&id!='pc';
 /* quadro das notas: cresce para cima quando tem muitas; se ainda não couber, põe notas curtas na mesma linha e diminui a letra */
@@ -230,7 +231,7 @@ function noMeio(x,id,sg){const M=geo(id),Q=quadro(id,x),N=Q.N,st=id=='st',selo=S
  if(its.length){let X=cx-larg/2;const yb=by+(cena?0:S.dy*fh/250);
   for(const i of its){const w=h*i.width/i.height;if(S.fig!='consultor'){x.save();x.translate(X+w/2,yb-h*.01);x.scale(1,.1);const q=x.createRadialGradient(0,0,0,0,0,w*.7);q.addColorStop(0,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(-w,-w,2*w,2*w);x.restore();if(!cena){const rh=h*(lado(id)?.12:.2),R=cv(Math.ceil(w),Math.ceil(rh)),y=R.getContext('2d');y.save();y.scale(1,-1);y.drawImage(i,0,-h,w,h);y.restore();y.globalCompositeOperation='destination-in';const v=y.createLinearGradient(0,0,0,rh);v.addColorStop(0,'rgba(0,0,0,.34)');v.addColorStop(1,'rgba(0,0,0,0)');y.fillStyle=v;y.fillRect(0,0,w+1,rh+1);x.drawImage(R,X,yb-2)}}x.imageSmoothingQuality='high';x.drawImage(i,X,yb-h,w,h);X+=w+gap}}
  // quadro das notas
- if(N.length){const{L,t,e,a,b,w,h,cw}=Q,li=Math.max(...L.map(v=>v.length));x.fillStyle='rgba(38,18,6,.78)';x.beginPath();x.roundRect(a,b,w,h,Math.min(42,h*.27));x.fill();x.strokeStyle='#e8bd66';x.lineWidth=3;x.stroke();x.textAlign='center';
+ if(N.length){const{L,t,e,a,b,w,h,cw}=Q,li=Math.max(...L.map(v=>v.length));x.fillStyle=tomQuadro(id);x.beginPath();x.roundRect(a,b,w,h,Math.min(42,h*.27));x.fill();x.strokeStyle='#e8bd66';x.lineWidth=3;x.stroke();x.textAlign='center';
   const y0=b+(h-(e*1.5+li*t*1.3))/2;N.forEach(([nome],i)=>{const X=a+cw*(i+.5);x.fillStyle='#f0c56d';x.font=`600 ${e}px Poppins`;x.fillText(nome,X,y0+e);L[i].forEach((s,j)=>{let p=t;x.font=fonteDe('notas','500',p);const m=x.measureText(s).width;if(m>cw-36)x.font=fonteDe('notas','500',p=p*(cw-36)/m);x.fillStyle='#fff8ea';x.fillText(s,X,y0+e*1.5+t*1.3*(j+.5)+p*.36)});if(i){x.fillStyle='rgba(232,189,102,.6)';x.fillRect(a+cw*i-1,b+18,2,h-36)}})}
  const ch=st?'':(id=='po'?S.chamadaIg:S.chamada).trim();if(ch){x.save();som(8);x.textAlign='center';let p=M.p*1.02;x.font=fonteDe('chamada',600,p);const m=x.measureText(ch).width,l=id=='pc'?820:940;if(m>l)x.font=fonteDe('chamada',600,p*l/m);x.fillStyle='#f0c56d';x.fillText(ch,M.tx==560&&id!='pc'?540:M.tx,N.length||lado(id)?M.ch:M.q[1]+M.q[3]*.6);x.restore()}}
 function desenha(c,id){const cel=EMPE[id],x=c.getContext('2d'),W=c.width,H=c.height,ft=cel?foto||foto2:foto2||foto,cena=!ft&&S.fundo=='cena',pic=ft||cena,meio=cena||!!S.arr,N=meio?[]:notas(),B=fundoDe(),so=S.fig=='nada'||(S.fig=='minha'&&!minha),bal=[S.b1.trim(),S.b2.trim()].filter(Boolean).length,{lt,tinta,ouro}=pic?{lt:false,tinta:'#fff',ouro:'#f0c56d'}:letras(B,so);
@@ -287,6 +288,8 @@ function olhaFoto(c){const w=200,h=Math.max(20,Math.round(c.height*200/c.width))
  let dir=null,f=w-1;while(f>de&&C[f]<m)f--;for(let X=f,v=0;X>=0&&f>w*.5;X--){if(C[X]>=m){dir=X/w;v=0}else if(++v>w*.05)break}
  if(meio!=null&&dir!=null&&dir<meio){let X=Math.ceil(meio*w);while(X<f&&C[X]<m)X++;dir=X/w}
  return{t:t/h,b:(b+1)/h,meio,dir}}
+const tons=new WeakMap;
+function tomQuadro(id){const f=id=='pc'?foto2||foto:foto||foto2;if(!f)return'rgba(38,18,6,.78)';if(!tons.has(f)){const q=cv(8,8),x=q.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(f,0,0,8,8);const p=x.getImageData(0,0,3,8).data;let a=[0,0,0];for(let k=0;k<p.length;k+=4)for(const j of[0,1,2])a[j]+=p[k+j];const m=Math.max(...a,1);tons.set(f,`rgba(${a.map(v=>Math.round(v/m*36)).join(',')},.78)`)}return tons.get(f)}
 const olhadas=new WeakMap,olha=c=>{if(!olhadas.has(c))olhadas.set(c,olhaFoto(c));return olhadas.get(c)};
 /* foto de fundo com o frasco no meio: os ingredientes inteiros, apoiados na altura da base do frasco */
 const PISO={pc:548,ce:950,po:1064,st:1294};
@@ -303,7 +306,7 @@ async function le(inp,max){const a=inp.files[0];if(!a)return null;const u=URL.cr
 const vaza=c=>c.getContext('2d').getImageData(0,0,1,1).data[3]<20;
 const usa=()=>{minha=minhaOrig&&(S.recorta||vaza(minhaOrig)?recorta(minhaOrig):minhaOrig);corMinha=minha?corDaImagem(minha):'';pinta()};
 
-const CAMPOS=['jeito','corFundo','titulo','ouro','linha','chamada','chamadaIg','baixo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf','arr','n1','n2','n3','dy'];
+const CAMPOS=['jeito','corFundo','titulo','ouro','linha','chamada','chamadaIg','baixo','selo','escuro','fx','fy','enfeite','moldura','recorta','b1','b2','tl','tf','arr','n1','n2','n3','dy','cen'];
 $('modelos').innerHTML=Object.keys(MODELOS).map(m=>`<button type="button" data-m="${m}">${m}</button>`).join('');
 $('fundos').innerHTML=FUNDOS.map((b,i)=>`<button type="button" data-f="${i}" title="${b[0]}" aria-label="${b[0]}" style="background:radial-gradient(${b[1]},${b[2]} 60%,${b[3]})"></button>`).join('');
 $('figs').innerHTML=FIGS.map(([i,n])=>`<button type="button" data-g="${i}">${n}</button>`).join('');
@@ -314,7 +317,7 @@ function letras2(){const l=letra();$('lugares').innerHTML=LUGAR.map(([i,n])=>`<b
 function marca(){letras2();for(const[i,f]of[['foto',foto],['foto2',foto2]])avisa('uso'+i,f?'Em uso: '+nomes[i]:'');document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',!foto&&!foto2&&b.dataset.f==S.fundo));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==S.fig));const n=S.fig.startsWith('frasco')?+S.fig.slice(-1):0;$('cxfr').hidden=!n;for(const k of[1,2,3])$('fr'+k).hidden=k>n;for(const k of[1,2,3])$('p'+k).hidden=S['r'+k]!='Outra cor';$('cximg').hidden=S.fig!='minha';const f=foto||foto2,cn=!f&&S.fundo=='cena';$('cxjeito').hidden=!!f||S.fundo!='auto';$('pal').classList.toggle('on',!f&&S.fundo=='cor');$('cxfoto').hidden=!f&&!cn;for(const i of['fx','fy'])$(i).parentElement.hidden=!f;$('semfoto').hidden=!f;if(cn&&!S.arr)S.arr=$('arr').value='canto';$('cxarr').hidden=false;$('cxdy').hidden=cn||!S.arr;opcoes();pinta()}
 const nomes={},semFoto=()=>{foto=foto2=null;avisa('avisoF','');$('foto').value=$('foto2').value=''};
 $('f').addEventListener('submit',e=>e.preventDefault());
-$('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.id=='corFundo'){S.fundo='cor';semFoto();marca()}else if(/^r\d$/.test(t.id)||t.id=='arr')marca();else if(/^n\d$/.test(t.id)){opcoes();pinta()}else t.id=='recorta'?usa():pinta()});
+$('f').addEventListener('input',e=>{const t=e.target;if(!CAMPOS.includes(t.id))return;S[t.id]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.id=='corFundo'){S.fundo='cor';semFoto();marca()}else if(/^r\d$/.test(t.id)||t.id=='arr')marca();else if(/^n\d$/.test(t.id)){opcoes();pinta()}else if(t.id=='cen'){opcoes();avisa('avisoG','Cor trocada. Copie o pedido de novo.')}else t.id=='recorta'?usa():pinta()});
 $('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.o){lugar=d.o;letras2();$('lugares').querySelector('[aria-pressed=true]').focus()}else if('l'in d){const l=letra();if(d.l)l[lugar]=d.l;else delete l[lugar];S.letras=Object.keys(l).length?JSON.stringify(l):'';letras2();$('fontes').querySelector('[aria-pressed=true]').focus();pinta()}else if(b.id=='semletra'){S.letras='';letras2();pinta()}else if(d.m){S={...PAD,...MODELOS[d.m],letras:S.letras};semFoto();tela()}else if(d.f){S.fundo=/^\d+$/.test(d.f)?+d.f:d.f;semFoto();if(d.f=='cena'&&!S.fig.startsWith('frasco')&&S.fig!='minha')S.fig='frasco1';marca()}else if(d.g){S.fig=d.g;if(d.g=='nada'&&S.fundo=='cena')S.fundo=4;marca()}else if(b.id=='semfoto'){semFoto();marca()}else if(d.cod)escolhe(d.cod);else if(d.nota)troca(+d.n,d.nota);else if(d.todas)todas(+d.todas);else if(b.id=='gptpe')pede(0);else if(b.id=='gptpc')pede(1)});
 for(const i of['foto','foto2'])$(i).addEventListener('change',async e=>{const c=await le(e.target,2600);if(!c)return;const n=e.target.files[0].name,deit=c.width>c.height*1.1;let m='';e.target.value='';
  if(deit){if(i=='foto'&&foto2&&foto2.width/foto2.height>c.width/c.height+.3)m='Essa foto é deitada e não serve para o post e o Stories. Escolha a que está em pé.';else{foto2=c;nomes.foto2=n;if(i=='foto')m='Essa foto é deitada: coloquei no lugar da foto larga. Para o post e o Stories, escolha a que está em pé.'}}
@@ -340,20 +343,31 @@ function mostra(){const q=semAc($('busca').value).trim().split(/\s+/).filter(Boo
  $('lista').innerHTML=a.map(p=>`<button type="button" data-cod="${esc(p.cod)}"><b>${esc(p.cod)}</b> ${esc(p.nome)}<br><small>${esc([p.casa,p.gen,p.disp].filter(Boolean).join(' · '))}</small></button>`).join('')||'<small>Nenhum perfume com esse nome ou código.</small>'}
 $('busca').addEventListener('focus',busca);$('busca').addEventListener('input',()=>{busca();mostra()});
 function escolhe(cod){const p=PERF.find(v=>v.cod==cod);if(!p)return;const quente=/^(orient|ambar)/.test(semAc(p.fam))&&!/floral|fougere/.test(semAc(p.fam)),ft=foto||foto2;
- Object.assign(S,{titulo:p.cod,ouro:'',linha:p.fam,chamada:`Procure por ${p.cod} no catálogo.`,chamadaIg:'Veja no catálogo: link na bio.',selo:p.novo?'NOVO':'',c1:p.cod,b1:'',b2:'',arr:'canto',perf:JSON.stringify([p.cod,...p.notas,p.fam,p.nome])});
+ Object.assign(S,{titulo:p.cod,ouro:'',linha:p.fam,chamada:`Procure por ${p.cod} no catálogo.`,chamadaIg:'Veja no catálogo: link na bio.',selo:p.novo?'NOVO':'',c1:p.cod,b1:'',b2:'',cen:'',arr:'canto',perf:JSON.stringify([p.cod,...p.notas,p.fam,p.nome])});
  [1,2,3].forEach(i=>S['n'+i]=p.notas[i-1].slice(0,2).join(', '));if(S.fig!='minha')S.fig='frasco1';if(!ft){S.fundo=quente?'cena':'auto';S.escuro=45;S.moldura=!quente}
  $('busca').value='';mostra();tela();avisa('avisoP',`${p.cod} pronto. Confira as notas e a cor do rótulo.${p.disp?' Atenção: está "'+p.disp+'" na planilha.':''}${!p.notas.some(v=>v.length)?' Não encontrei as notas dele: escreva nos campos.':''}`)}
 const perf=()=>{try{const p=JSON.parse(S.perf);if(Array.isArray(p)&&p.length==6&&p.slice(1,4).every(Array.isArray))return p}catch{}return null},doCampo=i=>S['n'+i].split(',').map(limpo).filter(Boolean);
-function opcoes(){const p=perf();$('qual').textContent=p?`Notas do ${p[0]}. Todas as da planilha estão aqui: toque para pôr ou tirar.`:'Notas que aparecem na imagem. Em branco, não aparecem.';for(const i of[1,2,3]){const t=doCampo(i).map(semAc);$('o'+i).innerHTML=p?p[i].map(n=>`<button type="button" data-nota="${esc(n)}" data-n="${i}" aria-pressed="${t.includes(semAc(n))}">${esc(n)}</button>`).join('')+(p[i].length>1?`<button type="button" class="tn" data-todas="${i}">${p[i].every(n=>t.includes(semAc(n)))?'Tirar todas':'Marcar todas'}</button>`:''):''}}
+function opcoes(){cenas();if(!$('pedido').hidden)$('pedido').value=pedido(ultimo);const p=perf();$('qual').textContent=p?`Notas do ${p[0]}. Todas as da planilha estão aqui: toque para pôr ou tirar.`:'Notas que aparecem na imagem. Em branco, não aparecem.';for(const i of[1,2,3]){const t=doCampo(i).map(semAc);$('o'+i).innerHTML=p?p[i].map(n=>`<button type="button" data-nota="${esc(n)}" data-n="${i}" aria-pressed="${t.includes(semAc(n))}">${esc(n)}</button>`).join('')+(p[i].length>1?`<button type="button" class="tn" data-todas="${i}">${p[i].every(n=>t.includes(semAc(n)))?'Tirar todas':'Marcar todas'}</button>`:''):''}}
 function todas(i){const p=perf(),t=doCampo(i).map(semAc);S['n'+i]=p[i].every(n=>t.includes(semAc(n)))?'':p[i].join(', ');$('n'+i).value=S['n'+i];opcoes();pinta()}
 function troca(i,n){let v=doCampo(i);v=v.some(t=>semAc(t)==semAc(n))?v.filter(t=>semAc(t)!=semAc(n)):[...v,n];S['n'+i]=v.join(', ');$('n'+i).value=S['n'+i];opcoes();pinta()}
+
+/* ---- cor do cenário: [nome, fundo, mesa, luz] ---- */
+const CENAS={verde:['Verde-escuro','verde-escuro, com folhagem bem desfocada','pedra verde-acinzentada','luz natural suave de manhã'],musgo:['Verde-musgo','verde-musgo, como um bosque desfocado','madeira escura acinzentada com um pouco de musgo','luz difusa de fim de tarde na mata'],petroleo:['Azul-petróleo','azul-petróleo','pedra cinza-azulada molhada','luz fria e limpa, com brilho de água'],azul:['Azul-escuro','azul-escuro, como o mar ao anoitecer','ardósia azulada com gotas de água','luz fria, com reflexos prateados'],vinho:['Vinho','vinho escuro, com um tecido de veludo desfocado','mármore vinho com veios claros','luz lateral quente e suave'],rosa:['Rosa queimado','rosa queimado escuro, com pétalas desfocadas','mármore rosado','luz suave e rosada'],lilas:['Lilás e roxo','roxo-acinzentado com toques de lilás','pedra cinza-arroxeada','luz de entardecer, fria e delicada'],terracota:['Terracota','terracota escuro, como uma parede de barro desfocada','barro cozido e pedra avermelhada','sol baixo, com sombras compridas'],ambar:['Marrom e âmbar','marrom com luzes âmbar','madeira escura','luz quente de vela'],grafite:['Cinza-grafite','cinza-grafite, moderno e limpo','concreto escuro polido','luz branca lateral, com contraste']};
+/* sugestão pela família; dentro da família, muda de um perfume para outro */
+function sugere(){const p=perf(),f=semAc(p?.[4]),n=semAc([1,2,3].map(i=>S['n'+i]).join(' '));const l=/marinh|aquatic|\bmar\b|calone/.test(f+' '+n)?['azul','petroleo']:/^oriental/.test(f)?/floral/.test(f)?['vinho','lilas','rosa']:['vinho','ambar','terracota','musgo']:/^floral/.test(f)?/amadeir|verde/.test(f)?['verde','rosa','lilas']:['rosa','lilas','vinho','verde']:/citric/.test(f)?['verde','petroleo']:/aromatic|foug/.test(f)?['petroleo','verde','grafite']:/amadeir|couro/.test(f)?['musgo','grafite','terracota','petroleo']:/chipre/.test(f)?['musgo','vinho','verde']:['verde','vinho','petroleo'];return l[(parseInt((p?.[0]||'').replace(/\D/g,''),10)||0)%l.length]}
+function cenas(){const g=sugere();$('cen').innerHTML=`<option value="">Sugestão: ${CENAS[g][0]}</option>`+Object.entries(CENAS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'<option value="livre">O GPT escolhe</option>';$('cen').value=CENAS[S.cen]||S.cen=='livre'?S.cen:''}
+function corTexto(){if(S.cen=='livre')return'Escolha para o fundo uma cor que combine com esses ingredientes, em tom escuro. Evite marrom com dourado.';const k=CENAS[S.cen]?S.cen:sugere(),c=CENAS[k];return`COR DO CENÁRIO (importante): fundo desfocado em ${c[1]}. Mesa de ${c[2]}. Iluminação: ${c[3]}.${['ambar','terracota'].includes(k)?'':' Não use marrom, dourado nem laranja no fundo ou na mesa.'} Os ingredientes ficam com as cores naturais deles.
+Os tons são escuros ou médios, nunca brancos, porque vai texto claro por cima.
+Não repita o cenário de outros perfumes desta conversa. Se eu pedir outra foto deste mesmo perfume, use o mesmo cenário.`}
 
 /* ---- pedido da foto para o GPT ---- */
 function pedido(deitada){const p=perf(),n=[1,2,3].flatMap(doCampo),f=p?.[4]||'';return`Crie uma foto publicitária realista, com qualidade de estúdio, ${deitada?'BEM LARGA E BAIXA, 2048 x 688 (proporção 3:1)':'EM PÉ, 1024 x 1536 (proporção 2:3)'}.
 
 A foto é só o cenário. Depois eu vou colocar um frasco de perfume por cima, então deixe o lugar dele vazio.
 
-Ingredientes: ${n.length?n.join(', '):'[escreva aqui as notas do perfume]'}. Mostre só esses. Se algum não tiver forma própria (âmbar, almíscar, acordes), mostre como resina, cristal ou tecido, ou deixe de fora.${f?`\nEstilo do perfume: ${f}. Use luz e cores que combinem com esse estilo.`:''}
+Ingredientes: ${n.length?n.join(', '):'[escreva aqui as notas do perfume]'}. Mostre só esses. Se algum não tiver forma própria (âmbar, almíscar, acordes), mostre como resina, cristal ou tecido, ou deixe de fora.${f?`\nEstilo do perfume: ${f}.`:''}
+
+${corTexto()}
 
 Como arrumar:
 ${S.arr!='meio'?(deitada?`- É um cenário completo, DE PONTA A PONTA: a mesa e o fundo desfocado, com luzes suaves, ocupam a foto inteira. Nada de área preta ou lisa.
@@ -363,7 +377,7 @@ ${S.arr!='meio'?(deitada?`- É um cenário completo, DE PONTA A PONTA: a mesa e 
 - Câmera de frente, na altura da mesa, não de cima.`:`- É um cenário completo: a mesa e o fundo desfocado, com luzes suaves, ocupam a foto inteira.
 - Todos os ingredientes ficam JUNTOS, num grupo só, sobre a mesa, do lado DIREITO: da metade da foto até perto da beirada direita.
 - O grupo fica entre 50% e 85% da altura, contando de cima, com todos os ingredientes inteiros.
-- O lado esquerdo e toda a parte de cima ficam vazios: só a mesa e o fundo escuro e desfocado. À esquerda vai o frasco, e em cima vai o texto.
+- O lado esquerdo e toda a parte de cima ficam vazios: só a mesa e o fundo desfocado, em tom mais escuro da mesma cor. À esquerda vai o frasco, e em cima vai o texto.
 - Câmera de frente, na altura da mesa, não de cima.`):deitada?`- É um cenário completo, DE PONTA A PONTA: a mesa e o fundo desfocado ocupam a foto inteira, inclusive o lado esquerdo e a beirada direita. Nada de área preta ou lisa.
 - O fundo tem luzes suaves desfocadas na foto toda, também no lado esquerdo, com clima de foto de perfume de luxo.
 - Lado esquerdo (45% da foto): só a mesa e o fundo desfocado, um pouco mais escuros, sem nenhum ingrediente. Ali vai entrar texto.
@@ -371,11 +385,12 @@ ${S.arr!='meio'?(deitada?`- É um cenário completo, DE PONTA A PONTA: a mesa e 
 - Os ingredientes aparecem inteiros, entre 15% e 85% da altura.
 - Câmera de frente, na altura da mesa, não de cima.`:`- Os ingredientes ficam sobre uma mesa, em dois grupos: um à esquerda e outro à direita. O meio fica VAZIO, com 1/3 da largura.
 - Os ingredientes ficam só entre 40% e 65% da altura, contando de cima. Nenhum fica mais embaixo do que isso.
-- O terço de cima é só fundo escuro e desfocado. O terço de baixo é só a mesa vazia, também escura.
+- O terço de cima é só fundo desfocado, em tom mais escuro da mesma cor. O terço de baixo é só a mesa vazia, também escura.
 - Todos aparecem INTEIROS, com uma folga dos dois lados: nada encosta nas beiradas da foto.`}
 
 Não coloque: frasco, vidro de perfume, embalagem, texto, letra, número, logo, moldura ou pessoa.`}
-async function pede(d){const t=pedido(d),c=$('pedido');c.value=t;c.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{c.focus();c.select();try{ok=document.execCommand('copy')}catch{}}avisa('avisoG',ok?'Pedido copiado. Agora cole no GPT.':'Selecione o texto abaixo e copie com Ctrl+C.')}
+let ultimo=0;
+async function pede(d){ultimo=d;const t=pedido(d),c=$('pedido');c.value=t;c.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{c.focus();c.select();try{ok=document.execCommand('copy')}catch{}}avisa('avisoG',ok?'Pedido copiado. Agora cole no GPT.':'Selecione o texto abaixo e copie com Ctrl+C.')}
 $('img').addEventListener('change',async e=>{const c=await le(e.target,1400);if(c){minhaOrig=c;S.tf=100;S.dy=0;tela();usa()}});
 let baixa=null;window.claude?.use?.('downloads').then(d=>baixa=d).catch(()=>{});
 for(const [b,c,n] of[['bpc','pc','computador'],['bce','ce','celular'],['bpo','po','post'],['bst','st','stories']])$(b).addEventListener('click',()=>{desenha($(c),c);$(c).toBlob(async d=>{const a=$('aviso');if(!baixa){const l=document.createElement('a'),u=URL.createObjectURL(d);l.href=u;l.download=`${slug(S.titulo+' '+S.ouro)}-${n}.png`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),9000);a.textContent=`Pronto: imagem de ${n} baixada. Veja na pasta Downloads.`;return}try{await baixa.save({filename:`${slug(S.titulo+' '+S.ouro)}-${n}.png`,data:d});a.textContent=`Pronto: imagem de ${n} salva.`}catch{a.textContent='A imagem não foi salva. Tente de novo ou clique com o botão direito nela e salve.'}},'image/png')});
