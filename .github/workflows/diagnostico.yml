@@ -14,4 +14,4 @@ jobs:
         with:
           node-version: 22
       - name: "Conferir o publicado (so leitura, nao publica)"
-        run: npm i --no-save playwright >/dev/null 2>&1 && node scripts/conferir-banner-antigo.mjs
+        run: npm i --no-save playwright >/dev/null 2>&1 && node scripts/conferir-janela.mjs
