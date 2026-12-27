@@ -1983,11 +1983,12 @@ function desenharIA_(aba, site, gravada, testes, escolha) {
 const ABA_FRETE = 'Teste do frete';
 const MENSAGENS_URL = 'https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec'; // o mesmo endereço que o site lê
 const FRETE_PADRAO = ['PAC', 'SEDEX', 'Package Centralizado', 'Loggi Express', 'J&T Standard']; // vale quando a linha "Frete serviços" está vazia
+// Cidades de perto, que é para onde ele manda (Luciano 27/12). Para perto os Correios não oferecem PAC; Florianópolis fica na lista porque lá vêm as 5.
 const PEDIDOS_FRETE = [
-  { nome: 'Florianópolis (SC), 1 frasco de 60 ml', cep: '88054020', f60: 1, f100: 0, valor: 92 },
-  { nome: 'São Paulo (SP), 1 frasco de 100 ml', cep: '01310100', f60: 0, f100: 1, valor: 150 },
-  { nome: 'Salvador (BA), 1 de 60 ml e 1 de 100 ml', cep: '40140110', f60: 1, f100: 1, valor: 242 },
-  { nome: 'Florianópolis (SC), 4 frascos de 100 ml', cep: '88054020', f60: 0, f100: 4, valor: 600 },
+  { nome: 'Indaial, 1 frasco de 60 ml', cep: '89080001', f60: 1, f100: 0, valor: 92 },
+  { nome: 'Brusque, 1 frasco de 100 ml', cep: '88350001', f60: 0, f100: 1, valor: 150 },
+  { nome: 'Itajaí, 1 de 60 ml e 1 de 100 ml', cep: '88301001', f60: 1, f100: 1, valor: 242 },
+  { nome: 'Florianópolis, 4 frascos de 100 ml', cep: '88054020', f60: 0, f100: 4, valor: 600 },
 ];
 const NIVEIS_FRETE = { ok: ['✅ Certo', '#e6f4ea'], aviso: ['⚠️ Atenção', '#fff4d6'], erro: ['❌ Problema', '#fde2e0'] };
 

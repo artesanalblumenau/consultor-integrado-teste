@@ -63,7 +63,7 @@ test('menu 17: cada motivo que o site manda de verdade vira explicação e o que
   ];
   for (const t of casos.slice(6)) assert.ok(ler('worker/frete.ts').includes(t[0]), t[0]);
   for (const [motivo, diz, fazer] of casos) {
-    const r = rodar({ frete: indisponivel(motivo) }), l = r.linhas.find((x) => /São Paulo/.test(x[0]))!;
+    const r = rodar({ frete: indisponivel(motivo) }), l = r.linhas.find((x) => /Brusque/.test(x[0]))!;
     assert.equal(l[1], '❌ Problema'); assert.match(l[2], diz); assert.match(l[3], fazer); assert.match(r.aviso, /^❌/);
   }
 });
@@ -81,7 +81,7 @@ test('menu 17: falha passageira não vira problema; Google lento, transportadora
   assert.match(rodar({ demora: 12000 }).texto, /⚠️ Atenção \| Respondeu, mas demorou 12,0 s/);
   assert.match(rodar({ frete: [200, { opcoes: CINCO.slice(0, 4) }] }).texto, /Transportadoras \| ⚠️ Atenção \| Não apareceu em nenhum dos exemplos: SEDEX\./);
   const limite = rodar({ frete: [429, { code: 'MUITAS_CONSULTAS' }] }); assert.doesNotMatch(limite.texto, /❌/); assert.match(limite.texto, /Espere 10 minutos/);
-  const so = rodar({ frete: (u) => (/40140110/.test(u) ? [200, { opcoes: CINCO.slice(1) }] : [200, { opcoes: CINCO }]) }); assert.match(so.aviso, /^✅/); assert.match(so.texto, /Não veio: Loggi Express \(pode não atender/);
+  const so = rodar({ frete: (u) => (/88350001/.test(u) ? [200, { opcoes: CINCO.slice(1) }] : [200, { opcoes: CINCO }]) }); assert.match(so.aviso, /^✅/); assert.match(so.texto, /Não veio: Loggi Express \(pode não atender/);
 });
 
 test('menu 17: planilha ou site fora do ar, peso vazio e quantidade sem caixa', () => {
@@ -94,9 +94,14 @@ test('menu 17: planilha ou site fora do ar, peso vazio e quantidade sem caixa', 
 test('menu 17: transportadora A MAIS é problema, com o nome dela; e cada pedido diz quantas vieram (Luciano 27/12: "são 5, se vier mais já vai ser errado")', () => {
   assert.match(rodar().texto, /Vieram 5 das 5 que você escolheu: Loggi Express/); assert.match(rodar().texto, /Todas as 5 que você escolheu apareceram, e nenhuma a mais/);
   const r = rodar({ frete: (_u, n) => [200, { opcoes: n === 1 ? [...CINCO, op('Loggi', 'Coleta', 40)] : CINCO }] });
-  assert.match(r.aviso, /^❌/); assert.match(r.texto, /São Paulo[^\n]*❌ Problema \| Vieram 5 das 5 que você escolheu e MAIS 1/);
+  assert.match(r.aviso, /^❌/); assert.match(r.texto, /Brusque[^\n]*❌ Problema \| Vieram 5 das 5 que você escolheu e MAIS 1/);
   assert.match(r.texto, /Transportadoras a mais \| ❌ Problema \| [^\n]*Loggi Coleta\./); assert.doesNotMatch(r.texto, /nenhuma a mais/);
   // ele mudou a lista na planilha para 2: as outras 3 passam a ser "a mais"
   assert.match(rodar({ planilha: [200, { ...BOA, freteServicos: 'PAC, SEDEX' }] }).texto, /Vieram 2 das 2 que você escolheu e MAIS 3/);
   assert.match(rodar({ frete: [200, { opcoes: CINCO.slice(0, 4) }] }).texto, /Vieram 4 das 5/);
+});
+
+test('menu 17: os 4 exemplos são de cidades diferentes, de Santa Catarina, para onde ele manda (Luciano 27/12)', () => {
+  const ceps = rodar().pedidos.map((u) => u.match(/cep=(\d{8})/)?.[1]).filter(Boolean) as string[];
+  assert.equal(new Set(ceps).size, 4); assert.ok(ceps.every((c) => /^8[89]/.test(c)), ceps.join());
 });
