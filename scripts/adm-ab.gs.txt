@@ -2050,7 +2050,7 @@ function conferirFrete_() {
 
   // 3. quatro pedidos de exemplo, iguais aos do carrinho
   const escolhidos = p && String(p.freteServicos || '').trim() ? String(p.freteServicos).split(/[,;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean) : FRETE_PADRAO;
-  const vieram = {};
+  const vieram = {}, aMais = {};
   let calculou = 0;
   PEDIDOS_FRETE.forEach(function (x, i) {
     if (i) Utilities.sleep(1000);
@@ -2066,12 +2066,16 @@ function conferirFrete_() {
     calculou++;
     escolhidos.forEach(function (s) { if (opcoes.some(function (o) { return mesmoServico_(s, o); })) vieram[s] = true; });
     const naoVeio = escolhidos.filter(function (s) { return !opcoes.some(function (o) { return mesmoServico_(s, o); }); });
-    anotar('ok', x.nome, opcoes.map(function (o) { return o.transportadora + ' ' + o.servico + ' R$ ' + Number(o.preco).toFixed(2).replace('.', ','); }).join('; ') + '.' +
-      (naoVeio.length ? ' Não veio: ' + naoVeio.join(', ') + ' (pode não atender esse lugar).' : ''));
+    const extras = opcoes.filter(function (o) { return !escolhidos.some(function (s) { return mesmoServico_(s, o); }); });
+    extras.forEach(function (o) { aMais[o.transportadora + ' ' + o.servico] = true; });
+    anotar(extras.length ? 'erro' : 'ok', x.nome, 'Vieram ' + (opcoes.length - extras.length) + ' das ' + escolhidos.length + ' que você escolheu' + (extras.length ? ' e MAIS ' + extras.length + ' que não é sua' : '') + ': ' + opcoes.map(function (o) { return o.transportadora + ' ' + o.servico + ' R$ ' + Number(o.preco).toFixed(2).replace('.', ','); }).join('; ') + '.' +
+      (naoVeio.length ? ' Não veio: ' + naoVeio.join(', ') + ' (pode não atender esse lugar).' : ''), extras.length ? 'Veja a linha "Transportadoras a mais", no fim.' : '');
   });
   const sumidas = escolhidos.filter(function (s) { return !vieram[s]; });
   if (calculou && sumidas.length) anotar('aviso', 'Transportadoras', 'Não apareceu em nenhum dos exemplos: ' + sumidas.join(', ') + '.', 'Veja na aba Página1, linha "Frete serviços", se o nome está escrito certo, e no painel do Melhor Envio se ela continua habilitada.');
-  else if (calculou) anotar('ok', 'Transportadoras', 'Todas as ' + escolhidos.length + ' que você escolheu apareceram.');
+  const intrusas = Object.keys(aMais);
+  if (intrusas.length) anotar('erro', 'Transportadoras a mais', 'O cliente está vendo transportadora que você não escolheu: ' + intrusas.join(', ') + '.', 'Veja a linha "Frete serviços" na aba Página1. Se ela mudou agora, espere 1 minuto e teste de novo. Se estiver certa, chame o Claude.');
+  if (calculou && !sumidas.length && !intrusas.length) anotar('ok', 'Transportadoras', 'Todas as ' + escolhidos.length + ' que você escolheu apareceram, e nenhuma a mais.');
   return linhas;
 }
 
