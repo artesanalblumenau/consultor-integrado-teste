@@ -891,7 +891,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 </ul>
 <h3 id="parte-12-1">Trocar a chave do frete (Melhor Envio): uma vez por ano</h3>
 <p><b>Para que serve:</b> a chave (token) do Melhor Envio tem validade. A atual, "Artesanal Blumenau Site", vale at&#233; <b>18/12/2027</b>. Se vencer, o frete para de calcular e o cliente v&#234; "Consulte o frete pelo WhatsApp". O resto do site continua normal.</p>
-<p><b>Quando:</b> assim que chegar o e-mail do Vigia. O primeiro vem 35 dias antes de vencer.</p>
+<p><b>Quando:</b> assim que chegar o e-mail do Vigia. O primeiro vem 35 dias antes de vencer. O assunto &#233; assim: <b>"CHAVE DO FRETE VENCE EM 35 DIAS"</b>, e dentro vem em vermelho.</p>
 <ol>
 <li><b>Melhor Envio</b>, tela dos Tokens: <b>Gerar novo token</b>. Marque s&#243; a permiss&#227;o de cota&#231;&#227;o (shipping-calculate) e copie o c&#243;digo.</li>
 <li><b>Cloudflare</b>, Worker <b>catalogo</b>, <b>Settings</b>, Variables and Secrets, linha <b>MELHOR_ENVIO_TOKEN</b>: l&#225;pis, <b>Rotate</b>, cole o c&#243;digo e clique em <b>Deploy</b>.</li>
@@ -945,7 +945,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 <tr><td><b>Enquete</b></td><td>Entrega a pergunta ao site e conta os votos.</td></tr>
 <tr><td><b>ADM AB</b></td><td>Faz os menus do painel. O site n&#227;o depende dele.</td></tr>
 </table>
-<p><b>Fora das planilhas</b> (em script.google.com, na conta da Artesanal): <b>Rotinas de Notas</b>, que avisa nota nova, e <b>Vigia do Consultor</b>, que manda e-mail quando uma planilha para de mandar os dados, o frete desliga ou para de calcular, a chave do Melhor Envio est&#225; para vencer ou o consultor falha. Para testar na hora: abra o projeto, escolha <b>testarAgora</b> e clique em Executar. Chega um e-mail com o resultado.</p>
+<p><b>Fora das planilhas</b> (em script.google.com, na conta da Artesanal): <b>Rotinas de Notas</b>, que avisa nota nova, e <b>Vigia do Consultor</b>, que manda e-mail quando uma planilha para de mandar os dados, o frete desliga ou para de calcular, a chave do Melhor Envio est&#225; para vencer ou o consultor falha. Para testar na hora: abra o projeto, escolha <b>testarAgora</b> e clique em Executar. Chega um e-mail com o resultado. Para ver como &#233; o aviso da chave, escolha <b>verExemploDoAviso</b>. Em todo aviso, o assunto j&#225; diz qual &#233; o problema.</p>
 <div class="dica"><b>N&#227;o mude o nome das abas.</b> O site acha cada aba pelo nome (na P&#225;gina1, pelo que est&#225; escrito nela). Mudar a ordem das abas pode.</div>
 <div class="dica"><b>Perdeu um c&#243;digo?</b> Existe uma c&#243;pia de cada um no GitHub. Pe&#231;a ao Claude o c&#243;digo inteiro, dizendo o nome da planilha.</div>
 
