@@ -5,20 +5,28 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
 const funcao = html.match(/window\.abMaisAssuntos=(function\(\)\{[\s\S]*?\n  \});/)![1];
-function hidden(o: { rolou?: number; topos: (number | null)[]; tela?: number }) {
+// Cada card = [topo, 'extra'?]; topo null = card escondido. Os cards têm 90 px de altura.
+type Card = [number | null, 'extra'?];
+function hidden(cards: Card[], tela = 740) {
   const aviso = { hidden: true };
-  const cards = o.topos.map((t) => ({ offsetParent: t === null ? null : {}, getBoundingClientRect: () => ({ top: t }) }));
-  const content = { querySelector: () => aviso, querySelectorAll: () => cards };
-  new Function('content', 'window', `(${funcao})()`)(content, { scrollY: o.rolou ?? 0, innerHeight: o.tela ?? 740 });
+  const lista = cards.map(([t, x], i) => ({ offsetParent: t === null ? null : {}, getAttribute: () => `abAbrirDaCentral('${x ? 'extra-' + (i + 1) : 'sobre-loja'}')`, getBoundingClientRect: () => ({ top: t, bottom: (t ?? 0) + 90 }) }));
+  new Function('content', 'window', `(${funcao})()`)({ querySelector: () => aviso, querySelectorAll: () => lista }, { scrollY: 0, innerHeight: tela });
   return aviso.hidden;
 }
 
-test('aparece só com tópico escondido embaixo e antes de rolar', () => {
-  assert.equal(hidden({ topos: [100, 900] }), false);
-  assert.equal(hidden({ topos: [100, 400] }), true, 'cabe tudo na tela');
-  assert.equal(hidden({ topos: [100, 900], rolou: 41 }), true, 'começou a rolar');
-  assert.equal(hidden({ topos: [100, 400, null] }), true, 'card escondido (Fidelidade desligada) não conta');
-  assert.equal(hidden({ topos: [] }), true);
+test('sem tópico extra nunca aparece, mesmo com o "Sobre loja" escondido embaixo (Luciano 27/12 16h24: "ele só tem que aparecer quando tiver")', () => {
+  assert.equal(hidden([[100], [900]]), true);
+  assert.equal(hidden([[100], [400]]), true);
+  assert.equal(hidden([[100], [400], [null, 'extra']]), true, 'card escondido não conta');
+  assert.equal(hidden([]), true);
+});
+
+test('com tópico extra, só depois de descer até o último card de sempre, e some quando o extra aparece (Luciano 27/12 16h28: "só quando chegar no final")', () => {
+  assert.equal(hidden([[100], [900], [1000, 'extra']]), true, 'ainda não chegou no Sobre loja');
+  assert.equal(hidden([[100], [700], [800, 'extra']]), true, 'Sobre loja ainda cortado');
+  assert.equal(hidden([[-200], [600], [702, 'extra'], [804, 'extra']]), false, 'chegou no fim e tem mais embaixo');
+  assert.equal(hidden([[-300], [500], [602, 'extra']]), true, 'o extra já está à vista');
+  assert.equal(hidden([[100], [300], [900, 'extra']]), false, 'tela alta: os de sempre já cabem todos');
 });
 
 test('faz parte da Central (sai junto com ela), se refaz quando a planilha muda os tópicos e some com o carrinho aberto', () => {

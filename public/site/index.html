@@ -4206,8 +4206,10 @@
   window.abInfoClique=function(){window.openInfoHub();};
   window.abMaisAssuntos=function(){
     const aviso=content.querySelector('.ab-mais-assuntos');if(!aviso)return;
-    const visiveis=Array.from(content.querySelectorAll('.ab-hub-card')).filter(function(c){return c.offsetParent!==null;}),ultimo=visiveis[visiveis.length-1];
-    aviso.hidden=!ultimo||window.scrollY>40||ultimo.getBoundingClientRect().top<window.innerHeight-60;
+    // Só com tópico extra escondido embaixo, e depois que a pessoa já desceu até o último card de sempre (Luciano 27/12, 16h28).
+    const visiveis=Array.from(content.querySelectorAll('.ab-hub-card')).filter(function(c){return c.offsetParent!==null;}),tela=window.innerHeight;
+    const extra=function(c){return /'extra-/.test(c.getAttribute('onclick')||'');},deSempre=visiveis.filter(function(c){return !extra(c);}).pop(),ultimo=visiveis[visiveis.length-1];
+    aviso.hidden=!ultimo||!extra(ultimo)||ultimo.getBoundingClientRect().top<tela-60||!!deSempre&&deSempre.getBoundingClientRect().bottom>tela;
   };
   window.abMaisAssuntosIr=function(){window.scrollBy({top:Math.round(window.innerHeight*.6),behavior:'smooth'});};
   ['scroll','resize'].forEach(function(ev){window.addEventListener(ev,function(){window.abMaisAssuntos();},{passive:true});});
