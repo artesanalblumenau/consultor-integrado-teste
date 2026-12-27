@@ -65,6 +65,27 @@
     .review-panel { border-top: 1px solid #2A3241; margin-top: 1.25rem; padding-top: 1.1rem; }
     .review-input { width: 100%; background: #0E1219; border: 1px solid #2A3241; color: #f5f5f4; border-radius: .65rem; padding: .7rem .8rem; }
     .review-input:focus { outline: 2px solid #C5A059; outline-offset: 1px; }
+    /* Janela do perfume no computador em três partes: foto | nome e notas | avaliações (Luciano 27/12: "enviar" ficava
+       escondido e o frasco cortado). Abaixo de 1200 px continua como era. Testes: src/domain/janelaDoPerfume.test.ts */
+    @media (min-width: 1200px) {
+      #perfumeModalPanel { max-width: min(1360px, calc(100vw - 150px)); }
+      #perfumeModalPanel > .ab-janela-partes { grid-template-columns: minmax(0, .8fr) minmax(0, 2.2fr); min-height: 0; }
+      #perfumeModalPanel .ab-janela-foto { min-height: 0; }
+      #perfumeModalPanel .ab-janela-foto img { max-height: min(76vh, 640px); }
+      #perfumeModalPanel .ab-janela-dados { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); padding: 1.75rem 0; }
+      #perfumeModalPanel .ab-janela-dados > * { padding: 0 1.75rem; }
+      #perfumeModalPanel .review-panel { border-top: 0; border-left: 1px solid #2A3241; margin-top: 0; }
+      /* Muitas avaliações: só a lista rola; estrelas, comentário e botão continuam à vista. */
+      #approvedReviewsList { max-height: max(96px, calc(94vh - 440px)); overflow-y: auto; }
+    }
+    /* Notebook com tela baixa: só os espaços diminuem, a letra não. */
+    @media (min-width: 1200px) and (max-height: 690px) {
+      #perfumeModalPanel .ab-janela-dados { padding: 1.1rem 0; }
+      #perfumeModalPanel .ab-janela-dados > div > .mt-5 { margin-top: .8rem; padding-top: .7rem; }
+      #perfumeModalPanel #perfumeModalNotes > * + * { margin-top: .5rem; padding-top: .5rem; }
+      #perfumeModalPanel .ab-janela-dados h3.mb-3 { margin-bottom: .4rem; }
+    }
+    body.ab-perfume-aberto #abVoltarTopo { visibility: hidden !important; pointer-events: none !important; }
     /* Suavização de rolagem e fontes */
     html {
       scroll-behavior: smooth;
@@ -3751,11 +3772,12 @@
   <div id="perfumeImageModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/85 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Foto ampliada e notas do perfume">
     <button type="button" id="closePerfumeImageModal" class="absolute top-3 right-3 sm:top-5 sm:right-5 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-brand-gold" aria-label="Fechar detalhes do perfume"><i class="fa-solid fa-xmark text-xl"></i></button>
     <div class="w-full max-w-5xl max-h-[94vh] overflow-y-auto rounded-2xl border border-brand-border bg-brand-surface shadow-2xl" id="perfumeModalPanel">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-0 md:min-h-[min(78vh,760px)]">
-        <div class="relative flex items-center justify-center bg-brand-dark/80 p-4 sm:p-6 min-h-[240px] md:min-h-[520px]">
+      <div class="ab-janela-partes grid grid-cols-1 md:grid-cols-2 gap-0 md:min-h-[min(78vh,760px)]">
+        <div class="ab-janela-foto relative flex items-center justify-center bg-brand-dark/80 p-4 sm:p-6 min-h-[240px] md:min-h-[520px]">
           <img id="perfumeImageModalImg" src="" alt="" class="max-h-[42vh] md:max-h-[76vh] max-w-full object-contain rounded-xl" />
         </div>
-        <div class="p-5 sm:p-7 md:p-8 text-stone-100">
+        <div class="ab-janela-dados p-5 sm:p-7 md:p-8 text-stone-100">
+          <div>
           <div class="flex flex-wrap items-center gap-2 pr-10 mb-3">
             <span id="perfumeModalCode" class="bg-brand-dark text-stone-200 border border-brand-border font-mono text-xs font-bold px-2.5 py-1 rounded-md"></span>
             <span id="perfumeModalGender" class="text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-md border border-brand-border text-stone-200"></span>
@@ -3783,6 +3805,7 @@
               </div>
               <p class="text-stone-300 leading-relaxed" data-note-value="geral" hidden></p>
             </div>
+          </div>
           </div>
           <section class="review-panel" aria-labelledby="reviewSectionTitle">
             <div class="flex items-start justify-between gap-3">
@@ -4054,7 +4077,7 @@
         }
       }
       function closeImageModal() {
-        modal.classList.add('hidden'); modal.classList.remove('flex'); modalImg.src = ''; document.body.style.overflow = '';
+        modal.classList.add('hidden'); modal.classList.remove('flex'); modalImg.src = ''; document.body.style.overflow = ''; document.body.classList.remove('ab-perfume-aberto');
       }
       function openFor(trigger) {
         const code = (trigger.dataset.imageCode || '').trim().toUpperCase();
@@ -4093,7 +4116,7 @@
         setText('perfumeModalHouse', product ? (product.casaFragrancia || '') : '');
         setText('perfumeModalFamily', product ? (product.familia || '') : '');
         renderModalNotes(product ? (product.notas || '') : 'Não foi possível carregar as notas deste perfume.');
-        modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; closeBtn.focus();
+        modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; document.body.classList.add('ab-perfume-aberto'); closeBtn.focus();
       }
       document.addEventListener('click', function (event) {
         const trigger = event.target.closest('.perfume-image-trigger');
