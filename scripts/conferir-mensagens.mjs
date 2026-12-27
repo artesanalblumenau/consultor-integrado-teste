@@ -1,7 +1,6 @@
 // So leitura: o que a planilha MENSAGENS DO SITE esta mandando para o site agora.
 import fs from 'node:fs';
-const w = fs.readFileSync('wrangler.jsonc', 'utf8');
-let u = (w.match(/"MENSAGENS_SITE_URL"\s*:\s*"([^"]+)"/) || [])[1] || 'https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec';
+let u = 'https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec';
 for (let i = 0; i < 3; i++) {
   try {
     const r = await fetch(u, { redirect: 'follow' }); const d = await r.json();
