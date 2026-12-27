@@ -60,7 +60,7 @@ test('planilha: /api/frete/status diz ATIVO só com a linha "Frete" em ATIVO; pl
   assert.deepEqual((await chamar('/api/frete/status', { statusFrete: 'ativo' })).body, { ativo: true, frascos: [1, 2] });
   assert.deepEqual((await chamar('/api/frete/status', { statusFrete: 'desativado' })).body, { ativo: false, frascos: [1, 2] });
   assert.deepEqual((await chamar('/api/frete/status', {})).body, { ativo: false, frascos: [1, 2] });
-  assert.deepEqual((await chamar('/api/frete/status', new Error('fora do ar'))).body, { ativo: false, frascos: [1, 2] });
+  assert.deepEqual((await chamar('/api/frete/status', new Error('fora do ar'))).body, { ativo: false, frascos: [1, 2], tentarDeNovo: true }); // 27/12: a página pergunta de novo
 });
 
 test('planilha: o cálculo usa o peso e a caixa da planilha (A = altura, L = largura, C = comprimento)', async () => {
