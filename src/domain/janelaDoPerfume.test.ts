@@ -20,12 +20,13 @@ test('a janela tem a foto, os dados e as avaliações em partes separadas', () =
   assert.equal((corpo.match(/<div\b/g) || []).length, (corpo.match(/<\/div>/g) || []).length);
 });
 
-test('as três partes valem só no computador (1200 px ou mais)', () => {
+test('as três partes valem só no computador (1200 px ou mais); o celular tem o bloco dele', () => {
   const css = site.match(/@media \(min-width: 1200px\) \{\s*#perfumeModalPanel[\s\S]*?\n    \}/);
   assert.ok(css, 'bloco de 1200 px não encontrado');
   assert.match(css![0], /\.ab-janela-dados \{ display: grid; grid-template-columns:/);
   assert.match(css![0], /#approvedReviewsList \{ max-height: [^}]*overflow-y: auto/);
-  const fora = site.replace(/@media \(min-width: 1200px\)[^{]*\{[\s\S]*?\n    \}/g, '');
+  // Desde a mudança do celular (27/12) existem dois blocos: computador e celular (até 639 px). Fora deles, nada.
+  const fora = site.replace(/@media \((?:min-width: 1200px|max-width: 639px)\)[^{]*\{[\s\S]*?\n    \}/g, '');
   assert.doesNotMatch(fora, /\.ab-janela-(partes|foto|dados)[^"]*\{/);
 });
 
@@ -88,4 +89,40 @@ test('a procura do perfume pelo nome não perde números nem letras', () => {
   const normal = vm.runInNewContext('(' + linha![1] + ')') as (v: string) => string;
   assert.equal(normal('212 VIP Rosé'), '212viprose');
   assert.notEqual(normal('212 VIP'), normal('ANGEL'));
+});
+
+test('no celular a foto fica ao lado do nome, e as notas e a avaliação na largura toda', () => {
+  const css = site.match(/@media \(max-width: 639px\) \{\s*#perfumeModalPanel[\s\S]*?\n    \}/);
+  assert.ok(css, 'bloco do celular não encontrado');
+  assert.match(css![0], /\.ab-janela-partes \{ grid-template-columns: 41% minmax\(0, 1fr\)/);
+  assert.match(css![0], /\.ab-janela-dados, #perfumeModalPanel \.ab-janela-info \{ display: contents; \}/);
+  assert.match(css![0], /\.review-panel \{ grid-column: 1 \/ -1;/);
+  // A letra não diminui; a única mexida é a do comentário, para 16px (menos que isso o iPhone dá zoom).
+  assert.deepEqual(css![0].match(/font-size: [^;]+/g), ['font-size: 16px']);
+  // A posição de cada pedaço depende desta ordem: código, nome, casa, família, notas.
+  const info = janela.slice(janela.indexOf('class="ab-janela-info"'));
+  const ordem = ['perfumeModalCode', 'perfumeImageModalTitle', 'perfumeModalHouse', 'perfumeModalFamily', 'perfumeModalNotes'].map((i) => info.indexOf(i));
+  assert.ok(ordem.every((o, i) => o > 0 && (i === 0 || o > ordem[i - 1])));
+});
+
+test('"Avaliar" no card já mostra as estrelas e o botão; se já estão à vista, não mexe', () => {
+  const funcao = site.match(/function irParaAsEstrelas\(\) \{[\s\S]*?\n      \}/);
+  assert.ok(funcao);
+  const rodar = (fimDoFormulario: number) => {
+    const painel = { scrollTop: 0, getBoundingClientRect: () => ({ bottom: 720 }) };
+    vm.runInNewContext(funcao![0] + '\nirParaAsEstrelas();', {
+      reviewForm: { getBoundingClientRect: () => ({ bottom: fimDoFormulario }) },
+      document: { getElementById: () => painel },
+    });
+    return painel.scrollTop;
+  };
+  assert.equal(rodar(1000), 280);
+  assert.equal(rodar(700), 0);
+  assert.match(site, /imageTrigger\.click\(\); irParaAsEstrelas\(\);/);
+});
+
+test('o campo do comentário cresce ao tocar e não encolhe ao sair (o "Enviar" fugiria do dedo)', () => {
+  assert.match(site, /reviewComment\.addEventListener\('focus', function \(\) \{ reviewComment\.classList\.add\('ab-comentario-aberto'\)/);
+  assert.doesNotMatch(site, /#reviewComment:focus/);
+  assert.doesNotMatch(site, /reviewComment\.addEventListener\('blur'/);
 });
