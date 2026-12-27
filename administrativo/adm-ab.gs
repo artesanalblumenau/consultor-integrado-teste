@@ -2003,10 +2003,21 @@ function testarFrete() {
   aba.getRange(2, 1, linhas.length, 4).setValues(linhas.map(function (l) { return [l.teste, NIVEIS_FRETE[l.nivel][0], l.detalhe, l.fazer || '']; }))
     .setBackgrounds(linhas.map(function (l) { const c = NIVEIS_FRETE[l.nivel][1]; return [c, c, c, c]; })).setWrap(true).setVerticalAlignment('top');
   aba.getRange(linhas.length + 3, 1).setValue('Testado em ' + Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm') + '. ' + resumo + '.').setFontWeight('bold');
+  const painel = linhas.painel;
+  if (painel.length) { // resumo por transportadora (Luciano 27/12): verde = veio em todos; vermelho = faltou em algum, só para ficar de olho
+    const inicio = linhas.length + 5;
+    aba.getRange(inicio, 1, 1, 4).setValues([['Resumo das transportadoras', 'Veio em', 'Em cada pedido', 'O que quer dizer']]).setFontWeight('bold').setBackground(BEGE);
+    aba.getRange(inicio + 1, 1, painel.length, 4).setValues(painel.map(function (t) {
+      return [(t.faltou.length ? '❌ ' : '✅ ') + t.nome, t.veio.length + ' de ' + t.total,
+        t.veio.map(function (c) { return '✅ ' + c; }).concat(t.faltou.map(function (c) { return '❌ ' + c; })).join('   '),
+        !t.faltou.length ? 'OK, veio em todos.' : t.veio.length ? 'Não é erro por si só: o Melhor Envio pode não oferecer para esse lugar. Fique de olho se começar a faltar em mais cidades.' : 'Não veio em nenhum. Veja a linha "Transportadoras", acima.'];
+    })).setBackgrounds(painel.map(function (t) { const c = NIVEIS_FRETE[t.faltou.length ? 'erro' : 'ok'][1]; return [c, c, c, c]; })).setWrap(true).setVerticalAlignment('top');
+  }
+  const contagem = painel.map(function (t) { return (t.faltou.length ? '❌ ' : '✅ ') + t.nome + ': ' + t.veio.length + ' de ' + t.total + (t.faltou.length ? ' (não veio em ' + t.faltou.join(', ') + ')' : ''); });
   SpreadsheetApp.getActive().setActiveSheet(aba);
   const ruins = erros.concat(avisos);
-  historico_('Testar o frete', erros.length ? 'COM PROBLEMA' : avisos.length ? 'Atenção' : 'OK', ruins.length ? ruins.map(function (l) { return l.teste + ': ' + l.detalhe; }).join(' | ') : 'planilha, site e 4 pedidos de exemplo');
-  avisar_(resumo + '.\n\n' + (ruins.length ? ruins.map(function (l) { return '• ' + l.teste + ': ' + l.detalhe + (l.fazer ? '\n   O que fazer: ' + l.fazer : ''); }).join('\n\n')
+  historico_('Testar o frete', erros.length ? 'COM PROBLEMA' : avisos.length ? 'Atenção' : 'OK', (ruins.length ? ruins.map(function (l) { return l.teste + ': ' + l.detalhe; }).join(' | ') : 'planilha, site e 4 pedidos de exemplo') + (contagem.length ? ' | ' + contagem.join('; ') : ''));
+  avisar_(resumo + '.\n\n' + (contagem.length ? 'TRANSPORTADORAS (em quantos pedidos cada uma veio)\n' + contagem.join('\n') + '\n\n' : '') + (ruins.length ? ruins.map(function (l) { return '• ' + l.teste + ': ' + l.detalhe + (l.fazer ? '\n   O que fazer: ' + l.fazer : ''); }).join('\n\n')
     : linhas.map(function (l) { return '• ' + l.teste + ': ' + l.detalhe; }).join('\n')) + '\n\nOs detalhes ficaram na aba "' + ABA_FRETE + '".');
 }
 
@@ -2052,6 +2063,7 @@ function conferirFrete_() {
   // 3. quatro pedidos de exemplo, iguais aos do carrinho
   const escolhidos = p && String(p.freteServicos || '').trim() ? String(p.freteServicos).split(/[,;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean) : FRETE_PADRAO;
   const vieram = {}, aMais = {};
+  const painel = escolhidos.map(function (s) { return { escrito: s, nome: s, veio: [], faltou: [], total: 0 }; });
   let calculou = 0;
   PEDIDOS_FRETE.forEach(function (x, i) {
     if (i) Utilities.sleep(1000);
@@ -2068,6 +2080,12 @@ function conferirFrete_() {
     escolhidos.forEach(function (s) { if (opcoes.some(function (o) { return mesmoServico_(s, o); })) vieram[s] = true; });
     const naoVeio = escolhidos.filter(function (s) { return !opcoes.some(function (o) { return mesmoServico_(s, o); }); });
     const extras = opcoes.filter(function (o) { return !escolhidos.some(function (s) { return mesmoServico_(s, o); }); });
+    painel.forEach(function (t) {
+      const achou = opcoes.filter(function (o) { return mesmoServico_(t.escrito, o); })[0], cidade = x.nome.split(',')[0];
+      t.total++;
+      (achou ? t.veio : t.faltou).push(cidade);
+      if (achou) t.nome = achou.transportadora + ' ' + achou.servico;
+    });
     extras.forEach(function (o) { aMais[o.transportadora + ' ' + o.servico] = true; });
     anotar(extras.length ? 'erro' : 'ok', x.nome, 'Vieram ' + (opcoes.length - extras.length) + ' das ' + escolhidos.length + ' que você escolheu' + (extras.length ? ' e MAIS ' + extras.length + ' que não é sua' : '') + ': ' + opcoes.map(function (o) { return o.transportadora + ' ' + o.servico + ' R$ ' + Number(o.preco).toFixed(2).replace('.', ','); }).join('; ') + '.' +
       (naoVeio.length ? ' Não veio: ' + naoVeio.join(', ') + ' (pode não atender esse lugar).' : ''), extras.length ? 'Veja a linha "Transportadoras a mais", no fim.' : '');
@@ -2077,6 +2095,7 @@ function conferirFrete_() {
   const intrusas = Object.keys(aMais);
   if (intrusas.length) anotar('erro', 'Transportadoras a mais', 'O cliente está vendo transportadora que você não escolheu: ' + intrusas.join(', ') + '.', 'Veja a linha "Frete serviços" na aba Página1. Se ela mudou agora, espere 1 minuto e teste de novo. Se estiver certa, chame o Claude.');
   if (calculou && !sumidas.length && !intrusas.length) anotar('ok', 'Transportadoras', 'Todas as ' + escolhidos.length + ' que você escolheu apareceram, e nenhuma a mais.');
+  linhas.painel = calculou ? painel : [];
   return linhas;
 }
 

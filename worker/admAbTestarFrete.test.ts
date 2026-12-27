@@ -14,10 +14,10 @@ type R = [number, unknown] | Error;
 const indisponivel = (motivo: string): R => [503, { code: 'FRETE_INDISPONIVEL', error: 'Consulte o frete pelo WhatsApp.', motivo }];
 
 function rodar(o: { planilha?: R | R[]; status?: R | R[]; frete?: R | ((u: string, n: number) => R); demora?: number } = {}) {
-  let agora = 1e12, linhas: string[][] = [], n = 0; const avisos: string[] = [], pedidos: string[] = [], historico: string[][] = [];
+  let agora = 1e12, linhas: string[][] = [], painel: string[][] = [], cores: string[][] = [], n = 0; const avisos: string[] = [], pedidos: string[] = [], historico: string[][] = [];
   const fila = (x: R | R[] | undefined, padrao: R) => { const l = Array.isArray(x) && Array.isArray(x[0]) || (Array.isArray(x) && x[0] instanceof Error) ? (x as R[]) : [(x ?? padrao) as R]; return () => (l.length > 1 ? l.shift()! : l[0]); };
   const planilha = fila(o.planilha, [200, BOA]), status = fila(o.status, [200, { ativo: true, frascos: [1, 2, 3, 4] }]);
-  const faixa = (l: number): any => { const f: any = new Proxy({}, { get: (_t, k) => (...a: any[]) => { if (k === 'setValues' && l === 2) linhas = a[0]; return f; } }); return f; };
+  const faixa = (l: number): any => { const f: any = new Proxy({}, { get: (_t, k) => (...a: any[]) => { if (k === 'setValues' && l === 2) linhas = a[0]; if (l > 6 && k === 'setValues' && !/Resumo/.test(a[0][0][0])) painel = a[0]; if (l > 6 && k === 'setBackgrounds') cores = a[0]; return f; } }); return f; };
   const aba: any = { getRange: faixa, clear() {}, getMaxColumns: () => 26, setFrozenRows() {}, getName: () => 'Teste do frete', setColumnWidth() {} };
   class D extends Date { static now() { return agora; } }
   const ctx: any = {
@@ -31,7 +31,7 @@ function rodar(o: { planilha?: R | R[]; status?: R | R[]; frete?: R | ((u: strin
     } },
   };
   vm.createContext(ctx); vm.runInContext(gs + '\nhistorico_ = function (a, b, c) { __h.push([a, b, c]); };', Object.assign(ctx, { __h: historico })); ctx.testarFrete();
-  return { linhas, aviso: avisos[0], pedidos, historico, ctx, texto: linhas.map((l) => l.join(' | ')).join('\n') };
+  return { linhas, painel: JSON.parse(JSON.stringify(painel)) as string[][], cores, aviso: avisos[0], pedidos, historico, ctx, texto: linhas.map((l) => l.join(' | ')).join('\n') };
 }
 
 test('menu 17: tudo certo → 9 linhas "Certo", com os preços, e o resumo "está funcionando"', () => {
@@ -104,4 +104,20 @@ test('menu 17: transportadora A MAIS é problema, com o nome dela; e cada pedido
 test('menu 17: os 4 exemplos são de cidades diferentes, de Santa Catarina, para onde ele manda (Luciano 27/12)', () => {
   const ceps = rodar().pedidos.map((u) => u.match(/cep=(\d{8})/)?.[1]).filter(Boolean) as string[];
   assert.equal(new Set(ceps).size, 4); assert.ok(ceps.every((c) => /^8[89]/.test(c)), ceps.join());
+});
+
+test('menu 17: resumo por transportadora, verde se veio em todos e vermelho se faltou em algum (Luciano 27/12: "se não pegar alguma, fica em vermelho. Não quer dizer que esteja errado")', () => {
+  const tudo = rodar();
+  assert.deepEqual(tudo.painel.map((l) => l.slice(0, 2)), [['✅ Correios PAC', '4 de 4'], ['✅ Correios SEDEX', '4 de 4'], ['✅ Jadlog Package Centralizado', '4 de 4'], ['✅ Loggi Express', '4 de 4'], ['✅ J&T Standard', '4 de 4']]);
+  assert.ok(tudo.cores.every((c) => c[0] === '#e6f4ea'));
+  // como é hoje de verdade: PAC só em Florianópolis
+  const r = rodar({ frete: (u) => [200, { opcoes: /88054020/.test(u) ? CINCO : CINCO.filter((o) => o.servico !== 'PAC') }] });
+  assert.match(r.aviso, /^✅ O frete está funcionando/, 'faltar numa cidade não é defeito');
+  assert.deepEqual(r.painel[0].slice(0, 3), ['❌ Correios PAC', '1 de 4', '✅ Florianópolis   ❌ Indaial   ❌ Brusque   ❌ Itajaí']); assert.match(r.painel[0][3], /Não é erro/);
+  assert.equal(r.cores[0][0], '#fde2e0'); assert.equal(r.cores[1][0], '#e6f4ea');
+  assert.match(r.aviso, /❌ Correios PAC: 1 de 4 \(não veio em Indaial, Brusque, Itajaí\)/); assert.match(r.historico[0][2], /PAC: 1 de 4/);
+  // nenhuma cotação: sem resumo (não culpa as transportadoras)
+  assert.equal(rodar({ frete: indisponivel('falha de conexão com o Melhor Envio') }).painel.length, 0);
+  // a lista da planilha manda
+  assert.equal(rodar({ planilha: [200, { ...BOA, freteServicos: 'PAC, SEDEX' }] }).painel.length, 2);
 });
