@@ -2153,6 +2153,8 @@
     .ab-cart-overlay[hidden]{display:none!important}
     /* Carrinho aberto: a bolinha do mascote some (tampava o preço do frete e o "Enviar pedido" no celular; auditoria 21/12). */
     body.ab-carrinho-aberto #ab-consultor-launcher,body.ab-carrinho-aberto #ab-atendimento-menu{visibility:hidden!important;pointer-events:none!important}
+    /* A setinha de voltar ao topo também (Luciano 27/12): ficava por cima do carrinho e, clicada, mexia no site por baixo. */
+    body.ab-carrinho-aberto #abVoltarTopo{visibility:hidden!important;pointer-events:none!important}
     .ab-cart-panel{width:100%;max-width:720px;max-height:92vh;overflow:auto;background:#11151d;color:#f5f1e9;border:1px solid rgba(201,162,74,.55);border-radius:20px 20px 0 0;padding:20px;box-shadow:0 -15px 45px rgba(0,0,0,.4)}
     .ab-cart-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px 0;border-bottom:1px solid #30343b}
     .ab-cart-qty{display:flex;align-items:center;gap:10px}

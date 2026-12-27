@@ -50,6 +50,7 @@ function onOpen() {
     .addItem('14. Trocar a IA do consultor', 'trocarIA')
     .addItem('15. Onde fica cada coisa', 'ondeFica')
     .addItem('16. Colocar caixas seletoras na PEFUMES', 'caixasPefumes')
+    .addItem('17. Testar o frete', 'testarFrete')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -133,6 +134,7 @@ const DESCRICOES = [
   ['Trocar a IA do consultor', 'Menu 14 e aba IA: escolhe a IA principal e a reserva numa caixinha. O site testa antes; se não passar, nada muda. A lista de IAs do Google se atualiza sozinha toda segunda-feira.'],
   ['Onde fica cada coisa', 'Menu 15 e aba "Onde fica": o mapa de todas as planilhas e abas, por assunto (banners, frete, temas...), com o link para abrir cada uma. Procure com Ctrl+F.'],
   ['Caixas seletoras na PEFUMES', 'Menu 16: põe a listinha de escolha em Gênero, Árabe, Tem 60ml, Tem 100ml, Novidade, Disponibilidade e Visível, para não precisar adivinhar a palavra. Mostra o que vai fazer e copia a planilha antes. Só precisa usar uma vez.'],
+  ['Testar o frete', 'Menu 17: confere a planilha, o site e calcula 4 pedidos de exemplo. Se tiver problema, diz o motivo e o que fazer. Fica na aba "Teste do frete". Não muda nada.'],
   ['Planilha Enquete', 'Pergunta para os clientes, no lugar de "Os mais vistos". STATUS ATIVA = aparece no site. Só uma por vez.'],
   ['Planilha Avaliacoes (aba Notas)', 'Notas novas: o script "Rotinas de Notas" cria a linha "Pendente" e manda e-mail. Aprovado + grupo "Mar" = entra no cheiro de mar do consultor. Nunca apagar linha da aba Notas.'],
   ['Chave do GitHub desta planilha', 'Fica em Extensões → Apps Script → Configurações do projeto → Propriedades do script → GITHUB_TOKEN. Nunca em célula nem em mensagem. Se desconfiar: apagar no GitHub (Settings → Developer settings → Fine-grained tokens → Delete).'],
@@ -1975,6 +1977,137 @@ function desenharIA_(aba, site, gravada, testes, escolha) {
   [190, 330, 360, 280].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
 }
 
+// ---------------------------------------------------------------- 17. testar o frete (Luciano 27/12)
+// "Uma rotina de teste para mim sempre dar uma verificada para ver se está calculando. E se aparecer algum problema, me dê o motivo."
+// Faz o mesmo caminho do cliente: planilha → site → cálculo em 4 pedidos de exemplo. Só LÊ; não muda nada e não gera etiqueta.
+const ABA_FRETE = 'Teste do frete';
+const MENSAGENS_URL = 'https://script.google.com/macros/s/AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec'; // o mesmo endereço que o site lê
+const FRETE_PADRAO = ['PAC', 'SEDEX', 'Package Centralizado', 'Loggi Express', 'J&T Standard']; // vale quando a linha "Frete serviços" está vazia
+const PEDIDOS_FRETE = [
+  { nome: 'Florianópolis (SC), 1 frasco de 60 ml', cep: '88054020', f60: 1, f100: 0, valor: 92 },
+  { nome: 'São Paulo (SP), 1 frasco de 100 ml', cep: '01310100', f60: 0, f100: 1, valor: 150 },
+  { nome: 'Salvador (BA), 1 de 60 ml e 1 de 100 ml', cep: '40020000', f60: 1, f100: 1, valor: 242 },
+  { nome: 'Florianópolis (SC), 4 frascos de 100 ml', cep: '88054020', f60: 0, f100: 4, valor: 600 },
+];
+const NIVEIS_FRETE = { ok: ['✅ Certo', '#e6f4ea'], aviso: ['⚠️ Atenção', '#fff4d6'], erro: ['❌ Problema', '#fde2e0'] };
+
+function testarFrete() {
+  SpreadsheetApp.getActive().toast('Testando a planilha, o site e 4 pedidos de exemplo. Leva até 2 minutos.', 'Teste do frete', 60);
+  const linhas = conferirFrete_();
+  const erros = linhas.filter(function (l) { return l.nivel === 'erro'; }), avisos = linhas.filter(function (l) { return l.nivel === 'aviso'; });
+  const resumo = erros.length ? '❌ O frete está com problema' : avisos.length ? '⚠️ O frete está calculando, mas tem ' + avisos.length + ' coisa(s) para ver' : '✅ O frete está funcionando';
+  const aba = aba_(ABA_FRETE);
+  aba.clear();
+  cabecalho_(aba, ['O que testei', 'Resultado', 'O que aconteceu', 'O que fazer']);
+  aba.getRange(2, 1, linhas.length, 4).setValues(linhas.map(function (l) { return [l.teste, NIVEIS_FRETE[l.nivel][0], l.detalhe, l.fazer || '']; }))
+    .setBackgrounds(linhas.map(function (l) { const c = NIVEIS_FRETE[l.nivel][1]; return [c, c, c, c]; })).setWrap(true).setVerticalAlignment('top');
+  aba.getRange(linhas.length + 3, 1).setValue('Testado em ' + Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm') + '. ' + resumo + '.').setFontWeight('bold');
+  SpreadsheetApp.getActive().setActiveSheet(aba);
+  const ruins = erros.concat(avisos);
+  historico_('Testar o frete', erros.length ? 'COM PROBLEMA' : avisos.length ? 'Atenção' : 'OK', ruins.length ? ruins.map(function (l) { return l.teste + ': ' + l.detalhe; }).join(' | ') : 'planilha, site e 4 pedidos de exemplo');
+  avisar_(resumo + '.\n\n' + (ruins.length ? ruins.map(function (l) { return '• ' + l.teste + ': ' + l.detalhe + (l.fazer ? '\n   O que fazer: ' + l.fazer : ''); }).join('\n\n')
+    : linhas.map(function (l) { return '• ' + l.teste + ': ' + l.detalhe; }).join('\n')) + '\n\nOs detalhes ficaram na aba "' + ABA_FRETE + '".');
+}
+
+function conferirFrete_() {
+  const linhas = [];
+  function anotar(nivel, teste, detalhe, fazer) { linhas.push({ nivel: nivel, teste: teste, detalhe: detalhe, fazer: fazer || '' }); }
+
+  // 1. a planilha, lida do mesmo jeito que o site lê
+  let p = null, tempo = 0;
+  for (let i = 0; i < 3 && !p; i++) {
+    if (i) Utilities.sleep(4000);
+    const inicio = Date.now(), r = lerDoSite_(MENSAGENS_URL);
+    tempo = Date.now() - inicio;
+    if (r.corpo && r.corpo.statusFrete !== undefined) p = r.corpo;
+  }
+  const ligada = !!p && String(p.statusFrete).trim().toLowerCase() === 'ativo';
+  if (!p) anotar('erro', 'Planilha MENSAGENS DO SITE', 'Não respondeu em 3 tentativas. Sem ela o site não calcula o frete.', 'O Google pode estar com problema: espere 10 minutos e teste de novo. Se continuar, chame o Claude.');
+  else if (!(p.titulo || p.rodapePC || p.rodapeCelular)) anotar('erro', 'Planilha MENSAGENS DO SITE', 'Respondeu, mas sem os dados da aba Página1.', 'Veja se a aba Página1 existe e se as linhas dela estão lá.');
+  else if (tempo > 10000) anotar('aviso', 'Planilha MENSAGENS DO SITE', 'Respondeu, mas demorou ' + seg_(tempo) + '. Com o Google lento assim, algum cliente pode ficar sem o cálculo.', 'Não é erro seu. Espere e teste de novo mais tarde.');
+  else anotar('ok', 'Planilha MENSAGENS DO SITE', 'Respondeu em ' + seg_(tempo) + '.');
+  if (p) {
+    if (ligada) anotar('ok', 'Linha "Frete" na planilha', 'Está em ATIVO.');
+    else anotar('aviso', 'Linha "Frete" na planilha', 'Está em DESATIVADO: o cliente não vê o cálculo.', 'Se não foi você que desligou, ponha ATIVO na aba Página1, linha Frete, coluna STATUS.');
+    const f = p.fretePesos || {}, faltam = [['60', 'Frete peso 60 ml'], ['100', 'Frete peso 100 ml'], ['caixa', 'Frete peso caixa']].filter(function (x) { return !(Number(String(f[x[0]] || '').replace(',', '.')) > 0); });
+    if (faltam.length) anotar('aviso', 'Pesos', 'Vazio ou errado: ' + faltam.map(function (x) { return x[1]; }).join(', ') + '. O site usa um peso padrão e o valor pode sair diferente.', 'Na aba Página1, escreva o peso em kg, por exemplo 0,25.');
+    else anotar('ok', 'Pesos', '60 ml: ' + f['60'] + ' kg; 100 ml: ' + f['100'] + ' kg; caixa: ' + f.caixa + ' kg.');
+  }
+
+  // 2. o site: o carrinho mostra o cálculo?
+  let site = { corpo: null, codigo: 0 };
+  for (let i = 0; i < 4; i++) {
+    if (i) Utilities.sleep(7000);
+    site = lerDoSite_(SITE + '/api/frete/status?teste=' + Date.now());
+    if (site.corpo && (site.corpo.ativo === true || !ligada)) break;
+  }
+  if (site.corpo && site.corpo.ativo === true) {
+    const maior = Math.max.apply(null, [0].concat(site.corpo.frascos || []));
+    anotar('ok', 'Frete no site', 'Ligado: o cliente consegue calcular até ' + maior + ' frasco(s)' + (maior < 10 ? '; acima disso vai para o WhatsApp.' : '.'));
+  } else if (!site.corpo) anotar('erro', 'Frete no site', 'O site não respondeu (' + (site.codigo || site.erro) + ').', 'Use o menu 5 para ver se o site está no ar.');
+  else if (ligada) anotar('erro', 'Frete no site', 'A planilha está em ATIVO, mas o site diz que está desligado.', 'Se você ligou agora, espere 1 minuto e teste de novo. Se continuar, o site não está conseguindo ler a planilha: chame o Claude.');
+  else anotar('aviso', 'Frete no site', 'Desligado, igual à planilha.', p ? '' : 'Resolva primeiro a planilha, na primeira linha.');
+
+  // 3. quatro pedidos de exemplo, iguais aos do carrinho
+  const escolhidos = p && String(p.freteServicos || '').trim() ? String(p.freteServicos).split(/[,;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean) : FRETE_PADRAO;
+  const vieram = {};
+  let calculou = 0;
+  PEDIDOS_FRETE.forEach(function (x, i) {
+    if (i) Utilities.sleep(1000);
+    const total = x.f60 + x.f100;
+    if (site.corpo && Array.isArray(site.corpo.frascos) && site.corpo.ativo && site.corpo.frascos.indexOf(total) < 0) {
+      return anotar('aviso', x.nome, 'Com ' + total + ' frascos o site manda para o WhatsApp, porque falta a caixa dessa quantidade.', 'Se quiser calcular, preencha a linha "Frete caixa até ... frascos" na aba Página1.');
+    }
+    const caminho = SITE + '/api/frete?cep=' + x.cep + '&f60=' + x.f60 + '&f100=' + x.f100 + '&valor=' + x.valor;
+    let r = lerDoSite_(caminho);
+    if (r.codigo !== 200 && r.codigo !== 429 && r.codigo !== 400) { Utilities.sleep(4000); r = lerDoSite_(caminho); } // uma falha passageira não é problema
+    const opcoes = r.corpo && Array.isArray(r.corpo.opcoes) ? r.corpo.opcoes : [];
+    if (r.codigo !== 200 || !opcoes.length) { const m = motivoDoFrete_(r); return anotar(m.nivel, x.nome, m.motivo, m.fazer); }
+    calculou++;
+    escolhidos.forEach(function (s) { if (opcoes.some(function (o) { return mesmoServico_(s, o); })) vieram[s] = true; });
+    const naoVeio = escolhidos.filter(function (s) { return !opcoes.some(function (o) { return mesmoServico_(s, o); }); });
+    anotar('ok', x.nome, opcoes.map(function (o) { return o.transportadora + ' ' + o.servico + ' R$ ' + Number(o.preco).toFixed(2).replace('.', ','); }).join('; ') + '.' +
+      (naoVeio.length ? ' Não veio: ' + naoVeio.join(', ') + ' (pode não atender esse lugar).' : ''));
+  });
+  const sumidas = escolhidos.filter(function (s) { return !vieram[s]; });
+  if (calculou && sumidas.length) anotar('aviso', 'Transportadoras', 'Não apareceu em nenhum dos exemplos: ' + sumidas.join(', ') + '.', 'Veja na aba Página1, linha "Frete serviços", se o nome está escrito certo, e no painel do Melhor Envio se ela continua habilitada.');
+  else if (calculou) anotar('ok', 'Transportadoras', 'Todas as ' + escolhidos.length + ' que você escolheu apareceram.');
+  return linhas;
+}
+
+/** O motivo, em português simples, do que o site respondeu (os textos de "motivo" vêm de worker/frete.ts). */
+function motivoDoFrete_(r) {
+  const c = r.corpo || {}, m = String(c.motivo || '');
+  function diz(motivo, fazer, nivel) { return { motivo: motivo, fazer: fazer, nivel: nivel || 'erro' }; }
+  if (!r.codigo) return diz('O site não respondeu (' + r.erro + ').', 'Use o menu 5 para ver se o site está no ar.');
+  if (r.codigo === 429) return diz('Muitas consultas seguidas: o site só deixa 10 a cada 10 minutos.', 'Não é defeito. Espere 10 minutos e teste de novo.', 'aviso');
+  if (c.code === 'FRASCOS_INVALIDO') return diz('Falta a caixa para essa quantidade de frascos.', 'Preencha a linha "Frete caixa até ... frascos" na aba Página1 da MENSAGENS DO SITE.', 'aviso');
+  if (c.code === 'FRETE_SEM_OPCAO') return diz('O Melhor Envio respondeu, mas nenhuma das suas transportadoras veio para esse CEP.', 'Se foi só nesse lugar, elas podem não atender lá. Se foi em todos, veja a linha "Frete serviços" na aba Página1.');
+  if (/chave não encontrada/.test(m)) return diz('A chave do Melhor Envio não está na Cloudflare.', 'Chame o Claude para o passo a passo. Nunca mande a chave por mensagem.');
+  if (/\(401\)/.test(m)) return diz('O Melhor Envio recusou a chave: ela venceu ou foi trocada.', 'Gere uma chave nova no Melhor Envio e troque na Cloudflare. Chame o Claude para o passo a passo; nunca mande a chave por mensagem.');
+  if (/\(403\)/.test(m)) return diz('O Melhor Envio bloqueou o pedido: a chave está sem permissão de cotação.', 'Veja as permissões da chave no Melhor Envio, ou chame o Claude.');
+  if (/\(422\)/.test(m)) return diz('O Melhor Envio não aceitou os dados do pacote.', 'Confira as medidas e os pesos das linhas "Frete" na aba Página1.');
+  if (/demorou|conexão|Melhor Envio respondeu/.test(m)) return diz('O Melhor Envio está com problema agora: ' + m + '.', 'Não é a sua planilha. Espere alguns minutos e teste de novo.');
+  if (/planilha/.test(m)) return diz('O site não conseguiu ler a planilha MENSAGENS DO SITE a tempo.', 'O Google está lento. Espere alguns minutos e teste de novo.');
+  return diz('O site respondeu ' + r.codigo + (m || c.error ? ': ' + (m || c.error) : '') + '.', 'Teste de novo em alguns minutos. Se continuar, mande um print ao Claude.');
+}
+
+/** "J&T Standard" (planilha) é o mesmo que transportadora "J&T" + serviço "Standard": todas as palavras têm de aparecer. */
+function mesmoServico_(escrito, opcao) {
+  function palavras(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bj\s*&\s*t\b/g, 'jet').split(/[^a-z0-9]+/).filter(Boolean); }
+  const tem = palavras(opcao.transportadora + ' ' + opcao.servico), quer = palavras(escrito);
+  return quer.length > 0 && quer.every(function (w) { return tem.indexOf(w) >= 0; });
+}
+
+function lerDoSite_(url) {
+  try {
+    const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    let corpo = null;
+    try { corpo = JSON.parse(r.getContentText()); } catch (e) { /* não era JSON */ }
+    return { codigo: r.getResponseCode(), corpo: corpo };
+  } catch (e) { return { codigo: 0, corpo: null, erro: String(e.message || e).slice(0, 120) }; }
+}
+
 // ---------------------------------------------------------------- 15. onde fica cada coisa (Luciano 25/12)
 // "Eu preciso me localizar fácil": um mapa por assunto, com link. Só LÊ o Drive para achar os links; não muda nenhuma outra planilha.
 // Mudou aba ou menu de alguma planilha → mudar aqui e no manual (partes 1 e 14).
@@ -2016,6 +2149,7 @@ const ONDE_FICA = [
   ['Fotos de perfume', 'Pôr ou trocar a foto', AQUI, 'Menu 9, Foto de perfume'],
   ['Fotos de perfume', 'Ver, procurar ou tirar uma foto', AQUI, 'Menu 10'],
   ['Frete', 'Ligar, desligar, mudar peso, caixa ou transportadora', 'MENSAGENS DO SITE', 'Primeira aba, linhas Frete'],
+  ['Frete', 'Testar se está calculando e ver o motivo se não estiver', AQUI, 'Menu 17 (aba Teste do frete)'],
   ['Letreiro e rodapé', 'Mudar o letreiro, o rodapé ou o título', 'MENSAGENS DO SITE', 'Primeira aba'],
   ['Manual', 'Baixar o manual', AQUI, 'Menu 8'],
   ['Perfumes', 'Pôr perfume novo, mudar preço ou notas, marcar em falta', 'PEFUMES', 'Aba dos perfumes'],
@@ -2098,6 +2232,7 @@ function linhasNormais_(aba, primeira, quantas) {
 const LARGURAS = {
   'Histórico': [130, 190, 190, 560],
   'Publicações': [130, 560, 80, 200],
+  'Teste do frete': [290, 110, 470, 430],
   'Testes de carga': [130, 85, 100, 85, 90, 95, 50, 70, 120, 120, 230, 150],
 };
 

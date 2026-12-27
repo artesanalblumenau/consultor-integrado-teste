@@ -28,3 +28,7 @@ test('abrir o carrinho marca a página e fechar desmarca', () => {
 test('com o carrinho aberto a bolinha e o menu de atendimento somem', () => {
   assert.match(site, /body\.ab-carrinho-aberto #ab-consultor-launcher,\s*body\.ab-carrinho-aberto #ab-atendimento-menu\{visibility:hidden!important;pointer-events:none!important\}/);
 });
+
+test('com o carrinho aberto a setinha de voltar ao topo some (Luciano 27/12: "se clica nela, o site por baixo trabalha")', () => {
+  assert.match(site, /body\.ab-carrinho-aberto #abVoltarTopo\{visibility:hidden!important;pointer-events:none!important\}/);
+});
