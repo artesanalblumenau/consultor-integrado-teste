@@ -115,3 +115,16 @@ test('cada palavra das caixas da PEFUMES quer dizer a coisa certa para o consult
   for (const n of ['emFalta', 'emBreve', 'emTestes', 'emProducao']) assert.ok(!lista(n).includes("'disponivel'"));
   assert.ok(lista('ocultarPerfume').includes("'nao'") && !lista('ocultarPerfume').includes("'sim'"));
 });
+
+test('MENSAGENS DO SITE: a planilha do print do Luciano (27/12 10h36) ganha a caixa ao abrir e pelo menu, antes de mexer nos banners', () => {
+  const print = () => folha([['LOCAL', 'MENSAGEM', 'FONTE/TAMANHO', 'STATUS'], ...[['Aba do Navegador', 'ATIVO'], ['Letreiro PC', 'DESATIVADO'], ['Letreiro Mobile', 'DESATIVADO'], ['Rodape PC', 'ATIVO'], ['Rodape MOBILE', 'ATIVO'], ['Consultor', 'ATIVO'], ['Frete', 'ATIVO'], ['Frete serviços', ''], ['Frete peso caixa', ''], ['Frete seguro', '']].map(([a, d]) => [a, 'x', '', d])]);
+  const linhas = [2, 3, 4, 5, 6, 7, 8].map((l) => l + ',4');
+  const a = print(), ra = rodar(MENSAGENS, a, 'conferirBanners = function () { throw new Error("banners"); };'), antes = JSON.stringify(a.dados);
+  ra.ctx.onOpen();
+  assert.deepEqual(Object.keys(a.caixas), linhas); assert.equal(JSON.stringify(a.dados), antes);
+  for (const m of ra.menus) assert.equal(typeof ra.ctx[m], 'function', m);
+  const b = print(), rb = rodar(MENSAGENS, b); assert.ok(ra.menus.includes('colocarCaixasDoStatus')); rb.ctx.colocarCaixasDoStatus();
+  assert.deepEqual(Object.keys(b.caixas), linhas); assert.match(rb.avisos[0], /Pronto: 7 linhas/);
+  const abrir = MENSAGENS.slice(MENSAGENS.indexOf('function onOpen'), MENSAGENS.indexOf('function colocarCaixasDoStatus'));
+  assert.ok(abrir.indexOf('caixasDaPrimeiraAba_()') < abrir.indexOf('conferirBanners(); }'), 'as caixas vêm antes: abrir a planilha tem tempo contado no Google');
+});
