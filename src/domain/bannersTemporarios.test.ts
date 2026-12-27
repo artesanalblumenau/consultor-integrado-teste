@@ -109,10 +109,10 @@ test('planilha: "Preparar" cria os 10, os 5 de hoje já com nome, no fim (a 1ª 
   assert.equal(g.abas[0].nome, 'MENSAGENS');
   const l = g.banners().linhas.slice(4, 14);
   assert.deepEqual(puro(l.map((x: any[]) => x[0])), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.ok(l.every((x: any[], i: number) => !!x[1] === i < 5 && x[5] === 'ATIVO' && x[6] === 'Fica o de sempre' && x[8] === (i < 5 ? 'Sem data: fica no ar sempre.' : 'Livre.')));
+  assert.ok(l.every((x: any[], i: number) => !!x[1] === i < 5 && x[5] === 'ATIVO' && x[6] === 'Fica o de sempre' && x[9] === (i < 5 ? 'Sem data: fica no ar sempre.' : 'Livre.')));
   // Sem data = vale a imagem nova; enquanto ela não existe, nada muda (trocas só usa o que está na pasta).
   assert.equal(bannerList(['1.webp', '3.webp']).temporarios, undefined);
-  assert.ok(g.banners().linhas.some((x: any[]) => x[1] === 'Natal' && /Dentro das datas hoje/.test(x[8])), 'banners de data embaixo, só para ver');
+  assert.ok(g.banners().linhas.some((x: any[]) => x[1] === 'Natal' && /Dentro das datas hoje/.test(x[9])), 'banners de data embaixo, só para ver');
 });
 
 test('planilha → site: ele põe as datas (até sem barra) e o lugar 3 troca; "Preparar" de novo não apaga o que ele escreveu', () => {
@@ -146,7 +146,7 @@ test('erro na aba Banners nunca derruba letreiro, frete e temas; mexer na aba Te
   const g = planilha(); g.ctx.prepararAbaBanners();
   g.abas[1].linhas[5][2] = '01/01/2021';
   g.ctx.onEdit({ range: g.abas[1].getRange(6, 5) });
-  assert.ok(!g.banners().linhas.some((x: any[]) => /Dentro das datas hoje/.test(x[8])));
+  assert.ok(!g.banners().linhas.some((x: any[]) => /Dentro das datas hoje/.test(x[9])));
   g.banners().getRange = () => { throw new Error('defeito'); };
   const r = g.ctx.doGet();
   assert.equal(r.letreiro, 'Olá'); assert.ok(r.temas); assert.equal(r.banners, undefined);
@@ -197,18 +197,18 @@ test('ADM AB: menu 9 manda o banner com data para o arquivo certo, sem tocar no 
 test('aba Banners: segundos para todos (H1) e por banner (coluna H); "Preparar" guarda o que ele escolheu (Luciano 26/12)', () => {
   const g = planilha(); g.ctx.prepararAbaBanners();
   const a = g.banners(), l = a.linhas, por = () => puro(g.ctx.doGet().banners).filter((x: any) => x.segundos).map((x: any) => [x.lugar, x.segundos]);
-  assert.deepEqual([l[0][5], l[0][7], l[2][7], l[2][8], g.ctx.doGet().bannerSegundos], ['Segundos de cada banner', 6, 'Segundos', 'Aviso', 6]);
+  assert.deepEqual([l[0][5], l[0][7], l[2][7], l[2][9], g.ctx.doGet().bannerSegundos], ['Segundos de cada banner', 6, 'Segundos', 'Aviso', 6]);
   assert.deepEqual(por(), [], 'em branco = o de cima');
   l[0][7] = 8; l[5][7] = 10; l[7][7] = '7,5'; l[8][7] = 90;
   g.ctx.onEdit({ range: a.getRange(1, 8) });
-  assert.match(l[0][8], /cada banner fica 8 segundos/);
-  assert.match(l[8][8], /Segundos: escreva de 3 a 20/); assert.doesNotMatch(l[5][8], /Segundos/);
+  assert.match(l[0][9], /cada banner fica 8 segundos/);
+  assert.match(l[8][9], /Segundos: escreva de 3 a 20/); assert.doesNotMatch(l[5][9], /Segundos/);
   for (let i = 0; i < 2; i++) { assert.deepEqual([g.ctx.doGet().bannerSegundos, por()], [8, [[2, 10], [4, 7.5]]]); g.ctx.prepararAbaBanners(); }
   l[0][7] = 90; g.ctx.conferirBanners();
-  assert.match(l[0][8], /de 3 a 20.*usa 6 segundos/); assert.equal(g.ctx.doGet().bannerSegundos, undefined);
+  assert.match(l[0][9], /de 3 a 20.*usa 6 segundos/); assert.equal(g.ctx.doGet().bannerSegundos, undefined);
 });
 
-test('aba de 25/12 (Aviso na coluna H): antes de "Preparar" nada quebra; depois o Aviso vai para a I e o que ele escreveu fica', () => {
+test('aba de 25/12 (Aviso na coluna H): antes de "Preparar" nada quebra; depois o Aviso vai para a J e o que ele escreveu fica', () => {
   const g = planilha(); g.ctx.prepararAbaBanners();
   const a = g.banners(); a.linhas.length = 0;
   a.linhas[2] = ['Banner', 'Banner de sempre', 'Banner novo', 'Início', 'Fim', 'Situação', 'Fora das datas', 'Aviso'];
@@ -219,5 +219,23 @@ test('aba de 25/12 (Aviso na coluna H): antes de "Preparar" nada quebra; depois 
   g.ctx.prepararAbaBanners();
   assert.deepEqual(puro(a.linhas[9].slice(1, 8)), ['Nome 6', 'Feliz 2027', '01/01/2027', '08/01/2027', 'ATIVO', 'Não aparece', '']);
   assert.ok(a.linhas.slice(4).every((l: any[]) => !l[7]), 'nenhum aviso velho sobra na coluna dos segundos');
-  assert.match(a.linhas[4][8], /Sem data/);
+  assert.match(a.linhas[4][9], /Sem data/);
+});
+
+test('aba Banners: coluna I "Posição"; "Preparar" cria a coluna na aba de 26/12 sem perder nada e guarda o que ele escreveu', () => {
+  const g = planilha(); g.ctx.prepararAbaBanners();
+  const a = g.banners(), l = a.linhas;
+  assert.deepEqual(puro(l[2].slice(7)), ['Segundos', 'Posição', 'Aviso']);
+  // a aba como está hoje (Aviso na I), com os segundos dele
+  for (const x of l) if (x) x.splice(8, 1);
+  l[6][2] = 'Consultor'; l[6][7] = 8; l[9][3] = '01/01/2027'; l[9][4] = '08/01/2027';
+  g.ctx.conferirBanners();
+  assert.match(l[4][8], /Sem data/); assert.ok(g.ctx.doGet().banners.every((b: any) => b.posicao === undefined));
+  g.ctx.prepararAbaBanners();
+  assert.deepEqual([l[2][8], l[4][8], l[6][2], l[6][7], l[9][3]], ['Posição', '', 'Consultor', 8, '01/01/2027']);
+  l[6][8] = 1;
+  g.ctx.onEdit({ range: a.getRange(7, 9) });
+  assert.match(l[6][9], /Posição 1 no site \(o primeiro\)/);
+  for (let i = 0; i < 2; i++) { assert.deepEqual(puro(g.ctx.doGet().banners).filter((b: any) => b.posicao).map((b: any) => [b.lugar, b.posicao, b.segundos]), [[3, 1, 8]]); g.ctx.prepararAbaBanners(); }
+  assert.ok(l.slice(15).every((x: any[]) => !x?.[8]), 'embaixo, nos banners de data, a coluna fica vazia');
 });

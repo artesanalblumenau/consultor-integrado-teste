@@ -19,7 +19,7 @@ test('site: usa os segundos da planilha; sem número, fora de 3 a 20 ou planilha
   for (const [v, certo] of [[8, 8], [3, 3], [20, 20], ['7.5', 7.5], [2, 6], [21, 6], [0, 6], ['', 6], ['x', 6], [undefined, 6], [null, 6]] as [unknown, number][])
     assert.equal(await segundosNoSite({ temas: [], bannerSegundos: v }), certo, String(v));
   assert.match(html, /timer = null, segundos = 6, segundosDoLugar = \{\};/);
-  assert.match(html, /setTimeout\(\(\)=>\{show\(active\+1\);start\(\);\},segundosDe\(slides\[active\]\)\*1000\)/);
+  assert.match(html, /setTimeout\(\(\)=>\{show\(irAoPrimeiro&&active\?0:active\+1\);irAoPrimeiro=false;start\(\);\},segundosDe\(slides\[active\]\)\*1000\)/);
   assert.match(bloco('ab-banners-programados'), /abBannerTempo\(window\.abTemas\.segundosDosBanners\(\), window\.abTemas\.segundosPorBanner\(\)\)/);
 });
 

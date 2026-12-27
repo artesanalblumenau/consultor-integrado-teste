@@ -1087,8 +1087,25 @@
       /* Lista escrita na publicação (Luciano 26/12): número com banner novo não vem na página, entra já com o certo; ?v= = nunca a imagem antiga guardada. */
       const daPublicacao = window.abListaDosBanners || {};
       const arquivoDoBanner = nome => '/site/banners/' + encodeURIComponent(nome) + ((daPublicacao.v || {})[nome] ? '?v=' + daPublicacao.v[nome] : '');
-      /* O banner 1 está para entrar: espera por ele (até 4 s) em vez de começar pelo 2. */
-      let esperandoPrimeiro = !!((daPublicacao.temporarios || {})[1]);
+      const ordemDe = slide => Number(slide.dataset.ordem || Number(slide.dataset.slide) + 1);
+      /* Coluna "Posição" da aba Banners (Luciano 26/12): quem tem posição vai para aquele lugar e os outros andam uma casa, na
+         sequência do número. Posição repetida: o número menor vem antes. Banner de data (ordem 100+) continua depois de todos. */
+      /*ab-banner-ordem:inicio*/
+      function abBannerOrdenar(numeros, posicoes){
+        const porNumero = (a,b) => a - b, saida = numeros.filter(n => n < 100 && !posicoes[n]).sort(porNumero);
+        let ultimo = -1;
+        numeros.filter(n => n < 100 && posicoes[n]).sort((a,b) => posicoes[a] - posicoes[b] || a - b).forEach(n => {
+          const i = Math.min(saida.length, Math.max(posicoes[n] - 1, ultimo + 1));
+          saida.splice(i, 0, n); ultimo = i;
+        });
+        return saida.concat(numeros.filter(n => n >= 100).sort(porNumero));
+      }
+      /*ab-banner-ordem:fim*/
+      /* A última ordem vista neste aparelho: quem volta ao site já começa pelo banner certo. */
+      let posicoes = {}, primeiroDaVez = 1, irAoPrimeiro = false;
+      try { const g = JSON.parse(window.localStorage.getItem('abBannersOrdem') || 'null'); if (g && g.primeiro) { posicoes = g.posicoes || {}; primeiroDaVez = g.primeiro; } } catch (e) { /* sem armazenamento: ordem do número */ }
+      /* O primeiro da fila está para entrar: espera por ele (até 4 s) em vez de começar pelo seguinte. */
+      let esperandoPrimeiro = !!((daPublicacao.temporarios || {})[primeiroDaVez]);
       if (window.matchMedia('(max-width: 768px)').matches) {
         root.querySelectorAll('.ab-banner-file').forEach(img => { img.loading = 'eager'; });
       }
@@ -1117,6 +1134,7 @@
         if (dot) dot.remove();
         if (active > i || active >= slides.length) active = Math.max(0, active - 1);
         if (wasActive || slides.length) show(active);
+        arrumarOrdem();
       }
       function abBannerFailed(img){
         const slide = img.closest('.ab-banner-slide');
@@ -1162,9 +1180,36 @@
       }
       function stop(){if(timer){clearTimeout(timer);timer=null;}}
       function segundosDe(slide){ return segundosDoLugar[slide.dataset.ordem || Number(slide.dataset.slide) + 1] || segundos; }
-      function start(){stop();if(slides.length>1 && !lightboxOpen && !esperandoPrimeiro)timer=setTimeout(()=>{show(active+1);start();},segundosDe(slides[active])*1000);}
+      function start(){stop();if(slides.length>1 && !lightboxOpen && !esperandoPrimeiro)timer=setTimeout(()=>{show(irAoPrimeiro&&active?0:active+1);irAoPrimeiro=false;start();},segundosDe(slides[active])*1000);}
       window.abBannerPrimeiro = function(){ if (!esperandoPrimeiro) return; esperandoPrimeiro = false; show(0); start(); };
       if (esperandoPrimeiro) setTimeout(function semPrimeiro(){ if (!slides.length) setTimeout(semPrimeiro, 500); else window.abBannerPrimeiro(); }, 4000);
+      function arrumarOrdem(){
+        if (!Object.keys(posicoes).length && !ordemMudou) return;
+        const atual = slides[active], numeros = abBannerOrdenar(slides.map(ordemDe), posicoes);
+        if (numeros.every((n,i) => n === ordemDe(slides[i]))) return;
+        const pares = numeros.map(n => { const i = slides.findIndex(s => ordemDe(s) === n); return [slides.splice(i,1)[0], dots.splice(i,1)[0]]; });
+        const meio = pares.findIndex(p => p[0] === atual);
+        /* o que está na tela não sai do lugar (senão pisca): os outros é que mudam em volta dele */
+        pares.forEach((p,i) => { slides.push(p[0]); dots.push(p[1]); if (i < meio) pista.insertBefore(p[0], atual); else if (i > meio) pista.appendChild(p[0]); if (p[1]) bolinhas.appendChild(p[1]); });
+        show(Math.max(0, meio));
+      }
+      let ordemMudou = false;
+      window.abBannerOrdem = function(novas){
+        novas = novas || {};
+        const mudou = JSON.stringify(novas) !== JSON.stringify(posicoes);
+        posicoes = novas;
+        if (!mudou) return;
+        ordemMudou = true;
+        arrumarOrdem();
+        /* 1ª visita: o que já está na tela fica o tempo dele e, em seguida, vem o escolhido para ser o primeiro. */
+        if (!esperandoPrimeiro && !mexeu && Object.keys(posicoes).length) irAoPrimeiro = true;
+      };
+      /* Guarda quem é o primeiro de hoje, para a próxima visita. */
+      window.abBannerGuardarOrdem = function(){
+        try { if (slides.length) window.localStorage.setItem('abBannersOrdem', JSON.stringify({ posicoes: posicoes, primeiro: ordemDe(slides[0]) })); } catch (e) { /* sem armazenamento */ }
+      };
+      let mexeu = false;
+      const pessoaMexeu = () => { mexeu = true; irAoPrimeiro = false; };
       window.abBannerTempo = function(todos, porLugar){ if (todos >= 3 && todos <= 20) segundos = todos; segundosDoLugar = porLugar || {}; if (timer) start(); };
       /* No celular, toque no banner ativo para ampliar. O desktop permanece inalterado. */
       const mobileBannerZoom = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
@@ -1219,13 +1264,12 @@
         };
         slides.forEach(prepararToque);
       }
-      root.querySelector('.ab-carousel-prev').addEventListener('click',()=>{show(active-1);start();});
-      root.querySelector('.ab-carousel-next').addEventListener('click',()=>{show(active+1);start();});
-      const prepararBolinha = dot=>dot.addEventListener('click',()=>{show(dots.indexOf(dot));start();});
+      root.querySelector('.ab-carousel-prev').addEventListener('click',()=>{pessoaMexeu();show(active-1);start();});
+      root.querySelector('.ab-carousel-next').addEventListener('click',()=>{pessoaMexeu();show(active+1);start();});
+      const prepararBolinha = dot=>dot.addEventListener('click',()=>{pessoaMexeu();show(dots.indexOf(dot));start();});
       dots.forEach(prepararBolinha);
       /* Banner a mais (6º a 10º ou de uma data): só entra depois que a imagem abriu, então nunca fica em branco.
          Quem chama é o bloco ab-banners-programados. b = { ordem, pc, celular, alt }. */
-      const ordemDe = slide => Number(slide.dataset.ordem || Number(slide.dataset.slide) + 1);
       window.abBannerAdicionar = async function(b){
         if (!(await abBannerProbe(arquivoDoBanner(bannerMobileQuery.matches ? b.celular : b.pc)))) return false;
         const slide = document.createElement('div');
@@ -1256,6 +1300,7 @@
         prepararToque(slide);
         prepararBolinha(dot);
         show(Math.max(0, slides.indexOf(atual)));
+        arrumarOrdem();
         if (slides.length === 2 && !document.hidden) start(); // o carrossel só anda a partir do 2º
         return true;
       };
@@ -1280,7 +1325,7 @@
       root.addEventListener('mouseenter',stop);root.addEventListener('mouseleave',start);
       root.addEventListener('focusin',stop);root.addEventListener('focusout',start);
       document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
-      show(0);start();
+      arrumarOrdem();show(0);start();
     })();
   </script>
 
@@ -4539,6 +4584,16 @@
     }).map(function (b) { return Number(b.lugar); });
   }
 
+  /* Coluna "Posição" da aba Banners (Luciano 26/12): { 3: 1 } = o banner 3 é o primeiro. Em branco ou errado = segue a ordem do número. */
+  function posicoesDosBanners(dados) {
+    var p = {};
+    (dados && Array.isArray(dados.banners) ? dados.banners : []).forEach(function (b) {
+      var n = Number(b && b.posicao);
+      if (b && b.lugar >= 1 && b.lugar <= 10 && n >= 1 && n <= 10 && n % 1 === 0) p[b.lugar] = n;
+    });
+    return p;
+  }
+
   /* ---------- leitura guardada neste aparelho ---------- */
   function guardar(dados) {
     try {
@@ -4595,7 +4650,7 @@
   try { corNoLink = nomeDaCor(new URLSearchParams(window.location.search).get("cor")); } catch (e) { corNoLink = ""; }
 
   /* ---------- decisão uma vez por página ---------- */
-  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], vaziosDeHoje = [], segundosDosBanners = 6, segundosPorBanner = {}, semPlanilha = false, temasLidos = [], corDoLivre = "", corEscolhida = "";
+  var resultado = null, esperando = [], enfeitesLidos = {}, datasDeHoje = [], lugaresDeHoje = [], vaziosDeHoje = [], posicoesDeHoje = {}, segundosDosBanners = 6, segundosPorBanner = {}, semPlanilha = false, temasLidos = [], corDoLivre = "", corEscolhida = "";
   function fechar(dados) {
     if (resultado) return;
     temasLidos = dados && Array.isArray(dados.temas) ? dados.temas : [];
@@ -4612,6 +4667,7 @@
     lugaresDeHoje = lugaresTemporarios(dados, new Date(), previa);
     vaziosDeHoje = lugaresVazios(dados, new Date(), previa);
     semPlanilha = !(dados && Array.isArray(dados.banners));
+    posicoesDeHoje = posicoesDosBanners(dados);
     var seg = Number(dados && dados.bannerSegundos);
     segundosDosBanners = seg >= 3 && seg <= 20 ? seg : 6;
     (semPlanilha ? [] : dados.banners).forEach(function (b) {
@@ -4671,6 +4727,8 @@
     lugaresDeHoje: function () { return lugaresDeHoje.slice(); },
     lugaresVazios: lugaresVazios,
     vaziosDeHoje: function () { return vaziosDeHoje.slice(); },
+    posicoesDosBanners: posicoesDosBanners,
+    posicoesDeHoje: function () { return posicoesDeHoje; },
     decidiuSemPlanilha: function () { return semPlanilha; },
     segundosDosBanners: function () { return segundosDosBanners; },
     segundosPorBanner: function () { return segundosPorBanner; },
@@ -4783,10 +4841,11 @@
       });
     }));
   }
-  function pronto() { if (window.abBannerPrimeiro) window.abBannerPrimeiro(); }
+  function pronto() { if (window.abBannerPrimeiro) window.abBannerPrimeiro(); if (window.abBannerGuardarOrdem) window.abBannerGuardarOrdem(); }
   function entrarAtrasados() {
     if (!listaLida || !planilhaTarde || resolvido) return;
     resolvido = true;
+    if (window.abBannerOrdem) window.abBannerOrdem(window.abTemas.posicoesDosBanners(planilhaTarde));
     var hoje = new Date(), lugares = window.abTemas.lugaresTemporarios(planilhaTarde, hoje, false), jaForam = window.abTemas.lugaresDeHoje();
     Promise.all([porNovos(atrasados(listaLida, lugares).filter(function (b) { return jaForam.indexOf(b.ordem) < 0; })),
       adicionarTodos(esperados(listaLida, lugares, window.abTemas.lugaresVazios(planilhaTarde, hoje, false)))]).then(pronto, pronto);
@@ -4798,6 +4857,7 @@
   });
   window.abTemas.quandoDecidir(function () {
     if (window.abBannerTempo) window.abBannerTempo(window.abTemas.segundosDosBanners(), window.abTemas.segundosPorBanner());
+    if (window.abBannerOrdem && !window.abTemas.decidiuSemPlanilha()) window.abBannerOrdem(window.abTemas.posicoesDeHoje());
     window.abTemas.vaziosDeHoje().forEach(function (n) { window.abBannerTirar(n); });
     (window.abListaDosBanners ? Promise.resolve(window.abListaDosBanners) : fetch("/site/banners/lista.json", { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("lista"); return r.json(); }))
@@ -4820,8 +4880,9 @@
           return;
         }
         resolvido = true;
-        adicionarTodos(outros);
+        var entrando = adicionarTodos(outros);
         Promise.all([porNovos(comData), adicionarTodos(esperados(lista, lugares, vazios))]).then(pronto, pronto);
+        entrando.then(function () { if (window.abBannerGuardarOrdem) window.abBannerGuardarOrdem(); });
       })
       .catch(function () { pronto(); /* sem a lista: ficam só os banners de sempre */ });
   });
