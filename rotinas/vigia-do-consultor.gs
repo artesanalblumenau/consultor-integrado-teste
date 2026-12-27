@@ -59,6 +59,14 @@ function testarAgora() {
   console.log(JSON.stringify(resultado));
 }
 
+/** Para ver como chega o aviso da chave do frete: manda um e-mail de EXEMPLO. Não quer dizer que ela esteja vencendo. */
+function verExemploDoAviso() {
+  const resultado = conferirConsultor_();
+  resultado.problemas = [];
+  resultado.avisos = [avisoDaChave_({ data: '18/12/2027', faltam: 35 })];
+  enviarEmail_(resultado, 'EXEMPLO: ');
+}
+
 function conferirConsultor_() {
   const sessao = 'vigiagoogle' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
   const r = {};
@@ -114,7 +122,7 @@ function avaliar_(r, desligado) {
   }
   const c = r.chave;
   if (c && c.faltam < 0) problemas.push('A chave do frete (Melhor Envio) VENCEU em ' + c.data + '. Gere uma nova e troque na Cloudflare; o passo a passo está no manual, "Trocar a chave do frete".');
-  else if (c && (c.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(c.faltam) >= 0)) avisos.push('A chave do frete (Melhor Envio) vence em ' + c.data + (c.faltam ? ', faltam ' + c.faltam + ' dia(s)' : ', é HOJE') + '. Gere uma nova e troque na Cloudflare antes disso; o passo a passo está no manual, "Trocar a chave do frete".');
+  else if (c && (c.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(c.faltam) >= 0)) avisos.push(avisoDaChave_(c));
   if (desligado) {
     avisos.push('O consultor está DESLIGADO (pela planilha MENSAGENS DO SITE ou pela Cloudflare). Se não foi você, confira.');
     return { problemas: problemas, avisos: avisos };
@@ -133,6 +141,47 @@ function avaliar_(r, desligado) {
   const precoTexto = (r.preco && r.preco.body && r.preco.body.replyText) || '';
   if (!r.preco || r.preco.status !== 200 || precoTexto.indexOf('R$') === -1) problemas.push('A pergunta "quanto custa o ABM060?" não trouxe o preço.');
   return { problemas: problemas, avisos: avisos };
+}
+
+function avisoDaChave_(c) {
+  return 'A chave do frete (Melhor Envio) vence em ' + c.data + (c.faltam ? ', faltam ' + c.faltam + ' dia(s)' : ', é HOJE') + '. Gere uma nova e troque na Cloudflare antes disso; o passo a passo está no manual, "Trocar a chave do frete".';
+}
+
+/** O assunto já diz o que é (Luciano 27/12: "senão eu vou achar que é mais um e-mail comum"). O mais importante primeiro. */
+function assunto_(resultado) {
+  const todos = resultado.problemas.concat(resultado.avisos);
+  if (!todos.length) return '✅ Vigia do Consultor AB: tudo certo';
+  const nomes = [
+    [/VENCEU em ([\d/]+)/, function (m) { return 'CHAVE DO FRETE VENCEU em ' + m[1]; }],
+    [/vence em ([\d/]+), é HOJE/, function () { return 'CHAVE DO FRETE VENCE HOJE'; }],
+    [/vence em ([\d/]+), faltam (\d+)/, function (m) { return 'CHAVE DO FRETE VENCE EM ' + m[2] + (m[2] === '1' ? ' DIA' : ' DIAS') + ' (' + m[1] + ')'; }],
+    [/recusou a chave/, function () { return 'O FRETE PAROU: chave recusada'; }],
+    [/página do site não abriu|está vivo/, function () { return 'O SITE NÃO ABRIU'; }],
+    [/catálogo não carregou/, function () { return 'OS PERFUMES NÃO CARREGARAM'; }],
+    [/planilha (.+?) não está mandando/, function (m) { return 'PLANILHA COM PROBLEMA: ' + m[1]; }],
+    [/FRETE está ligado, mas não calculou/, function () { return 'O FRETE NÃO CALCULOU'; }],
+    [/FRETE está desligado/, function () { return 'O FRETE ESTÁ DESLIGADO'; }],
+    [/consultor está DESLIGADO/, function () { return 'O CONSULTOR ESTÁ DESLIGADO'; }],
+    [/cota grátis/, function () { return 'A COTA DO GOOGLE ACABOU'; }],
+    [/chat|preço|plano C/, function () { return 'O CONSULTOR (chat) RESPONDEU ERRADO OU DEMOROU'; }],
+    [/catálogo carregou só/, function () { return 'POUCOS PERFUMES NO SITE'; }],
+  ];
+  let nome = 'encontrou problema';
+  for (let i = 0; i < nomes.length; i++) {
+    const m = todos.map(function (t) { return t.match(nomes[i][0]); }).filter(Boolean)[0];
+    if (m) { nome = nomes[i][1](m); break; }
+  }
+  return (resultado.problemas.length ? '🔴 ' : '⚠️ ') + nome + (todos.length > 1 ? ' e mais ' + (todos.length - 1) : '') + ' - Vigia do Consultor AB';
+}
+
+/** O mesmo texto, com o que ele precisa ver num quadro vermelho no alto. */
+function emHtml_(resultado, texto) {
+  const limpo = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  const todos = resultado.problemas.concat(resultado.avisos);
+  const quadro = !todos.length ? '' : '<div style="border:3px solid #c62828;background:#fdecea;padding:14px 18px;margin:0 0 18px">' +
+    '<p style="margin:0 0 8px;color:#c62828;font-size:20px;font-weight:bold">ATENÇÃO, LUCIANO</p>' +
+    todos.map(function (t) { return '<p style="margin:8px 0;color:#c62828;font-size:16px;font-weight:bold">' + limpo(t) + '</p>'; }).join('') + '</div>';
+  return '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">' + quadro + limpo(texto).replace(/\n/g, '<br>') + '</div>';
 }
 
 /** Lê cada planilha como o site lê. Falhou → espera e tenta mais duas vezes, porque o Google às vezes demora. */
@@ -205,12 +254,10 @@ function chamar_(caminho, opcoes) {
   }
 }
 
-function enviarEmail_(resultado) {
+function enviarEmail_(resultado, antes) {
   const para = EMAIL_AVISO || Session.getEffectiveUser().getEmail();
   const ok = resultado.problemas.length === 0;
-  const assunto = ok
-    ? (resultado.avisos.length ? '⚠️ Vigia do Consultor AB: aviso' : '✅ Vigia do Consultor AB: tudo certo')
-    : '❌ Vigia do Consultor AB: encontrou problema';
+  const assunto = (antes || '') + assunto_(resultado);
   const linhas = ['Conferência de ' + resultado.quando, ''];
   if (resultado.problemas.length) {
     linhas.push('PROBLEMAS:');
@@ -240,5 +287,6 @@ function enviarEmail_(resultado) {
   linhas.push('- Pergunta "quanto custa o ABM060?": ' + d.respostaDoPreco);
   linhas.push('');
   linhas.push('Site: ' + SITE);
-  MailApp.sendEmail(para, assunto, linhas.join('\n'));
+  const texto = linhas.join('\n');
+  MailApp.sendEmail(para, assunto, texto, { htmlBody: emHtml_(resultado, texto) });
 }
