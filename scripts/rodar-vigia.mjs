@@ -1,0 +1,5 @@
+// Roda o Vigia novo contra o site de verdade, com Google de mentira (nao manda e-mail; mostra o texto).
+import fs from 'node:fs';import vm from 'node:vm';import{spawnSync}from'node:child_process';
+const ctx={console:{log(){}},Session:{getEffectiveUser:()=>({getEmail:()=>'x'})},MailApp:{sendEmail:(a,b,c)=>console.log('L23 '+(b+'\n'+c).replace(/\n/g,'\nL23 '))},Utilities:{sleep:ms=>spawnSync('sleep',[String(ms/1000)]),formatDate:(d,t,m)=>m==='yyyy-MM-dd'?new Date(d-3*3600e3).toISOString().slice(0,10):'agora'},
+UrlFetchApp:{fetch:(u,o={})=>{const a=['-sL','--max-time','60','-w','\n%{http_code}',u];if(o.payload)a.push('--post302','-H','Content-Type: application/json','-H','X-AB-Session-ID: '+o.headers['X-AB-Session-ID'],'-d',o.payload);const r=spawnSync('curl',a,{encoding:'utf8',maxBuffer:5e7}),i=r.stdout.lastIndexOf('\n');return{getResponseCode:()=>Number(r.stdout.slice(i+1)),getContentText:()=>r.stdout.slice(0,i)}}}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('scripts/vigia.gs.txt','utf8'),ctx);ctx.testarAgora();
