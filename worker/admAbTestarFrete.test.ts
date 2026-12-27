@@ -90,3 +90,13 @@ test('menu 17: planilha ou site fora do ar, peso vazio e quantidade sem caixa', 
   assert.match(rodar({ planilha: [200, { ...BOA, fretePesos: { 60: '0,15', 100: '', caixa: '0,47' } }] }).texto, /⚠️ Atenção \| Vazio ou errado: Frete peso 100 ml/);
   const r = rodar({ status: [200, { ativo: true, frascos: [1, 2] }] }); assert.match(r.texto, /Com 4 frascos o site manda para o WhatsApp/); assert.equal(r.pedidos.filter((u) => /\/api\/frete\?/.test(u)).length, 3);
 });
+
+test('menu 17: transportadora A MAIS é problema, com o nome dela; e cada pedido diz quantas vieram (Luciano 27/12: "são 5, se vier mais já vai ser errado")', () => {
+  assert.match(rodar().texto, /Vieram 5 das 5 que você escolheu: Loggi Express/); assert.match(rodar().texto, /Todas as 5 que você escolheu apareceram, e nenhuma a mais/);
+  const r = rodar({ frete: (_u, n) => [200, { opcoes: n === 1 ? [...CINCO, op('Loggi', 'Coleta', 40)] : CINCO }] });
+  assert.match(r.aviso, /^❌/); assert.match(r.texto, /São Paulo[^\n]*❌ Problema \| Vieram 5 das 5 que você escolheu e MAIS 1/);
+  assert.match(r.texto, /Transportadoras a mais \| ❌ Problema \| [^\n]*Loggi Coleta\./); assert.doesNotMatch(r.texto, /nenhuma a mais/);
+  // ele mudou a lista na planilha para 2: as outras 3 passam a ser "a mais"
+  assert.match(rodar({ planilha: [200, { ...BOA, freteServicos: 'PAC, SEDEX' }] }).texto, /Vieram 2 das 2 que você escolheu e MAIS 3/);
+  assert.match(rodar({ frete: [200, { opcoes: CINCO.slice(0, 4) }] }).texto, /Vieram 4 das 5/);
+});
