@@ -838,7 +838,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 
 <h3 id="parte-10-8">O que roda sozinho, sem voc&#234; fazer nada</h3>
 <ul>
-<li><b>Todo dia:</b> o rob&#244; das notas procura nota nova, e o Vigia confere o site, <b>cada planilha</b> e se o <b>frete</b> est&#225; ligado. S&#243; mandam e-mail se tiver algo para voc&#234; ver.</li>
+<li><b>Todo dia:</b> o rob&#244; das notas procura nota nova, e o Vigia confere o site, <b>cada planilha</b> e se o <b>frete</b> est&#225; ligado e calculando de verdade. Ele tamb&#233;m avisa quando a chave do Melhor Envio est&#225; para vencer (faltando 35, 30, 15 e 7 dias, e todo dia nos 3 &#250;ltimos). S&#243; mandam e-mail se tiver algo para voc&#234; ver.</li>
 <li><b>Toda segunda de madrugada:</b> a c&#243;pia da PEFUMES, a c&#243;pia das outras planilhas, a confer&#234;ncia dos perfumes e a procura por IA nova no Google, se as rotinas de segunda-feira estiverem ligadas.</li>
 <li><b>Nas datas da aba Temas:</b> o tema e o banner daquela data entram e saem.</li>
 <li><b>Conversas com mais de 90 dias</b> s&#227;o apagadas.</li>
@@ -891,7 +891,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 </ul>
 <h3 id="parte-12-1">Trocar a chave do frete (Melhor Envio): uma vez por ano</h3>
 <p><b>Para que serve:</b> a chave (token) do Melhor Envio tem validade. A atual, "Artesanal Blumenau Site", vale at&#233; <b>18/12/2027</b>. Se vencer, o frete para de calcular e o cliente v&#234; "Consulte o frete pelo WhatsApp". O resto do site continua normal.</p>
-<p><b>Quando:</b> uns 15 dias antes de vencer.</p>
+<p><b>Quando:</b> assim que chegar o e-mail do Vigia. O primeiro vem 35 dias antes de vencer.</p>
 <ol>
 <li><b>Melhor Envio</b>, tela dos Tokens: <b>Gerar novo token</b>. Marque s&#243; a permiss&#227;o de cota&#231;&#227;o (shipping-calculate) e copie o c&#243;digo.</li>
 <li><b>Cloudflare</b>, Worker <b>catalogo</b>, <b>Settings</b>, Variables and Secrets, linha <b>MELHOR_ENVIO_TOKEN</b>: l&#225;pis, <b>Rotate</b>, cole o c&#243;digo e clique em <b>Deploy</b>.</li>
@@ -945,7 +945,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 <tr><td><b>Enquete</b></td><td>Entrega a pergunta ao site e conta os votos.</td></tr>
 <tr><td><b>ADM AB</b></td><td>Faz os menus do painel. O site n&#227;o depende dele.</td></tr>
 </table>
-<p><b>Fora das planilhas</b> (em script.google.com, na conta da Artesanal): <b>Rotinas de Notas</b>, que avisa nota nova, e <b>Vigia do Consultor</b>, que manda e-mail quando uma planilha para de mandar os dados, o frete desliga ou o consultor falha. Para testar na hora: abra o projeto, escolha <b>testarAgora</b> e clique em Executar. Chega um e-mail com o resultado.</p>
+<p><b>Fora das planilhas</b> (em script.google.com, na conta da Artesanal): <b>Rotinas de Notas</b>, que avisa nota nova, e <b>Vigia do Consultor</b>, que manda e-mail quando uma planilha para de mandar os dados, o frete desliga ou para de calcular, a chave do Melhor Envio est&#225; para vencer ou o consultor falha. Para testar na hora: abra o projeto, escolha <b>testarAgora</b> e clique em Executar. Chega um e-mail com o resultado.</p>
 <div class="dica"><b>N&#227;o mude o nome das abas.</b> O site acha cada aba pelo nome (na P&#225;gina1, pelo que est&#225; escrito nela). Mudar a ordem das abas pode.</div>
 <div class="dica"><b>Perdeu um c&#243;digo?</b> Existe uma c&#243;pia de cada um no GitHub. Pe&#231;a ao Claude o c&#243;digo inteiro, dizendo o nome da planilha.</div>
 
