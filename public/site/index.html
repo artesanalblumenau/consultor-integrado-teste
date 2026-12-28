@@ -1079,51 +1079,6 @@
       #perfumesListContainer .mobile-card-image-balance .text-xs,
       #perfumesListContainer .mobile-card-image-balance .text-sm { overflow-wrap: break-word !important; word-break: normal !important; }
     }
-    /* Santal 33 (ABU023): iguala o tamanho visual e o centro do frasco
-       ao Royal Amber, sem alterar a moldura do cartão. */
-    #perfumesListContainer .perfume-image-trigger.ab-santal33 img {
-      transform: translateY(-35px) scale(1.49);
-      transform-origin: center center;
-    }
-    @media (max-width: 639px) {
-      #perfumesListContainer .perfume-image-trigger.ab-santal33 img {
-        transform: translateY(-25px) scale(1.49);
-      }
-    }
-    /* Pomegranate Noir (ABU001): aumenta apenas o frasco,
-       aproximando sua presença visual do Royal Amber e do Santal 33.
-       A moldura permanece com as dimensões originais. */
-    #perfumesListContainer .perfume-image-trigger.ab-pomegranate-noir img {
-      transform: scale(1.28);
-      transform-origin: center center;
-    }
-    @media (max-width: 639px) {
-      #perfumesListContainer .perfume-image-trigger.ab-pomegranate-noir img {
-        transform: scale(1.28);
-      }
-    }
-    /* Kalemat (ABU020): amplia somente o frasco para aproximá-lo
-       da presença visual dos perfumes vizinhos. A moldura não muda. */
-    #perfumesListContainer .perfume-image-trigger.ab-kalemat img {
-      transform: scale(1.36);
-      transform-origin: center center;
-    }
-    @media (max-width: 639px) {
-      #perfumesListContainer .perfume-image-trigger.ab-kalemat img {
-        transform: scale(1.36);
-      }
-    }
-    /* Hacivat (ABU016): aumenta somente o frasco, mantendo
-       a moldura e o enquadramento do cartão inalterados. */
-    #perfumesListContainer .perfume-image-trigger.ab-hacivat img {
-      transform: scale(1.25);
-      transform-origin: center center;
-    }
-    @media (max-width: 639px) {
-      #perfumesListContainer .perfume-image-trigger.ab-hacivat img {
-        transform: scale(1.25);
-      }
-    }
     .search-match { background: #d6ad45; color: #111827; font-weight: 700; border-radius: 3px; padding: 0 2px; }
     /* Foto do perfume fica invisível até carregar de verdade (sem pisca-pisca enquanto procura o arquivo). */
     img[data-image-candidates]{opacity:0;transition:opacity .15s ease}
@@ -3403,7 +3358,7 @@
             <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
               ${getPerfumeImage(p) ? `
                 <div class="shrink-0 flex flex-col items-center gap-1">
-                  <button type="button" class="perfume-image-trigger rounded-xl overflow-hidden border border-brand-border bg-brand-dark/70 hover:border-brand-gold transition focus:outline-none focus:ring-2 focus:ring-brand-gold${String(p.codigo || '').trim().toUpperCase() === 'ABU023' ? ' ab-santal33' : (String(p.codigo || '').trim().toUpperCase() === 'ABU001' ? ' ab-pomegranate-noir' : (String(p.codigo || '').trim().toUpperCase() === 'ABU020' ? ' ab-kalemat' : (String(p.codigo || '').trim().toUpperCase() === 'ABU016' ? ' ab-hacivat' : '')))}" data-image-src="${getPerfumeImage(p)}" data-image-title="${p.inspiracao.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-image-gender="${String(p.genero || '').replace(/"/g, '&quot;')}" data-image-code="${String(p.codigo || '').replace(/"/g, '&quot;')}" data-perfume-index="${allPerfumes.indexOf(p)}" aria-label="Ampliar imagem de ${p.inspiracao.replace(/"/g, '&quot;')} — clique para ampliar">
+                  <button type="button" class="perfume-image-trigger rounded-xl overflow-hidden border border-brand-border bg-brand-dark/70 hover:border-brand-gold transition focus:outline-none focus:ring-2 focus:ring-brand-gold" data-image-src="${getPerfumeImage(p)}" data-image-title="${p.inspiracao.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-image-gender="${String(p.genero || '').replace(/"/g, '&quot;')}" data-image-code="${String(p.codigo || '').replace(/"/g, '&quot;')}" data-perfume-index="${allPerfumes.indexOf(p)}" aria-label="Ampliar imagem de ${p.inspiracao.replace(/"/g, '&quot;')} — clique para ampliar">
                     <img src="${getPerfumeImage(p)}" data-image-candidates="${JSON.stringify(getPerfumeImageCandidates(p)).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-image-candidate-index="0" alt="Frasco do perfume ${p.inspiracao.replace(/"/g, '&quot;')}" loading="lazy" class="w-[76px] h-[92px] sm:w-[88px] sm:h-[104px] object-contain p-1.5" />
                     <span class="ab-reference-label" aria-hidden="true">REFERÊNCIA</span>
                   </button>
