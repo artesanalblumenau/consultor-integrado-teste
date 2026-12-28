@@ -1,7 +1,7 @@
 name: Diagnostico do chat (nao publica nada)
 on:
   push:
-    branches: [simbolos, roteiro, cache]
+    branches: [diagnostico-chat-20261208]
 permissions:
   contents: read
 jobs:
