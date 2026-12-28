@@ -120,7 +120,7 @@ export function StorefrontStage({
           <div className="lg:col-span-6">
             <div className="h-full min-h-[280px] sm:min-h-[360px] rounded-2xl overflow-hidden border border-[#E5E1D8] bg-[#EFECE5]">
               <img
-                src="/src/assets/images/bottle_floral_atelier_1795147861360.jpg"
+                src="/site/imagens/informacoes/frasco-60ml-medidas.webp"
                 alt="Frasco de perfumaria artesanal da Artesanal Blumenau"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
