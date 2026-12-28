@@ -13,11 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/checkout@v4
-        with:
-          ref: fix-carrinho-iphone-20261227
-          path: novo
-      - name: "Conferir as caixas do carrinho (so leitura, nao publica)"
+      - name: "Conferir bolinhas, busca, mascote e chat (so leitura, nao publica)"
         run: |
-          npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium webkit firefox >/dev/null 2>&1
-          node scripts/data-da-lista.mjs; node scripts/caixas-carrinho.mjs
+          npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium webkit >/dev/null 2>&1
+          node scripts/conferir-bolinhas.mjs || true
+          node scripts/roteiro.mjs || true
