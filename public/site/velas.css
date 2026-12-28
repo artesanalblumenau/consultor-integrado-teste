@@ -1,0 +1,37 @@
+/* MENU DE VELAS (Luciano 28/12/2026): planilha VELAS, separada da PEFUMES. Só aparece com B1 = ATIVADO, ou no link ?velas=previa. */
+body.ab-velas-tela.ab-info-view-active #abCartOpen{display:flex!important} /* nas Informações o celular esconde o carrinho; nas velas precisa dele */
+body.ab-velas-tela nav [data-velas-menu]{color:#c9a24a!important}
+body.ab-velas-tela nav #abInfoToggle,body.ab-velas-tela nav #abInfoToggle *{color:#d6d3d1!important}
+.abw-tamanhos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.abw-tamanhos button{border:1px solid #3a3f49;border-radius:999px;padding:8px 16px;background:#141820;color:#d5d1ca;font-size:13px;font-weight:600;cursor:pointer}
+.abw-tamanhos button[aria-pressed="true"]{border-color:#e5bd67;color:#e5bd67}
+.abw-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.abw-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #30343b;border-radius:16px;background:#141820;transition:border-color .2s}
+.abw-card:hover{border-color:rgba(229,189,103,.75)}
+.abw-foto{display:block;width:100%;padding:0;border:0;background:#0d1117;cursor:pointer}
+.abw-foto img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.abw-dados{display:flex;flex:1;flex-direction:column;gap:6px;padding:14px 16px 16px}
+.abw-codigo{font-size:11px;letter-spacing:.06em;color:#a8a29e}
+.abw-nome{font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:700;line-height:1.2;color:#fff}
+.abw-tam{font-size:13px;color:#d5d1ca}
+.abw-preco{margin-top:auto;padding-top:4px;font-size:18px;font-weight:700;color:#e5bd67}
+.abw-botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.abw-botoes a,.abw-botoes button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 6px;border-radius:12px;font-size:11.5px;font-weight:700;letter-spacing:.02em;cursor:pointer}
+.abw-pedir{background:#047857;border:1px solid #047857;color:#fff}
+.abw-add{background:#1b2028;border:1px solid rgba(201,162,74,.6);color:#e5bd67}
+.abw-mais{align-self:flex-start;border:0;background:transparent;padding:4px 0;color:#c9a24a;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.abw-ficha{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.abw-ficha>img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid #30343b}
+.abw-ficha .abw-botoes{max-width:380px;margin-top:14px}
+.abw-texto{color:#d5d1ca;font-size:15px;line-height:1.65;margin:10px 0}
+.abw-notas{margin:14px 0;display:grid;gap:6px;font-size:14.5px;line-height:1.5;color:#d5d1ca}
+.abw-notas strong{color:#e5bd67}
+.abw-uso{margin-top:24px;border:1px solid #30343b;border-radius:16px;background:#141820;padding:4px 20px}
+.abw-uso summary{cursor:pointer;padding:14px 0;color:#f5f1e9;font-weight:600}
+.abw-uso ul{list-style:disc;margin:0 0 16px;padding-left:20px;color:#d5d1ca;font-size:14.5px;line-height:1.65}
+@media (max-width:899px){.abw-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+@media (max-width:639px){
+  .abw-grade{gap:12px}.abw-dados{padding:10px 10px 12px;gap:4px}.abw-nome{font-size:16px}.abw-tam{font-size:12px}.abw-preco{font-size:16px}
+  .abw-grade .abw-botoes{grid-template-columns:1fr}.abw-botoes a,.abw-botoes button{min-height:40px}
+  .abw-ficha{grid-template-columns:minmax(0,1fr);gap:16px}.abw-ficha .abw-botoes{max-width:none}
+}

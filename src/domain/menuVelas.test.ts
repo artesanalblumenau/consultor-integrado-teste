@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+// Luciano 28/12/2026: menu de velas, planilha separada, começa DESATIVADO, com carrinho e WhatsApp.
+const PAGINA = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
+const BLOCO = PAGINA.slice(PAGINA.indexOf('<!--ab-velas:inicio-->'), PAGINA.indexOf('<!--ab-velas:fim-->'));
+
+const JS = fs.readFileSync(new URL('../../public/site/velas.js', import.meta.url), 'utf8');
+
+/** Roda o bloco das velas numa página de mentira. */
+async function abrir(planilha: any, { busca = '', guardada = null as any, hash = '' } = {}) {
+  const classes = new Set<string>(), ouvir: Record<string, any> = {}, loja: Record<string, string> = {}, carrinho: any[] = [];
+  if (guardada) loja.abVelas = JSON.stringify(guardada);
+  const conteudo: any = { innerHTML: '', addEventListener: (_: string, f: any) => { ouvir.clique = f; } }, voltar = { textContent: '' };
+  const document: any = {
+    readyState: 'complete', getElementById: (id: string) => (id === 'abInfoTopicContent' ? conteudo : id === 'abInfoBackText' ? voltar : null),
+    body: { classList: { add: (c: string) => classes.add(c), toggle: (c: string, s: boolean) => (s ? classes.add(c) : classes.delete(c)) } },
+  };
+  const window: any = {
+    abInfoVoltar() { window.closeInfoTopic(); }, closeInfoTopic() { classes.delete('ab-info-view-active'); conteudo.innerHTML = ''; }, openInfoTopic() {}, openInfoHub() {},
+    scrollTo() {}, addEventListener() {}, abAdicionarVela: (v: any) => { carrinho.push(v); return true; }, abWhatsappLoja: () => '5547000000000',
+  };
+  const location = { search: busca, hash, pathname: '/' };
+  new Function('window', 'document', 'location', 'history', 'localStorage', 'fetch', 'setTimeout', JS)(window, document, location, { replaceState() {} },
+    { getItem: (k: string) => loja[k] ?? null, setItem: (k: string, v: string) => { loja[k] = v; } },
+    () => (planilha ? Promise.resolve({ json: () => Promise.resolve(planilha) }) : Promise.reject(new Error('fora'))), () => 0);
+  await new Promise((r) => setTimeout(r, 5));
+  const clicar = (atributo: string, valor: string) => { const b: any = { hasAttribute: (a: string) => a === atributo, getAttribute: () => valor, innerHTML: '' }; ouvir.clique({ target: { closest: () => b } }); };
+  return { window, classes, conteudo, voltar, carrinho, clicar };
+}
+const VELA = { codigo: 'ABV008', aroma: 'Alecrim <Le Lis>', tamanho: '90 g', embalagem: 'Lata', valor: 49.9, descricao: 'Herbal', topo: 'Limão', queima: 'cerca de 10 horas' };
+const VELA2 = { codigo: 'ABV023', aroma: 'Vanilla', tamanho: '180 g', embalagem: 'Vidro', valor: 65 };
+
+test('Velas no site: DESATIVADO, planilha fora ou vazia = nenhum cliente vê o menu', async () => {
+  for (const p of [{ ativo: false, velas: [VELA] }, null, { ativo: true, velas: [] }, { ativo: false, velas: [], erro: 'x' }]) {
+    const s = await abrir(p); assert.ok(!s.classes.has('ab-velas-on'));
+    s.window.abVelas.abrir(); assert.equal(s.conteudo.innerHTML, '');
+  }
+  assert.match(BLOCO, /body:not\(\.ab-velas-on\) \[data-velas-menu\]\{display:none!important\}/);
+  assert.equal((PAGINA.match(/<button[^>]*data-velas-menu/g) || []).length, 2, 'menu do computador e do celular');
+});
+
+test('Velas no site: ATIVADO mostra as velas; o link de prévia mostra mesmo desativado', async () => {
+  for (const [p, busca] of [[{ ativo: true, velas: [VELA, VELA2] }, ''], [{ ativo: false, velas: [VELA, VELA2] }, '?velas=previa']] as any) {
+    const s = await abrir(p, { busca }); assert.ok(s.classes.has('ab-velas-on'));
+    s.window.abVelas.abrir();
+    assert.match(s.conteudo.innerHTML, /imagens\/velas\/ABV008\.webp/); assert.match(s.conteudo.innerHTML, /R\$\s49,90/);
+    assert.ok(!s.conteudo.innerHTML.includes('<Le Lis>'), 'texto da planilha sai escapado');
+    s.clicar('data-vela-tamanho', '180 g');
+    assert.ok(!s.conteudo.innerHTML.includes('ABV008.webp')); assert.match(s.conteudo.innerHTML, /ABV023\.webp/);
+  }
+});
+
+test('Velas no site: ficha com descrição, notas e queima; voltar vai para a lista e depois para a loja', async () => {
+  const s = await abrir({ ativo: true, velas: [VELA, VELA2], textos: { uso: 'Apare o pavio.\nNão deixe sozinha.' } });
+  s.window.abVelas.abrir(); s.clicar('data-vela-ver', 'ABV008');
+  for (const t of ['Herbal', 'Topo:', 'cerca de 10 horas', 'Apare o pavio.', 'wa.me/5547000000000']) assert.ok(s.conteudo.innerHTML.includes(t), t);
+  assert.equal(s.voltar.textContent, 'Voltar às velas');
+  s.window.abInfoVoltar(); assert.match(s.conteudo.innerHTML, /abw-grade/);
+  s.window.abInfoVoltar(); assert.ok(!s.classes.has('ab-info-view-active')); assert.ok(!s.classes.has('ab-velas-tela'));
+  s.window.abVelas.abrir(); s.clicar('data-vela-add', 'ABV023'); assert.equal(s.carrinho[0].codigo, 'ABV023');
+});
+
+test('Velas no site: planilha lenta usa a última leitura; desligou na planilha, o menu some', async () => {
+  const guardada = { ativo: true, velas: [VELA] };
+  assert.ok((await abrir(null, { guardada })).classes.has('ab-velas-on'));
+  assert.ok(!(await abrir({ ativo: false, velas: [VELA] }, { guardada })).classes.has('ab-velas-on'));
+});
+
+test('Velas no carrinho: não contam como frasco e o frete com vela é combinado, nunca cotado só pelos perfumes', () => {
+  assert.match(PAGINA, /cart\.forEach\(i=>\{ if\(i\.tipo==='vela'\) return; if\(String\(i\.size\)==='100'\)/);
+  const ini = PAGINA.indexOf('window.abTextoFreteCarrinho=function'), fim = PAGINA.indexOf('// Resumo claro', ini), w: any = {};
+  new Function('window', 'ehTransportadora', 'escapeHtml', 'money', 'textoFrascos', PAGINA.slice(ini, fim))(w, (v: string) => v.startsWith('Correios'), String, String, () => '');
+  const base = { q: { f60: 1, f100: 0, total: 1 }, envio: 'Correios/transportadora (calcular frete)', max: 10, aberto: false };
+  assert.match(w.abTextoFreteCarrinho({ ...base, velas: true }), /combinado pelo WhatsApp/);
+  assert.ok(!w.abTextoFreteCarrinho({ ...base, velas: true }).includes('data-cf-abrir'));
+  assert.match(w.abTextoFreteCarrinho({ ...base, velas: false }), /data-cf-abrir/);
+});

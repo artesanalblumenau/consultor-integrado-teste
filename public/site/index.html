@@ -806,12 +806,14 @@
               <button type="button" role="menuitem" onclick="chooseMobileCatalogCategory('feminino')">Feminino</button>
               <button type="button" role="menuitem" onclick="chooseMobileCatalogCategory('unissex')">Unissex</button>
               <button type="button" role="menuitem" onclick="chooseMobileCatalogCategory('arabes')">Árabes</button>
+              <button type="button" role="menuitem" data-velas-menu onclick="toggleMobileCatalogMenu();abVelas.abrir()">Velas</button>
             </div>
           </div>
           <button data-nav-filter="feminino" type="button" onclick="setFilterAndShowResults('feminino')" class="hidden sm:inline-flex text-xs font-semibold tracking-wider uppercase text-stone-300 hover:text-brand-gold px-2 py-2 transition">Femininos</button>
           <button data-nav-filter="masculino" type="button" onclick="setFilterAndShowResults('masculino')" class="hidden sm:inline-flex text-xs font-semibold tracking-wider uppercase text-stone-300 hover:text-brand-gold px-2 py-2 transition">Masculinos</button>
           <button data-nav-filter="unissex" type="button" onclick="setFilterAndShowResults('unissex')" class="hidden sm:inline-flex text-xs font-semibold tracking-wider uppercase text-stone-300 hover:text-brand-gold px-2 py-2 transition">Unissex</button>
           <button data-nav-filter="arabes" type="button" onclick="setFilterAndShowResults('arabes')" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase text-stone-300 hover:text-brand-gold px-1 sm:px-2 py-2 transition"><span>Árabes</span></button>
+          <button type="button" data-velas-menu onclick="abVelas.abrir()" class="hidden sm:inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase text-stone-300 hover:text-brand-gold px-1 sm:px-2 py-2 transition"><span>Velas</span></button>
           <button data-nav-filter="novidades" type="button" onclick="setFilterAndShowResults('novidades')" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wider uppercase text-stone-300 hover:text-brand-gold px-2 sm:px-3 py-2 transition"><i class="fa-solid fa-sparkles"></i><span>Novidades</span></button>
           <button type="button" onclick="openInfoTopic('frascos')" class="hidden sm:inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase text-stone-300 hover:text-brand-gold px-1 sm:px-2 py-2 transition"><span>Nossos frascos</span></button>
           <button type="button" data-fidelidade-menu onclick="openInfoTopic('fidelidade')" class="hidden sm:inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase text-stone-300 hover:text-brand-gold px-1 sm:px-2 py-2 transition"><span>Fidelidade</span></button>
@@ -1891,7 +1893,7 @@
         if(!id){id=window.abNovoIdCarrinho();}
         if(!id)return false;
         var dados={id:id,itens:(Array.isArray(itens)?itens:[]).map(function(item){return {
-          codigo:String(item.code||''),nome:String(item.name||''),tamanho:String(item.size||''),
+          codigo:String(item.code||''),nome:item.tipo==='vela'?'Vela '+item.name+' ('+item.size+')':String(item.name||''),tamanho:item.tipo==='vela'?'':String(item.size||''),
           quantidade:Number(item.qty)||0,preco:Number(item.price)||0
         };})};
         if(extra&&typeof extra==='object'){
@@ -2222,7 +2224,8 @@
       let freteAberto=false, freteOpcoes=null, freteEscolhido=null, freteCep='', freteErro='', freteCalculando=false, freteChaveCarrinho='', freteCepCalculado='';
       const freteLigado=()=>window.abFreteLigado===true;
       const ehTransportadora=v=>String(v||'').indexOf('Correios')===0;
-      function contarFrascos(){ let f60=0,f100=0; cart.forEach(i=>{ if(String(i.size)==='100') f100+=i.qty; else f60+=i.qty; }); return {f60,f100,total:f60+f100}; }
+      const temVela=()=>cart.some(i=>i.tipo==='vela');
+      function contarFrascos(){ let f60=0,f100=0; cart.forEach(i=>{ if(i.tipo==='vela') return; if(String(i.size)==='100') f100+=i.qty; else f60+=i.qty; }); return {f60,f100,total:f60+f100}; }
       function maxFrascos(){ const l=Array.isArray(window.abFreteFrascos)?window.abFreteFrascos:[1,2]; return l.length?Math.max.apply(null,l):2; }
       function textoFrascos(q){ const partes=[]; if(q.f60) partes.push(q.f60+' de 60 ml'); if(q.f100) partes.push(q.f100+' de 100 ml'); return q.total+(q.total===1?' frasco':' frascos')+' ('+partes.join(' + ')+')'; }
       function limparFrete(){ freteOpcoes=null; freteEscolhido=null; freteErro=''; }
@@ -2231,6 +2234,8 @@
         if(String(v||'').indexOf('Motoboy')===0) return '<div class="ab-cf-box"><i class="fa-solid fa-motorcycle"></i>A taxa do motoboy depende do bairro e é combinada pelo WhatsApp ao enviar o pedido.</div>';
         if(String(v||'').indexOf('Retirada')===0) return '<div class="ab-cf-box"><i class="fa-solid fa-store"></i>Retirada sem frete. O horário é agendado pelo WhatsApp.</div>';
         if(!ehTransportadora(v)) return '';
+        // Velas (Luciano 28/12): sem peso e caixa das velas, o frete do pedido inteiro é combinado (nunca cotar só os perfumes).
+        if(estado.velas) return '<div class="ab-cf-box"><i class="fa-brands fa-whatsapp"></i>Pedido com vela: o frete é combinado pelo WhatsApp ao enviar o pedido.</div>';
         if(q.total>estado.max) return '<div class="ab-cf-box"><i class="fa-brands fa-whatsapp"></i>Para mais de '+estado.max+' frascos, o frete é combinado pelo WhatsApp ao enviar o pedido.</div>';
         if(!estado.aberto) return '<div class="ab-cf-box"><button type="button" class="ab-cf-btn" data-cf-abrir><i class="fa-solid fa-truck"></i>Calcular frete</button>'+aviso+'</div>';
         let res='';
@@ -2251,7 +2256,7 @@
           '<p class="ab-cf-aviso">O frete é uma estimativa e pode mudar um pouco. O valor final é confirmado pelo WhatsApp.</p></div>';
       };
       function resumoHtml(q){
-        if(!ehTransportadora(envioNode.value)||q.total>maxFrascos()) return '';
+        if(!ehTransportadora(envioNode.value)||temVela()||q.total>maxFrascos()) return '';
         const produtos=cart.reduce((s,i)=>s+i.price*i.qty,0);
         const frete=(freteEscolhido!==null&&freteOpcoes)?freteOpcoes[freteEscolhido].preco:null;
         return window.abResumoFreteCarrinho({produtos,frete});
@@ -2260,11 +2265,11 @@
       function atualizarFrete(){
         if(!freteNode||!envioNode) return;
         if(!freteLigado()||!envioNode.value||!cart.length){ freteNode.hidden=true; freteNode.innerHTML=''; rotuloTotal(false); return; }
-        const q=contarFrascos(), chave=q.f60+'+'+q.f100;
+        const q=contarFrascos(), chave=q.f60+'+'+q.f100+(temVela()?'+velas':'');
         if(chave!==freteChaveCarrinho){ freteChaveCarrinho=chave; limparFrete(); }
         freteNode.hidden=false;
-        freteNode.innerHTML=window.abTextoFreteCarrinho({q,envio:envioNode.value,max:maxFrascos(),aberto:freteAberto,cep:freteCep,erro:freteErro,opcoes:freteOpcoes,escolhido:freteEscolhido,calculando:freteCalculando})+resumoHtml(q);
-        rotuloTotal(ehTransportadora(envioNode.value));
+        freteNode.innerHTML=window.abTextoFreteCarrinho({q,velas:temVela(),envio:envioNode.value,max:maxFrascos(),aberto:freteAberto,cep:freteCep,erro:freteErro,opcoes:freteOpcoes,escolhido:freteEscolhido,calculando:freteCalculando})+resumoHtml(q);
+        rotuloTotal(ehTransportadora(envioNode.value)&&!temVela());
       }
       function calcularFrete(){
         const cep=freteCep.replace(/\D/g,''), q=contarFrascos();
@@ -2310,7 +2315,7 @@
       function render(){
         const totalQty=cart.reduce((sum,item)=>sum+item.qty,0); countNode.textContent=String(totalQty); countNode.setAttribute('aria-label',totalQty+' itens');
         emptyNode.hidden=cart.length>0; summaryNode.hidden=cart.length===0;
-        itemsNode.innerHTML=cart.map((item,index)=>`<div class="ab-cart-item"><div class="min-w-0"><div class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-brand-gold mb-1">INSPIRADO NO</div><div class="text-[11px] sm:text-xs font-semibold text-white">${escapeHtml(item.name)}</div><div class="text-xs text-stone-400 mt-1">${escapeHtml(item.code)} · ${item.size} ml · ${money(item.price)} cada</div><div class="ab-cart-qty mt-3"><button type="button" data-cart-change="-1" data-cart-index="${index}" aria-label="Diminuir quantidade">−</button><span class="min-w-[18px] text-center">${item.qty}</span><button type="button" data-cart-change="1" data-cart-index="${index}" aria-label="Aumentar quantidade">+</button></div></div><div class="flex flex-col items-end justify-between gap-3"><strong>${money(item.price*item.qty)}</strong><button type="button" class="ab-cart-remove" data-cart-remove="${index}" aria-label="Remover ${escapeHtml(item.name)}"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
+        itemsNode.innerHTML=cart.map((item,index)=>`<div class="ab-cart-item"><div class="min-w-0"><div class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-brand-gold mb-1">${item.tipo==='vela'?'VELA AROMÁTICA':'INSPIRADO NO'}</div><div class="text-[11px] sm:text-xs font-semibold text-white">${escapeHtml(item.name)}</div><div class="text-xs text-stone-400 mt-1">${escapeHtml(item.code)} · ${item.tipo==='vela'?escapeHtml(item.size):item.size+' ml'} · ${money(item.price)} cada</div><div class="ab-cart-qty mt-3"><button type="button" data-cart-change="-1" data-cart-index="${index}" aria-label="Diminuir quantidade">−</button><span class="min-w-[18px] text-center">${item.qty}</span><button type="button" data-cart-change="1" data-cart-index="${index}" aria-label="Aumentar quantidade">+</button></div></div><div class="flex flex-col items-end justify-between gap-3"><strong>${money(item.price*item.qty)}</strong><button type="button" class="ab-cart-remove" data-cart-remove="${index}" aria-label="Remover ${escapeHtml(item.name)}"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
         totalNode.textContent=money(cart.reduce((sum,item)=>sum+item.price*item.qty,0));
         atualizarFrete();
         save();
@@ -2356,6 +2361,17 @@
         const remove=event.target.closest('[data-cart-remove]');
         if(remove){cart.splice(Number(remove.dataset.cartRemove),1);render();registrarFotografiaCarrinho();}
       });
+      // Vela (Luciano 28/12): um tamanho só, entra direto no carrinho.
+      window.abAdicionarVela=function(v){
+        if(!v||!v.codigo||!(Number(v.valor)>0)) return false;
+        const iniciando=cart.length===0;
+        if(iniciando&&typeof window.abNovoIdCarrinho==='function') window.abNovoIdCarrinho();
+        const existing=cart.find(x=>x.code===v.codigo);
+        if(existing){ existing.qty+=1; existing.price=Number(v.valor); existing.size=String(v.tamanho); }
+        else cart.push({tipo:'vela',code:v.codigo,name:v.aroma,size:String(v.tamanho),price:Number(v.valor),priceText:money(v.valor),qty:1});
+        if(typeof window.abRegistrarEvento==='function'){ if(iniciando) window.abRegistrarEvento('carrinho',''); window.abRegistrarEvento('item','',1); }
+        render(); registrarFotografiaCarrinho(); return true;
+      };
       document.getElementById('abCartClear').addEventListener('click',()=>{
         cart=[];
         render();
@@ -2379,9 +2395,9 @@
         errorNode.classList.add('hidden');
         const divider='────────────────────';
         const lines=cart.map((item,index)=>[
-          `*${index+1}. INSPIRADO NO ${item.name}*`,
+          `*${index+1}. ${item.tipo==='vela'?'VELA AROMÁTICA':'INSPIRADO NO'} ${item.name}*`,
           `Código: ${item.code}`,
-          `${item.size} ml · Qtd.: ${item.qty}`,
+          `${item.tipo==='vela'?item.size:item.size+' ml'} · Qtd.: ${item.qty}`,
           `*Valor: ${money(item.price*item.qty)}*`
         ].join('\n')).join('\n'+divider+'\n');
         const total=cart.reduce((sum,item)=>sum+item.price*item.qty,0);
@@ -8926,5 +8942,11 @@
 </script>
 
 
+<!--ab-velas:inicio-->
+<!-- Menu de velas (Luciano 28/12/2026): tudo em velas.js e velas.css, para a página da loja continuar leve. -->
+<style>body:not(.ab-velas-on) [data-velas-menu]{display:none!important}</style>
+<link rel="stylesheet" href="/site/velas.css?v=1" media="print" onload="this.media='all'">
+<script src="/site/velas.js?v=1" defer></script>
+<!--ab-velas:fim-->
 </body>
 </html>
