@@ -7,7 +7,7 @@ const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta
 const estilo = html.match(/#abCartPayment,#abCartDelivery\{([^}]*)\}/)?.[1] ?? '';
 
 test('carrinho: as duas caixas não usam o desenho do aparelho; fundo escuro, letra branca e seta própria', () => {
-  for (const regra of ['-webkit-appearance:none', ';appearance:none', 'background-color:#202631', ';color:#fff', '-webkit-text-fill-color:#fff', 'padding-right:2.5rem', 'background-repeat:no-repeat']) assert.ok(estilo.includes(regra), regra);
+  for (const regra of ['-webkit-appearance:none', ';appearance:none', 'background-color:#202631', ';color:#fff', '-webkit-text-fill-color:#fff', 'padding-right:1.9rem', 'background-repeat:no-repeat']) assert.ok(estilo.includes(regra), regra);
   assert.match(estilo, /background-image:url\("data:image\/svg\+xml,/);
   assert.match(html, /#abCartPayment option,#abCartDelivery option\{background-color:#202631;color:#fff\}/);
 });
