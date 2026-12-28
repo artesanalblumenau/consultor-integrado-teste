@@ -6081,10 +6081,12 @@
     var a = document.activeElement;
     return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
   }
-  // Pés na linha de baixo do banner (mede na hora). Banner escondido ou fora da tela → null (não passa).
+  // Pés na beirada de baixo da IMAGEM do banner (mede na hora; no celular as bolinhas ficam numa faixa abaixo dela, Luciano 27/12).
+  // Banner escondido ou fora da tela → null (não passa).
   function topoDoMascote(alt) {
     var banner = document.querySelector(".ab-banner-carousel");
-    var r = banner ? banner.getBoundingClientRect() : null;
+    var imagem = banner && banner.querySelector(".ab-banner-slides");
+    var r = imagem ? imagem.getBoundingClientRect() : null;
     if (!r || r.height < 40 || r.bottom < 60 || r.bottom > window.innerHeight) return null;
     return Math.round(r.bottom + (window.pageYOffset || 0) - alt + 2);
   }
@@ -6113,7 +6115,7 @@
       if (!banner || banner.getBoundingClientRect().height < 40) t = 1;
       // A página mudou de altura no meio da corrida (ex.: rolou e o menu do celular encolheu): os pés acompanham a linha (Luciano 27/12).
       else {
-        var linha = banner.getBoundingClientRect(), topoAgora = Math.round(linha.bottom + (window.pageYOffset || 0) - alt + 2);
+        var linha = banner.querySelector(".ab-banner-slides").getBoundingClientRect(), topoAgora = Math.round(linha.bottom + (window.pageYOffset || 0) - alt + 2);
         if (topoAgora !== topo) { topo = topoAgora; elMascote.style.top = topo + "px"; }
       }
       imgMascote.style.transform = "translateX(" + (-larg - 10 + (vw + larg + 20) * t) + "px)";
@@ -6679,10 +6681,12 @@
     var a = document.activeElement;
     return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
   }
-  // Pés na linha de baixo do banner (mede na hora). Banner escondido ou fora da tela → null (não passa).
+  // Pés na beirada de baixo da IMAGEM do banner (mede na hora; no celular as bolinhas ficam numa faixa abaixo dela, Luciano 27/12).
+  // Banner escondido ou fora da tela → null (não passa).
   function topoNaLinha(alt) {
     var banner = document.querySelector(".ab-banner-carousel");
-    var r = banner ? banner.getBoundingClientRect() : null;
+    var imagem = banner && banner.querySelector(".ab-banner-slides");
+    var r = imagem ? imagem.getBoundingClientRect() : null;
     if (!r || r.height < 40 || r.bottom < 60 || r.bottom > window.innerHeight) return null;
     return Math.round(r.bottom + (window.pageYOffset || 0) - alt + 2);
   }
@@ -6723,7 +6727,7 @@
       if (!banner || banner.getBoundingClientRect().height < 40) fim = true;
       // A página mudou de altura no meio do caminho (ex.: rolou e o menu do celular encolheu): os pés acompanham a linha (Luciano 27/12).
       else {
-        var linha = banner.getBoundingClientRect(), topoAgora = Math.round(linha.bottom + (window.pageYOffset || 0) - altC + 2);
+        var linha = banner.querySelector(".ab-banner-slides").getBoundingClientRect(), topoAgora = Math.round(linha.bottom + (window.pageYOffset || 0) - altC + 2);
         if (topoAgora !== topo) { topo = topoAgora; c.pista.style.top = topo + "px"; }
       }
       // Coração: corre o tempo todo, nunca para.
