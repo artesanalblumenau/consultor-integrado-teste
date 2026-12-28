@@ -1,0 +1,34 @@
+/* Feito por estilo-loja/icones.py: não mexer à mão. Só os símbolos que a loja usa, tirados do Font Awesome Free 6.4.0
+   (https://fontawesome.com/license/free: símbolos CC BY 4.0, fonte SIL OFL 1.1, código MIT. Copyright 2023 Fonticons, Inc.) */
+@font-face{font-family:"AB Simbolos";font-style:normal;font-weight:900;font-display:block;src:url(data:font/woff2;base64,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) format("woff2")}
+@font-face{font-family:"AB Marcas";font-style:normal;font-weight:400;font-display:block;src:url(data:font/woff2;base64,d09GMgABAAAAAAMEAAoAAAAABQgAAAK5AwQBAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAqGCIRaATYCJAMKCwgABCAFBgcgG58DAB6FcdtSciQ9lAvzZQ929vMCcnMg9kDV9wVVFiqozNVpOY5rBclE9Fb3NKV0asXiscePtvm/GX9rTG0Dhp5YLyqQZW0q8gSjAAfNbQmfgJy6++id5O79osoJ8Og9LQIfoFLqB1Cg0l+YMS3lgM+Fkio0I7uhpgxnf/6KobP+s4BnIguACRIl0yYgLkAcxFwAOtggCM1DEBDYBM4tvt8PoEihyz8QDMIFJIArAqg7NgAYD7/FB1ejkQcnW/Rsy8UwOupKkof8K5EnvGnKyGJzCNlu8UK7wCK4MdtBNSOvYkoLGC0p0xt6cXLGIyklKEEG0y63jUmYZI7T74JN8Uy6Br6ZZ8gjILAIq5g8bpIg1yQsAaXFdYQEVOWMrF5glbj6mJS+jp99hdmxByaKSVht803a4/qLhVej9rpotNBwTUpXSm7EHvBCxBiiXE4xhBsMuz2/mgcNc6vu1T2svNvMFQay2aZOrzJDGVBaTKOFGcxYh4SSpdMTDSbHbOhBSvVGcJNcQD2LGL0ByT8GP6AElD+AH7Pk9I885CmVeXk/WMPbJeeDBieb+JH9MumIAUmJNZHtTYjyMYzPlTCM5WvFZLSCONXpypJlRVX2solc5qiPG/n21ssElcomFgrFNhXYl7d6QRGTqCfPsVDvhVQJTA+ppZBUvQ7j2rMzm3HXZr93Tp523jFkuEOSPP5p+L178nCj0O+Lrq09+WpNbsJJHinLjStDaV0flXDK8nLLqHd2zmM8yu5l49h6T/ywMXb79/i+3PE6BkGByYm6lhwCX1A5g7jc5mYOd9JCL0eEwjljutfcf7cPDh9OVhlNlYoAACCAyyNo/xdHdijT/oqkHADA25xeAwB8aQzMBvxv6SytBSACBwBAwH834GUQjMOhSTkAQAkXS8F/NQcEQmEF4ELJ/wJmAAAAAA==) format("woff2")}
+.fa-solid,.fa-brands{-moz-osx-font-smoothing:grayscale;-webkit-font-smoothing:antialiased;display:inline-block;font-style:normal;font-variant:normal;line-height:1;text-rendering:auto}
+.fa-solid{font-family:"AB Simbolos";font-weight:900}
+.fa-brands{font-family:"AB Marcas";font-weight:400}
+.fa-spin{animation:fa-spin 2s linear infinite}
+@keyframes fa-spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.fa-spin{animation-delay:-1ms;animation-duration:1ms;animation-iteration-count:1}}
+.fa-arrow-down-wide-short::before{content:"\f160"}
+.fa-arrow-left::before{content:"\f060"}
+.fa-arrows-rotate::before{content:"\f021"}
+.fa-basket-shopping::before{content:"\f291"}
+.fa-cart-plus::before{content:"\f217"}
+.fa-cart-shopping::before{content:"\f07a"}
+.fa-check::before{content:"\f00c"}
+.fa-chevron-down::before{content:"\f078"}
+.fa-chevron-right::before{content:"\f054"}
+.fa-circle-info::before{content:"\f05a"}
+.fa-circle-notch::before{content:"\f1ce"}
+.fa-image::before{content:"\f03e"}
+.fa-instagram::before{content:"\f16d"}
+.fa-list-ul::before{content:"\f0ca"}
+.fa-magnifying-glass::before{content:"\f002"}
+.fa-magnifying-glass-plus::before{content:"\f00e"}
+.fa-motorcycle::before{content:"\f21c"}
+.fa-share-nodes::before{content:"\f1e0"}
+.fa-store::before{content:"\f54e"}
+.fa-table::before{content:"\f0ce"}
+.fa-trash::before{content:"\f1f8"}
+.fa-truck::before{content:"\f0d1"}
+.fa-whatsapp::before{content:"\f232"}
+.fa-xmark::before{content:"\f00d"}
