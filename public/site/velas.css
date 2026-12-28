@@ -26,6 +26,10 @@ body.ab-velas-tela nav[aria-label="Navegação do catálogo"] #abInfoToggle,body
 .abw-texto{color:#d5d1ca;font-size:15px;line-height:1.65;margin:10px 0}
 .abw-notas{margin:14px 0;display:grid;gap:6px;font-size:14.5px;line-height:1.5;color:#d5d1ca}
 .abw-notas strong{color:#e5bd67}
+.abw-aviso{display:flex;gap:10px;align-items:flex-start;margin:0 0 18px;padding:12px 14px;border:1px solid #e5bd67;border-radius:12px;background:rgba(229,189,103,.12);color:#f5e6c0;font-size:14.5px;font-weight:600;line-height:1.5}
+.abw-aviso i{margin-top:4px;color:#e5bd67}
+.abw-ficha .abw-aviso{margin:14px 0}
+.abw-cor{font-size:12.5px;font-weight:600;color:#e5bd67}
 .abw-uso{margin-top:24px;border:1px solid #30343b;border-radius:16px;background:#141820;padding:4px 20px}
 .abw-uso summary{cursor:pointer;padding:14px 0;color:#f5f1e9;font-weight:600}
 .abw-uso ul{list-style:disc;margin:0 0 16px;padding-left:20px;color:#d5d1ca;font-size:14.5px;line-height:1.65}

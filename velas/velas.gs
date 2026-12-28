@@ -1,4 +1,4 @@
-// VELAS — código DENTRO da planilha VELAS (conta da Artesanal), Extensões → Apps Script (28/12/2026; 2ª versão: descrição, notas, tempo de queima e aba Textos).
+// VELAS — código DENTRO da planilha VELAS (conta da Artesanal), Extensões → Apps Script (28/12/2026; 3ª versão: aviso da cor da lata; 2ª versão: descrição, notas, tempo de queima e aba Textos).
 // Planilha separada da PEFUMES (escolha do Luciano). Só entrega a lista de velas ao site; nada aqui mexe nos perfumes.
 // 1ª vez: colar tudo, salvar, escolher "prepararVelas" e Executar. Depois Implantar → Nova implantação → App da Web.
 // Mudou o código: Implantar → Gerenciar implantações → lápis → Nova versão (nunca "Nova implantação", que muda o endereço).
@@ -54,8 +54,8 @@ const DETALHES = {
 };
 // Iguais em todas as velas. No "Como usar", cada linha é um item.
 const TEXTOS_DAS_VELAS = [
-  ['Sobre as velas', 'sobre', 'Nossas velas são artesanais, feitas uma a uma com muito amor e cuidado. Priorizamos materiais ecológicos, da produção à embalagem.'],
-  ['Composição', 'composicao', 'cera 100% vegetal, essência livre de ftalatos e pavio de algodão'],
+  ['Sobre as velas', 'sobre', 'Velas feitas artesanalmente, uma a uma, com cera de coco e materiais ecológicos, da produção à embalagem.'],
+  ['Composição', 'composicao', 'cera de coco 100% vegetal, essência livre de ftalatos e pavio de algodão'],
   ['Como usar', 'uso', [
     'No primeiro uso, deixe acesa por pelo menos 2 horas, até a cera derreter de borda a borda. Isso evita o "túnel" e ajuda a vela a queimar por igual.',
     'O perfume começa a aparecer depois de 20 a 30 minutos.',
@@ -66,6 +66,7 @@ const TEXTOS_DAS_VELAS = [
     'Guarde longe do sol: a cera pode mudar de cor.',
     'Use em superfície plana. Se quiser, coloque a tampa embaixo, como base, para proteger do calor.',
   ].join('\n')],
+  ['Aviso da cor (só nas latas)', 'avisoCor', 'A cor da lata pode ser diferente da foto. Enviamos conforme a disponibilidade em estoque.'],
 ];
 
 function onOpen() {
@@ -127,14 +128,14 @@ function preencherDetalhes_(aba) {
 /** Aba "Textos": o que é igual em todas as velas. Nunca troca o que já está escrito. */
 function prepararTextos_(ss) {
   const aba = ss.getSheetByName(ABA_TEXTOS) || ss.insertSheet(ABA_TEXTOS, 1);
-  aba.getRange('A1').setValue('Textos iguais em todas as velas. No "Como usar", cada linha vira um item (linha nova dentro da célula: Alt + Enter).');
+  aba.getRange('A1').setValue('Textos iguais em todas as velas. No "Como usar", cada linha vira um item (linha nova dentro da célula: Alt + Enter). O "Aviso da cor" aparece em destaque só nas velas de lata; vazio = não aparece.');
   TEXTOS_DAS_VELAS.forEach(function (t, i) {
     aba.getRange(3 + i, 1).setValue(t[0]);
     if (!String(aba.getRange(3 + i, 2).getDisplayValue()).trim()) aba.getRange(3 + i, 2).setValue(t[2]);
   });
   aba.getRange(3, 1, TEXTOS_DAS_VELAS.length, 1).setFontWeight('bold').setBackground('#f3e9d2');
   aba.getRange(3, 2, TEXTOS_DAS_VELAS.length, 1).setWrap(true);
-  aba.setColumnWidth(1, 150); aba.setColumnWidth(2, 720);
+  aba.setColumnWidth(1, 200); aba.setColumnWidth(2, 720);
 }
 
 function lerTextos_(ss) {

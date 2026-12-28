@@ -18,12 +18,16 @@
   }
   function botoes(v){return '<div class="abw-botoes"><a class="abw-pedir" href="'+esc(linkPedir(v))+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i>PEDIR</a><button type="button" class="abw-add" data-vela-add="'+v.codigo+'"><i class="fa-solid fa-cart-plus"></i><span>ADICIONAR</span></button></div>';}
   function tamanhoTexto(v){return esc(v.tamanho)+(v.embalagem?' · '+esc(v.embalagem):'');}
-  function card(v){return '<article class="abw-card"><button type="button" class="abw-foto" data-vela-ver="'+v.codigo+'" aria-label="Ver detalhes da vela '+esc(v.aroma)+'"><img src="'+foto(v)+'" alt="Vela aromática '+esc(v.aroma)+'" width="1200" height="900" loading="lazy" decoding="async"></button><div class="abw-dados"><span class="abw-codigo">'+v.codigo+'</span><h3 class="abw-nome">'+esc(v.aroma)+'</h3><span class="abw-tam">'+tamanhoTexto(v)+'</span><button type="button" class="abw-mais" data-vela-ver="'+v.codigo+'">Ver detalhes</button><span class="abw-preco">'+reais(v.valor)+'</span>'+botoes(v)+'</div></article>';}
+  // Aviso da cor (Luciano 28/12): a lata branca, preta ou colorida vai conforme o estoque; a de vidro é sempre igual. Texto na aba Textos; vazio = não aparece.
+  function ehLata(v){return /lata/i.test(v.embalagem||'');}
+  function avisoCor(){return dados.textos.avisoCor?'<p class="abw-aviso"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>'+esc(dados.textos.avisoCor)+'</span></p>':'';}
+  function card(v){return '<article class="abw-card"><button type="button" class="abw-foto" data-vela-ver="'+v.codigo+'" aria-label="Ver detalhes da vela '+esc(v.aroma)+'"><img src="'+foto(v)+'" alt="Vela aromática '+esc(v.aroma)+'" width="1200" height="900" loading="lazy" decoding="async"></button><div class="abw-dados"><span class="abw-codigo">'+v.codigo+'</span><h3 class="abw-nome">'+esc(v.aroma)+'</h3><span class="abw-tam">'+tamanhoTexto(v)+'</span>'+(ehLata(v)&&dados.textos.avisoCor?'<span class="abw-cor">Cor da lata conforme o estoque</span>':'')+'<button type="button" class="abw-mais" data-vela-ver="'+v.codigo+'">Ver detalhes</button><span class="abw-preco">'+reais(v.valor)+'</span>'+botoes(v)+'</div></article>';}
   function lista(){
     var tamanhos=dados.velas.map(function(v){return v.tamanho;}).filter(function(t,i,l){return l.indexOf(t)===i;}).sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
     if(tamanhos.indexOf(tamanho)<0) tamanho='';
     var chips=tamanhos.length>1?'<div class="abw-tamanhos" role="group" aria-label="Tamanho da vela">'+['' ].concat(tamanhos).map(function(t){return '<button type="button" data-vela-tamanho="'+esc(t)+'" aria-pressed="'+(t===tamanho)+'">'+(t?esc(t):'Todas')+'</button>';}).join('')+'</div>':'';
-    return '<span class="ab-info-kicker">Artesanal Blumenau</span><h1 class="ab-info-title">Velas aromáticas</h1>'+chips+'<div class="abw-grade">'+dados.velas.filter(function(v){return !tamanho||v.tamanho===tamanho;}).map(card).join('')+'</div>';
+    var mostradas=dados.velas.filter(function(v){return !tamanho||v.tamanho===tamanho;});
+    return '<span class="ab-info-kicker">Artesanal Blumenau</span><h1 class="ab-info-title">Velas aromáticas</h1>'+chips+(mostradas.some(ehLata)?avisoCor():'')+'<div class="abw-grade">'+mostradas.map(card).join('')+'</div>';
   }
   function ficha(v){
     var t=dados.textos,notas=[['Topo',v.topo],['Corpo',v.corpo],['Fundo',v.fundo]].filter(function(n){return n[1];});
@@ -31,7 +35,7 @@
     var linhas=function(l){return l.length?'<div class="abw-notas">'+l.map(function(n){return '<div><strong>'+n[0]+':</strong> '+esc(n[1])+'</div>';}).join('')+'</div>':'';};
     var uso=String(t.uso||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);
     return '<div class="abw-ficha"><img src="'+foto(v)+'" alt="Vela aromática '+esc(v.aroma)+'" width="1200" height="900"><div><span class="abw-codigo">'+v.codigo+'</span><h1 class="ab-info-title">'+esc(v.aroma)+'</h1><span class="abw-tam">'+tamanhoTexto(v)+'</span>'+
-      (v.descricao?'<p class="abw-texto">'+esc(v.descricao)+'</p>':'')+linhas(notas)+linhas(infos)+'<span class="abw-preco">'+reais(v.valor)+'</span>'+botoes(v)+'</div></div>'+
+      (v.descricao?'<p class="abw-texto">'+esc(v.descricao)+'</p>':'')+linhas(notas)+linhas(infos)+(ehLata(v)?avisoCor():'')+'<span class="abw-preco">'+reais(v.valor)+'</span>'+botoes(v)+'</div></div>'+
       (t.sobre?'<p class="abw-texto">'+esc(t.sobre)+'</p>':'')+
       (uso.length?'<details class="abw-uso"><summary>Como usar sua vela</summary><ul>'+uso.map(function(u){return '<li>'+esc(u)+'</li>';}).join('')+'</ul></details>':'');
   }

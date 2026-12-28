@@ -94,3 +94,22 @@ test('Frete com vela (28/12 19h18): conta por tamanho; tamanho sem peso continua
   const cheio = w.abTextoFreteCarrinho({ q: { f60: 2, f100: 0, total: 2, v180: 2, lugares: 6, velas: 2 }, envio: 'Correios', max: 4, velas: false, aberto: false });
   assert.match(cheio, /combinado pelo WhatsApp/); assert.ok(!cheio.includes('data-cf-abrir')); assert.ok(!cheio.includes('frascos'));
 });
+
+// Luciano 28/12 20h12: "a branca, a preta e as coloridas podem ter variações de cores... conforme o estoque"; a de vidro não muda; "bem visível".
+test('Aviso da cor: nas latas, na lista, no card e em cima do preço; na de vidro, não', async () => {
+  const COLORIDA = { ...VELA, codigo: 'ABV025', tamanho: '140 g', embalagem: 'Lata colorida' };
+  const s = await abrir({ ativo: true, velas: [VELA, VELA2, COLORIDA], textos: { avisoCor: 'A cor <pode> variar.' } });
+  s.window.abVelas.abrir();
+  assert.equal((s.conteudo.innerHTML.match(/abw-aviso/g) || []).length, 1); assert.equal((s.conteudo.innerHTML.match(/abw-cor"/g) || []).length, 2, 'só nos 2 cards de lata');
+  assert.match(s.conteudo.innerHTML, /A cor &lt;pode&gt; variar\./);
+  s.clicar('data-vela-tamanho', '180 g'); assert.ok(!/abw-aviso|abw-cor"/.test(s.conteudo.innerHTML), 'só vidro na tela: sem aviso');
+  for (const c of ['ABV008', 'ABV025']) { s.clicar('data-vela-ver', c); const h = s.conteudo.innerHTML; assert.ok(h.indexOf('abw-aviso') > 0 && h.indexOf('abw-aviso') < h.indexOf('abw-preco'), c); }
+  s.clicar('data-vela-ver', 'ABV023'); assert.ok(!s.conteudo.innerHTML.includes('abw-aviso'));
+});
+
+test('Aviso da cor vazio, ou planilha com o código antigo: não aparece nada', async () => {
+  for (const textos of [{ avisoCor: '' }, {}]) {
+    const s = await abrir({ ativo: true, velas: [VELA], textos }); s.window.abVelas.abrir(); assert.ok(!/abw-aviso|abw-cor"/.test(s.conteudo.innerHTML));
+    s.clicar('data-vela-ver', 'ABV008'); assert.ok(!s.conteudo.innerHTML.includes('abw-aviso'));
+  }
+});

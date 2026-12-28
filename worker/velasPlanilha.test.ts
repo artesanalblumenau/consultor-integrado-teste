@@ -110,3 +110,13 @@ test('Velas: a planilha já criada ganha as colunas novas sem perder o que ele e
   assert.match(s.velas[2].descricao, /frutas/); assert.equal(s.textos.sobre, 'Sobre do Luciano');
   assert.equal(p.cel[4][12], 'Tempo de queima');
 });
+
+test('Velas: "Preparar" cria o aviso da cor sem trocar os textos que ele já mudou; apagou = não vai para o site', () => {
+  const p = planilha(); p.ctx.prepararVelas();
+  const t = p.abas.Textos.cel;
+  assert.equal(t[6][1], 'Aviso da cor (só nas latas)'); assert.match(p.site().textos.avisoCor, /conforme a disponibilidade/);
+  t[3][2] = 'Frase do Luciano'; t[4][2] = 'cera de coco'; t[6] = [];
+  assert.equal(p.site().textos.avisoCor, '');
+  p.ctx.prepararVelas();
+  assert.equal(p.site().textos.sobre, 'Frase do Luciano'); assert.equal(p.site().textos.composicao, 'cera de coco'); assert.ok(p.site().textos.avisoCor);
+});
