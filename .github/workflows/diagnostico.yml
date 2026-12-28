@@ -16,4 +16,4 @@ jobs:
       - name: "Conferir bolinhas, busca, mascote e chat (so leitura, nao publica)"
         run: |
           npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium webkit >/dev/null 2>&1
-          node scripts/conferir-ponteiros.mjs || true
+          node scripts/conferir-ponteiros2.mjs || true
