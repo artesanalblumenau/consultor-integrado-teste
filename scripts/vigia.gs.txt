@@ -8,6 +8,7 @@
  *   5) "quanto custa o ABM060?" traz o preço?
  *   6) cada planilha está mandando os dados para o site, e o frete está ligado? (27/12/2026: o frete saiu do site sem ninguém avisar)
  *   7) calcula um frete de verdade e olha a validade da chave do Melhor Envio (27/12/2026): avisa mais de 30 dias antes de vencer
+ *   8) olha se o Google vai desligar a IA que o consultor usa (28/12/2026): avisa num e-mail separado, também mais de 30 dias antes
  * Tudo certo → não faz nada. Algum problema → manda e-mail para você.
  *
  * COMO USAR (uma vez só):
@@ -27,6 +28,10 @@ const EMAIL_AVISO = '';
 const CHAVE_DO_FRETE_VENCE = '2027-12-18';
 // Dias antes de vencer em que ele manda o aviso; de 3 dias para baixo, todo dia.
 const AVISAR_CHAVE_FALTANDO = [35, 30, 15, 7];
+
+// Dia a partir do qual o Google PODE desligar cada IA (página "deprecations" do Google, conferida em 28/12/2026). IA sem data anunciada não entra.
+// Só avisa da IA que o consultor está usando: trocou pelo menu 14 da ADM AB, o aviso para sozinho.
+const IA_PODE_SAIR = { 'gemini-3.1-flash-lite': '2027-05-07' };
 
 // Planilhas que o site lê (só leitura, os mesmos endereços que o site usa). "certo" recebe a resposta e diz se veio o que tinha de vir.
 const G_ = 'https://script.google.com/macros/s/';
@@ -51,6 +56,7 @@ function vigiar() {
   if (resultado.problemas.length > 0 || resultado.avisos.length > 0) {
     enviarEmail_(resultado);
   }
+  resultado.ias.avisos.forEach(function (a) { enviarEmailDaIa_(a); });
   console.log(JSON.stringify(resultado));
 }
 
@@ -61,12 +67,13 @@ function testarAgora() {
   console.log(JSON.stringify(resultado));
 }
 
-/** Para ver como chega o aviso da chave do frete: manda um e-mail de EXEMPLO. Não quer dizer que ela esteja vencendo. */
+/** Para ver como chegam os avisos: manda dois e-mails de EXEMPLO, o da chave do frete e o da IA. Não quer dizer que estejam vencendo. */
 function verExemploDoAviso() {
   const resultado = conferirConsultor_();
   resultado.problemas = [];
   resultado.avisos = [avisoDaChave_({ data: '18/12/2027', faltam: 35 })];
   enviarEmail_(resultado, 'EXEMPLO: ');
+  enviarEmailDaIa_(avisoDaIa_({ nome: 'gemini-3.1-flash-lite', papel: 'principal', data: '07/05/2027', faltam: 35 }), 'EXEMPLO: ');
 }
 
 function conferirConsultor_() {
@@ -80,6 +87,7 @@ function conferirConsultor_() {
   r.planilhas = conferirPlanilhas_();
   r.cotacao = r.frete.body && r.frete.body.ativo === true ? calcularFrete_() : null;
   r.chave = validadeDaChave_();
+  r.ias = conferirIasDoGoogle_();
   const desligado = r.config.body && r.config.body.consultantEnabled === false;
   if (!desligado) {
     r.chat = perguntar_('quero perfume masculino doce', sessao);
@@ -91,11 +99,13 @@ function conferirConsultor_() {
     quando: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'),
     problemas: avaliacao.problemas,
     avisos: avaliacao.avisos,
+    ias: r.ias,
     detalhes: {
       planilhasCertas: r.planilhas.filter(function (p) { return p.ok; }).length + ' de ' + r.planilhas.length,
       freteLigado: r.frete.body && r.frete.body.ativo === true ? 'sim' : 'NÃO',
       freteCalculado: !r.cotacao ? '-' : r.cotacao.opcoes ? 'sim, ' + r.cotacao.opcoes + ' opções' : 'NÃO',
       chaveDoFrete: r.chave.texto,
+      iasDoGoogle: r.ias.texto,
       perfumesNoCatalogo: ((r.catalogo.body && r.catalogo.body.products) || []).length,
       modeloQueRespondeu: (r.chat && r.chat.body && r.chat.body.model) || '-',
       cardsMostrados: recs.map(function (p) {
@@ -226,6 +236,39 @@ function validadeDaChave_() {
   return { data: data, faltam: faltam, texto: 'vale até ' + data + (faltam < 0 ? ' (VENCIDA)' : ' (faltam ' + faltam + ' dias)') };
 }
 
+/** As duas IAs que o consultor usa (principal e reserva): o Google já marcou data para tirar? Ainda oferece? */
+function conferirIasDoGoogle_() {
+  const b = pedir_('/api/ia').body || {}, avisos = [], textos = [];
+  const hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  const lista = Array.isArray(b.disponiveis) ? b.disponiveis : [];
+  [['principal', b.principal], ['reserva', b.reserva]].forEach(function (x) {
+    if (!x[1]) return;
+    const ia = { nome: String(x[1]), papel: x[0] }, dia = IA_PODE_SAIR[ia.nome];
+    if (dia) { ia.faltam = Math.round((Date.parse(dia) - Date.parse(hoje)) / 86400000); ia.data = dia.split('-').reverse().join('/'); }
+    ia.saiu = lista.length > 0 && lista.indexOf(ia.nome) < 0;
+    // depois da data, enquanto o Google não tira, lembra uma vez por semana
+    if (ia.saiu || (dia && (ia.faltam < 0 ? ia.faltam % 7 === 0 : ia.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(ia.faltam) >= 0))) avisos.push(avisoDaIa_(ia));
+    textos.push(ia.papel + ' ' + ia.nome + (ia.saiu ? ' (o Google NÃO oferece mais)' : dia ? ' (o Google pode desligar a partir de ' + ia.data + (ia.faltam > 0 ? ', faltam ' + ia.faltam + ' dias' : '') + ')' : ' (sem data para sair)'));
+  });
+  return { avisos: avisos, texto: textos.join('; ') || 'não consegui ler agora' };
+}
+
+function avisoDaIa_(ia) {
+  const fazer = ' Troque pela ADM AB, menu 14 (Trocar a IA do consultor): escolha uma mais nova, e ele testa antes de trocar.';
+  const calma = ' Enquanto isso o consultor continua atendendo com a outra IA ou com as respostas prontas.';
+  if (ia.saiu) return { assunto: '🔴 A IA DO CONSULTOR SAIU DO AR NO GOOGLE (' + ia.nome + ')', texto: 'O Google não oferece mais a IA ' + ia.papel + ' do consultor (' + ia.nome + ').' + fazer + calma };
+  if (ia.faltam <= 0) return { assunto: '🔴 O GOOGLE JÁ PODE DESLIGAR A IA DO CONSULTOR (' + ia.nome + ')', texto: 'Desde ' + ia.data + ' o Google pode desligar a qualquer momento a IA ' + ia.papel + ' do consultor (' + ia.nome + ').' + fazer };
+  return { assunto: '⚠️ IA DO CONSULTOR PODE SAIR EM ' + ia.faltam + (ia.faltam === 1 ? ' DIA' : ' DIAS') + ' (' + ia.data + ')',
+    texto: 'O Google pode desligar a IA ' + ia.papel + ' do consultor (' + ia.nome + ') a partir de ' + ia.data + '. Faltam ' + ia.faltam + ' dia(s). É a data mais cedo; ele ainda pode adiar.' + fazer };
+}
+
+/** Um e-mail só para a IA, separado do da chave do frete (Luciano 28/12: "para cada um vai vir um e-mail"). */
+function enviarEmailDaIa_(aviso, antes) {
+  const texto = 'Para trocar: planilha ADM AB, menu Administrativo AB, 14. O passo a passo está no manual.\nSite: ' + SITE;
+  MailApp.sendEmail(EMAIL_AVISO || Session.getEffectiveUser().getEmail(), (antes || '') + aviso.assunto + ' - Vigia do Consultor AB', aviso.texto + '\n\n' + texto,
+    { htmlBody: emHtml_({ problemas: [aviso.texto], avisos: [] }, texto) });
+}
+
 function lerJson_(url) {
   try { return JSON.parse(UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText()) || {}; } catch (e) { return {}; }
 }
@@ -284,6 +327,7 @@ function enviarEmail_(resultado, antes) {
   linhas.push('- Frete ligado: ' + d.freteLigado);
   linhas.push('- Frete calculado de verdade: ' + d.freteCalculado);
   linhas.push('- Chave do Melhor Envio: ' + d.chaveDoFrete);
+  linhas.push('- IAs do Google: ' + d.iasDoGoogle);
   linhas.push('- Perfumes no catálogo: ' + d.perfumesNoCatalogo);
   linhas.push('- Pergunta "quero perfume masculino doce": ' + d.cardsMostrados + ' (modelo: ' + d.modeloQueRespondeu + ', ' + d.tempoDoChatSegundos + ' s)');
   linhas.push('- Pergunta "quanto custa o ABM060?": ' + d.respostaDoPreco);
