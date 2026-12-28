@@ -674,6 +674,16 @@ function enviarImagem() {
   SpreadsheetApp.getUi().showModalDialog(tela, 'Enviar imagem para o site');
 }
 
+/** Código → nome e gênero, para a janelinha mostrar de quem é o código na hora em que ele digita (Luciano 28/12). Só lê. */
+function nomesDosPerfumes() {
+  const nomes = {};
+  perfumesDaPlanilha_().forEach(function (x) {
+    if (nomes[x.codigo]) nomes[x.codigo][2] = 'repetido';
+    else nomes[x.codigo] = [x.inspiracao, x.genero];
+  });
+  return nomes;
+}
+
 /** Chamada pela janelinha antes de enviar: diz para onde a imagem vai e se já existe uma no lugar. Só lê. */
 function prepararEnvio(pedido) {
   const d = destinoDaImagem_(pedido);
@@ -895,20 +905,20 @@ select,input[type=text]{font-size:15px;padding:7px;width:100%;box-sizing:border-
 .aviso{background:#fff4d6;border-left:4px solid #d9a441;padding:7px 9px;margin-top:8px}
 .erro{background:#fde2e1;border-left:4px solid #b3261e;padding:7px 9px;margin-top:8px}
 .ok{background:#d9ead3;border-left:4px solid #38761d;padding:9px;margin-top:8px}
-input[type=file]{display:block}
+input[type=file]{display:block}#quem b{display:block;font-size:20px}#trocado{font-weight:bold}
 button{font-size:15px;padding:9px 18px;border-radius:5px;border:0;background:#5b4a1e;color:#fff;margin-top:14px;cursor:pointer}
 #botoes{position:sticky;bottom:0;background:#fff;padding-bottom:8px}.claro{background:#fff;color:#5b4a1e;border:1px solid #5b4a1e}
 button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 </style></head><body>
 <label for="tipo">1. O que você vai enviar?</label>
 <select id="tipo"><option value="perfume">Foto de perfume</option><option value="banner">Banner (1 a 10)</option><option value="data">Banner de data (Natal, Páscoa...)</option><option value="livre">Imagem do Tema livre</option><option value="topico">Imagem de tópico extra (Informações)</option></select>
-<div id="cPerfume"><label for="codigo">2. Código do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110" autocomplete="off"></div>
+<div id="cPerfume"><label for="codigo">2. Código do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110" autocomplete="off"><div id="quem" role="status" hidden><b id="quemNome"></b><span id="quemResto"></span></div></div>
 <div id="cBanner" hidden><label for="numero">2. Número do banner</label><select id="numero"></select></div>
 <div id="cData" hidden><label for="data">2. Qual data?</label><select id="data"></select></div>
 <div id="cLivre" hidden><label for="peca">2. Qual imagem?</label><select id="peca"></select></div>
 <div id="cTopico" hidden><label for="topico">2. Qual tópico extra?</label><select id="topico"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
 <div id="cTela" hidden><label for="tela">Para qual tela?</label><select id="tela"><option value="">Computador (2048 x 576)</option><option value="1">Celular (1080 x 1200)</option></select></div>
-<label for="arquivo">3. Escolha a imagem no computador</label><input type="file" id="arquivo" accept=".png,.jpg,.jpeg,.webp">
+<label for="arquivo">3. Escolha a imagem no computador</label><input type="file" id="arquivo" accept=".png,.jpg,.jpeg,.webp"><div id="trocado" class="erro" role="alert" hidden></div>
 <button id="conferir">Conferir</button>
 <div id="recado" role="status"></div>
 <div id="card" hidden><div id="coube" role="status"></div><label>POR FORA: a vitrine, o card que o cliente vê primeiro</label><div class="quadros"><div>No celular<div class="quadro" id="qCelular"><img alt="Como fica no card do celular"><i>REFERÊNCIA</i></div></div><div>No computador<div class="quadro" id="qComputador"><img alt="Como fica no card do computador"><i>REFERÊNCIA</i></div></div></div></div>
@@ -925,6 +935,28 @@ function recado(classe,textos){$('recado').textContent='';[].concat(textos).forE
 function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('card').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('fundo').value='normal';$('cApagar').hidden=true;$('apagar').checked=false;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
 function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTopico').hidden=t!=='topico';$('cTela').hidden=t!=='banner'&&t!=='data'}
 ['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
+// De quem e o codigo digitado. nomes = lista da PEFUMES (null = ainda nao chegou). Verde so quando o codigo existe, uma vez so, com nome.
+function quemE(digitado,arquivo,nomes){
+  var c=String(digitado||'').toUpperCase().replace(/[  ]+/g,'');if(!c)return null;
+  var tem=function(k){return !!nomes&&Object.prototype.hasOwnProperty.call(nomes,k)},r={classe:'aviso',nome:'',resto:'',arquivo:''},p=tem(c)?nomes[c]:null;
+  if(!nomes)r.resto='Procurando o nome do perfume...';
+  else if(p&&p[2])r={classe:'erro',nome:p[0]||c,resto:'O código '+c+' está repetido na PEFUMES. Arrume a planilha antes.',arquivo:''};
+  else if(p&&!p[0])r.resto='O '+c+' está na PEFUMES, mas sem o nome (Inspiração).';
+  else if(p)r={classe:'ok',nome:p[0],resto:c+(p[1]?' · '+p[1]:''),arquivo:''};
+  else if(/^AB[MFU][0-9]{3,4}$/.test(c))r.resto='O '+c+' não está na PEFUMES. Se não for perfume novo, confira o número.';
+  else r.resto='Código incompleto. Exemplo: ABF110.';
+  var m=String(arquivo||'').toUpperCase().match(/AB[MFU][ _-]*[0-9]{3}(?![0-9])/),outro=m?m[0].replace(/[ _-]/g,''):'';
+  if(outro&&outro!==c&&/^AB[MFU][0-9]{3,4}$/.test(c))r.arquivo='Atenção! O arquivo se chama "'+arquivo+'" ('+outro+(tem(outro)&&nomes[outro][0]?', '+nomes[outro][0]:'')+'), mas você digitou '+c+(p&&p[0]?', '+p[0]:'')+'. Confira antes de enviar.';
+  return r;
+}
+var NOMES=null;
+function mostrarQuem(){
+  var f=$('arquivo').files[0],r=$('tipo').value==='perfume'?quemE($('codigo').value,f?f.name:'',NOMES):null;
+  $('quem').hidden=!r;$('trocado').hidden=!(r&&r.arquivo);if(!r)return;
+  $('quem').className=r.classe;$('quemNome').textContent=r.nome;$('quemNome').hidden=!r.nome;$('quemResto').textContent=r.resto;$('trocado').textContent=r.arquivo;
+}
+['tipo','arquivo'].forEach(function(i){$(i).addEventListener('change',mostrarQuem)});$('codigo').addEventListener('input',mostrarQuem);
+google.script.run.withFailureHandler(function(){quemE=function(d){return d?{classe:'aviso',nome:'',resto:'Não consegui ler os nomes agora. O nome aparece quando você clicar em Conferir.',arquivo:''}:null};mostrarQuem()}).withSuccessHandler(function(n){NOMES=n;mostrarQuem()}).nomesDosPerfumes();
 function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,data:$('data').value,peca:$('peca').value,topico:$('topico').value,celular:!!$('tela').value}}
 function medida(p){
   if(p.tipo==='perfume')return{l:1000,a:1000,transparente:true};
@@ -1071,7 +1103,8 @@ $('conferir').addEventListener('click',function(){
       };
       if(d.fotoAtual)$('atual').src=d.fotoAtual;mostrar();
       $('cApagar').hidden=!d.antigos;$('tApagar').textContent='Apagar o banner antigo do número '+p.numero+' (computador e celular). Marque só para trocar de vez. Se este número tiver data na aba Banners, depois do Fim ele fica sem banner.';
-      $('conferir').hidden=true;$('enviar').textContent=d.atual?'Trocar a imagem no site':'Enviar para o site';$('enviar').hidden=false;$('cancelar').hidden=false;
+      $('conferir').hidden=true;var nome=p.tipo==='perfume'?d.titulo.split(' - ').slice(1).join(' - '):'';
+      $('enviar').textContent=nome?(d.atual?'Trocar a foto do '+nome:'Enviar a foto do '+nome):d.atual?'Trocar a imagem no site':'Enviar para o site';$('enviar').hidden=false;$('cancelar').hidden=false;
     }).catch(function(e){if(esta===vez)falhou(e)});
   }).prepararEnvio(p);
 });
@@ -1085,9 +1118,9 @@ $('enviar').addEventListener('click',function(){
     $('enviar').hidden=true;$('outra').hidden=false;
   }).gravarEnvio(env.pedido,env.url.split(',')[1],env.sha);
 });
-$('cancelar').addEventListener('click',function(){limpar();$('arquivo').value='';recado('aviso','Imagem cancelada. Nada foi enviado. Escolha outra.')});
+$('cancelar').addEventListener('click',function(){limpar();$('arquivo').value='';mostrarQuem();recado('aviso','Imagem cancelada. Nada foi enviado. Escolha outra.')});
 $('fundo').addEventListener('change',function(){if(!mostrar)return;$('enviar').disabled=true;try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}});
-$('outra').addEventListener('click',function(){limpar();$('arquivo').value='';$('codigo').value=''});
+$('outra').addEventListener('click',function(){limpar();$('arquivo').value='';$('codigo').value='';mostrarQuem()});
 campos();
 </script></body></html>`;
 
