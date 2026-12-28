@@ -9,6 +9,7 @@
  *   6) cada planilha está mandando os dados para o site, e o frete está ligado? (27/12/2026: o frete saiu do site sem ninguém avisar)
  *   7) calcula um frete de verdade e olha a validade da chave do Melhor Envio (27/12/2026): avisa mais de 30 dias antes de vencer
  *   8) olha se o Google vai desligar a IA que o consultor usa (28/12/2026): avisa num e-mail separado, também mais de 30 dias antes
+ *   9) confere se a última mudança gravada no GitHub entrou no site (28/12/2026: a Cloudflare perdeu a ligação com o GitHub)
  * Tudo certo → não faz nada. Algum problema → manda e-mail para você.
  *
  * COMO USAR (uma vez só):
@@ -88,6 +89,7 @@ function conferirConsultor_() {
   r.cotacao = r.frete.body && r.frete.body.ativo === true ? calcularFrete_() : null;
   r.chave = validadeDaChave_();
   r.ias = conferirIasDoGoogle_();
+  r.publicacao = conferirPublicacao_();
   const desligado = r.config.body && r.config.body.consultantEnabled === false;
   if (!desligado) {
     r.chat = perguntar_('quero perfume masculino doce', sessao);
@@ -106,6 +108,7 @@ function conferirConsultor_() {
       freteCalculado: !r.cotacao ? '-' : r.cotacao.opcoes ? 'sim, ' + r.cotacao.opcoes + ' opções' : 'NÃO',
       chaveDoFrete: r.chave.texto,
       iasDoGoogle: r.ias.texto,
+      publicacao: r.publicacao.texto,
       perfumesNoCatalogo: ((r.catalogo.body && r.catalogo.body.products) || []).length,
       modeloQueRespondeu: (r.chat && r.chat.body && r.chat.body.model) || '-',
       cardsMostrados: recs.map(function (p) {
@@ -135,6 +138,7 @@ function avaliar_(r, desligado) {
   const c = r.chave;
   if (c && c.faltam < 0) problemas.push('A chave do frete (Melhor Envio) VENCEU em ' + c.data + '. Gere uma nova e troque na Cloudflare; o passo a passo está no manual, "Trocar a chave do frete".');
   else if (c && (c.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(c.faltam) >= 0)) avisos.push(avisoDaChave_(c));
+  if (r.publicacao && r.publicacao.parada) problemas.push('O SITE PAROU DE ATUALIZAR: a última mudança (' + r.publicacao.quando + ') está no GitHub e não entrou no site. O site continua funcionando com a versão de antes, mas foto e mudança nova não aparecem. A Cloudflare pode ter perdido a ligação com o GitHub; o passo a passo está no manual, parte 11, "O site parou de atualizar".');
   if (desligado) {
     avisos.push('O consultor está DESLIGADO (pela planilha MENSAGENS DO SITE ou pela Cloudflare). Se não foi você, confira.');
     return { problemas: problemas, avisos: avisos };
@@ -170,6 +174,7 @@ function assunto_(resultado) {
     [/recusou a chave/, function () { return 'O FRETE PAROU: chave recusada'; }],
     [/página do site não abriu|está vivo/, function () { return 'O SITE NÃO ABRIU'; }],
     [/catálogo não carregou/, function () { return 'OS PERFUMES NÃO CARREGARAM'; }],
+    [/SITE PAROU DE ATUALIZAR/, function () { return 'O SITE PAROU DE ATUALIZAR'; }],
     [/planilha (.+?) não está mandando/, function (m) { return 'PLANILHA COM PROBLEMA: ' + m[1]; }],
     [/FRETE está ligado, mas não calculou/, function () { return 'O FRETE NÃO CALCULOU'; }],
     [/FRETE está desligado/, function () { return 'O FRETE ESTÁ DESLIGADO'; }],
@@ -225,6 +230,22 @@ function calcularFrete_() {
     motivo = b.motivo || b.error || 'o site respondeu ' + f.status;
   }
   return { opcoes: 0, motivo: String(motivo).replace(/[.\s]+$/, '') };
+}
+
+/** A versão do GitHub é a que está no ar? Só reclama de mudança com mais de 1 hora. Sem conseguir ler um dos lados, não inventa problema. */
+function conferirPublicacao_() {
+  const noAr = String((pedir_('/site/versao.json?v=' + Date.now()).body || {}).versao || '');
+  let topo = '', quando = 0;
+  try {
+    const t = UrlFetchApp.fetch('https://github.com/artesanalblumenau/consultor-integrado-teste/commits/consultor-integrado-teste.atom', { muteHttpExceptions: true }).getContentText();
+    const primeira = t.slice(t.indexOf('<entry>'));
+    topo = (primeira.match(/Commit\/([0-9a-f]{40})/) || [])[1] || '';
+    quando = Date.parse((primeira.match(/<updated>([^<]+)</) || [])[1] || '') || 0;
+  } catch (e) { /* GitHub não respondeu agora */ }
+  if (!/^[0-9a-f]{40}$/.test(noAr) || !topo || !quando) return { parada: false, texto: 'não consegui conferir agora' };
+  if (noAr === topo) return { parada: false, texto: 'em dia' };
+  const dia = Utilities.formatDate(new Date(quando), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+  return Date.now() - quando > 3600000 ? { parada: true, quando: dia, texto: 'PARADA desde ' + dia } : { parada: false, texto: 'entrando no ar agora' };
 }
 
 /** Quantos dias faltam para a chave do Melhor Envio vencer. */
@@ -328,6 +349,7 @@ function enviarEmail_(resultado, antes) {
   linhas.push('- Frete calculado de verdade: ' + d.freteCalculado);
   linhas.push('- Chave do Melhor Envio: ' + d.chaveDoFrete);
   linhas.push('- IAs do Google: ' + d.iasDoGoogle);
+  linhas.push('- Última mudança no site: ' + d.publicacao);
   linhas.push('- Perfumes no catálogo: ' + d.perfumesNoCatalogo);
   linhas.push('- Pergunta "quero perfume masculino doce": ' + d.cardsMostrados + ' (modelo: ' + d.modeloQueRespondeu + ', ' + d.tempoDoChatSegundos + ' s)');
   linhas.push('- Pergunta "quanto custa o ABM060?": ' + d.respostaDoPreco);
