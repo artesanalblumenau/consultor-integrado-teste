@@ -1047,7 +1047,11 @@
       .ab-banner-file{object-fit:contain !important;object-position:center}
       .ab-carousel-arrow{width:34px;height:34px;font-size:24px}
       .ab-carousel-prev{left:8px} .ab-carousel-next{right:8px}
-      .ab-carousel-dots{bottom:8px;gap:8px}
+      /* Bolinhas embaixo do banner, não em cima do texto dele (auditoria 27/12). A faixa pega a cor do site ou do tema. */
+      .ab-banner-carousel{background:transparent}
+      .ab-banner-slides{background:#101114}
+      .ab-carousel-dots{position:static;transform:none;justify-content:center;gap:10px;padding:10px 0;border-radius:0;background:transparent}
+      .ab-carousel-arrow{top:calc(50% - 15px)}
     }
   
     /* Ajuste exclusivo para celular: dar mais destaque à imagem do perfume. */
@@ -2050,7 +2054,7 @@
       <i class="fa-solid fa-magnifying-glass text-3xl text-stone-600 mb-3"></i>
       <h3 class="font-serif text-lg font-bold text-white">Nenhuma fragrância encontrada</h3>
       <p class="text-xs text-stone-400 mt-1 max-w-sm mx-auto">
-        Tente buscar com outro termo ou limpe o filtro para ver todas as opções disponíveis.
+        Confira se o nome está escrito certo<span id="abBuscaConsultor"> ou pergunte ao nosso consultor</span>.
       </p>
       <button onclick="clearSearch(); setFilter('todos')" class="mt-4 px-4 py-2 bg-brand-card hover:bg-brand-surface border border-brand-border rounded-lg text-xs font-semibold text-brand-gold transition">
         Ver Todas as Fragrâncias
@@ -8770,6 +8774,8 @@
         if(config && config.consultantEnabled === false && consultant){
           consultant.style.display='none';
           consultant.setAttribute('aria-hidden','true');
+          var buscaConsultor=document.getElementById('abBuscaConsultor'); // busca sem resultado: não indicar o consultor desligado
+          if(buscaConsultor)buscaConsultor.hidden=true;
         }
       })
       .catch(function(){ /* Falha de configuração mantém o comportamento atual ativo. */ });
