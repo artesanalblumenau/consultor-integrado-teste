@@ -113,3 +113,17 @@ test('Ano Novo: banner programado (ano-novo.png) aparece só nas datas da linha 
   assert.equal(c.saida(lista, ['ano-novo']).length, 1);
   assert.equal(c.saida(lista, ['natal']).length, 0);
 });
+
+// Luciano 28/12 10h41: "está sem ponteiro, só os números; dou um F5 e volta". A cena montada escondida (Informações ou busca abertas) media largura 0
+// e os ponteiros ficavam do tamanho zero até recarregar.
+test('ponteiros: cena montada escondida não fica sem ponteiros quando aparece', () => {
+  const ini = html.indexOf('function medirPalco()'), fim = html.indexOf('oi.textContent = CONFIG.antes', ini);
+  const props: Record<string, string> = {}, ouvintes: Record<string, () => void> = {};
+  let aoMudar: () => void = () => assert.fail('ninguém está olhando o tamanho da cena');
+  const palco = { clientWidth: 0 }, cena = { style: { setProperty: (k: string, v: number) => { props[k] = String(v); } } };
+  class RO { constructor(f: () => void) { aoMudar = f; } observe(e: unknown) { assert.equal(e, palco); } }
+  new Function('palco', 'cena', 'window', 'ResizeObserver', html.slice(ini, fim))(palco, cena, { innerWidth: 1500, addEventListener: (e: string, f: () => void) => { ouvintes[e] = f; } }, RO);
+  assert.notEqual(props['--k'], '0', 'nunca grava tamanho zero');
+  palco.clientWidth = 1500; aoMudar(); assert.equal(Number(props['--k']).toFixed(3), (1500 / 1774).toFixed(3));
+  palco.clientWidth = 0; ouvintes.resize(); assert.notEqual(props['--k'], '0');
+});

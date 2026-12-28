@@ -8285,8 +8285,10 @@
       var oi = cena.querySelector(".abr-oi"), linha = cena.querySelector(".abr-frase"), velho = cena.querySelector(".abr-velho"), depois = cena.querySelector(".abr-depois");
       var casas = cena.querySelectorAll(".abr-conta b"), palco = cena.querySelector(".abr-palco"), fogos = comFogos ? criarFogos(palco) : null, relogio = 0;
       var ponteiros = ["hora", "minuto", "segundo"].map(function (n) { return cena.querySelector(".abr-p-" + n); });
-      function medirPalco() { cena.style.setProperty("--k", palco.clientWidth / (window.innerWidth < 700 ? 914 : 1774)); }
+      // Escondida (Informações ou busca abertas) a cena mede 0: não grava, senão os ponteiros somem até recarregar. Quando ela aparece, mede de novo.
+      function medirPalco() { if (palco.clientWidth) cena.style.setProperty("--k", palco.clientWidth / (window.innerWidth < 700 ? 914 : 1774)); }
       medirPalco();
+      if (typeof ResizeObserver === "function") new ResizeObserver(medirPalco).observe(palco);
       window.addEventListener("resize", medirPalco);
       oi.textContent = CONFIG.antes; linha.textContent = frase;
       // O ano velho vira brilho e entra o novo; "Feliz" só aparece junto com o ano novo (nunca "Feliz" com o ano velho).
