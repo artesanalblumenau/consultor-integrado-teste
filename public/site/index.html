@@ -2164,6 +2164,9 @@
     .ab-cart-qty{display:flex;align-items:center;gap:10px}
     .ab-cart-qty button,.ab-cart-remove{border:1px solid #414652;border-radius:8px;padding:5px 9px;color:#f5d58c;background:#202631}
     .ab-cart-send{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:14px;border-radius:12px;background:#12a86b;color:#fff;font-weight:800;margin-top:14px}
+    /* Caixas de pagamento e envio iguais em todo aparelho (Luciano 27/12): sem appearance:none o Safari desenha a caixa dele, branca, com a nossa letra branca. A seta dele some junto, por isso a nossa. */
+    #abCartPayment,#abCartDelivery{-webkit-appearance:none;appearance:none;background-color:#202631;color:#fff;-webkit-text-fill-color:#fff;opacity:1;padding-right:2.5rem;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23e5bd67' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .9rem center}
+    #abCartPayment option,#abCartDelivery option{background-color:#202631;color:#fff}
     @media(min-width:640px){.ab-cart-overlay{align-items:center;padding:24px}.ab-cart-panel{border-radius:20px;max-height:88vh}.ab-cart-fab{left:24px;bottom:24px}}
     @media(max-width:380px){.ab-cart-fab{left:10px;bottom:18px;padding:11px 12px;font-size:12px}.ab-cart-panel{padding:16px}}
     /* Frete no carrinho (Luciano 18/12): só com o Frete ligado (planilha ATIVO ou link ?frete=teste). */
