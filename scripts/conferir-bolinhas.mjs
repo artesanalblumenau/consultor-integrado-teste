@@ -9,4 +9,3 @@ for (const [nome, motor, o] of [['iphone', webkit, devices['iPhone 13']], ['sams
   console.log('NOAR', nome, 'busca:', (await p.locator('#noResultsAlert').innerText()).replace(/\s+/g, ' '), 'erros', p.erros.length);
   await b.close();
 }
-}
