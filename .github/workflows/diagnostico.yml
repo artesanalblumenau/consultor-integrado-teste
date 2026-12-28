@@ -20,4 +20,4 @@ jobs:
       - name: "Conferir as caixas do carrinho (so leitura, nao publica)"
         run: |
           npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium webkit firefox >/dev/null 2>&1
-          node scripts/caixas-carrinho.mjs
+          node scripts/data-da-lista.mjs; node scripts/caixas-carrinho.mjs

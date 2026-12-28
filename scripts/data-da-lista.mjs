@@ -1,0 +1,1 @@
+const r = await (await fetch('https://catalogo.artesanalblumenau.workers.dev/site/reserva/perfumes.json', { cache: 'no-store' })).json(); console.log('DATA DA LISTA [' + r.quando + ']', r.linhas.length);
