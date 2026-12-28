@@ -17,4 +17,3 @@ jobs:
         run: |
           npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium webkit >/dev/null 2>&1
           node scripts/conferir-bolinhas.mjs || true
-          node scripts/roteiro.mjs || true
