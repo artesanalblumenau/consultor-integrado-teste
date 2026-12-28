@@ -8,6 +8,6 @@ const ler = (f: string) => fs.readFileSync(new URL(`../../${f}`, import.meta.url
 test('manual da Fidelidade, registro de testes e scripts usam o endereço oficial', () => {
   for (const f of ['fidelidade/MANUAL-FIDELIDADE.md', 'docs/REGISTRO-TESTES-CONSULTOR-AB.md', 'fidelidade/fidelidade-google.gs', 'administrativo/adm-ab.gs', 'rotinas/vigia-do-consultor.gs']) {
     assert.doesNotMatch(ler(f), /consultor-integrado-teste\.artesanalblumenau/, f);
-    assert.match(ler(f), /catalogo\.artesanalblumenau\.workers\.dev/, f);
+    assert.match(ler(f), /www\.artesanalblumenau\.com\.br/, f);
   }
 });

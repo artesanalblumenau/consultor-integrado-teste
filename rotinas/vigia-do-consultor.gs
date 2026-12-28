@@ -1,4 +1,4 @@
-// Projeto solto "Vigia do Consultor" (Google Drive). Cópia guardada em 17/12/2026, colada pelo Luciano. Na estreia trocar SITE pelo endereço oficial (item 35a).
+// Projeto solto "Vigia do Consultor" (Google Drive). Cópia guardada em 17/12/2026, colada pelo Luciano. Desde 28/12/2026 confere o www.artesanalblumenau.com.br.
 /**
  * VIGIA DO CONSULTOR AB — plano B, independente do Claude (05/12/2026).
  *
@@ -21,7 +21,9 @@
  * Não muda nada no site. Gasta 1 pergunta por dia da cota do Gemini.
  */
 
-const SITE = 'https://catalogo.artesanalblumenau.workers.dev';
+const SITE = 'https://www.artesanalblumenau.com.br';
+// Endereço de reserva (da Cloudflare). Só é olhado quando o www não abre, para o e-mail dizer se o defeito é do endereço ou do site.
+const SITE_RESERVA = 'https://catalogo.artesanalblumenau.workers.dev';
 // E-mail que recebe os avisos. Vazio = o e-mail da conta Google que roda o script.
 const EMAIL_AVISO = '';
 
@@ -82,6 +84,7 @@ function conferirConsultor_() {
   const r = {};
   r.health = pedir_('/api/health');
   r.site = pedir_('/');
+  if (r.site.status !== 200) r.reserva = reservaAbre_();
   r.config = pedir_('/api/config');
   r.catalogo = pedir_('/api/catalog');
   r.frete = pedir_('/api/frete/status');
@@ -125,7 +128,7 @@ function avaliar_(r, desligado) {
   const problemas = [];
   const avisos = [];
   if (r.health.status !== 200) problemas.push('O consultor não respondeu ao "está vivo?" (código ' + r.health.status + ').');
-  if (r.site.status !== 200) problemas.push('A página do site não abriu (código ' + r.site.status + ').');
+  if (r.site.status !== 200) problemas.push('A página do site não abriu (código ' + r.site.status + ').' + (r.reserva ? ' Mas o endereço de reserva está abrindo: mande ' + SITE_RESERVA + ' para os clientes e veja se o domínio venceu no Registro.br (manual, parte 12).' : ''));
   const total = ((r.catalogo.body && r.catalogo.body.products) || []).length;
   if (r.catalogo.status !== 200 || total === 0) problemas.push('O catálogo não carregou (código ' + r.catalogo.status + ', ' + total + ' perfumes).');
   else if (total < 100) avisos.push('O catálogo carregou só ' + total + ' perfumes (normalmente são mais de 190). Confira a planilha.');
@@ -292,6 +295,10 @@ function enviarEmailDaIa_(aviso, antes) {
 
 function lerJson_(url) {
   try { return JSON.parse(UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText()) || {}; } catch (e) { return {}; }
+}
+
+function reservaAbre_() {
+  try { return UrlFetchApp.fetch(SITE_RESERVA + '/', { muteHttpExceptions: true }).getResponseCode() === 200; } catch (e) { return false; }
 }
 
 function pedir_(caminho) {

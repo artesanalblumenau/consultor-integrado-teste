@@ -17,7 +17,7 @@
 const REPO = 'artesanalblumenau/consultor-integrado-teste';
 const BRANCH_SITE = 'consultor-integrado-teste';
 const BRANCH_CARGA = 'teste-carga-20261204';
-const SITE = 'https://catalogo.artesanalblumenau.workers.dev';
+const SITE = 'https://www.artesanalblumenau.com.br';
 const FUSO = 'America/Sao_Paulo';
 const BRANCHES_PERMITIDAS = [BRANCH_SITE, BRANCH_CARGA];
 // Lista de tarefas (Luciano 19/12): arquivo próprio num ramo que NÃO publica o site.

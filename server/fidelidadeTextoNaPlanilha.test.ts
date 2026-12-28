@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const codigo = fs.readFileSync(new URL('../fidelidade/fidelidade-google.gs', import.meta.url), 'utf8');
-const LINK = 'https://catalogo.artesanalblumenau.workers.dev/#informacoes-fidelidade';
+const LINK = 'https://www.artesanalblumenau.com.br/#informacoes-fidelidade';
 // O texto como era antes de ir para a planilha, letra por letra.
 const ANTES = (oi: string) => `${oi} Obrigado pela compra na Artesanal Blumenau!\n\nVocê já está participando do nosso programa de fidelidade: a cada 10 perfumes de 60 ou 100 ml comprados em um ano, você ganha um perfume de 60 ml de presente.\n\nPara ver quantos já tem, é só entrar aqui e digitar o seu WhatsApp:\n${LINK}`;
 

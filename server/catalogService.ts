@@ -23,6 +23,7 @@ const ALLOWED_CATALOG_HOSTS = new Set([
   'script.google.com',
   'script.googleusercontent.com',
   'catalogo.artesanalblumenau.workers.dev',
+  'www.artesanalblumenau.com.br',
 ]);
 
 function resolveAllowedUrl(envValue: string | undefined, fallbackUrl: string): string {

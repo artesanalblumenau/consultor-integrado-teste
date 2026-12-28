@@ -22,7 +22,7 @@ test('Natal: trenó, chaminé e presentes existem como arquivos .webp', () => {
 });
 
 test('prévia do link: imagem 1200 × 630 com endereço completo, leve para o WhatsApp', () => {
-  const m = html.match(/<meta property="og:image" content="https:\/\/catalogo\.artesanalblumenau\.workers\.dev(\/[^"]+)">/);
+  const m = html.match(/<meta property="og:image" content="https:\/\/www\.artesanalblumenau\.com\.br(\/[^"]+)">/);
   assert.ok(m, 'falta og:image');
   const img = fs.readFileSync(raiz.pathname + m![1]);
   assert.ok(img.length < 300_000);

@@ -37,7 +37,7 @@ export interface ProductVolumePrice {
 }
 
 export const OFFICIAL_CATALOG_URL =
-  'https://catalogo.artesanalblumenau.workers.dev/';
+  'https://www.artesanalblumenau.com.br/';
 
 /**
  * Official commercial WhatsApp number configured on the Artesanal Blumenau store catalog

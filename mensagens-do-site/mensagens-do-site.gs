@@ -865,7 +865,7 @@ function prepararAbaMedidas_() {
     ["3. O banner do tema é opcional e vai neste outro endereço:"].concat(vazio),
     [PASTA_BANNERS_NO_GITHUB].concat(vazio),
     ["4. Na aba Temas: escolha a cor na célula B3 (Cor atual do site) e, na linha Tema livre, preencha as datas e o texto em cima da foto (coluna H: título | frase)."].concat(vazio),
-    ["5. Espere uns minutos e confira numa aba nova: https://catalogo.artesanalblumenau.workers.dev/?tema=livre (o cliente só vê nas datas)."].concat(vazio),
+    ["5. Espere uns minutos e confira numa aba nova: https://www.artesanalblumenau.com.br/?tema=livre (o cliente só vê nas datas)."].concat(vazio),
     ["Para trocar uma imagem, suba outra com o mesmo nome. Esta aba é só para consulta: o que você escrever aqui some quando clicar em Preparar aba Temas."].concat(vazio)
   ]);
   aba.getRange(1, 1, linhas.length, 6).setValues(linhas);

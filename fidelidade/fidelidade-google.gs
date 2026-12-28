@@ -250,8 +250,9 @@ function lerEnvioDoExcel(texto) {
 // Liga/desliga: aba Config, B3 (ATIVO / DESATIVADO).
 // ---------------------------------------------------------------------------------------------
 
-/** Endereço da página da fidelidade. Quando o consultor for para o endereço oficial, trocar aqui. */
-var LINK_FIDELIDADE = 'https://catalogo.artesanalblumenau.workers.dev/#informacoes-fidelidade';
+/** Endereço da página da fidelidade (www desde 28/12/2026; o endereço antigo, catalogo...workers.dev, continua abrindo). */
+var LINK_FIDELIDADE = 'https://www.artesanalblumenau.com.br/#informacoes-fidelidade';
+var LINK_ANTIGO = 'https://catalogo.artesanalblumenau.workers.dev/#informacoes-fidelidade';
 
 /**
  * Texto de sempre. O texto que vale fica na aba "Texto da mensagem", B3 (Luciano 25/12/2026: "quero visualizar ele").
@@ -464,6 +465,10 @@ function prepararTexto_(planilha) {
   var aba = planilha.getSheetByName(ABA_TEXTO);
   if (aba) {
     if (String(aba.getRange('A9').getDisplayValue()).trim() === '') blocoDoBrinde_(aba);
+    ['B4', 'B12'].forEach(function (c) { // só o "Como a Maria recebe": aba criada antes de 28/12 mostrava o endereço antigo
+      var f = aba.getRange(c).getFormula();
+      if (typeof f === 'string' && f.indexOf(LINK_ANTIGO) >= 0) aba.getRange(c).setFormula(f.split(LINK_ANTIGO).join(LINK_FIDELIDADE));
+    });
     return aba;
   }
   var ativa = planilha.getActiveSheet();
