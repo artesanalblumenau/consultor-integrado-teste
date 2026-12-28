@@ -40,3 +40,29 @@ test('o botão de enviar diz o nome do perfume, e a lista vem só com código, n
   vm.runInContext(gs + `;perfumesDaPlanilha_ = function () { return [{codigo:'ABF094',inspiracao:'Valaya',genero:'Feminino'},{codigo:'ABM001',inspiracao:'Fierce',genero:'Masculino'},{codigo:'ABM001',inspiracao:'Outro',genero:'Masculino'}]; };`, ctx);
   assert.equal(JSON.stringify(ctx.nomesDosPerfumes()), '{"ABF094":["Valaya","Feminino"],"ABM001":["Fierce","Masculino","repetido"]}');
 });
+
+// Luciano 28/12 09h55: "ou eu boto código ou eu procuro pelo nome... são quase 200 perfumes, eu não vou saber".
+const busca = new Function('var NOMES=null;' + tela.slice(tela.indexOf('function so('), tela.indexOf('function mostrarQuem(')) + ';return{acharPorNome,pareceCodigo}')() as
+  { acharPorNome: (t: string, n: Record<string, string[]>) => { certos: string[]; parecidos: string[] }; pareceCodigo: (t: string) => boolean };
+const BASE = { ABF043: ['Idôle', 'Feminino'], ABF094: ['Valaya', 'Feminino'], ABF106: ['Valaya Exclusif', 'Feminino'], ABF057: ['Light Blue', 'Feminino'], ABM060: ['Light Blue Pour Homme', 'Masculino'], ABF014: ['212 VIP', 'Feminino'], ABF037: ['212 sexy', 'Feminino'], ABU099: ['', 'Unissex'] };
+
+test('procura pelo nome, sem ligar para acento, maiúscula ou espaço', () => {
+  for (const t of ['idole', 'IDÔLE', ' Idôle ', 'ido']) assert.deepEqual(busca.acharPorNome(t, BASE).certos, ['ABF043'], t);
+  assert.deepEqual(busca.acharPorNome('valaya', BASE).certos, ['ABF094', 'ABF106'], 'dois com o mesmo começo: mostra os dois, nunca escolhe sozinho');
+  assert.deepEqual(busca.acharPorNome('light blue', BASE).certos, ['ABF057', 'ABM060']);
+  assert.deepEqual(busca.acharPorNome('212', BASE).certos, ['ABF037', 'ABF014']);
+  assert.deepEqual(busca.acharPorNome('i', BASE), { certos: [], parecidos: [] });
+});
+
+test('nome escrito um pouco errado só sugere (ele tem de clicar)', () => {
+  assert.deepEqual(busca.acharPorNome('ídolo', BASE), { certos: [], parecidos: ['ABF043'] });
+  assert.deepEqual(busca.acharPorNome('valaia', BASE), { certos: [], parecidos: ['ABF094', 'ABF106'] });
+  assert.deepEqual(busca.acharPorNome('xyzwk', BASE), { certos: [], parecidos: [] });
+  for (const c of ['ABF094', 'abf 09', 'TESTE001']) assert.equal(busca.pareceCodigo(c), true, c);
+  for (const n of ['212', 'Idôle', 'Absolu', 'ab']) assert.equal(busca.pareceCodigo(n), false, n);
+});
+
+test('o que vai para o servidor é o código escolhido, nunca o texto solto', () => {
+  assert.match(tela, /codigo:ESCOLHIDO,/);
+  assert.match(tela, /Clique no perfume certo da lista\./);
+});

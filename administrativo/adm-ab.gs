@@ -905,14 +905,14 @@ select,input[type=text]{font-size:15px;padding:7px;width:100%;box-sizing:border-
 .aviso{background:#fff4d6;border-left:4px solid #d9a441;padding:7px 9px;margin-top:8px}
 .erro{background:#fde2e1;border-left:4px solid #b3261e;padding:7px 9px;margin-top:8px}
 .ok{background:#d9ead3;border-left:4px solid #38761d;padding:9px;margin-top:8px}
-input[type=file]{display:block}#quem b{display:block;font-size:20px}
+input[type=file]{display:block}#quem b{display:block;font-size:20px}#achados p{margin:8px 0 2px}#achados button{display:block;width:100%;text-align:left;margin-top:4px;padding:8px 10px;background:#f6f1e2;color:#222;border:1px solid #d8c891}#achados button:hover,#achados button:focus{background:#ead9a6}#achados span{color:#666}
 button{font-size:15px;padding:9px 18px;border-radius:5px;border:0;background:#5b4a1e;color:#fff;margin-top:14px;cursor:pointer}
 #botoes{position:sticky;bottom:0;background:#fff;padding-bottom:8px}.claro{background:#fff;color:#5b4a1e;border:1px solid #5b4a1e}
 button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 </style></head><body>
 <label for="tipo">1. O que você vai enviar?</label>
 <select id="tipo"><option value="perfume">Foto de perfume</option><option value="banner">Banner (1 a 10)</option><option value="data">Banner de data (Natal, Páscoa...)</option><option value="livre">Imagem do Tema livre</option><option value="topico">Imagem de tópico extra (Informações)</option></select>
-<div id="cPerfume"><label for="codigo">2. Código do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110" autocomplete="off"><div id="quem" role="status" hidden><b id="quemNome"></b><span id="quemResto"></span></div></div>
+<div id="cPerfume"><label for="codigo">2. Código ou nome do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110 ou Good Girl" autocomplete="off"><div id="achados" hidden></div><div id="quem" role="status" hidden><b id="quemNome"></b><span id="quemResto"></span></div></div>
 <div id="cBanner" hidden><label for="numero">2. Número do banner</label><select id="numero"></select></div>
 <div id="cData" hidden><label for="data">2. Qual data?</label><select id="data"></select></div>
 <div id="cLivre" hidden><label for="peca">2. Qual imagem?</label><select id="peca"></select></div>
@@ -948,14 +948,53 @@ function quemE(digitado,nomes){
   return r;
 }
 var NOMES=null;
+var ESCOLHIDO='';
+function so(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'')}
+function pareceCodigo(t){return /^(AB[MFU]|TESTE)[0-9]*$/.test(String(t||'').toUpperCase().replace(/[ ]+/g,''))}
+// Quantas letras mudam entre a e o COMECO de b (idolo e idole = 1).
+function troca(a,b){
+  var l=[],i,j,m;for(j=0;j<=b.length;j++)l[j]=j;
+  for(i=1;i<=a.length;i++){var d=l[0];l[0]=i;for(j=1;j<=b.length;j++){m=l[j];l[j]=Math.min(l[j]+1,l[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=m}}
+  return Math.min.apply(null,l);
+}
+// Procura pelo nome. certos = tem o que ele escreveu; parecidos = so quando nao achou nenhum (letra trocada).
+function acharPorNome(texto,nomes){
+  var q=so(texto),r={certos:[],parecidos:[]};if(!nomes||q.length<2)return r;
+  var lista=Object.keys(nomes).filter(function(c){return nomes[c][0]}),nome=function(c){return so(nomes[c][0])};
+  var ordem=function(c){return nome(c)===q?0:nome(c).indexOf(q)===0?1:2};
+  r.certos=lista.filter(function(c){return nome(c).indexOf(q)>=0}).sort(function(a,b){return ordem(a)-ordem(b)||nome(a).localeCompare(nome(b))||a.localeCompare(b)});
+  if(!r.certos.length&&q.length>=4){
+    var limite=q.length>=7?2:1,nota=function(c){return Math.min.apply(null,[nome(c)].concat(nomes[c][0].split(' ').map(so).filter(function(w){return w.length>=3})).map(function(w){return troca(q,w)}))};
+    r.parecidos=lista.filter(function(c){return nota(c)<=limite}).sort(function(a,b){return nota(a)-nota(b)||nome(a).localeCompare(nome(b))});
+  }
+  return r;
+}
 function mostrarQuem(){
-  var r=$('tipo').value==='perfume'?quemE($('codigo').value,NOMES):null;
+  var perfume=$('tipo').value==='perfume',texto=$('codigo').value,r=null,lista=[],aviso='';ESCOLHIDO='';$('achados').textContent='';
+  if(perfume&&texto.trim()){
+    if(!NOMES||pareceCodigo(texto)){r=quemE(texto,NOMES);ESCOLHIDO=pareceCodigo(texto)?texto:''}
+    else{
+      var a=acharPorNome(texto,NOMES);
+      if(a.certos.length===1){ESCOLHIDO=a.certos[0];r=quemE(ESCOLHIDO,NOMES)}
+      else if(a.certos.length){lista=a.certos;aviso='Achei '+a.certos.length+'. Clique no perfume certo:'}
+      else if(a.parecidos.length){lista=a.parecidos;aviso='Não achei esse nome. Você quis dizer:'}
+      else r={classe:'aviso',nome:'',resto:so(texto).length<2?'Continue escrevendo o nome.':'Não achei esse nome na PEFUMES. Confira a escrita ou use o código.'};
+    }
+  }
+  $('achados').hidden=!lista.length;
+  if(lista.length){
+    var p=document.createElement('p');p.textContent=aviso+(lista.length>12?' (mostrando 12; escreva mais do nome)':'');$('achados').appendChild(p);
+    lista.slice(0,12).forEach(function(c){
+      var b=document.createElement('button'),n=document.createElement('b'),x=document.createElement('span');b.type='button';n.textContent=NOMES[c][0];x.textContent=' · '+c+(NOMES[c][1]?' · '+NOMES[c][1]:'');
+      b.appendChild(n);b.appendChild(x);b.addEventListener('click',function(){$('codigo').value=c;limpar();mostrarQuem();$('codigo').focus()});$('achados').appendChild(b);
+    });
+  }
   $('quem').hidden=!r;if(!r)return;
   $('quem').className=r.classe;$('quemNome').textContent=r.nome;$('quemNome').hidden=!r.nome;$('quemResto').textContent=r.resto;
 }
 $('tipo').addEventListener('change',mostrarQuem);$('codigo').addEventListener('input',mostrarQuem);
-google.script.run.withFailureHandler(function(){quemE=function(d){return d?{classe:'aviso',nome:'',resto:'Não consegui ler os nomes agora. O nome aparece quando você clicar em Conferir.'}:null};mostrarQuem()}).withSuccessHandler(function(n){NOMES=n;mostrarQuem()}).nomesDosPerfumes();
-function pedido(){return{tipo:$('tipo').value,codigo:$('codigo').value,numero:$('numero').value,data:$('data').value,peca:$('peca').value,topico:$('topico').value,celular:!!$('tela').value}}
+google.script.run.withFailureHandler(function(){quemE=function(d){return d?{classe:'aviso',nome:'',resto:'Não consegui ler os nomes agora. Use o código; o nome aparece quando você clicar em Conferir.'}:null};mostrarQuem()}).withSuccessHandler(function(n){NOMES=n;mostrarQuem()}).nomesDosPerfumes();
+function pedido(){return{tipo:$('tipo').value,codigo:ESCOLHIDO,numero:$('numero').value,data:$('data').value,peca:$('peca').value,topico:$('topico').value,celular:!!$('tela').value}}
 function medida(p){
   if(p.tipo==='perfume')return{l:1000,a:1000,transparente:true};
   if(p.tipo==='topico')return{l:600,a:480,transparente:true};
@@ -1084,7 +1123,7 @@ function preparar(img,p,formato,modo){
 function falhou(e){recado('erro',String((e&&e.message)||e).replace(/^Error: /,''));$('conferir').disabled=false;$('enviar').disabled=false}
 $('conferir').addEventListener('click',function(){
   var f=$('arquivo').files[0],p=pedido();
-  if(p.tipo==='perfume'&&!p.codigo.trim())return recado('erro','Digite o código do perfume.');
+  if(p.tipo==='perfume'&&!p.codigo.trim())return recado('erro',!$('codigo').value.trim()?'Digite o código ou o nome do perfume.':$('achados').hidden?'Não sei qual é o perfume. Confira o nome ou digite o código.':'Clique no perfume certo da lista.');
   if(!f)return recado('erro','Escolha a imagem no computador.');
   limpar();var esta=vez;$('conferir').disabled=true;recado('aviso','Conferindo...');
   google.script.run.withFailureHandler(function(e){if(esta===vez)falhou(e)}).withSuccessHandler(function(d){
