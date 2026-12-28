@@ -32,6 +32,7 @@ const DETALHES = {
   ABV006: ['Refrescante como uma bergamota madura e doce. Deixa o ambiente alegre e aconchegante.', 'Bergamota Doce', 'Laranja', 'Neroli'],
   ABV007: ['A delicadeza da pera com o cremoso do coco, num aroma suave e alegre.', 'Coco e Pera', 'Pêssego', 'Musk e Fava Tonka'],
   ABV008: ['Herbal e cítrica, com notas de perfume. Deixa o ambiente agradável e traz leveza com um toque de elegância.', 'Limão, Alecrim, Lavanda e Eucalipto', 'Jasmim, Sândalo e Lírio-do-Vale', 'Ambergris e Madeiras de Pinho'],
+  ABV009: ['Floral e fresca, atemporal e versátil. Traz tranquilidade e um toque sofisticado para qualquer ambiente, e também é um ótimo presente.', 'Bergamota e Laranja', 'Lavanda, Gerânio e Cedro', 'Fava Tonka, Musk e Musgo de Carvalho'],
   ABV010: ['Floral e romântica, com o perfume das rosas do Marrocos.', 'Pera, Maçã, Limão, Ameixa e Framboesa', 'Íris, Jasmim, Gerânio e Rosa do Marrocos', 'Musk e Ambergris'],
   ABV011: ['O perfume da madeira de palo santo, uma das mais perfumadas do mundo, para um ambiente acolhedor.', 'Bergamota e Cânfora', 'Jasmim e Cedro', 'Vetiver'],
   ABV012: ['Quente e intensa: flor de tabaco, baunilha e especiarias.', 'Ylang-Ylang e Tomilho', 'Chocolate e Sândalo', 'Folhas de Tabaco e Patchouli'],
