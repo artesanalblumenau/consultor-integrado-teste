@@ -1,7 +1,7 @@
 name: Diagnostico do chat (nao publica nada)
 on:
   push:
-    branches: [diagnostico-chat-20261208]
+    branches: [cache]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        s: [geralzao, geral2, geral3, peso, roteiro, rodar-vigia]
+        s: [cache]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,5 +19,5 @@ jobs:
           node-version: 22
       - name: "Auditoria (so leitura, nao publica)"
         run: |
-          npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium webkit firefox >/dev/null 2>&1
+          true
           node scripts/${{ matrix.s }}.mjs || true
