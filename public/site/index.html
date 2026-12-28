@@ -67,8 +67,13 @@
     .review-input:focus { outline: 2px solid #C5A059; outline-offset: 1px; }
     /* Janela do perfume no computador em três partes: foto | nome e notas | avaliações (Luciano 27/12: "enviar" ficava
        escondido e o frasco cortado). Abaixo de 1200 px continua como era. Testes: src/domain/janelaDoPerfume.test.ts */
+    /* Por dentro, todo frasco no mesmo tamanho (Luciano 28/12: "a imagem tem que estar grande"): a foto pequena cresce até a
+       altura padrão, sem sair da largura do quadro. --foto-r = largura / altura da foto, posta quando ela abre. */
+    #perfumeModalPanel { --foto-h: 42vh; }
+    #perfumeModalPanel .ab-janela-foto img[style*="--foto-r"] { width: min(100%, calc(var(--foto-h) * var(--foto-r))); height: auto; }
+    @media (min-width: 768px) { #perfumeModalPanel { --foto-h: 76vh; } }
     @media (min-width: 1200px) {
-      #perfumeModalPanel { max-width: min(1360px, calc(100vw - 150px)); }
+      #perfumeModalPanel { --foto-h: min(76vh, 640px); max-width: min(1360px, calc(100vw - 150px)); }
       #perfumeModalPanel > .ab-janela-partes { grid-template-columns: minmax(0, .8fr) minmax(0, 2.2fr); min-height: 0; }
       #perfumeModalPanel .ab-janela-foto { min-height: 0; }
       #perfumeModalPanel .ab-janela-foto img { max-height: min(76vh, 640px); }
@@ -88,6 +93,7 @@
     /* Celular (Luciano 27/12: "algo parecido, mas não pode ficar muito pequeno"): foto ao lado do nome e da família; notas e
        avaliação embaixo, na largura toda. A letra não diminui. */
     @media (max-width: 639px) {
+      #perfumeModalPanel { --foto-h: min(26vh, 230px); }
       #perfumeModalPanel > .ab-janela-partes { grid-template-columns: 41% minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; }
       #perfumeModalPanel .ab-janela-foto { grid-column: 1; grid-row: 1 / 6; min-height: 0; padding: .7rem .6rem; align-items: flex-start; }
       #perfumeModalPanel .ab-janela-foto img { max-height: min(26vh, 230px); }
@@ -3844,7 +3850,7 @@
     <div class="w-full max-w-5xl max-h-[94vh] overflow-y-auto rounded-2xl border border-brand-border bg-brand-surface shadow-2xl" id="perfumeModalPanel">
       <div class="ab-janela-partes grid grid-cols-1 md:grid-cols-2 gap-0 md:min-h-[min(78vh,760px)]">
         <div class="ab-janela-foto relative flex items-center justify-center bg-brand-dark/80 p-4 sm:p-6 min-h-[240px] md:min-h-[520px]">
-          <img id="perfumeImageModalImg" src="" alt="" class="max-h-[42vh] md:max-h-[76vh] max-w-full object-contain rounded-xl" />
+          <img id="perfumeImageModalImg" src="" alt="" onload="if (this.naturalHeight) this.style.setProperty('--foto-r', this.naturalWidth / this.naturalHeight)" class="max-h-[42vh] md:max-h-[76vh] max-w-full object-contain rounded-xl" />
         </div>
         <div class="ab-janela-dados p-5 sm:p-7 md:p-8 text-stone-100">
           <div class="ab-janela-info">
@@ -4193,6 +4199,8 @@
         modalImg.dataset.imageSearching = '';
         delete modalImg.dataset.imageOk;
         modalImg.onerror = null;
+        // a proporção da foto do card já é conhecida: a janela abre no tamanho certo, sem pular
+        if (cardImg && cardImg.naturalHeight) modalImg.style.setProperty('--foto-r', cardImg.naturalWidth / cardImg.naturalHeight); else modalImg.style.removeProperty('--foto-r');
         modalImg.src = (cardImg && (cardImg.currentSrc || cardImg.src)) || trigger.dataset.imageSrc || '';
         modalImg.alt = 'Imagem ampliada do perfume ' + title;
         setText('perfumeImageModalTitle', title ? 'INSPIRADO NO ' + title : '');
