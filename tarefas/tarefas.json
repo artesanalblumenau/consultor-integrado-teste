@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "28/12/2026 09h00",
+ "atualizado": "28/12/2026 09h45",
  "tarefas": [
   {
    "n": 135,
@@ -983,8 +983,8 @@
    "tarefa": "Fotos novas pelo menu 9 da ADM AB. Precisa: ABU020 (Kalemat). Se quiser caprichar: ABU001, ABU006, ABU024, ABU028 e ABU031. Conferir se Valaya (ABF094) e Valaya Exclusif (ABF106) têm frascos diferentes: hoje usam a mesma foto",
    "quem": "Luciano",
    "quando": "28/12",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "feito",
+   "data": "28/12/2026"
   },
   {
    "n": 161,
