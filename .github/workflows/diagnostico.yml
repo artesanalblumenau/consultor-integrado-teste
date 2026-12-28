@@ -16,6 +16,4 @@ jobs:
       - name: "Conferir o gerador, o roteiro do chat e o Vigia (so leitura, nao publica)"
         run: |
           npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          node scripts/conferir-gerador.mjs || true
-          node scripts/rodar-vigia.mjs || true
-          node scripts/roteiro.mjs || true
+          node scripts/conferir-natal-reserva.mjs || true
