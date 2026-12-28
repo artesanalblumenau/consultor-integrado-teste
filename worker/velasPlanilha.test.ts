@@ -6,9 +6,8 @@ import vm from 'node:vm';
 // Luciano 28/12/2026: planilha só de velas, separada da PEFUMES, mesmo esquema dos perfumes, começando DESATIVADA.
 const CODIGO = fs.readFileSync(new URL('../velas/velas.gs', import.meta.url), 'utf8');
 
-function planilha() {
-  const cel: any[][] = [], caixas: Record<string, any> = {}, alertas: string[] = [];
-  let existe = false;
+function folha() {
+  const cel: any[][] = [], caixas: Record<string, any> = {};
   const mostra = (v: any) => (typeof v === 'number' ? 'R$ ' + v.toFixed(2).replace('.', ',') : String(v ?? ''));
   const aba: any = {
     getLastRow: () => { let n = 0; cel.forEach((l, i) => { if (l?.some((c) => c !== '' && c != null)) n = i; }); return n; },
@@ -22,29 +21,35 @@ function planilha() {
         setValues: (v: any[][]) => { assert.equal(v.length, nl); v.forEach((x, i) => { assert.equal(x.length, nc); x.forEach((y, j) => { (cel[l + i] ??= [])[c + j] = y; }); }); return r; },
         setDataValidation: (x: any) => { caixas[`${l},${c}`] = x; return r; },
       };
-      ['setNumberFormat', 'setFontWeight', 'setFontSize', 'setBackground', 'setFontColor'].forEach((f) => { r[f] = () => r; });
+      ['setNumberFormat', 'setFontWeight', 'setFontSize', 'setBackground', 'setFontColor', 'setWrap'].forEach((f) => { r[f] = () => r; });
       return r;
     },
   };
+  return { cel, caixas, aba };
+}
+
+function planilha() {
+  const abas: Record<string, ReturnType<typeof folha>> = {}, velas = folha(), alertas: string[] = [];
   const regra = () => { const r: any = {}; const b: any = { requireValueInList: (o: string[]) => { r.opcoes = Array.from(o); return b; }, setAllowInvalid: (v: boolean) => { r.aceitaErrada = v; return b; }, setHelpText: () => b, build: () => r }; return b; };
   const ctx: any = {
     SpreadsheetApp: {
       newDataValidation: regra, getUi: () => ({ alert: (t: string) => alertas.push(t) }),
-      getActiveSpreadsheet: () => ({ getSheetByName: () => (existe ? aba : null), insertSheet: () => { existe = true; return aba; } }),
+      getActiveSpreadsheet: () => ({ getSheetByName: (n: string) => abas[n]?.aba ?? null, insertSheet: (n: string) => (abas[n] = n === 'Velas' ? velas : folha()).aba }),
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t: string) => ({ setMimeType: () => t }) },
   };
   vm.createContext(ctx); vm.runInContext(CODIGO, ctx);
-  return { ctx, cel, caixas, alertas, site: () => JSON.parse(ctx.doGet()) };
+  return { ctx, abas, cel: velas.cel, caixas: velas.caixas, alertas, site: () => JSON.parse(ctx.doGet()) };
 }
 
 test('Velas: preparar cria as 27 do catálogo, com o menu DESATIVADO', () => {
   const p = planilha(); p.ctx.prepararVelas();
   const s = p.site();
   assert.equal(s.ativo, false); assert.equal(s.velas.length, 27);
-  assert.deepEqual(s.velas[8], { codigo: 'ABV009', aroma: 'Lavanda', tamanho: '90 g', embalagem: 'Lata', valor: 49.9 });
-  assert.deepEqual(s.velas[22], { codigo: 'ABV023', aroma: 'Vanilla', tamanho: '180 g', embalagem: 'Vidro', valor: 65 });
-  assert.deepEqual(s.velas[26], { codigo: 'ABV027', aroma: 'Vanilla Daslu', tamanho: '140 g', embalagem: 'Lata colorida', valor: 55 });
+  const basico = ({ codigo, aroma, tamanho, embalagem, valor }: any) => ({ codigo, aroma, tamanho, embalagem, valor });
+  assert.deepEqual(basico(s.velas[8]), { codigo: 'ABV009', aroma: 'Lavanda', tamanho: '90 g', embalagem: 'Lata', valor: 49.9 });
+  assert.deepEqual(basico(s.velas[22]), { codigo: 'ABV023', aroma: 'Vanilla', tamanho: '180 g', embalagem: 'Vidro', valor: 65 });
+  assert.deepEqual(basico(s.velas[26]), { codigo: 'ABV027', aroma: 'Vanilla Daslu', tamanho: '140 g', embalagem: 'Lata colorida', valor: 55 });
 });
 
 test('Velas: toda vela do catálogo tem a foto no site, leve', () => {
@@ -82,4 +87,26 @@ test('Velas: linha com erro não vai ao site e ganha aviso; as outras continuam'
 
 test('Velas: planilha com problema = menu desligado, nunca erro no site', () => {
   assert.equal(planilha().site().ativo, false);
+});
+
+test('Velas: descrição, notas, queima e textos vão para o site, sem promessa de saúde e com no máximo 3 horas acesa', () => {
+  const p = planilha(); p.ctx.prepararVelas();
+  const s = p.site(), v = (c: string) => s.velas.find((x: any) => x.codigo === c);
+  assert.match(v('ABV008').descricao, /Herbal/); assert.equal(v('ABV005').topo, 'Lichia, Maçã e Bergamota');
+  assert.deepEqual([v('ABV001').queima, v('ABV024').queima, v('ABV023').queima], ['cerca de 10 horas', 'cerca de 26 horas', 'cerca de 36 horas']);
+  assert.match(s.textos.uso, /mais de 3 horas/); assert.ok(s.textos.sobre && s.textos.composicao);
+  const tudo = JSON.stringify(s);
+  assert.doesNotMatch(tudo, /ins[ôo]nia|depress|estresse|stress|ansiedade|cansa[çc]o|concentra|mem[óo]ria|terap|cura|combate|afrodis|fluidos|melhor marca|4 horas/i);
+});
+
+test('Velas: a planilha já criada ganha as colunas novas sem perder o que ele escreveu', () => {
+  const p = planilha(); p.ctx.prepararVelas();
+  for (let l = 4; l <= 31; l++) p.cel[l] = p.cel[l].slice(0, 8); // como era a 1ª versão: 7 colunas
+  p.cel[5][8] = 'Texto do Luciano'; p.cel[7][5] = 51;
+  p.abas.Textos.cel[3][2] = 'Sobre do Luciano';
+  p.ctx.prepararVelas();
+  const s = p.site();
+  assert.equal(s.velas[0].descricao, 'Texto do Luciano'); assert.equal(s.velas[2].valor, 51);
+  assert.match(s.velas[2].descricao, /frutas/); assert.equal(s.textos.sobre, 'Sobre do Luciano');
+  assert.equal(p.cel[4][12], 'Tempo de queima');
 });
