@@ -6110,7 +6110,13 @@
       if (!comeco) { comeco = agora; ultimaTroca = agora; }
       var t = Math.min((agora - comeco) / duracao, 1);
       // O banner sumiu no meio da corrida (busca, Informações...): o mascote some junto, na hora.
-      if (!banner || banner.getBoundingClientRect().height < 40) t = 1;
+      var linha = banner ? banner.getBoundingClientRect() : null;
+      if (!linha || linha.height < 40) t = 1;
+      // A página mudou de altura no meio da corrida (ex.: rolou e o menu do celular encolheu): os pés acompanham a linha (Luciano 27/12).
+      else {
+        var topoAgora = Math.round(linha.bottom + (window.pageYOffset || 0) - alt + 2);
+        if (topoAgora !== topo) { topo = topoAgora; elMascote.style.top = topo + "px"; }
+      }
       imgMascote.style.transform = "translateX(" + (-larg - 10 + (vw + larg + 20) * t) + "px)";
       if (agora - ultimaTroca >= m.trocaQuadro) {
         ultimaTroca = agora;
@@ -6715,7 +6721,13 @@
       if (!comeco) comeco = agora;
       var s = agora - comeco, fim = false;
       // O banner sumiu no meio do caminho (busca, Informações...): some tudo, na hora.
-      if (!banner || banner.getBoundingClientRect().height < 40) fim = true;
+      var linha = banner ? banner.getBoundingClientRect() : null;
+      if (!linha || linha.height < 40) fim = true;
+      // A página mudou de altura no meio do caminho (ex.: rolou e o menu do celular encolheu): os pés acompanham a linha (Luciano 27/12).
+      else {
+        var topoAgora = Math.round(linha.bottom + (window.pageYOffset || 0) - altC + 2);
+        if (topoAgora !== topo) { topo = topoAgora; c.pista.style.top = topo + "px"; }
+      }
       // Coração: corre o tempo todo, nunca para.
       var xh = inicioH + v * s;
       c.imgH.style.transform = "translateX(" + Math.round(xh) + "px)";
