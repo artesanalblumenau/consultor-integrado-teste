@@ -198,10 +198,11 @@ test('Natal: motor diz true → liga (até fora da época)', () => {
   assert.equal(rodarNatal(true, dia(2027, 7, 1)), true);
 });
 
-test('Natal: motor diz null (planilha sem a aba Temas) → valem as datas do bloco (03/11/2026 a 04/01/2027)', () => {
+test('Natal: motor diz null (planilha sem a aba Temas) → valem as datas do bloco (03/11/2026 a 26/12/2026, Luciano 27/12)', () => {
   assert.equal(rodarNatal(null, dia(2026, 12, 24)), true);
-  assert.equal(rodarNatal(null, dia(2027, 1, 4)), true);
-  assert.equal(rodarNatal(null, dia(2027, 1, 5)), false);
+  assert.equal(rodarNatal(null, dia(2026, 12, 26)), true);
+  assert.equal(rodarNatal(null, dia(2026, 12, 27)), false, 'planilha lenta na 1ª visita não traz o Natal que já acabou');
+  assert.equal(rodarNatal(null, dia(2027, 1, 4)), false);
 });
 
 /* ---------- Caixinhas dos enfeites (Luciano 19/12 14h31) ---------- */
