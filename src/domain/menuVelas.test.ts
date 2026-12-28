@@ -77,3 +77,20 @@ test('Velas no carrinho: não contam como frasco e o frete com vela é combinado
   assert.ok(!w.abTextoFreteCarrinho({ ...base, velas: true }).includes('data-cf-abrir'));
   assert.match(w.abTextoFreteCarrinho({ ...base, velas: false }), /data-cf-abrir/);
 });
+
+test('Frete com vela (28/12 19h18): conta por tamanho; tamanho sem peso continua no WhatsApp; textos falam da vela', () => {
+  const fonte = PAGINA.match(/function contarFrascos\(\)\{[^\n]*\}/)![0] + PAGINA.match(/function lugaresCarrinho\(q\)\{[^\n]*\}/)![0] + PAGINA.match(/function velasUrl\(q\)\{[^\n]*\}/)![0] + PAGINA.match(/function textoFrascos\(q\)\{[^\n]*\}/)![0];
+  const rodar = new Function('cart', fonte + ';const q=contarFrascos();return{q,url:velasUrl(q),texto:textoFrascos(q)}');
+  const vela = (size: string, qty: number) => ({ tipo: 'vela', size, qty });
+  const r = rodar([{ size: '60', qty: 1 }, { size: '100', qty: 1 }, vela('180 g', 1)]);
+  assert.deepEqual([r.q.f60, r.q.f100, r.q.total, r.q.v180, r.q.lugares, r.q.semPeso], [1, 1, 2, 1, 4, 0]);
+  assert.equal(r.url, '&v180=1');
+  assert.equal(r.texto, '2 frascos (1 de 60 ml + 1 de 100 ml) + 1 vela');
+  assert.equal(rodar([vela('90 g', 2), vela('140g', 1)]).texto, '3 velas');
+  assert.equal(rodar([vela('120 g', 1)]).q.semPeso, 1);
+  assert.equal(rodar([{ size: '60', qty: 2 }]).url, '');
+  const ini = PAGINA.indexOf('window.abTextoFreteCarrinho=function'), fim = PAGINA.indexOf('// Resumo claro', ini), w: any = {};
+  new Function('window', 'ehTransportadora', 'escapeHtml', 'money', 'textoFrascos', PAGINA.slice(ini, fim))(w, () => true, String, String, () => '');
+  const cheio = w.abTextoFreteCarrinho({ q: { f60: 2, f100: 0, total: 2, v180: 2, lugares: 6, velas: 2 }, envio: 'Correios', max: 4, velas: false, aberto: false });
+  assert.match(cheio, /combinado pelo WhatsApp/); assert.ok(!cheio.includes('data-cf-abrir')); assert.ok(!cheio.includes('frascos'));
+});

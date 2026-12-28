@@ -2,6 +2,7 @@
  * Cálculo de frete pelo Melhor Envio (Luciano, 17/12/2026): GET /api/frete?cep=89010000&frascos=1 (1 a 10, conforme a planilha)
  * Carrinho (Luciano, 18/12/2026): GET /api/frete?cep=89010000&f60=2&f100=1 → peso somado pelos pesos da planilha
  *   (frascos de 60 e de 100 + caixa); medidas e seguro da linha "Frete N frascos" (N = total do carrinho).
+ *   Com velas (28/12): &v90=1&v140=0&v180=1 (VELAS_FRETE).
  * - Só COTAÇÃO: nada de etiqueta, pagamento ou carrinho.
  * - A chave fica SÓ na Cloudflare (segredo), colocada pelo Luciano. O Claude nunca vê.
  *     MELHOR_ENVIO_TOKEN          → Melhor Envio de verdade (quando existir, vale ela)
@@ -185,17 +186,36 @@ export function motivoDaFalha(error: unknown): string {
   return 'falha de conexão com o Melhor Envio';
 }
 
-const QTD_INVALIDA = { code: 'FRASCOS_INVALIDO', error: 'Para essa quantidade de frascos, consulte o frete pelo WhatsApp.' };
+const QTD_INVALIDA = { code: 'FRASCOS_INVALIDO', error: 'Para essa quantidade, consulte o frete pelo WhatsApp.' };
 
 const inteiro = (v: string | null): number | null => (v !== null && /^\d{1,2}$/.test(v.trim()) ? Number(v) : null);
 
+/**
+ * Velas no frete (Luciano 28/12, medido por ele): quantas cabem sozinhas na caixa pequena (a de até 4 perfumes) e o peso
+ * de cada uma em kg, com a proteção (90 g: 4 = 605 g; 140 g: 3 = 580 g; 180 g de vidro: 2 = 720 g; arredondado para cima).
+ * A página faz a mesma conta em lugaresCarrinho (public/site/index.html; o teste compara). Mudou aqui, mudar lá.
+ */
+export const VELAS_FRETE: Record<string, { cabem: number; peso: number }> = {
+  '90': { cabem: 4, peso: 0.155 },
+  '140': { cabem: 3, peso: 0.195 },
+  '180': { cabem: 2, peso: 0.36 },
+};
+
+/** Quantos "lugares de perfume" o pedido ocupa (a caixa pequena tem 4). Em doze avos, para 3 velas de 140 darem 4 exatos. */
+export function lugaresNaCaixa(perfumes: number, velas: Record<string, number>): number {
+  const doze = Object.entries(velas).reduce((s, [t, n]) => s + (n * 12) / VELAS_FRETE[t].cabem, perfumes * 3);
+  return Math.ceil(doze / 3);
+}
+
 /** Carrinho: f60 + f100 frascos → caixa da linha do total, com o peso somado (se a planilha tiver os 3 pesos). */
-export function caixaDoCarrinho(f60: number, f100: number, config: FreteConfig): Caixa | null {
-  const total = f60 + f100;
+export function caixaDoCarrinho(f60: number, f100: number, config: FreteConfig, velas: Record<string, number> = {}): Caixa | null {
+  const temVela = Object.values(velas).some((n) => n > 0);
+  const total = lugaresNaCaixa(f60 + f100, velas);
   const base = config.caixas[total];
   if (!base || total < 1) return null;
-  if (!config.pesos) return base;
-  const peso = f60 * config.pesos.f60 + f100 * config.pesos.f100 + config.pesos.caixa;
+  if (!config.pesos) return temVela ? null : base;
+  const pesoVelas = Object.entries(velas).reduce((s, [t, n]) => s + n * VELAS_FRETE[t].peso, 0);
+  const peso = f60 * config.pesos.f60 + f100 * config.pesos.f100 + pesoVelas + config.pesos.caixa;
   return { ...base, weight: Math.round(peso * 1000) / 1000 };
 }
 
@@ -224,6 +244,8 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   const doCarrinho = url.searchParams.has('f60') || url.searchParams.has('f100');
   const f60 = inteiro(url.searchParams.get('f60') ?? '0');
   const f100 = inteiro(url.searchParams.get('f100') ?? '0');
+  const velas = Object.keys(VELAS_FRETE).map((t) => [t, inteiro(url.searchParams.get('v' + t) ?? '0')] as const);
+  const velasCertas = velas.every(([, n]) => n !== null);
   const frascos = Number(url.searchParams.get('frascos') ?? '1');
   // Seguro automático (Luciano 18/12): valor dos perfumes do carrinho, em R$.
   const valor = Number(String(url.searchParams.get('valor') ?? '').replace(',', '.'));
@@ -239,14 +261,14 @@ export async function handleFrete(url: URL, pessoa: string, env: FreteEnv, agora
   if (config.semLeitura) return resposta({ ...INDISPONIVEL, motivo: 'a planilha MENSAGENS DO SITE não respondeu' }, 503);
   let caixa: Caixa | null | undefined;
   if (doCarrinho) {
-    caixa = f60 !== null && f100 !== null ? caixaDoCarrinho(f60, f100, config) : null;
+    caixa = f60 !== null && f100 !== null && velasCertas ? caixaDoCarrinho(f60, f100, config, Object.fromEntries(velas) as Record<string, number>) : null;
     if (!caixa) return resposta(QTD_INVALIDA, 400);
   } else {
     caixa = Number.isInteger(frascos) ? config.caixas[frascos] : undefined;
     if (!caixa) return resposta({ code: 'FRASCOS_INVALIDO', error: 'Escolha a quantidade de frascos da lista.' }, 400);
   }
   const seguro = valorSeguro ?? caixa.seguro;
-  const chave = `${ambiente}:${cep}:${seguro ?? 0}:${doCarrinho ? `${f60}+${f100}` : frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
+  const chave = `${ambiente}:${cep}:${seguro ?? 0}:${doCarrinho ? `${f60}+${f100}+${velas.map(([, n]) => n).join('+')}` : frascos}:${JSON.stringify(caixa)}:${config.servicos.join(',')}`;
   const guardado = guardados.get(chave);
   if (guardado && agora < guardado.ate && !diagnostico) return resposta({ opcoes: guardado.opcoes, estimado: true });
 

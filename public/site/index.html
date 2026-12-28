@@ -2224,18 +2224,21 @@
       let freteAberto=false, freteOpcoes=null, freteEscolhido=null, freteCep='', freteErro='', freteCalculando=false, freteChaveCarrinho='', freteCepCalculado='';
       const freteLigado=()=>window.abFreteLigado===true;
       const ehTransportadora=v=>String(v||'').indexOf('Correios')===0;
-      const temVela=()=>cart.some(i=>i.tipo==='vela');
-      function contarFrascos(){ let f60=0,f100=0; cart.forEach(i=>{ if(i.tipo==='vela') return; if(String(i.size)==='100') f100+=i.qty; else f60+=i.qty; }); return {f60,f100,total:f60+f100}; }
+      function contarFrascos(){ let f60=0,f100=0; cart.forEach(i=>{ if(i.tipo==='vela') return; if(String(i.size)==='100') f100+=i.qty; else f60+=i.qty; }); const q={f60,f100,total:f60+f100,v90:0,v140:0,v180:0,semPeso:0,velas:0}; cart.forEach(i=>{ if(i.tipo!=='vela') return; const t='v'+parseInt(i.size,10); q.velas+=i.qty; if(t==='v90'||t==='v140'||t==='v180') q[t]+=i.qty; else q.semPeso+=i.qty; }); q.lugares=lugaresCarrinho(q); return q; }
+      // Velas na caixa pequena, que leva 4 perfumes (Luciano 28/12): cabem 4 de 90 g, 3 de 140 g ou 2 de 180 g. Mesma conta de worker/frete.ts.
+      function lugaresCarrinho(q){ return Math.ceil((q.total*3+q.v90*3+q.v140*4+q.v180*6)/3); }
+      function velasUrl(q){ return ['v90','v140','v180'].map(t=>q[t]?'&'+t+'='+q[t]:'').join(''); }
       function maxFrascos(){ const l=Array.isArray(window.abFreteFrascos)?window.abFreteFrascos:[1,2]; return l.length?Math.max.apply(null,l):2; }
-      function textoFrascos(q){ const partes=[]; if(q.f60) partes.push(q.f60+' de 60 ml'); if(q.f100) partes.push(q.f100+' de 100 ml'); return q.total+(q.total===1?' frasco':' frascos')+' ('+partes.join(' + ')+')'; }
+      function textoFrascos(q){ const partes=[]; if(q.f60) partes.push(q.f60+' de 60 ml'); if(q.f100) partes.push(q.f100+' de 100 ml'); const f=q.total?q.total+(q.total===1?' frasco':' frascos')+' ('+partes.join(' + ')+')':'', v=q.velas?q.velas+(q.velas===1?' vela':' velas'):''; return f+(f&&v?' + ':'')+v; }
       function limparFrete(){ freteOpcoes=null; freteEscolhido=null; freteErro=''; }
       window.abTextoFreteCarrinho=function(estado){
         const q=estado.q, v=estado.envio, aviso='<p class="ab-cf-aviso"><i class="fa-solid fa-circle-info"></i>O valor do frete é uma prévia e pode mudar um pouco. Ele é confirmado pelo WhatsApp.</p>';
         if(String(v||'').indexOf('Motoboy')===0) return '<div class="ab-cf-box"><i class="fa-solid fa-motorcycle"></i>A taxa do motoboy depende do bairro e é combinada pelo WhatsApp ao enviar o pedido.</div>';
         if(String(v||'').indexOf('Retirada')===0) return '<div class="ab-cf-box"><i class="fa-solid fa-store"></i>Retirada sem frete. O horário é agendado pelo WhatsApp.</div>';
         if(!ehTransportadora(v)) return '';
-        // Velas (Luciano 28/12): sem peso e caixa das velas, o frete do pedido inteiro é combinado (nunca cotar só os perfumes).
+        // Vela de tamanho sem peso cadastrado (hoje só 90, 140 e 180 g têm): o frete do pedido inteiro é combinado (nunca cotar só os perfumes).
         if(estado.velas) return '<div class="ab-cf-box"><i class="fa-brands fa-whatsapp"></i>Pedido com vela: o frete é combinado pelo WhatsApp ao enviar o pedido.</div>';
+        if(q.velas&&q.lugares>estado.max) return '<div class="ab-cf-box"><i class="fa-brands fa-whatsapp"></i>Para essa quantidade, o frete é combinado pelo WhatsApp ao enviar o pedido.</div>';
         if(q.total>estado.max) return '<div class="ab-cf-box"><i class="fa-brands fa-whatsapp"></i>Para mais de '+estado.max+' frascos, o frete é combinado pelo WhatsApp ao enviar o pedido.</div>';
         if(!estado.aberto) return '<div class="ab-cf-box"><button type="button" class="ab-cf-btn" data-cf-abrir><i class="fa-solid fa-truck"></i>Calcular frete</button>'+aviso+'</div>';
         let res='';
@@ -2250,26 +2253,26 @@
       window.abResumoFreteCarrinho=function(r){
         const temFrete=typeof r.frete==='number';
         return '<div class="ab-cf-resumo">'+
-          '<div class="ab-cf-total"><span class="text-stone-300">Perfumes</span><span>'+money(r.produtos)+'</span></div>'+
+          '<div class="ab-cf-total"><span class="text-stone-300">'+(r.velas?'Produtos':'Perfumes')+'</span><span>'+money(r.produtos)+'</span></div>'+
           '<div class="ab-cf-total"><strong class="ab-cf-grifo">Frete estimado (prévia)</strong>'+(temFrete?'<strong class="ab-cf-grifo">'+money(r.frete)+'</strong>':'<span class="text-xs text-stone-400">escolha uma opção de frete acima</span>')+'</div>'+
           '<div class="ab-cf-total ab-cf-final"><strong>Total estimado</strong><strong class="text-xl text-brand-gold">'+(temFrete?money(r.produtos+r.frete):'—')+'</strong></div>'+
           '<p class="ab-cf-aviso">O frete é uma estimativa e pode mudar um pouco. O valor final é confirmado pelo WhatsApp.</p></div>';
       };
       function resumoHtml(q){
-        if(!ehTransportadora(envioNode.value)||temVela()||q.total>maxFrascos()) return '';
+        if(!ehTransportadora(envioNode.value)||q.semPeso||q.lugares>maxFrascos()) return '';
         const produtos=cart.reduce((s,i)=>s+i.price*i.qty,0);
         const frete=(freteEscolhido!==null&&freteOpcoes)?freteOpcoes[freteEscolhido].preco:null;
-        return window.abResumoFreteCarrinho({produtos,frete});
+        return window.abResumoFreteCarrinho({produtos,frete,velas:q.velas});
       }
-      function rotuloTotal(semFrete){ const l=document.getElementById('abCartTotalLabel'); if(l) l.textContent=semFrete?'Total dos perfumes (sem frete)':'Total dos produtos'; }
+      function rotuloTotal(semFrete,comVela){ const l=document.getElementById('abCartTotalLabel'); if(l) l.textContent=semFrete?(comVela?'Total dos produtos (sem frete)':'Total dos perfumes (sem frete)'):'Total dos produtos'; }
       function atualizarFrete(){
         if(!freteNode||!envioNode) return;
         if(!freteLigado()||!envioNode.value||!cart.length){ freteNode.hidden=true; freteNode.innerHTML=''; rotuloTotal(false); return; }
-        const q=contarFrascos(), chave=q.f60+'+'+q.f100+(temVela()?'+velas':'');
+        const q=contarFrascos(), chave=q.f60+'+'+q.f100+velasUrl(q)+'+'+q.semPeso;
         if(chave!==freteChaveCarrinho){ freteChaveCarrinho=chave; limparFrete(); }
         freteNode.hidden=false;
-        freteNode.innerHTML=window.abTextoFreteCarrinho({q,velas:temVela(),envio:envioNode.value,max:maxFrascos(),aberto:freteAberto,cep:freteCep,erro:freteErro,opcoes:freteOpcoes,escolhido:freteEscolhido,calculando:freteCalculando})+resumoHtml(q);
-        rotuloTotal(ehTransportadora(envioNode.value)&&!temVela());
+        freteNode.innerHTML=window.abTextoFreteCarrinho({q,velas:q.semPeso>0,envio:envioNode.value,max:maxFrascos(),aberto:freteAberto,cep:freteCep,erro:freteErro,opcoes:freteOpcoes,escolhido:freteEscolhido,calculando:freteCalculando})+resumoHtml(q);
+        rotuloTotal(ehTransportadora(envioNode.value)&&!q.semPeso,q.velas>0);
       }
       function calcularFrete(){
         const cep=freteCep.replace(/\D/g,''), q=contarFrascos();
@@ -2277,7 +2280,7 @@
         freteCalculando=true; limparFrete(); atualizarFrete();
         // Seguro automático (Luciano 18/12): o valor dos perfumes do carrinho vai como seguro.
         const valorSeguro=cart.reduce((s,i)=>s+i.price*i.qty,0);
-        fetch('/api/frete?cep='+cep+'&f60='+q.f60+'&f100='+q.f100+'&valor='+valorSeguro.toFixed(2),{cache:'no-store'})
+        fetch('/api/frete?cep='+cep+'&f60='+q.f60+'&f100='+q.f100+'&valor='+valorSeguro.toFixed(2)+velasUrl(q),{cache:'no-store'})
           .then(r=>r.json().catch(()=>({})).then(b=>({ok:r.ok,b})))
           .then(r=>{ freteCepCalculado=cep; if(r.ok&&r.b&&Array.isArray(r.b.opcoes)&&r.b.opcoes.length){ freteOpcoes=r.b.opcoes; } else { freteErro=((r.b&&r.b.error)||'Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.')+(window.abFreteTeste===true&&r.b&&r.b.motivo?' Motivo (só no teste): '+r.b.motivo:''); } })
           .catch(()=>{ freteErro='Não conseguimos calcular o frete agora. Consulte o frete pelo WhatsApp.'; })
