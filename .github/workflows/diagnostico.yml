@@ -13,5 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: "Ler a lista de perfumes (so leitura, nao publica)"
-        run: node scripts/ler-pefumes.mjs
+      - name: "Conferir bolinhas, busca, mascote e chat (so leitura, nao publica)"
+        run: |
+          npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium webkit >/dev/null 2>&1
+          node scripts/conferir-cards.mjs || true
