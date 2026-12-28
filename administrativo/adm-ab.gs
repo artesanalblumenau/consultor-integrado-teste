@@ -8,6 +8,8 @@
  * - Este código só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup, e recusa qualquer outra
  *   branch e qualquer outro nome de backup. O que ele muda no site: IMAGENS, pelos menus 9 e 10, só nas pastas de fotos de
  *   perfume, banners e Tema livre (travaDoDestino_); o nome da IA, pelo menu 14 (só administrativo/ia.json); e o menu 11, que põe de volta os arquivos de um backup (planoDaVolta_).
+ * - O menu 19 (limpeza) só tira do GitHub ETIQUETAS (branches backup-antes-... e fix-...) que já estão inteiras dentro do histórico do site
+ *   (ramosParaLimpar_ e apagarRamo_). Backup de segurança, o site, o manual e qualquer cópia com algo que só existe nela: nunca.
  * - As cópias só LEEM as planilhas originais. O que está escrito na PEFUMES só muda num lugar: corrigirNaPefumes_ (menus 13 e 16),
  *   depois do "Sim" do Luciano, com cópia antes e só nas células mostradas a ele. O menu 16 também põe as caixas seletoras nas colunas.
  */
@@ -51,6 +53,8 @@ function onOpen() {
     .addItem('15. Onde fica cada coisa', 'ondeFica')
     .addItem('16. Colocar caixas seletoras na PEFUMES', 'caixasPefumes')
     .addItem('17. Testar o frete', 'testarFrete')
+    .addItem('18. Ver limites e espaço', 'verLimites')
+    .addItem('19. Limpar cópias antigas do GitHub', 'limparCopias')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -64,6 +68,8 @@ function onOpen() {
     if (n) SpreadsheetApp.getActive().toast('Achei ' + n + ' coisa(s) para ver nos perfumes. Use o menu 13. Conferir os perfumes.', 'Conferência de segunda-feira', 20);
     const ia = PropertiesService.getScriptProperties().getProperty('IA_AVISO');
     if (ia) SpreadsheetApp.getActive().toast(ia + ' Use o menu 14. Trocar a IA do consultor.', 'IA do consultor', 20);
+    const lim = PropertiesService.getScriptProperties().getProperty('LIMITES_AVISO');
+    if (lim) SpreadsheetApp.getActive().toast(lim + ' Use o menu 18. Ver limites e espaço.', 'Limites e espaço', 20);
   } catch (e) { /* o menu aparece do mesmo jeito */ }
 }
 
@@ -444,7 +450,7 @@ function gravarTarefas_(dados, sha, mensagem) {
 }
 
 // ---------------------------------------------------------------- GitHub (com travas)
-function gh_(metodo, caminho, dados) {
+function gh_(metodo, caminho, dados, quieto) {
   const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
   if (!token) throw new Error('Falta a chave do GitHub: Extensões → Apps Script → Configurações do projeto (engrenagem) → Propriedades do script → GITHUB_TOKEN.');
   const opcoes = {
@@ -456,7 +462,7 @@ function gh_(metodo, caminho, dados) {
   const codigo = r.getResponseCode();
   if (codigo >= 200 && codigo < 300) return JSON.parse(r.getContentText() || '{}');
   const motivo = { 401: 'a chave do GitHub está errada ou venceu', 403: 'a chave não tem permissão para isso', 404: 'não achei (a chave tem acesso a este repositório?)', 409: 'o GitHub recusou por conflito; tente de novo em 1 minuto', 422: 'o GitHub recusou (o site mudou agora mesmo, ou já existe um backup com este nome); espere 1 minuto e tente de novo' }[codigo] || 'erro ' + codigo;
-  historico_('Erro do GitHub', motivo, metodo + ' ' + caminho);
+  if (!quieto) historico_('Erro do GitHub', motivo, metodo + ' ' + caminho);
   throw new Error('GitHub: ' + motivo + '.');
 }
 
@@ -568,12 +574,13 @@ function copiaSemanalPefumes() {
     if (n) props.setProperty('PERFUMES_AVISO', String(n)); else props.deleteProperty('PERFUMES_AVISO');
   } catch (e) { historico_('Conferir perfumes', 'Não deu certo', e.message); }
   try { conferirIAs_(); } catch (e) { historico_('IA do consultor', 'Não deu certo', e.message); }
+  try { avisoDosLimites_(medirLimites_()); } catch (e) { historico_('Limites e espaço', 'Não deu certo', e.message); }
 }
 
 function copiaAutomaticaPefumes() {
   const ui = SpreadsheetApp.getUi(), gatilhos = gatilhosDaCopia_();
   const ligada = gatilhos.length > 0;
-  const oque = 'Toda segunda-feira de madrugada o Google copia a PEFUMES' + (copiaOutrasLigada_() ? ', copia as outras planilhas' : '') + ', confere os perfumes e procura IA nova no Google.';
+  const oque = 'Toda segunda-feira de madrugada o Google copia a PEFUMES' + (copiaOutrasLigada_() ? ', copia as outras planilhas' : '') + ', confere os perfumes, procura IA nova no Google e vê os limites do GitHub e da Cloudflare.';
   const resp = ui.alert('Rotinas de segunda-feira', ligada
     ? 'Estão LIGADAS. ' + oque + '\n\nQuer DESLIGAR?'
     : 'Estão DESLIGADAS. ' + oque + '\n\nQuer LIGAR?', ui.ButtonSet.YES_NO);
@@ -1397,9 +1404,9 @@ function listarVersoes() {
 
 function quandoDoBackup_(d) { return d.slice(6, 8) + '/' + d.slice(4, 6) + '/' + d.slice(0, 4) + ' às ' + d.slice(9, 11) + 'h' + d.slice(11, 13); }
 
-function refsDeBackup_(comeco) {
+function refsDeBackup_(comeco, paginas) {
   const vistos = {}, saida = [];
-  for (let pagina = 1; pagina <= 10; pagina++) {
+  for (let pagina = 1; pagina <= (paginas || 10); pagina++) {
     const r = gh_('GET', '/git/matching-refs/heads/' + comeco + '?per_page=100&page=' + pagina);
     const novos = r.filter(function (x) { return !vistos[x.ref]; });
     novos.forEach(function (x) { vistos[x.ref] = true; saida.push({ nome: x.ref.replace('refs/heads/', ''), sha: x.object.sha }); });
@@ -2074,6 +2081,178 @@ function desenharIA_(aba, site, gravada, testes, escolha) {
   [190, 330, 360, 280].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
 }
 
+// ---------------------------------------------------------------- 18. limites e espaço (Luciano 28/12)
+// "Botar assim: tranquilo, atenção, muita atenção, urgente." Só lê. Os limites são os oficiais, conferidos em 28/12/2026.
+const ABA_LIMITES = 'Limites';
+const PAINEL_CLOUDFLARE = 'https://dash.cloudflare.com/b7099357914589c072e57e9bebb40b4c/workers/services/view/catalogo/production';
+const NIVEIS_LIMITE = [ // a partir de quanto do limite
+  { de: 0.9, nome: '🔴 URGENTE', cor: '#f4b6b0' },
+  { de: 0.7, nome: '🟠 Muita atenção', cor: '#fbd5a8' },
+  { de: 0.5, nome: '🟡 Atenção', cor: '#fff4d6' },
+  { de: 0, nome: '🟢 Tranquilo', cor: '#e6f4ea' },
+];
+const SEM_MEDIDA = { nome: '⚪ Não consegui ver', cor: '#eeeeee' };
+function nivelDoLimite_(parte) { return NIVEIS_LIMITE.filter(function (n) { return parte >= n.de; })[0]; }
+
+function verLimites() {
+  SpreadsheetApp.getActive().toast('Medindo o GitHub e a Cloudflare. Leva menos de 1 minuto.', 'Limites e espaço', 40);
+  const linhas = medirLimites_();
+  const aba = aba_(ABA_LIMITES);
+  aba.clear();
+  cabecalho_(aba, ['O que é', 'Situação', 'Usamos', 'Limite', 'O que quer dizer', 'O que fazer']);
+  aba.getRange(2, 1, linhas.length, 6).setValues(linhas.map(function (l) { return [l.nome, l.nivel.nome, l.uso, l.limite, l.explica, l.fazer]; }))
+    .setBackgrounds(linhas.map(function (l) { const c = l.nivel.cor; return [c, c, c, c, c, c]; })).setWrap(true).setVerticalAlignment('top');
+  const resumo = resumoDosLimites_(linhas);
+  aba.getRange(linhas.length + 3, 1).setValue('Medido em ' + Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm') + '. ' + resumo).setFontWeight('bold').setWrap(false);
+  aba.getRange(linhas.length + 4, 1).setValue('🟢 Tranquilo: menos da metade.  🟡 Atenção: passou da metade.  🟠 Muita atenção: passou de 70%.  🔴 URGENTE: passou de 90%.').setWrap(false);
+  SpreadsheetApp.getActive().setActiveSheet(aba);
+  avisoDosLimites_(linhas);
+  avisar_(resumo + '\n\n' + linhas.map(function (l) { return l.nivel.nome + '  ' + l.nome + ': ' + l.uso + (l.parte == null ? '' : ' de ' + l.limite); }).join('\n') + '\n\nOs detalhes ficaram na aba "' + ABA_LIMITES + '".');
+}
+
+/** Uma linha por limite. Uma medida falhar não atrapalha as outras. */
+function medirLimites_() {
+  const linhas = [];
+  function medir(nome, limite, textoDoLimite, explica, fazer, contar, mostrar) {
+    try {
+      const n = contar(), parte = n / limite;
+      if (!isFinite(parte)) throw new Error('sem número');
+      const nivel = nivelDoLimite_(parte);
+      linhas.push({ nome: nome, parte: parte, nivel: nivel, uso: mostrar(n) + ' (' + porcento_(parte) + ')', limite: textoDoLimite, explica: explica, fazer: parte >= 0.5 ? fazer : 'Nada.' });
+    } catch (e) {
+      linhas.push({ nome: nome, parte: null, nivel: SEM_MEDIDA, uso: 'não consegui ver agora', limite: textoDoLimite, explica: explica, fazer: 'Tente de novo mais tarde. Se continuar, chame o Claude.' });
+    }
+  }
+  const milhar = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.'); };
+  const mega = function (n) { return n < 1000 ? String(Math.round(n * 10) / 10).replace('.', ',') + ' MB' : String(Math.round(n / 102.4) / 10).replace('.', ',') + ' GB'; };
+  let arquivos = null;
+  const doSite = function () {
+    if (!arquivos) {
+      const r = gh_('GET', '/git/trees/' + BRANCH_SITE + '?recursive=1');
+      if (!Array.isArray(r.tree) || r.truncated) throw new Error('lista incompleta');
+      arquivos = r.tree.filter(function (a) { return a.type === 'blob' && a.path.indexOf('public/') === 0; });
+      if (!arquivos.length) throw new Error('lista vazia');
+    }
+    return arquivos;
+  };
+  medir('GitHub: espaço', 10240, '10 GB (recomendado)', 'Tudo o que está guardado: o site, as fotos e todo o histórico.', 'Chame o Claude. O que pesa são as fotos, não as cópias.',
+    function () { return gh_('GET', '').size / 1024; }, mega);
+  medir('GitHub: cópias guardadas', 5000, '5.000 (recomendado)', 'Os backups e os trabalhos antigos. Passar disso não trava o site, só pode deixar o GitHub lento.', 'Use o menu 19. Limpar cópias antigas do GitHub.',
+    function () { return refsDeBackup_('', 80).length; }, milhar);
+  medir('Cloudflare: arquivos do site', 20000, '20.000', 'Fotos, banners e páginas. O número certo pode ser um pouco maior, porque a publicação junta alguns.', 'Menu 10, filtro "Fotos sem uso": tire as que não servem.',
+    function () { return doSite().length; }, milhar);
+  medir('Cloudflare: maior arquivo do site', 25, '25 MB', 'Um arquivo maior que isso não deixa o site publicar.', 'Chame o Claude para diminuir esse arquivo.',
+    function () { return Math.max.apply(null, doSite().map(function (a) { return a.size || 0; })) / 1048576; }, mega);
+  medir('Cloudflare: minutos de publicação no mês', 3000, '3.000 por mês', 'Cada vez que algo é publicado gasta perto de meio minuto. Zera todo mês. O número é uma estimativa.', 'Junte as mudanças: mande várias fotos num dia só e evite publicar à toa até virar o mês.',
+    minutosDePublicacao_, function (n) { return 'uns ' + milhar(n) + ' min'; });
+  linhas.push({ nome: 'Cloudflare: acessos no dia', parte: null, nivel: { nome: '👀 Ver no painel', cor: '#eeeeee' }, uso: 'só no painel da Cloudflare', limite: '100.000 pedidos por dia', explica: 'Cada visita gasta perto de 5 pedidos: cabem umas 20 mil visitas por dia. Zera às 21h.', fazer: 'Se quiser ver: ' + PAINEL_CLOUDFLARE });
+  return linhas;
+}
+
+function porcento_(parte) { return parte < 0.01 ? 'menos de 1%' : Math.round(parte * 100) + '%'; }
+
+/** Publicações deste mês x tempo médio das últimas. O tempo vem do próprio GitHub; se ele não disser, usa meio minuto. */
+function minutosDePublicacao_() {
+  const desde = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM') + '-01T00:00:00Z';
+  const lista = commitsDoSite_('&since=' + desde).lista;
+  let soma = 0, vistos = 0;
+  lista.slice(0, 8).forEach(function (sha) {
+    try {
+      const r = gh_('GET', '/commits/' + sha + '/check-runs', null, true);
+      (r.check_runs || []).forEach(function (c) {
+        const m = /Workers Builds/.test(c.name) && c.completed_at ? (new Date(c.completed_at) - new Date(c.started_at)) / 60000 : 0;
+        if (m > 0 && m <= 20) { soma += m; vistos++; }
+      });
+    } catch (e) { /* sem essa medida: usa a média de sempre */ }
+  });
+  return lista.length * (vistos ? soma / vistos : 0.55);
+}
+
+/** Os códigos (sha) do histórico do site. completo = chegou até o começo. */
+function commitsDoSite_(filtro) {
+  const lista = [];
+  for (let pagina = 1; pagina <= 60; pagina++) {
+    const r = gh_('GET', '/commits?sha=' + BRANCH_SITE + '&per_page=100&page=' + pagina + (filtro || ''));
+    r.forEach(function (c) { lista.push(c.sha); });
+    if (r.length < 100) return { lista: lista, completo: true };
+  }
+  return { lista: lista, completo: false };
+}
+
+function resumoDosLimites_(linhas) {
+  const medidas = linhas.filter(function (l) { return l.parte != null; }).sort(function (a, b) { return b.parte - a.parte; });
+  const falhou = linhas.some(function (l) { return l.nivel === SEM_MEDIDA; }) ? ' Alguma medida não veio: use o menu de novo mais tarde.' : '';
+  if (!medidas.length) return '⚪ Não consegui medir nada agora. Tente de novo mais tarde.';
+  if (medidas[0].parte < 0.5) return '🟢 Tudo o que consegui medir está tranquilo.' + falhou;
+  return medidas[0].nivel.nome + ': ' + medidas.filter(function (l) { return l.parte >= 0.5; }).map(function (l) { return l.nome + ' está em ' + porcento_(l.parte) + ' do limite'; }).join('; ') + '.' + falhou;
+}
+
+/** Recado ao abrir a planilha: só de 70% em diante. Some sozinho quando a medida baixar. */
+function avisoDosLimites_(linhas) {
+  const props = PropertiesService.getScriptProperties(), ruim = linhas.some(function (l) { return l.parte != null && l.parte >= 0.7; });
+  const resumo = resumoDosLimites_(linhas);
+  if (ruim) props.setProperty('LIMITES_AVISO', resumo); else if (linhas.some(function (l) { return l.parte != null; })) props.deleteProperty('LIMITES_AVISO');
+  historico_('Limites e espaço', ruim ? 'ATENÇÃO' : 'Visto', resumo);
+}
+
+// ---------------------------------------------------------------- 19. limpar cópias antigas do GitHub (Luciano 28/12)
+// Tira só a ETIQUETA. O conteúdo continua no histórico do site, e a aba "Cópias limpas" guarda o código para criar a etiqueta de novo.
+const ABA_LIMPAS = 'Cópias limpas';
+const DIAS_PARA_LIMPAR = 15;
+const LIMPAR_POR_VEZ = 150; // o Google dá poucos minutos para cada menu
+const PODE_LIMPAR = /^(backup-antes-(?!voltar-)|fix-)[a-zA-Z0-9._-]*-(\d{8})$/;
+
+function limparCopias() {
+  const ui = SpreadsheetApp.getUi();
+  SpreadsheetApp.getActive().toast('Conferindo uma por uma, sem apagar nada ainda.', 'Limpar cópias antigas', 40);
+  const p = ramosParaLimpar_();
+  if (!p.sai.length) {
+    historico_('Limpar cópias antigas', 'Nada para limpar', p.total + ' cópias guardadas');
+    return avisar_('Nada para limpar.\n\nO GitHub tem ' + p.total + ' cópias, e nenhuma antiga está sobrando.');
+  }
+  const agora = p.sai.slice(0, LIMPAR_POR_VEZ);
+  const resp = ui.alert('Limpar cópias antigas do GitHub',
+    'O GitHub tem ' + p.total + ' cópias. ' + p.sai.length + ' têm mais de ' + DIAS_PARA_LIMPAR + ' dias e não fazem falta: tudo o que elas têm já está no histórico do site.\n\n' +
+    'NÃO SAEM: os ' + p.seguranca + ' backups de segurança (menu 1), o site, o manual, e ' + p.guardadas + ' cópias antigas que têm alguma coisa só delas.\n\n' +
+    'O site não muda. Os nomes ficam anotados na aba "' + ABA_LIMPAS + '".\n\n' +
+    'Tirar ' + agora.length + ' agora?' + (p.sai.length > agora.length ? ' (O resto sai quando você usar o menu 19 de novo.)' : ''), ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) { historico_('Limpar cópias antigas', 'Cancelada', 'nada saiu'); return; }
+
+  // Primeiro anota, depois apaga: se parar no meio, nenhum código se perde.
+  const aba = aba_(ABA_LIMPAS), quando = Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy HH:mm');
+  cabecalho_(aba, ['Data', 'Cópia', 'Código (para criar de novo)']);
+  aba.insertRowsAfter(1, agora.length);
+  linhasNormais_(aba, 2, agora.length);
+  aba.getRange(2, 1, agora.length, 3).setValues(agora.map(function (r) { return [quando, r.nome, r.sha]; }));
+  SpreadsheetApp.flush();
+
+  const inicio = Date.now();
+  let sairam = 0, erro = '';
+  for (let i = 0; i < agora.length && Date.now() - inicio < 200000; i++) {
+    try { apagarRamo_(agora[i].nome); sairam++; } catch (e) { erro = e.message; break; }
+  }
+  const faltam = p.sai.length - sairam;
+  historico_('Limpar cópias antigas', erro ? 'Parou no meio' : 'Feita', sairam + ' saíram, ficaram ' + (p.total - sairam) + (erro ? ' | ' + erro : ''));
+  avisar_((erro ? 'Parou no meio: ' + erro + '\n\n' : 'Limpeza feita!\n\n') + 'Saíram ' + sairam + ' cópias. O GitHub ficou com ' + (p.total - sairam) + '.' + (faltam ? '\n\nAinda dá para tirar ' + faltam + ': use o menu 19 de novo.' : '') + '\n\nO site não mudou.');
+}
+
+/** Quais podem sair: nome certo, mais de 15 dias e o código dela está dentro do histórico do site. Na dúvida, fica. Só lê. */
+function ramosParaLimpar_() {
+  const todos = refsDeBackup_('', 80), dentro = {};
+  commitsDoSite_().lista.forEach(function (sha) { dentro[sha] = true; });
+  if (!todos.some(function (r) { return r.nome === BRANCH_SITE && dentro[r.sha]; })) throw new Error('O site mudou agora mesmo, ou não consegui ler o histórico. Nada foi apagado; tente de novo em 1 minuto.');
+  const ate = Utilities.formatDate(new Date(Date.now() - DIAS_PARA_LIMPAR * 86400000), FUSO, 'yyyyMMdd');
+  const antigas = todos.filter(function (r) { const m = r.nome.match(PODE_LIMPAR); return m && m[2] < ate; });
+  const sai = antigas.filter(function (r) { return dentro[r.sha]; });
+  return { total: todos.length, sai: sai, guardadas: antigas.length - sai.length, seguranca: todos.filter(function (r) { return /^backup-seguranca-ok-/.test(r.nome); }).length };
+}
+
+/** Trava: só apaga etiqueta com nome de cópia de trabalho. */
+function apagarRamo_(nome) {
+  if (!PODE_LIMPAR.test(nome) || BRANCHES_PERMITIDAS.indexOf(nome) >= 0 || nome === BRANCH_TAREFAS) throw new Error('Trava: esta cópia não pode ser apagada: ' + nome);
+  gh_('DELETE', '/git/refs/heads/' + nome);
+}
+
 // ---------------------------------------------------------------- 17. testar o frete (Luciano 27/12)
 // "Uma rotina de teste para mim sempre dar uma verificada para ver se está calculando. E se aparecer algum problema, me dê o motivo."
 // Faz o mesmo caminho do cliente: planilha → site → cálculo em 4 pedidos de exemplo. Só LÊ; não muda nada e não gera etiqueta.
@@ -2271,6 +2450,8 @@ const ONDE_FICA = [
   ['Fotos de perfume', 'Ver, procurar ou tirar uma foto', AQUI, 'Menu 10'],
   ['Frete', 'Ligar, desligar, mudar peso, caixa ou transportadora', 'MENSAGENS DO SITE', 'Primeira aba, linhas Frete'],
   ['Frete', 'Testar se está calculando e ver o motivo se não estiver', AQUI, 'Menu 17 (aba Teste do frete)'],
+  ['GitHub e Cloudflare', 'Ver se está perto de algum limite', AQUI, 'Menu 18 (aba Limites)'],
+  ['GitHub e Cloudflare', 'Limpar as cópias antigas que não servem mais', AQUI, 'Menu 19 (aba Cópias limpas)'],
   ['Letreiro e rodapé', 'Mudar o letreiro, o rodapé ou o título', 'MENSAGENS DO SITE', 'Primeira aba'],
   ['Manual', 'Baixar o manual', AQUI, 'Menu 8'],
   ['Perfumes', 'Pôr perfume novo, mudar preço ou notas, marcar em falta', 'PEFUMES', 'Aba dos perfumes'],
@@ -2354,6 +2535,8 @@ const LARGURAS = {
   'Histórico': [130, 190, 190, 560],
   'Publicações': [130, 560, 80, 200],
   'Teste do frete': [290, 110, 470, 430],
+  'Limites': [270, 150, 170, 170, 420, 420],
+  'Cópias limpas': [130, 420, 330],
   'Testes de carga': [130, 85, 100, 85, 90, 95, 50, 70, 120, 120, 230, 150],
 };
 
