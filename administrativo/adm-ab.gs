@@ -179,9 +179,18 @@ function fazerBackupSeguranca() {
     historico_('Backup de segurança', 'Já tinha', msgTopo);
     return;
   }
+  // Só guarda como boa a versão que está mesmo no ar (28/12: a Cloudflare parou de publicar sem avisar).
+  const p = publicacao_(topo);
+  if (p.situacao === 'publicando' || p.situacao === 'parada') {
+    historico_('Backup de segurança', 'Não feito', p.situacao === 'parada' ? 'a publicação não entrou no site' : 'o site ainda está publicando');
+    avisar_(p.situacao === 'parada' ? 'O backup NÃO foi feito.\n\n' + AVISO_PARADA
+      : 'Espere um pouquinho: a última mudança ainda está entrando no site.\n\n"' + msgTopo + '"\n\nUse o menu 1 de novo daqui a 5 minutos.');
+    return;
+  }
   const quando = dataBr_(topo.commit.committer.date);
   const resp = ui.alert('Fazer backup de segurança',
     'Versão que está no ar agora (publicada em ' + quando + '):\n"' + msgTopo + '"\n\n' +
+    (p.situacao === 'nao-sei' ? 'Atenção: não consegui conferir se esta é a versão que está no ar. Olhe o site antes.\n\n' : '') +
     'Só confirme se você já testou o site e está tudo certo.\n\nFazer o backup de segurança desta versão?',
     ui.ButtonSet.YES_NO);
   if (resp !== ui.Button.YES) { historico_('Backup de segurança', 'Cancelado', ''); return; }
@@ -204,6 +213,29 @@ function fazerBackupSeguranca() {
 }
 
 // ---------------------------------------------------------------- 2. publicações
+// ---------------------------------------------------------------- a publicação entrou no ar? (Luciano 28/12: "tem que blindar")
+// Quem publica é a Cloudflare, ligada ao GitHub. O site diz qual versão está no ar em /site/versao.json (vite.config.ts). Só lê.
+const AVISO_PARADA = 'A última mudança está no GitHub, mas NÃO entrou no site. O site continua funcionando com a versão de antes.\n\n' +
+  'O que fazer: espere 10 minutos e use o menu 5. Se continuar, a Cloudflare pode ter perdido a ligação com o GitHub. O passo a passo está no manual, parte 11, "O site parou de atualizar".';
+
+function versaoNoAr_() {
+  try {
+    const r = UrlFetchApp.fetch(SITE + '/site/versao.json?v=' + Date.now(), { muteHttpExceptions: true });
+    const v = String(JSON.parse(r.getContentText()).versao || '');
+    return /^[0-9a-f]{40}$/.test(v) ? v : '';
+  } catch (e) { return ''; } // versão antiga do site, sem este arquivo
+}
+
+/** em-dia, publicando (menos de 10 minutos), parada ou nao-sei. */
+function publicacao_(commit) {
+  const topo = commit || gh_('GET', '/commits/' + BRANCH_SITE), noAr = versaoNoAr_();
+  const minutos = (Date.now() - new Date(topo.commit.committer.date).getTime()) / 60000;
+  return { situacao: !noAr ? 'nao-sei' : noAr === topo.sha ? 'em-dia' : minutos < 10 ? 'publicando' : 'parada' };
+}
+
+/** A janelinha do menu 9 pergunta de tempo em tempo se a imagem já entrou. */
+function publicacaoEntrou() { return publicacao_().situacao; }
+
 function verPublicacoes() {
   const r = atualizarPublicacoes_();
   SpreadsheetApp.getActive().setActiveSheet(aba_('Publicações'));
@@ -319,9 +351,16 @@ function conferirSite() {
     chat = 'chat em ' + seg + (texto ? ': ' + texto.replace(/\s+/g, ' ').slice(0, 90) : '');
   } catch (e) { problemas.push('chat não respondeu (' + e.message + ')'); }
 
+  let publicado = '';
+  try {
+    const p = publicacao_();
+    if (p.situacao === 'parada') problemas.push(AVISO_PARADA);
+    else publicado = p.situacao === 'em-dia' ? '\n\nA última mudança já está no ar.' : p.situacao === 'publicando' ? '\n\nA última mudança ainda está entrando no site (leva uns minutos).' : '';
+  } catch (e) { /* sem o GitHub agora: o resto da conferência vale */ }
+
   const ok = problemas.length === 0;
   historico_('Conferir o site', ok ? 'OK' : 'COM PROBLEMA', ok ? chat : problemas.join('; '));
-  avisar_(ok ? 'Site no ar e respondendo.\n\n' + chat : 'Atenção:\n- ' + problemas.join('\n- ') + '\n\nSe o site estiver fora, use o atalho "Voltar versão" da aba Início ou chame o Claude.');
+  avisar_(ok ? 'Site no ar e respondendo.\n\n' + chat + publicado : 'Atenção:\n- ' + problemas.join('\n- ') + '\n\nSe o site estiver fora, use o atalho "Voltar versão" da aba Início ou chame o Claude.');
 }
 
 function conferirChave() {
@@ -1161,8 +1200,26 @@ $('enviar').addEventListener('click',function(){
     soltar();recado('ok',d.titulo+': enviada! Em alguns minutos está no site.'+(d.apagou?' O banner antigo saiu. Para voltar com ele: menu 10, Removidas.':''));
     var a=document.createElement('a');a.href=d.ver;a.textContent='Abrir o site para conferir (espere uns 5 minutos)';$('recado').lastChild.appendChild(document.createElement('br'));$('recado').lastChild.appendChild(a);
     $('enviar').hidden=true;$('outra').hidden=false;
+    acompanhar(vez,d.titulo);
   }).gravarEnvio(env.pedido,env.url.split(',')[1],env.sha);
 });
+// Confere se a imagem entrou mesmo no site: pergunta a cada 20 segundos, por 6 minutos. Outra imagem começada = para de perguntar.
+function acompanhar(minha,titulo){
+  var d=document.createElement('div');d.className='aviso';d.textContent='Esperando entrar no site... Pode fechar a janela, se quiser.';$('recado').appendChild(d);
+  var n=0,fim=function(classe,t){d.className=classe;d.textContent=t};
+  var ver=function(){
+    if(minha!==vez)return;
+    google.script.run.withFailureHandler(function(){depois('')}).withSuccessHandler(depois).publicacaoEntrou();
+  };
+  var depois=function(s){
+    if(minha!==vez)return;
+    if(s==='em-dia')return fim('ok',titulo+': já está no site!');
+    if(s==='nao-sei')return fim('aviso','Não consegui conferir se entrou. Abra o site daqui a 5 minutos.');
+    if(++n<18)return setTimeout(ver,20000);
+    fim('erro','A imagem foi enviada, mas AINDA NÃO ENTROU no site. Use o menu 5 daqui a 5 minutos. Se continuar, veja o manual, parte 11: O site parou de atualizar.');
+  };
+  setTimeout(ver,40000);
+}
 $('cancelar').addEventListener('click',function(){limpar();$('arquivo').value='';mostrarQuem();recado('aviso','Imagem cancelada. Nada foi enviado. Escolha outra.')});
 $('fundo').addEventListener('change',function(){if(!mostrar)return;$('enviar').disabled=true;try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}});
 $('outra').addEventListener('click',function(){limpar();$('arquivo').value='';$('codigo').value='';mostrarQuem()});
@@ -2211,11 +2268,12 @@ function avisoDosLimites_(linhas) {
 // Tira só a ETIQUETA. O conteúdo continua no histórico do site, e a aba "Cópias limpas" guarda o código para criar a etiqueta de novo.
 const ABA_LIMPAS = 'Cópias limpas';
 const DIAS_PARA_LIMPAR = 15;
-const LIMPAR_POR_VEZ = 150; // o Google dá poucos minutos para cada menu
+const LIMPAR_POR_VEZ = 40; // poucas por vez (28/12: no dia em que saíram 169, a Cloudflare perdeu a ligação com o GitHub; não ficou provado que foi por isso)
 const PODE_LIMPAR = /^(backup-antes-(?!voltar-)|fix-)[a-zA-Z0-9._-]*-(\d{8})$/;
 
 function limparCopias() {
   const ui = SpreadsheetApp.getUi();
+  if (publicacao_().situacao === 'parada') { historico_('Limpar cópias antigas', 'Não feita', 'a publicação está parada'); return avisar_('Nada foi apagado.\n\n' + AVISO_PARADA); }
   SpreadsheetApp.getActive().toast('Conferindo uma por uma, sem apagar nada ainda.', 'Limpar cópias antigas', 40);
   const p = ramosParaLimpar_();
   if (!p.sai.length) {

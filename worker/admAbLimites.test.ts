@@ -6,9 +6,10 @@ import vm from 'node:vm';
 // Luciano 28/12: menu 18 (limites, com Tranquilo / Atenção / Muita atenção / URGENTE) e menu 19 (limpar cópias antigas com segurança).
 const gs = fs.readFileSync(new URL('../administrativo/adm-ab.gs', import.meta.url), 'utf8');
 type Ramo = { nome: string; sha: string };
+const TOPO = 'a'.repeat(40);
 const AGORA = Date.parse('2026-12-28T14:00:00Z');
 
-function adm(o: { ramos?: Ramo[]; historico?: string[]; tamanho?: number; arquivos?: { path: string; size: number }[]; sim?: boolean; falha?: RegExp } = {}) {
+function adm(o: { ramos?: Ramo[]; historico?: string[]; tamanho?: number; arquivos?: { path: string; size: number }[]; sim?: boolean; falha?: RegExp; noAr?: string } = {}) {
   const ramos = [...(o.ramos ?? [{ nome: 'consultor-integrado-teste', sha: 's0' }])], historico = o.historico ?? ['s0', 's1'];
   const pedidos: string[] = [], avisos: string[] = [], perguntas: string[] = [], props: Record<string, string> = { GITHUB_TOKEN: 'x' }, anotado: any[][] = [], ordem: string[] = [];
   let linhas: any[][] = [];
@@ -21,8 +22,8 @@ function adm(o: { ramos?: Ramo[]; historico?: string[]; tamanho?: number; arquiv
     Utilities: { sleep() {}, formatDate: (d: Date, _f: string, m: string) => { const i = d.toISOString(); return m === 'yyyy-MM' ? i.slice(0, 7) : m === 'yyyyMMdd' ? i.slice(0, 10).replace(/-/g, '') : i; } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k: string) => props[k] ?? null, setProperty: (k: string, v: string) => { props[k] = v; }, deleteProperty: (k: string) => { delete props[k]; } }) },
     SpreadsheetApp: { flush() {}, getActive: () => ({ toast() {}, getSheetByName: aba, setActiveSheet() {} }), getUi: () => ({ ButtonSet: { YES_NO: 1 }, Button: { YES: 'sim' }, alert: (...a: any[]) => { if (a.length === 1) { avisos.push(a[0]); return; } perguntas.push(a[1]); return o.sim ? 'sim' : 'nao'; } }) },
-    UrlFetchApp: { fetch: (u: string, op: any) => {
-      const c = u.replace('https://api.github.com/repos/artesanalblumenau/consultor-integrado-teste', ''); pedidos.push(op.method + ' ' + c);
+    UrlFetchApp: { fetch: (u: string, op: any = {}) => {
+      const c = u.replace('https://api.github.com/repos/artesanalblumenau/consultor-integrado-teste', ''); if (op.method) pedidos.push(op.method + ' ' + c);
       const resp = (codigo: number, corpo?: unknown) => ({ getResponseCode: () => codigo, getContentText: () => (corpo === undefined ? '' : JSON.stringify(corpo)) });
       if (o.falha?.test(op.method + ' ' + c)) return resp(500);
       const pag = Number(c.match(/[?&]page=(\d+)/)?.[1] ?? 1), corte = <T>(l: T[]) => l.slice((pag - 1) * 100, pag * 100);
@@ -31,6 +32,8 @@ function adm(o: { ramos?: Ramo[]; historico?: string[]; tamanho?: number; arquiv
       if (c.startsWith('/branches?')) return resp(200, corte(ramos).map((r) => ({ name: r.nome, commit: { sha: r.sha } })));
       if (c.startsWith('/git/trees/')) return resp(200, { tree: (o.arquivos ?? [{ path: 'public/a.webp', size: 2e6 }]).map((a) => ({ ...a, type: 'blob' })) });
       if (c.includes('/check-runs')) return resp(200, { check_runs: [{ name: 'Workers Builds: catalogo', started_at: '2026-12-28T10:00:00Z', completed_at: '2026-12-28T10:00:30Z' }, { name: 'outro', started_at: '2026-12-28T10:00:00Z', completed_at: '2026-12-28T10:09:00Z' }] });
+      if (u.includes('/site/versao.json')) return resp(200, { versao: o.noAr ?? '' });
+      if (c === '/commits/consultor-integrado-teste') return resp(200, { sha: TOPO, commit: { message: 'x', committer: { date: '2026-12-28T10:00:00Z' } } });
       if (c.startsWith('/commits?')) return resp(200, corte(historico).map((sha) => ({ sha })));
       throw new Error('pedido inesperado ' + c);
     } },
@@ -102,8 +105,9 @@ test('menu 19: a trava recusa o site, o manual, a main e os backups de seguranç
   assert.equal(gs.match(/gh_\('DELETE'/g)!.length, 1, 'um único lugar apaga');
 });
 
-test('menu 19: muitas cópias saem de 150 em 150; erro no meio para e avisa', () => {
+// 28/12 à tarde: de 150 passou para 40 por vez, de propósito (blindagem depois que a Cloudflare perdeu a ligação com o GitHub).
+test('menu 19: muitas cópias saem de 40 em 40; erro no meio para e avisa', () => {
   const r = [RAMOS[0], ...muitos(200, (i) => ({ nome: `fix-n${i}-20261205`, sha: 's1' }))];
-  const g = adm({ ramos: r, sim: true }); g.ctx.limparCopias(); assert.equal(g.ramos.length, 51); assert.match(g.avisos[0], /Ainda dá para tirar 50/);
+  const g = adm({ ramos: r, sim: true }); g.ctx.limparCopias(); assert.equal(g.ramos.length, 161); assert.match(g.avisos[0], /Ainda dá para tirar 160/);
   const h = adm({ ramos: r, sim: true, falha: /delete .*n3-/ }); h.ctx.limparCopias(); assert.equal(h.ramos.length, 198); assert.match(h.avisos[0], /Parou no meio/);
 });

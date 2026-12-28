@@ -68,6 +68,17 @@ export default defineConfig(() => {
           console.warn('[gerador] ficou a cópia guardada no git');
         },
       },
+      // Qual versão do GitHub está no ar (Luciano 28/12: a Cloudflare perdeu a ligação com o GitHub e ninguém avisou).
+      // A ADM AB (menus 1, 5, 9 e 19) e o Vigia comparam com o GitHub.
+      {
+        name: 'versao-no-ar',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          const pasta = path.resolve(__dirname, 'dist/site');
+          if (error || !fs.existsSync(pasta)) return;
+          fs.writeFileSync(path.join(pasta, 'versao.json'), JSON.stringify({versao: process.env.WORKERS_CI_COMMIT_SHA || '', quando: new Date().toISOString()}));
+        },
+      },
       // O que existe na pasta do Tema livre (imagens que o Luciano sobe), lido pelo bloco ab-livre da página.
       {
         name: 'lista-do-tema-livre',
