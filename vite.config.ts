@@ -6,6 +6,8 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {bannerList, prepararPaginaDosBanners} from './src/domain/bannerNames';
 import {listaLivre} from './src/domain/temaLivre';
+import {montarReserva} from './src/domain/listaReserva';
+import {DEFAULT_APPS_SCRIPT_CATALOG_URL} from './src/domain/realCatalog';
 
 export default defineConfig(() => {
   return {
@@ -44,6 +46,26 @@ export default defineConfig(() => {
           const pagina = path.resolve(__dirname, 'dist/site/index.html');
           const versao = (f: string) => createHash('sha1').update(fs.readFileSync(path.join(pasta, f))).digest('hex').slice(0, 8);
           fs.writeFileSync(pagina, prepararPaginaDosBanners(fs.readFileSync(pagina, 'utf8'), arquivos, versao).html);
+        },
+      },
+      // "Gerador" dos perfumes: a cada publicação guarda a lista de agora. Planilha fora na hora → fica a cópia do git; nunca derruba a publicação.
+      {
+        name: 'gerador-dos-perfumes',
+        apply: 'build',
+        async closeBundle(error?: Error): Promise<void> {
+          const arquivo = path.resolve(__dirname, 'dist/site/reserva/perfumes.json');
+          if (error || !fs.existsSync(arquivo)) return;
+          for (let vez = 0; vez < 3; vez++) {
+            try {
+              const r = await fetch(DEFAULT_APPS_SCRIPT_CATALOG_URL, {signal: AbortSignal.timeout(20000)});
+              const reserva = r.ok ? montarReserva(await r.json(), new Date()) : null;
+              if (!reserva) throw new Error('a planilha não mandou a lista');
+              fs.writeFileSync(arquivo, JSON.stringify(reserva));
+              console.log(`[gerador] lista guardada: ${reserva.linhas.length - 1} linhas`);
+              return;
+            } catch (e) { console.warn(`[gerador] tentativa ${vez + 1}: ${e instanceof Error ? e.message : e}`); }
+          }
+          console.warn('[gerador] ficou a cópia guardada no git');
         },
       },
       // O que existe na pasta do Tema livre (imagens que o Luciano sobe), lido pelo bloco ab-livre da página.

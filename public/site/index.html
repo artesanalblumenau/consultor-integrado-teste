@@ -2024,6 +2024,10 @@
       </div>
     </div>
 
+    <!-- Gerador (Luciano 27/12): a planilha não respondeu e os perfumes vieram da lista guardada. -->
+    <p id="abListaGuardada" class="ab-lista-guardada" role="status" hidden>Confirmamos os preços e a disponibilidade pelo WhatsApp.</p>
+    <style>.ab-lista-guardada:not([hidden]){margin:0 0 14px;padding:10px 14px;border:1px solid #c5a059;border-radius:12px;background:#171e29;color:#e6c77d;text-align:center;font:500 13px/1.45 'Plus Jakarta Sans',sans-serif}</style>
+
     <!-- Container dos Cartões (Layout Solicitado) -->
     <div id="perfumesListContainer" style="scroll-margin-top: 110px;" class="space-y-4">
       <!-- Loading Skeleton Inicial -->
@@ -2640,7 +2644,44 @@
       bar.hidden = !message;
     }
 
+    // GERADOR DOS PERFUMES (Luciano 27/12: "quando falta energia, tu tem um gerador"): a planilha falhou ou passou de
+    // 8 s → entra a última lista boa (a mais nova entre a do aparelho e a do site), com aviso. Voltou → sai sozinho.
+    /*ab-gerador:inicio*/
+    const abGerador = {
+      ESPERA: 8000, DE_NOVO: 60000, CHAVE: 'abPerfumesGuardados', ligado: null, relogio: 0, noAr: '',
+      serve: function (d) { return !!d && Array.isArray(d.linhas) && d.linhas.length >= 50 && d.linhas.every(Array.isArray); },
+      guardar: function (linhas) {
+        try {
+          const d = { quando: new Date().toISOString(), linhas: linhas.filter(function (l) { return l.some(function (c) { return String(c).trim(); }); }) };
+          if (this.serve(d)) window.localStorage.setItem(this.CHAVE, JSON.stringify(d));
+        } catch (_) { /* aparelho sem espaço: fica a do site */ }
+      },
+      buscar: async function () {
+        let aparelho = null, site = null;
+        try { aparelho = JSON.parse(window.localStorage.getItem(this.CHAVE) || 'null'); } catch (_) { /* sem a do aparelho */ }
+        try { const r = await fetch('/site/reserva/perfumes.json', { cache: 'no-cache' }); if (r.ok) site = await r.json(); } catch (_) { /* sem a do site */ }
+        return [aparelho, site].filter(this.serve).sort(function (a, b) { return String(b.quando).localeCompare(String(a.quando)); })[0] || null;
+      },
+      avisar: function (sim) { const aviso = document.getElementById('abListaGuardada'); if (aviso) aviso.hidden = !sim; }
+    };
+    /*ab-gerador:fim*/
+
+    let abLeituraDaPlanilha = 0;
+    async function abLigarGerador(leitura) {
+      if (abGerador.ligado) return true;
+      if (allPerfumes.length) return true; // já tem lista boa na tela (ex.: "Atualizar"): ela fica
+      const guardada = await abGerador.buscar();
+      if (!guardada || leitura !== abLeituraDaPlanilha || allPerfumes.length) return !!allPerfumes.length;
+      abGerador.ligado = guardada;
+      abMostrarPerfumes(guardada.linhas);
+      abGerador.avisar(true);
+      setMobileCatalogStatus('', '', false);
+      return true;
+    }
+
     async function fetchPerfumesFromSheet() {
+      const leitura = ++abLeituraDaPlanilha;
+      clearTimeout(abGerador.relogio);
       const statusIndicator = document.getElementById('syncIndicator');
       const statusText = document.getElementById('syncStatusText');
 
@@ -2649,7 +2690,8 @@
         <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
       `;
       statusText.textContent = "Conectando e lendo planilha Google...";
-      setMobileCatalogStatus('Carregando catálogo...', 'loading', false);
+      if (!abGerador.ligado) setMobileCatalogStatus('Carregando catálogo...', 'loading', false);
+      const demora = setTimeout(function () { abLigarGerador(leitura).catch(function (e) { console.warn('[gerador]', e); }); }, abGerador.ESPERA);
 
       try {
         // Usa o endpoint Google Visualization via <script> para evitar o bloqueio CORS.
@@ -2660,6 +2702,59 @@
         if (parsedRows.length < 2) {
           throw new Error("Planilha vazia ou sem linhas de produtos.");
         }
+        clearTimeout(demora);
+        if (leitura !== abLeituraDaPlanilha) return;
+
+        abMostrarPerfumes(parsedRows);
+        abGerador.guardar(parsedRows);
+        abGerador.ligado = null;
+        abGerador.avisar(false);
+
+        // Feedback de sucesso no topo
+        statusIndicator.innerHTML = `
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        `;
+        statusText.innerHTML = `
+          <strong class="text-white">Planilha Conectada!</strong> ${allPerfumes.length} perfumes sincronizados diretamente do Google Sheets.
+        `;
+
+        setMobileCatalogStatus('Catálogo atualizado!', 'success', false);
+        window.setTimeout(function(){
+          const bar = document.getElementById('ab-mobile-catalog-status');
+          if (bar && !bar.classList.contains('is-error')) bar.hidden = true;
+        }, 2500);
+
+      } catch (err) {
+        clearTimeout(demora);
+        console.warn("Aviso na conexão com a planilha remota:", err);
+        if (leitura !== abLeituraDaPlanilha) return;
+        if (await abLigarGerador(leitura).catch(function () { return false; })) {
+          setMobileCatalogStatus('', '', false);
+          // Continua tentando: quando a planilha voltar, a lista de verdade entra sozinha.
+          if (leitura === abLeituraDaPlanilha) abGerador.relogio = setTimeout(fetchPerfumesFromSheet, abGerador.DE_NOVO);
+          return;
+        }
+        allPerfumes = [];
+
+        statusIndicator.innerHTML = `
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+        `;
+        statusText.innerHTML = `
+          <span class="text-red-300 font-medium">Falha ao carregar a planilha.</span> Tente novamente.
+        `;
+
+        updateCounters();
+        renderFilteredPerfumes();
+        setMobileCatalogStatus('Não foi possível carregar os produtos.', 'error', true);
+      }
+    }
+
+    /** Transforma as linhas da planilha (ou da lista guardada) nos perfumes da tela. */
+    function abMostrarPerfumes(parsedRows) {
+        // Voltou a planilha e nada mudou: não mexe na tela de quem está olhando.
+        const retrato = JSON.stringify(parsedRows.filter(function (l) { return l.some(function (c) { return String(c).trim(); }); }));
+        if (allPerfumes.length && retrato === abGerador.noAr) return;
+        abGerador.noAr = retrato;
 
         // Mapeia os índices das colunas pela Linha 1 (Cabeçalhos)
         const headerRow = parsedRows[0];
@@ -2771,46 +2866,25 @@
           });
         }
 
-        allPerfumes = loadedPerfumes;
+        const antes = new Map(perfumeRandomOrder.map(function (p, i) { return [p.codigo, i]; }));
         perfumeRandomOrder = shufflePerfumeList(loadedPerfumes);
+        // Trocou a lista guardada pela da planilha: cada perfume fica no lugar em que estava.
+        if (abGerador.ligado) perfumeRandomOrder.sort(function (a, b) { return (antes.has(a.codigo) ? antes.get(a.codigo) : 1e6) - (antes.has(b.codigo) ? antes.get(b.codigo) : 1e6); });
         allPerfumes = perfumeRandomOrder.slice();
+        if (abGerador.ligado && antes.size) {
+          const quantos = visiblePerfumeCount;
+          atualizarOpcoesDePreco();
+          updateCounters();
+          changePerfumeSort(currentPerfumeSort);
+          if (quantos > visiblePerfumeCount) { visiblePerfumeCount = quantos; renderFilteredPerfumes(); }
+          return;
+        }
         currentPerfumeSort = 'random';
         const sortSelect = document.getElementById('perfumeSortSelect');
         if (sortSelect) sortSelect.value = 'random';
         atualizarOpcoesDePreco();
-
-        // Feedback de sucesso no topo
-        statusIndicator.innerHTML = `
-          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-        `;
-        statusText.innerHTML = `
-          <strong class="text-white">Planilha Conectada!</strong> ${allPerfumes.length} perfumes sincronizados diretamente do Google Sheets.
-        `;
-
         updateCounters();
         renderFilteredPerfumes();
-        setMobileCatalogStatus('Catálogo atualizado!', 'success', false);
-        window.setTimeout(function(){
-          const bar = document.getElementById('ab-mobile-catalog-status');
-          if (bar && !bar.classList.contains('is-error')) bar.hidden = true;
-        }, 2500);
-
-      } catch (err) {
-        console.warn("Aviso na conexão com a planilha remota:", err);
-        // Não apresenta a lista reserva como se fosse o catálogo real.
-        allPerfumes = [];
-
-        statusIndicator.innerHTML = `
-          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
-        `;
-        statusText.innerHTML = `
-          <span class="text-red-300 font-medium">Falha ao carregar a planilha.</span> Tente novamente.
-        `;
-
-        updateCounters();
-        renderFilteredPerfumes();
-        setMobileCatalogStatus('Não foi possível carregar os produtos.', 'error', true);
-      }
     }
 
     // Formata os preços recebidos da planilha. Valor zero é exibido como R$ 0,00.

@@ -5,7 +5,8 @@ import {
   validateChatApiRequest,
 } from '../src/domain/geminiConsultant.ts';
 import { normalizeSearchableText } from '../src/domain/realCatalog.ts';
-import { getRealCatalogSnapshot } from '../server/catalogService.ts';
+import { getRealCatalogSnapshot, usarReservaDoSite } from '../server/catalogService.ts';
+import { lerReserva } from '../src/domain/listaReserva.ts';
 import { generateABConsultantReply, tryFastBackendReply } from '../server/geminiService.ts';
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
 import { fidelidadeStatus, handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
@@ -408,6 +409,8 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     if (path.startsWith('/api/')) {
+      // Google fora: os perfumes vêm da lista guardada no próprio site (gerador, Luciano 27/12).
+      usarReservaDoSite(async () => lerReserva(await (await env.ASSETS.fetch(new Request(new URL('/site/reserva/perfumes.json', url)))).json()));
       if (path === '/api/config' && request.method === 'GET') {
         return json({ consultantEnabled: await consultantEnabled(env) });
       }

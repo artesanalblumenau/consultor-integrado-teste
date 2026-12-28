@@ -85,6 +85,8 @@ export interface CatalogServiceDeps {
   cacheTtlMs?: number;
   staleRetryCooldownMs?: number;
   sleep?: (ms: number) => Promise<void>;
+  /** "Gerador" (Luciano 27/12): última lista boa guardada no site, usada só quando a planilha falha e não há cópia na memória. */
+  loadReserve?: () => Promise<unknown[][] | null>;
 }
 
 export function createCatalogService(deps: CatalogServiceDeps = {}) {
@@ -184,6 +186,18 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
         );
         return cachedSnapshot;
       }
+      const reserva = await deps.loadReserve?.().catch(() => null);
+      if (reserva && !cachedSnapshot) {
+        const snapshot = parseSheetRowsToCatalog(reserva, LOCAL_CATALOG_IMAGE_MAPS, resolveAllowedUrl(process.env.CATALOG_BASE_URL, DEFAULT_CATALOG_BASE_URL));
+        if (snapshot.products.length > 0) {
+          // Fica como cópia vencida: a planilha é tentada de novo depois da pausa curta e, voltando, assume sozinha.
+          cachedSnapshot = snapshot;
+          cachedAtMs = -Infinity;
+          lastFailedRefreshAtMs = nowFn();
+          console.warn('[catalogService] GERADOR: planilha fora, usando a lista guardada no site:', error instanceof Error ? error.message : String(error));
+        }
+      }
+      if (cachedSnapshot) return cachedSnapshot;
       const err = new Error(
         `CATALOG_UNAVAILABLE: ${error instanceof Error ? error.message : String(error)}`
       );
@@ -205,7 +219,11 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
   };
 }
 
-const defaultCatalogService = createCatalogService();
+let reservaDoSite: (() => Promise<unknown[][] | null>) | null = null;
+/** O Worker diz onde está a lista guardada (arquivo do próprio site). */
+export function usarReservaDoSite(ler: () => Promise<unknown[][] | null>): void { reservaDoSite = ler; }
+
+const defaultCatalogService = createCatalogService({ loadReserve: async () => (reservaDoSite ? reservaDoSite() : null) });
 
 export async function getRealCatalogSnapshot(options?: {
   forceRefresh?: boolean;

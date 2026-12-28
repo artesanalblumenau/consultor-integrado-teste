@@ -31,6 +31,8 @@ const AVISAR_CHAVE_FALTANDO = [35, 30, 15, 7];
 // Planilhas que o site lê (só leitura, os mesmos endereços que o site usa). "certo" recebe a resposta e diz se veio o que tinha de vir.
 const G_ = 'https://script.google.com/macros/s/';
 const PLANILHAS = [
+  // Primeiro a PEFUMES: com ela fora o site segue com a lista guardada ("gerador"), então só daqui se percebe.
+  { nome: 'PEFUMES', url: G_ + 'AKfycbwbLE6xVmi_JHqb_HMYpisXcCViAUtUbzJYmDrbbT8R4qWTImVhHqoTTYNkTAnekV1C/exec', certo: function (d) { return Array.isArray(d) && d.length > 50; }, dica: 'O site está usando a lista guardada. Abra a PEFUMES e veja se os perfumes estão lá.' },
   { nome: 'MENSAGENS DO SITE', url: G_ + 'AKfycbxSwAzlF5YS0zfLNntjx6EX---z9xovsfvTCiQJdTM21rZ5uv6YdpS42aGFrKJ6YFvM/exec', certo: function (d) { return !!(d.titulo || d.rodapePC || d.rodapeCelular || d.letreiro); }, dica: 'Veja se a aba Página1 existe e se as linhas dela estão lá.' },
   { nome: 'MENSAGENS DO SITE, aba Temas', url: 'mesma', certo: function (d) { return Array.isArray(d.temas) && d.temas.length > 0; }, dica: 'Veja se a aba se chama Temas.' },
   { nome: 'MENSAGENS DO SITE, aba Banners', url: 'mesma', certo: function (d) { return Array.isArray(d.banners) && d.banners.length > 0; }, dica: 'Veja se a aba se chama Banners.' },

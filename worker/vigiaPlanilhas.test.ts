@@ -8,6 +8,7 @@ import { handleFreteChave, motivoDaFalha, vencimentoDaChave } from './frete.ts';
 const ler = (c: string) => fs.readFileSync(new URL('../' + c, import.meta.url), 'utf8');
 const VIGIA = ler('rotinas/vigia-do-consultor.gs');
 const boas: Record<string, unknown> = {
+  AKfycbwbLE6x: Array(199).fill(['ABM001']),
   AKfycbxSwAzl: { titulo: 'Artesanal Blumenau', rodapePC: 'x', temas: [{}], banners: [{}], informacoes: {} }, AKfycbzBtBC_: { ok: true }, 'AKfycbx0_C-q': { respostas: [{}] },
   AKfycbx9XMcP: { ok: true, avaliacoes: [{}] }, AKfycbxstZpk: { grupos: {} }, AKfycbx0EDxH: { ok: true, codigos: [] }, AKfycby38E40: { success: true, active: false },
 };
@@ -39,7 +40,7 @@ test('Vigia: o defeito de 27/12 (site lendo a aba errada) vira e-mail, com frete
 });
 
 test('Vigia: qualquer planilha sem dados avisa pelo nome', () => {
-  for (const [id, nome] of [['AKfycbzBtBC_', /Fidelidade/], ['AKfycbx0_C-q', /Caderno/], ['AKfycbx9XMcP', /Avaliacoes/], ['AKfycbxstZpk', /Notas/], ['AKfycbx0EDxH', /5 MAIS VISTOS/], ['AKfycby38E40', /Enquete/]] as const) {
+  for (const [id, nome] of [['AKfycbwbLE6x', /PEFUMES não está mandando[^]*lista guardada/], ['AKfycbzBtBC_', /Fidelidade/], ['AKfycbx0_C-q', /Caderno/], ['AKfycbx9XMcP', /Avaliacoes/], ['AKfycbxstZpk', /Notas/], ['AKfycbx0EDxH', /5 MAIS VISTOS/], ['AKfycby38E40', /Enquete/]] as const) {
     const e = rodar({ [id]: {} }); assert.equal(e.length, 1, id); assert.match(e[0][2], nome);
   }
   assert.match(rodar({ AKfycbxSwAzl: { titulo: 'x', banners: [{}], informacoes: {} } })[0][2], /aba Temas/);
@@ -48,7 +49,7 @@ test('Vigia: qualquer planilha sem dados avisa pelo nome', () => {
 test('Vigia: usa os mesmos endereços que o site usa', () => {
   const site = ler('public/site/index.html') + ler('wrangler.jsonc');
   const ids = [...new Set([...VIGIA.matchAll(/'(AKfycb[\w-]+)\/exec/g)].map((m) => m[1]))];
-  assert.equal(ids.length, 7); for (const id of ids) assert.ok(site.includes(id), id);
+  assert.equal(ids.length, 8); for (const id of ids) assert.ok(site.includes(id), id);
 });
 
 // Luciano 27/12: "seria interessante eu receber aviso com pelo menos 30 dias antes" (a chave do Melhor Envio tem validade).
