@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        s: [status-cf]
+        s: [simbolos, roteiro, status-cf]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,5 +19,5 @@ jobs:
           node-version: 22
       - name: "Auditoria (so leitura, nao publica)"
         run: |
-          true
+          npm install --no-save playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium webkit firefox >/dev/null 2>&1
           node scripts/${{ matrix.s }}.mjs || true
