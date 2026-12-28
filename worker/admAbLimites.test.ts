@@ -28,7 +28,7 @@ function adm(o: { ramos?: Ramo[]; historico?: string[]; tamanho?: number; arquiv
       const pag = Number(c.match(/[?&]page=(\d+)/)?.[1] ?? 1), corte = <T>(l: T[]) => l.slice((pag - 1) * 100, pag * 100);
       if (op.method === 'delete') { ordem.push('apagou'); const n = c.replace('/git/refs/heads/', ''), i = ramos.findIndex((r) => r.nome === n); assert.ok(i >= 0); ramos.splice(i, 1); return resp(204); }
       if (c === '') return resp(200, { size: o.tamanho ?? 80000 });
-      if (c.startsWith('/git/matching-refs/heads/')) return resp(200, corte(ramos).map((r) => ({ ref: 'refs/heads/' + r.nome, object: { sha: r.sha } })));
+      if (c.startsWith('/branches?')) return resp(200, corte(ramos).map((r) => ({ name: r.nome, commit: { sha: r.sha } })));
       if (c.startsWith('/git/trees/')) return resp(200, { tree: (o.arquivos ?? [{ path: 'public/a.webp', size: 2e6 }]).map((a) => ({ ...a, type: 'blob' })) });
       if (c.includes('/check-runs')) return resp(200, { check_runs: [{ name: 'Workers Builds: catalogo', started_at: '2026-12-28T10:00:00Z', completed_at: '2026-12-28T10:00:30Z' }, { name: 'outro', started_at: '2026-12-28T10:00:00Z', completed_at: '2026-12-28T10:09:00Z' }] });
       if (c.startsWith('/commits?')) return resp(200, corte(historico).map((sha) => ({ sha })));

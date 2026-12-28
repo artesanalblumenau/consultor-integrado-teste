@@ -133,6 +133,7 @@ const DESCRICOES = [
   ['Cópias de segurança da PEFUMES', 'Pasta "Copias de seguranca PEFUMES" no seu Google Drive (menu 7). Guarda as 12 mais novas. Para recuperar: abrir a cópia, copiar o que se perdeu e colar na PEFUMES de verdade. Nunca apagar a PEFUMES nem pôr a cópia no lugar dela: o site só lê a original.'],
   ['Manual do site', 'Menu 8 (Baixar o manual): explica cada planilha, o GitHub, os temas, a fidelidade e o que fazer se der problema. O menu sempre pega a versão mais nova.'],
   ['Enviar imagem para o site', 'Menu 9: foto de perfume, banner (1 a 10 ou de data), imagem do Tema livre ou de tópico extra das Informações, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
+  ['Limites e limpeza do GitHub', 'Menu 18: mostra se o GitHub e a Cloudflare estão perto de algum limite (Tranquilo, Atenção, Muita atenção, URGENTE). Menu 19: tira as cópias antigas que não fazem falta; os backups de segurança ficam.'],
   ['Ver e remover imagens', 'Menu 10: mostra todas as fotos de perfume, banners e imagens do Tema livre em miniatura. Procura pelo código ou nome, mostra as que estão sem uso, remove uma por vez e volta uma que foi removida. Foto de perfume que está na PEFUMES não sai.'],
   ['Voltar o site para uma versão boa', 'Menu 11: escolhe um dos seus backups de segurança e põe o site como era naquele dia, sem abrir a Cloudflare. A versão de agora fica guardada e aparece na mesma lista, para desfazer. As planilhas não mudam.'],
   ['Cópias das outras planilhas', 'Menu 12: copia MENSAGENS DO SITE, Caderno, Fidelidade, 5 MAIS VISTOS, Avaliacoes e Enquete para a pasta "Copias de seguranca das outras planilhas" do Drive. Guarda as 4 mais novas de cada uma e mostra o espaço usado. Dá para desligar só esta cópia automática, no fim do menu. O link de cada planilha fica nesta aba, coluna B.'],
@@ -1404,9 +1405,9 @@ function listarVersoes() {
 
 function quandoDoBackup_(d) { return d.slice(6, 8) + '/' + d.slice(4, 6) + '/' + d.slice(0, 4) + ' às ' + d.slice(9, 11) + 'h' + d.slice(11, 13); }
 
-function refsDeBackup_(comeco, paginas) {
+function refsDeBackup_(comeco) {
   const vistos = {}, saida = [];
-  for (let pagina = 1; pagina <= (paginas || 10); pagina++) {
+  for (let pagina = 1; pagina <= 10; pagina++) {
     const r = gh_('GET', '/git/matching-refs/heads/' + comeco + '?per_page=100&page=' + pagina);
     const novos = r.filter(function (x) { return !vistos[x.ref]; });
     novos.forEach(function (x) { vistos[x.ref] = true; saida.push({ nome: x.ref.replace('refs/heads/', ''), sha: x.object.sha }); });
@@ -2138,7 +2139,7 @@ function medirLimites_() {
   medir('GitHub: espaço', 10240, '10 GB (recomendado)', 'Tudo o que está guardado: o site, as fotos e todo o histórico.', 'Chame o Claude. O que pesa são as fotos, não as cópias.',
     function () { return gh_('GET', '').size / 1024; }, mega);
   medir('GitHub: cópias guardadas', 5000, '5.000 (recomendado)', 'Os backups e os trabalhos antigos. Passar disso não trava o site, só pode deixar o GitHub lento.', 'Use o menu 19. Limpar cópias antigas do GitHub.',
-    function () { return refsDeBackup_('', 80).length; }, milhar);
+    function () { return listarRamos_().length; }, milhar);
   medir('Cloudflare: arquivos do site', 20000, '20.000', 'Fotos, banners e páginas. O número certo pode ser um pouco maior, porque a publicação junta alguns.', 'Menu 10, filtro "Fotos sem uso": tire as que não servem.',
     function () { return doSite().length; }, milhar);
   medir('Cloudflare: maior arquivo do site', 25, '25 MB', 'Um arquivo maior que isso não deixa o site publicar.', 'Chame o Claude para diminuir esse arquivo.',
@@ -2177,6 +2178,17 @@ function commitsDoSite_(filtro) {
     if (r.length < 100) return { lista: lista, completo: true };
   }
   return { lista: lista, completo: false };
+}
+
+/** Todas as cópias (branches) do GitHub, com o código de cada uma. */
+function listarRamos_() {
+  const saida = [];
+  for (let pagina = 1; pagina <= 80; pagina++) {
+    const r = gh_('GET', '/branches?per_page=100&page=' + pagina);
+    r.forEach(function (b) { saida.push({ nome: b.name, sha: b.commit.sha }); });
+    if (r.length < 100) break;
+  }
+  return saida;
 }
 
 function resumoDosLimites_(linhas) {
@@ -2238,7 +2250,7 @@ function limparCopias() {
 
 /** Quais podem sair: nome certo, mais de 15 dias e o código dela está dentro do histórico do site. Na dúvida, fica. Só lê. */
 function ramosParaLimpar_() {
-  const todos = refsDeBackup_('', 80), dentro = {};
+  const todos = listarRamos_(), dentro = {};
   commitsDoSite_().lista.forEach(function (sha) { dentro[sha] = true; });
   if (!todos.some(function (r) { return r.nome === BRANCH_SITE && dentro[r.sha]; })) throw new Error('O site mudou agora mesmo, ou não consegui ler o histórico. Nada foi apagado; tente de novo em 1 minuto.');
   const ate = Utilities.formatDate(new Date(Date.now() - DIAS_PARA_LIMPAR * 86400000), FUSO, 'yyyyMMdd');
