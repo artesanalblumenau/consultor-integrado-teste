@@ -193,6 +193,7 @@ const inteiro = (v: string | null): number | null => (v !== null && /^\d{1,2}$/.
 /**
  * Velas no frete (Luciano 28/12, medido por ele): quantas cabem sozinhas na caixa pequena (a de até 4 perfumes) e o peso
  * de cada uma em kg, com a proteção (90 g: 4 = 605 g; 140 g: 3 = 580 g; 180 g de vidro: 2 = 720 g; arredondado para cima).
+ * O peso da planilha ("Frete peso vela 90 g") vale antes deste; quantas cabem é só aqui.
  * A página faz a mesma conta em lugaresCarrinho (public/site/index.html; o teste compara). Mudou aqui, mudar lá.
  */
 export const VELAS_FRETE: Record<string, { cabem: number; peso: number }> = {
@@ -214,7 +215,7 @@ export function caixaDoCarrinho(f60: number, f100: number, config: FreteConfig, 
   const base = config.caixas[total];
   if (!base || total < 1) return null;
   if (!config.pesos) return temVela ? null : base;
-  const pesoVelas = Object.entries(velas).reduce((s, [t, n]) => s + n * VELAS_FRETE[t].peso, 0);
+  const pesoVelas = Object.entries(velas).reduce((s, [t, n]) => s + n * (config.pesosVelas?.[t] ?? VELAS_FRETE[t].peso), 0);
   const peso = f60 * config.pesos.f60 + f100 * config.pesos.f100 + pesoVelas + config.pesos.caixa;
   return { ...base, weight: Math.round(peso * 1000) / 1000 };
 }

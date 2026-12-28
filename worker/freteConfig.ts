@@ -12,6 +12,7 @@
  *   Seguro: AUTOMÁTICO desde 18/12 = valor dos perfumes do carrinho (frete.ts, parâmetro valor).
  *   fretePesos    ← linhas "Frete peso 60 ml", "Frete peso 100 ml" e "Frete peso caixa", coluna MENSAGEM (kg, ex.: "0,15")
  *                   (Luciano 18/12: frete no carrinho; o peso é somado pelos frascos do carrinho; sem os 3 válidos → peso da linha "Frete N frascos")
+ *                   Velas (Luciano 28/12): "Frete peso vela 90 g" / "140 g" / "180 g" → fretePesos.vela90 / vela140 / vela180.
  * Peso em kg; A = altura, L = largura, C = comprimento, em cm.
  * Escrito errado ou vazio → vale o padrão abaixo. Planilha lenta ou fora (21/12): tenta 2 vezes; depois, última leitura boa;
  * sem nenhuma leitura boa → frete desligado e o cálculo manda para o WhatsApp (nunca usa a lista padrão no lugar da do Luciano).
@@ -29,6 +30,8 @@ export interface FreteConfig {
   servicos: string[];
   /** Peso de 1 frasco de 60 ml, de 1 de 100 ml e da caixa vazia (kg). Só existe com os 3 válidos. */
   pesos?: { f60: number; f100: number; caixa: number };
+  /** Peso de 1 vela em kg, por tamanho ('90', '140', '180'), só os que a planilha traz certos. Sem ele vale VELAS_FRETE em frete.ts. */
+  pesosVelas?: Record<string, number>;
   /** true = a planilha não respondeu e não há leitura boa guardada: não calcular. */
   semLeitura?: true;
 }
@@ -87,6 +90,15 @@ function lerPesos(data: unknown): FreteConfig['pesos'] {
   return f60 !== null && f100 !== null && caixa !== null ? { f60, f100, caixa } : undefined;
 }
 
+function lerPesosVelas(data: unknown): Record<string, number> | undefined {
+  const p = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+  const certos = ['90', '140', '180'].flatMap((t) => {
+    const peso = lerPeso(p['vela' + t]);
+    return peso === null ? [] : [[t, peso] as const];
+  });
+  return certos.length ? Object.fromEntries(certos) : undefined;
+}
+
 /** "A 9 | L 14 | C 18" (sem peso) → medidas em cm; faltando uma → null. */
 export function lerMedidas(texto: unknown): { height: number; width: number; length: number } | null {
   const t = String(texto ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -119,6 +131,7 @@ export function configDaPlanilha(data: unknown): FreteConfig {
     if (caixa) caixas[q] = caixa;
   }
   const pesos = lerPesos(d.fretePesos);
+  const pesosVelas = lerPesosVelas(d.fretePesos);
   // Com os 3 pesos (Luciano 18/12: "a caixa é a mesma"): quantidade sem linha usa as medidas e o seguro da
   // maior linha abaixo dela; peso = todos de 100 ml + caixa (o carrinho troca pelo peso exato, em frete.ts).
   if (pesos) {
@@ -148,6 +161,7 @@ export function configDaPlanilha(data: unknown): FreteConfig {
     caixas,
     servicos: lerServicos(d.freteServicos),
     ...(pesos ? { pesos } : {}),
+    ...(pesosVelas ? { pesosVelas } : {}),
   };
 }
 

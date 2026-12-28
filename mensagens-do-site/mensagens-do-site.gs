@@ -15,6 +15,8 @@
 //   "Frete peso 60 ml"   B = 0,15   (kg de 1 frasco de 60 ml cheio)
 //   "Frete peso 100 ml"  B = 0,22   (kg de 1 frasco de 100 ml cheio)
 //   "Frete peso caixa"   B = 0,08   (kg da caixa vazia com a proteção)
+//   Velas (Luciano, 28/12/2026): "Frete peso vela 90 g", "Frete peso vela 140 g" e "Frete peso vela 180 g"  B = kg de 1 vela com a proteção.
+//                                 Sem a linha, ou escrita errado, o site usa o peso medido em 28/12 (0,155 / 0,195 / 0,36).
 //   Com os 3 pesos certos, o "Peso" das linhas "Frete N frascos" não é usado (ficam só as medidas e o seguro).
 //   Caixas por faixa (Luciano, 18/12/2026), SÓ medidas (o peso vem das 3 linhas acima):
 //   "Frete caixa até 3 frascos"   B = A 9 | L 14 | C 18   (1 a 3 frascos)
@@ -393,10 +395,11 @@ function medidasValidas_(texto) {
   return ok(a) && ok(l) && ok(c);
 }
 
-// "frete peso 60 ml" / "frete peso 60ml" → "60"; "frete peso 100 ml" → "100"; "frete peso caixa" → "caixa"; outra coisa → "".
+// "frete peso 60 ml" / "frete peso 60ml" → "60"; "frete peso 100 ml" → "100"; "frete peso caixa" → "caixa"; "frete peso vela 90 g" → "vela90"; outra coisa → "".
 function qualPeso_(campo) {
   const m = String(campo || "").replace(/\s+/g, " ").match(/^frete peso (60|100) ?ml$|^frete peso (caixa)$/);
-  return m ? (m[1] || m[2]) : "";
+  const vela = String(campo || "").replace(/\s+/g, " ").match(/^frete peso velas? (90|140|180) ?g$/);
+  return vela ? "vela" + vela[1] : m ? (m[1] || m[2]) : "";
 }
 
 // Mesma regra do site (worker/freteConfig.ts, lerPeso): um número de 0,01 a 30 (kg).
@@ -426,12 +429,30 @@ function prepararLinhasFrete() {
       aba.appendRow(n);
     }
   });
+  linhasDasVelas_(aba);
   const regra = SpreadsheetApp.newDataValidation().requireValueInList(["ATIVO", "DESATIVADO"], true).build();
   const todos = aba.getDataRange().getDisplayValues();
   todos.forEach(function (linha, i) {
     if (campoSemAcento_(linha[0]) === "frete") aba.getRange(i + 1, 4).setDataValidation(regra);
   });
   conferirFrete();
+}
+
+// Peso das velas, logo embaixo do "Frete peso caixa". Só cria a linha que falta; a que já existe fica como ele escreveu.
+function linhasDasVelas_(aba) {
+  let depois = 0;
+  const tem = {};
+  aba.getDataRange().getDisplayValues().forEach(function (linha, i) {
+    const p = qualPeso_(campoSemAcento_(linha[0]));
+    if (p) tem[p] = true;
+    if (p === "caixa" || p.indexOf("vela") === 0) depois = i + 1;
+  });
+  [["90", "0,155"], ["140", "0,195"], ["180", "0,36"]].forEach(function (v) {
+    if (tem["vela" + v[0]]) return;
+    aba.insertRowAfter(depois);
+    depois++;
+    aba.getRange(depois, 1, 1, 2).setValues([["Frete peso vela " + v[0] + " g", v[1]]]);
+  });
 }
 
 function conferirFrete() {
@@ -459,7 +480,9 @@ function conferirFrete() {
       aviso = s === "ativo" ? "Ligado: o cálculo do frete aparece no carrinho para todos" : "Desligado: o cálculo do frete só aparece no carrinho com o link de teste (?frete=teste)";
     } else if (qualPeso_(campo)) {
       aviso = pesoValido_(linha[1])
-        ? "OK (kg)"
+        ? (qualPeso_(campo).indexOf("vela") === 0 ? "OK (kg de 1 vela, com a proteção)" : "OK (kg)")
+        : qualPeso_(campo).indexOf("vela") === 0
+        ? "Escreva só o peso de 1 vela em kg, ex.: 0,155. Enquanto isso, o site usa o peso que você mediu em 28/12."
         : "Escreva só o peso em kg, ex.: 0,15. Enquanto faltar um dos 3 pesos, o site usa o Peso das linhas Frete N frascos.";
     } else if (campo === "frete servicos") {
       aviso = String(linha[1] || "").trim() ? "OK (separe por vírgula)" : "Vazio: aparecem Correios, Jadlog, J&T e Loggi (todas as modalidades)";
