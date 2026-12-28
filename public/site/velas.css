@@ -1,7 +1,7 @@
 /* MENU DE VELAS (Luciano 28/12/2026): planilha VELAS, separada da PEFUMES. Só aparece com B1 = ATIVADO, ou no link ?velas=previa. */
 body.ab-velas-tela.ab-info-view-active #abCartOpen{display:flex!important} /* nas Informações o celular esconde o carrinho; nas velas precisa dele */
 body.ab-velas-tela nav [data-velas-menu]{color:#c9a24a!important}
-body.ab-velas-tela nav #abInfoToggle,body.ab-velas-tela nav #abInfoToggle *{color:#d6d3d1!important}
+body.ab-velas-tela nav[aria-label="Navegação do catálogo"] #abInfoToggle,body.ab-velas-tela nav[aria-label="Navegação do catálogo"] #abInfoToggle span{color:#d6d3d1!important}
 .abw-tamanhos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
 .abw-tamanhos button{border:1px solid #3a3f49;border-radius:999px;padding:8px 16px;background:#141820;color:#d5d1ca;font-size:13px;font-weight:600;cursor:pointer}
 .abw-tamanhos button[aria-pressed="true"]{border-color:#e5bd67;color:#e5bd67}

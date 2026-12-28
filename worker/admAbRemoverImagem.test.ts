@@ -64,7 +64,7 @@ test('lista: diz qual foto está em uso (código e nome) e qual está sem uso; s
   const g = abrir();
   const itens = g.ctx.listarImagens().itens as any[];
   assert.ok(itens.length > 100);
-  assert.ok(itens.every((x) => /^public\/site\/(banners|imagens\/(masculinos|femininos|unissex|temas\/livre))\/[^/]+$/.test(x.caminho)));
+  assert.ok(itens.every((x) => /^public\/site\/(banners|imagens\/(masculinos|femininos|unissex|velas|temas\/livre))\/[^/]+$/.test(x.caminho)));
   assert.equal(g.item(EM_USO).nome, 'ABF070 - Very Good Girl');
   assert.equal(g.item(EM_USO).pode, false);
   assert.equal(g.item(P + 'imagens/unissex/Santal 33.webp').pode, false, 'achada pelo nome');

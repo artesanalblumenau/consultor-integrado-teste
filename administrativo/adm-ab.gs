@@ -132,7 +132,7 @@ const DESCRICOES = [
   ['Planilha do catálogo (perfumes)', 'Lista dos perfumes que o site e o consultor mostram (preço, volumes, notas, disponibilidade). Perfume que ainda não chegou: Disponibilidade = "Em breve". Coluna "Imagem" é opcional.'],
   ['Cópias de segurança da PEFUMES', 'Pasta "Copias de seguranca PEFUMES" no seu Google Drive (menu 7). Guarda as 12 mais novas. Para recuperar: abrir a cópia, copiar o que se perdeu e colar na PEFUMES de verdade. Nunca apagar a PEFUMES nem pôr a cópia no lugar dela: o site só lê a original.'],
   ['Manual do site', 'Menu 8 (Baixar o manual): explica cada planilha, o GitHub, os temas, a fidelidade e o que fazer se der problema. O menu sempre pega a versão mais nova.'],
-  ['Enviar imagem para o site', 'Menu 9: foto de perfume, banner (1 a 10 ou de data), imagem do Tema livre ou de tópico extra das Informações, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
+  ['Enviar imagem para o site', 'Menu 9: foto de perfume, foto de vela, banner (1 a 10 ou de data), imagem do Tema livre ou de tópico extra das Informações, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
   ['Limites e limpeza do GitHub', 'Menu 18: mostra se o GitHub e a Cloudflare estão perto de algum limite (Tranquilo, Atenção, Muita atenção, URGENTE). Menu 19: tira as cópias antigas que não fazem falta; os backups de segurança ficam.'],
   ['Ver e remover imagens', 'Menu 10: mostra todas as fotos de perfume, banners e imagens do Tema livre em miniatura. Procura pelo código ou nome, mostra as que estão sem uso, remove uma por vez e volta uma que foi removida. Foto de perfume que está na PEFUMES não sai.'],
   ['Voltar o site para uma versão boa', 'Menu 11: escolhe um dos seus backups de segurança e põe o site como era naquele dia, sem abrir a Cloudflare. A versão de agora fica guardada e aparece na mesma lista, para desfazer. As planilhas não mudam.'],
@@ -712,6 +712,8 @@ const DATAS_BANNER = { carnaval: 'Carnaval', pascoa: 'Páscoa', maes: 'Dia das M
 const PECAS_TEMA_LIVRE = { fundo: 'Foto do computador', 'fundo-mobile': 'Foto do celular', enfeite: 'Enfeite', rodape: 'Figura do rodapé' };
 // Banner 1 a 10 (Luciano 25/12): a imagem nunca apaga o banner de sempre; os dias são da aba Banners. O número vai por extenso no nome do arquivo (src/domain/bannerNames.ts explica por quê).
 const LUGARES_TEMPORARIOS = ['um', 'dois', 'tres', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
+// Velas (Luciano 28/12): a foto é ligada pelo código (ABV001.webp). O endereço é o da planilha VELAS, o mesmo que o site lê (public/site/velas.js).
+const VELAS_URL = 'https://script.google.com/macros/s/AKfycbyLcwnq06EvKDzObAkE4VNID9PUc_8YkIX20yCx-qu2LlQGUf83biTrnyY-PNHiaPdsug/exec';
 const PASTAS_PERFUME = ['masculinos', 'femininos', 'unissex'];
 
 function enviarImagem() {
@@ -728,6 +730,18 @@ function nomesDosPerfumes() {
     if (nomes[x.codigo]) nomes[x.codigo][2] = 'repetido';
     else nomes[x.codigo] = [x.inspiracao, x.genero];
   });
+  return nomes;
+}
+
+/** As velas com Situação ATIVADO na planilha VELAS, como o site lê. Só lê. */
+function velasDaPlanilha_() {
+  const d = JSON.parse(UrlFetchApp.fetch(VELAS_URL, { muteHttpExceptions: true, followRedirects: true }).getContentText());
+  if (!d || !Array.isArray(d.velas) || d.erro) throw new Error('Não consegui ler a planilha VELAS agora. Tente de novo em 1 minuto.');
+  return d.velas;
+}
+function nomesDasVelas() {
+  const nomes = {};
+  velasDaPlanilha_().forEach(function (v) { nomes[v.codigo] = [v.aroma, v.tamanho]; });
   return nomes;
 }
 
@@ -813,6 +827,13 @@ function destinoDaImagem_(p) {
     if (!(n >= 1 && n <= 5 && n === Math.floor(n))) throw new Error('Escolha o número do tópico extra, de 1 a 5.');
     return { caminho: SITE_IMAGENS + 'imagens/informacoes/topico-extra-' + n + '.webp', titulo: 'Tópico extra ' + n + ' das Informações',
       avisos: ['O tópico só aparece no site com ATIVO na linha "Tópico extra ' + n + '" da aba Informações (MENSAGENS DO SITE).'], ver: SITE + '/#informacoes' };
+  }
+  if (tipo === 'vela') {
+    const codigo = String(p.codigo || '').toUpperCase().replace(/\s+/g, '');
+    if (!/^ABV\d{3}$/.test(codigo)) throw new Error('Código inválido. Use ABV e 3 números, por exemplo ABV028.');
+    const vela = velasDaPlanilha_().filter(function (v) { return v.codigo === codigo; })[0];
+    return { caminho: SITE_IMAGENS + 'imagens/velas/' + codigo + '.webp', titulo: codigo + (vela ? ' - ' + vela.aroma + ' (' + vela.tamanho + ')' : ''),
+      avisos: vela ? [] : ['O ' + codigo + ' não está ligado na planilha VELAS. Se for vela nova, pode enviar a foto e ligar a linha depois. Se não for, confira o número.'], ver: SITE + '/?velas=previa#velas-' + codigo };
   }
   if (tipo === 'perfume') return destinoDoPerfume_(p.codigo);
   throw new Error('Escolha o tipo de imagem.');
@@ -926,7 +947,8 @@ function travaDoDestino_(caminho) {
   const livre = /^public\/site\/imagens\/temas\/livre\/(fundo|fundo-mobile|enfeite|rodape)\.webp$/;
   const perfume = /^public\/site\/imagens\/(masculinos|femininos|unissex)\/[^\/\\]+\.(webp|png|jpg|jpeg)$/i;
   const topico = /^public\/site\/imagens\/informacoes\/topico-extra-[1-5]\.webp$/;
-  if (!(banner.test(caminho) || livre.test(caminho) || topico.test(caminho) || perfume.test(caminho)) || caminho.indexOf('..') >= 0) throw new Error('Trava: este menu só grava imagens. Nada foi enviado.');
+  const vela = /^public\/site\/imagens\/velas\/ABV\d{3}\.webp$/;
+  if (!(vela.test(caminho) || banner.test(caminho) || livre.test(caminho) || topico.test(caminho) || perfume.test(caminho)) || caminho.indexOf('..') >= 0) throw new Error('Trava: este menu só grava imagens. Nada foi enviado.');
 }
 
 function formatoDosBytes_(b) {
@@ -952,14 +974,14 @@ select,input[type=text]{font-size:15px;padding:7px;width:100%;box-sizing:border-
 .aviso{background:#fff4d6;border-left:4px solid #d9a441;padding:7px 9px;margin-top:8px}
 .erro{background:#fde2e1;border-left:4px solid #b3261e;padding:7px 9px;margin-top:8px}
 .ok{background:#d9ead3;border-left:4px solid #38761d;padding:9px;margin-top:8px}
-input[type=file]{display:block}#quem b{display:block;font-size:20px}#achados p{margin:8px 0 2px}#achados button{display:block;width:100%;text-align:left;margin-top:4px;padding:8px 10px;background:#f6f1e2;color:#222;border:1px solid #d8c891}#achados button:hover,#achados button:focus{background:#ead9a6}#achados span{color:#666}
+input[type=file]{display:block}input[type=range]{width:100%}#quem b{display:block;font-size:20px}#achados p{margin:8px 0 2px}#achados button{display:block;width:100%;text-align:left;margin-top:4px;padding:8px 10px;background:#f6f1e2;color:#222;border:1px solid #d8c891}#achados button:hover,#achados button:focus{background:#ead9a6}#achados span{color:#666}
 button{font-size:15px;padding:9px 18px;border-radius:5px;border:0;background:#5b4a1e;color:#fff;margin-top:14px;cursor:pointer}
 #botoes{position:sticky;bottom:0;background:#fff;padding-bottom:8px}.claro{background:#fff;color:#5b4a1e;border:1px solid #5b4a1e}
 button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 </style></head><body>
 <label for="tipo">1. O que você vai enviar?</label>
-<select id="tipo"><option value="perfume">Foto de perfume</option><option value="banner">Banner (1 a 10)</option><option value="data">Banner de data (Natal, Páscoa...)</option><option value="livre">Imagem do Tema livre</option><option value="topico">Imagem de tópico extra (Informações)</option></select>
-<div id="cPerfume"><label for="codigo">2. Código ou nome do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110 ou Good Girl" autocomplete="off"><div id="achados" hidden></div><div id="quem" role="status" hidden><b id="quemNome"></b><span id="quemResto"></span></div></div>
+<select id="tipo"><option value="perfume">Foto de perfume</option><option value="vela">Foto de vela</option><option value="banner">Banner (1 a 10)</option><option value="data">Banner de data (Natal, Páscoa...)</option><option value="livre">Imagem do Tema livre</option><option value="topico">Imagem de tópico extra (Informações)</option></select>
+<div id="cPerfume"><label for="codigo" id="tCodigo">2. Código ou nome do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110 ou Good Girl" autocomplete="off"><div id="achados" hidden></div><div id="quem" role="status" hidden><b id="quemNome"></b><span id="quemResto"></span></div></div>
 <div id="cBanner" hidden><label for="numero">2. Número do banner</label><select id="numero"></select></div>
 <div id="cData" hidden><label for="data">2. Qual data?</label><select id="data"></select></div>
 <div id="cLivre" hidden><label for="peca">2. Qual imagem?</label><select id="peca"></select></div>
@@ -971,6 +993,7 @@ button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 <div id="card" hidden><div id="coube" role="status"></div><label>POR FORA: a vitrine, o card que o cliente vê primeiro</label><div class="quadros"><div>No celular<div class="quadro" id="qCelular"><img alt="Como fica no card do celular"><i>REFERÊNCIA</i></div></div><div>No computador<div class="quadro" id="qComputador"><img alt="Como fica no card do computador"><i>REFERÊNCIA</i></div></div></div></div>
 <div id="fotos" class="fotos" hidden><div id="qAtual">Está no site hoje<img id="atual" alt="Imagem que está no site hoje"></div><div><span id="tNova">Vai ficar assim</span><img id="nova" alt="Imagem que você vai enviar"></div></div>
 <div id="cFundo" hidden><label for="fundo">Recorte do fundo</label><select id="fundo"><option value="normal">Automático</option><option value="forte">Sobrou fundo: tirar mais</option><option value="cuidado">Comeu parte do frasco: tirar menos</option><option value="nada">Deixar o fundo como está</option></select></div>
+<div id="cCorte" hidden><label for="corteY">Subir ou descer o corte</label><input type="range" id="corteY" min="0" max="100"><label for="corteZ">Aproximar</label><input type="range" id="corteZ" min="100" max="220"></div>
 <label id="cApagar" class="aviso" hidden><input type="checkbox" id="apagar"> <span id="tApagar"></span></label>
 <div id="botoes"><button id="enviar" hidden>Enviar para o site</button> <button id="cancelar" class="claro" hidden>Cancelar esta imagem</button> <button id="outra" hidden>Enviar outra imagem</button></div>
 <script>
@@ -979,9 +1002,16 @@ var $=function(i){return document.getElementById(i)},pronto=null,vez=0,mostrar=n
 function encher(id,obj){Object.keys(obj).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=obj[k];$(id).appendChild(o)})}
 encher('data',DATAS);encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
 function recado(classe,textos){$('recado').textContent='';[].concat(textos).forEach(function(t){var d=document.createElement('div');d.className=classe;d.textContent=t;$('recado').appendChild(d)})}
-function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('card').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('fundo').value='normal';$('cApagar').hidden=true;$('apagar').checked=false;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
-function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTopico').hidden=t!=='topico';$('cTela').hidden=t!=='banner'&&t!=='data'}
+function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('card').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('cCorte').hidden=true;$('fundo').value='normal';$('cApagar').hidden=true;$('apagar').checked=false;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
+function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume'&&t!=='vela';$('tCodigo').textContent='2. Código ou nome '+(t==='vela'?'da vela':'do perfume');$('codigo').placeholder=t==='vela'?'Ex.: ABV008 ou Alecrim':'Ex.: ABF110 ou Good Girl';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTopico').hidden=t!=='topico';$('cTela').hidden=t!=='banner'&&t!=='data'}
 ['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
+// O mesmo para as velas. falhou = nao deu para ler a planilha VELAS.
+function quemEhVela(digitado,nomes,falhou){
+  var c=String(digitado||'').toUpperCase().replace(/[ ]+/g,'');if(!c)return null;
+  if(!nomes)return{classe:'aviso',nome:'',resto:falhou?'Não consegui ler a planilha VELAS agora. Use o código, por exemplo ABV008.':'Procurando o nome da vela...'};
+  if(Object.prototype.hasOwnProperty.call(nomes,c))return{classe:'ok',nome:nomes[c][0],resto:c+(nomes[c][1]?' · '+nomes[c][1]:'')};
+  return{classe:'aviso',nome:'',resto:/^ABV[0-9]{3}$/.test(c)?'O '+c+' não está ligado na planilha VELAS. Se não for vela nova, confira o número.':'Código incompleto. Exemplo: ABV008.'};
+}
 // De quem e o codigo digitado. nomes = lista da PEFUMES (null = ainda nao chegou). Verde so quando o codigo existe, uma vez so, com nome.
 function quemE(digitado,nomes){
   var c=String(digitado||'').toUpperCase().replace(/[  ]+/g,'');if(!c)return null;
@@ -994,10 +1024,10 @@ function quemE(digitado,nomes){
   else r.resto='Código incompleto. Exemplo: ABF110.';
   return r;
 }
-var NOMES=null;
+var NOMES=null,LISTAS={perfume:null,vela:null},VELAS_PEDI=false,VELAS_FALHOU=false;
 var ESCOLHIDO='';
 function so(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'')}
-function pareceCodigo(t){return /^(AB[MFU]|TESTE)[0-9]*$/.test(String(t||'').toUpperCase().replace(/[ ]+/g,''))}
+function pareceCodigo(t){return /^(AB[MFUV]|TESTE)[0-9]*$/.test(String(t||'').toUpperCase().replace(/[ ]+/g,''))}
 // Quantas letras mudam entre a e o COMECO de b (idolo e idole = 1).
 function troca(a,b){
   var l=[],i,j,m;for(j=0;j<=b.length;j++)l[j]=j;
@@ -1017,15 +1047,17 @@ function acharPorNome(texto,nomes){
   return r;
 }
 function mostrarQuem(){
-  var perfume=$('tipo').value==='perfume',texto=$('codigo').value,r=null,lista=[],aviso='';ESCOLHIDO='';$('achados').textContent='';
+  var vela=$('tipo').value==='vela',perfume=vela||$('tipo').value==='perfume',quem=vela?function(d,n){return quemEhVela(d,n,VELAS_FALHOU)}:quemE;NOMES=LISTAS[vela?'vela':'perfume'];
+  if(vela&&!VELAS_PEDI){VELAS_PEDI=true;google.script.run.withFailureHandler(function(){VELAS_FALHOU=true;mostrarQuem()}).withSuccessHandler(function(n){LISTAS.vela=n;mostrarQuem()}).nomesDasVelas()}
+  var texto=$('codigo').value,r=null,lista=[],aviso='';ESCOLHIDO='';$('achados').textContent='';
   if(perfume&&texto.trim()){
-    if(!NOMES||pareceCodigo(texto)){r=quemE(texto,NOMES);ESCOLHIDO=pareceCodigo(texto)?texto:''}
+    if(!NOMES||pareceCodigo(texto)){r=quem(texto,NOMES);ESCOLHIDO=pareceCodigo(texto)?texto:''}
     else{
       var a=acharPorNome(texto,NOMES);
-      if(a.certos.length===1){ESCOLHIDO=a.certos[0];r=quemE(ESCOLHIDO,NOMES)}
-      else if(a.certos.length){lista=a.certos;aviso='Achei '+a.certos.length+'. Clique no perfume certo:'}
+      if(a.certos.length===1){ESCOLHIDO=a.certos[0];r=quem(ESCOLHIDO,NOMES)}
+      else if(a.certos.length){lista=a.certos;aviso='Achei '+a.certos.length+'. Clique '+(vela?'na vela certa:':'no perfume certo:')}
       else if(a.parecidos.length){lista=a.parecidos;aviso='Não achei esse nome. Você quis dizer:'}
-      else r={classe:'aviso',nome:'',resto:so(texto).length<2?'Continue escrevendo o nome.':'Não achei esse nome na PEFUMES. Confira a escrita ou use o código.'};
+      else r={classe:'aviso',nome:'',resto:so(texto).length<2?'Continue escrevendo o nome.':'Não achei esse nome na '+(vela?'planilha VELAS':'PEFUMES')+'. Confira a escrita ou use o código.'};
     }
   }
   $('achados').hidden=!lista.length;
@@ -1040,10 +1072,11 @@ function mostrarQuem(){
   $('quem').className=r.classe;$('quemNome').textContent=r.nome;$('quemNome').hidden=!r.nome;$('quemResto').textContent=r.resto;
 }
 $('tipo').addEventListener('change',mostrarQuem);$('codigo').addEventListener('input',mostrarQuem);
-google.script.run.withFailureHandler(function(){quemE=function(d){return d?{classe:'aviso',nome:'',resto:'Não consegui ler os nomes agora. Use o código; o nome aparece quando você clicar em Conferir.'}:null};mostrarQuem()}).withSuccessHandler(function(n){NOMES=n;mostrarQuem()}).nomesDosPerfumes();
+google.script.run.withFailureHandler(function(){quemE=function(d){return d?{classe:'aviso',nome:'',resto:'Não consegui ler os nomes agora. Use o código; o nome aparece quando você clicar em Conferir.'}:null};mostrarQuem()}).withSuccessHandler(function(n){LISTAS.perfume=n;mostrarQuem()}).nomesDosPerfumes();
 function pedido(){return{tipo:$('tipo').value,codigo:ESCOLHIDO,numero:$('numero').value,data:$('data').value,peca:$('peca').value,topico:$('topico').value,celular:!!$('tela').value}}
 function medida(p){
   if(p.tipo==='perfume')return{l:1000,a:1000,transparente:true};
+  if(p.tipo==='vela')return{l:1200,a:900};
   if(p.tipo==='topico')return{l:600,a:480,transparente:true};
   if(p.tipo==='livre')return{fundo:{l:2048,a:832},'fundo-mobile':{l:1080,a:1000},enfeite:{l:300,a:300,transparente:true},rodape:{l:600,a:600,transparente:true}}[p.peca];
   return p.celular?{l:1080,a:1200}:{l:2048,a:576};
@@ -1116,12 +1149,21 @@ function verNoQuadrinho(r){
   $('coube').textContent=certo?(r.avisos.length?'✓ Coube no quadrinho, no celular e no computador. Mas leia o aviso amarelo antes de enviar.':'✓ Coube: o frasco está inteiro dentro do quadrinho, no celular e no computador.'):'✗ Não coube no quadrinho. Não dá para enviar esta foto. Escolha outra.';
   return certo;
 }
+// Vela: corta um pedaco deitado (4 por 3), sempre no meio da largura. y = de cima (0) ate embaixo (100); z = aproximar (100 = o maior que cabe).
+function corteDaVela(l,a,y,z){var cl=Math.min(l,a*4/3)*100/z,ca=cl*3/4;return{x:(l-cl)/2,y:(a-ca)*y/100,l:cl,a:ca}}
+// Pagina do catalogo do Canva (4 por 5): ja corta fora os textos de cima e o WhatsApp de baixo.
+function corteInicial(l,a){return Math.abs(l/a-0.8)<0.01?{y:68,z:114,canva:true}:{y:50,z:100,canva:false}}
 function tela(l,a){var c=document.createElement('canvas');c.width=Math.max(1,Math.round(l));c.height=Math.max(1,Math.round(a));return c}
 // Padrao das fotos do site: 700 de altura, com o frasco ocupando 96% dela e o mesmo respiro dos lados.
 var ALTURA=700,FRASCO=672,RESPIRO=14,LARGURA_MAXIMA=1000;
-function preparar(img,p,formato,modo){
+function preparar(img,p,formato,modo,corte){
   var m=medida(p),l=img.naturalWidth,a=img.naturalHeight,avisos=[],s,q,semFundo=false,frasco=null;
-  if(m.transparente){
+  if(p.tipo==='vela'){
+    var co=corteDaVela(l,a,corte.y,corte.z),zv=Math.min(1,m.l/co.l);
+    if(corteInicial(l,a).canva)avisos.push('Página do Canva: cortei os textos. Veja se não sobrou letra. Se sobrou, use os controles embaixo da foto.');
+    if(co.l<700)avisos.push('A imagem é pequena e pode ficar embaçada.');
+    s=tela(co.l*zv,co.a*zv);q=s.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(img,co.x,co.y,co.l,co.a,0,0,s.width,s.height);
+  }else if(m.transparente){
     var e=Math.min(1,1400/Math.max(l,a)),c=tela(l*e,a*e),g=c.getContext('2d',{willReadFrequently:true}),w=c.width,h=c.height;
     g.imageSmoothingQuality='high';g.drawImage(img,0,0,w,h);var im=g.getImageData(0,0,w,h),d=im.data,i,j,furos=0;
     for(i=3;i<d.length;i+=4)if(d[i]<=8)furos++;
@@ -1162,23 +1204,25 @@ function preparar(img,p,formato,modo){
     var z=Math.min(1,m.l/l);s=tela(l*z,a*z);q=s.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(img,0,0,s.width,s.height);
   }
   if(formato==='jpg'||formato==='jpeg'){q.globalCompositeOperation='destination-over';q.fillStyle='#fff';q.fillRect(0,0,s.width,s.height)}
-  var mime={webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[formato],url=s.toDataURL(mime,0.88);
+  var mime={webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[formato],url=s.toDataURL(mime,p.tipo==='vela'?0.8:0.88);
   if(formato==='webp'&&url.length>450*1024*4/3)url=s.toDataURL(mime,0.78);
+  if(p.tipo==='vela'&&url.length>180*1024*4/3)url=s.toDataURL(mime,0.65);
   if(url.indexOf('data:'+mime)!==0)throw new Error('Este navegador não prepara a imagem. Abra a planilha no Google Chrome.');
   return{url:url,avisos:avisos,semFundo:semFundo,frasco:frasco};
 }
 function falhou(e){recado('erro',String((e&&e.message)||e).replace(/^Error: /,''));$('conferir').disabled=false;$('enviar').disabled=false}
 $('conferir').addEventListener('click',function(){
   var f=$('arquivo').files[0],p=pedido();
-  if(p.tipo==='perfume'&&!p.codigo.trim())return recado('erro',!$('codigo').value.trim()?'Digite o código ou o nome do perfume.':$('achados').hidden?'Não sei qual é o perfume. Confira o nome ou digite o código.':'Clique no perfume certo da lista.');
+  var ve=p.tipo==='vela';if((p.tipo==='perfume'||ve)&&!p.codigo.trim())return recado('erro',!$('codigo').value.trim()?'Digite o código ou o nome '+(ve?'da vela.':'do perfume.'):$('achados').hidden?'Não sei qual é '+(ve?'a vela':'o perfume')+'. Confira o nome ou digite o código.':ve?'Clique na vela certa da lista.':'Clique no perfume certo da lista.');
   if(!f)return recado('erro','Escolha a imagem no computador.');
   limpar();var esta=vez;$('conferir').disabled=true;recado('aviso','Conferindo...');
   google.script.run.withFailureHandler(function(e){if(esta===vez)falhou(e)}).withSuccessHandler(function(d){
     if(esta!==vez)return;
     abrir(f).then(function(img){
       if(esta!==vez)return;
+      if(ve){var ci=corteInicial(img.naturalWidth,img.naturalHeight);$('corteY').value=ci.y;$('corteZ').value=ci.z}
       mostrar=function(){
-        var r=preparar(img,p,d.formato,$('fundo').value);pronto={pedido:p,url:r.url,sha:d.sha};
+        var r=preparar(img,p,d.formato,$('fundo').value,{y:Number($('corteY').value),z:Number($('corteZ').value)});$('cCorte').hidden=!ve;pronto={pedido:p,url:r.url,sha:d.sha};
         $('nova').src=r.url;$('tNova').textContent=p.tipo==='perfume'?'POR DENTRO: quando o cliente clica':'Vai ficar assim';$('qAtual').hidden=!d.fotoAtual;$('fotos').hidden=false;$('cFundo').hidden=!r.semFundo;
         recado('aviso',[d.titulo+(d.atual?': já tem imagem. Se enviar, ela será trocada.':': imagem nova.')].concat(d.avisos,r.avisos));
         // nao coube no quadrinho do card = nao da para enviar
@@ -1187,13 +1231,13 @@ $('conferir').addEventListener('click',function(){
       };
       if(d.fotoAtual)$('atual').src=d.fotoAtual;mostrar();
       $('cApagar').hidden=!d.antigos;$('tApagar').textContent='Apagar o banner antigo do número '+p.numero+' (computador e celular). Marque só para trocar de vez. Se este número tiver data na aba Banners, depois do Fim ele fica sem banner.';
-      $('conferir').hidden=true;var nome=p.tipo==='perfume'?d.titulo.split(' - ').slice(1).join(' - '):'';
-      $('enviar').textContent=nome?(d.atual?'Trocar a foto do '+nome:'Enviar a foto do '+nome):d.atual?'Trocar a imagem no site':'Enviar para o site';$('enviar').hidden=false;$('cancelar').hidden=false;
+      $('conferir').hidden=true;var nome=p.tipo==='perfume'||ve?d.titulo.split(' - ').slice(1).join(' - '):'';
+      $('enviar').textContent=nome?(d.atual?'Trocar a foto do '+nome:'Enviar a foto do '+nome).replace('foto do',ve?'foto da':'foto do'):d.atual?'Trocar a imagem no site':'Enviar para o site';$('enviar').hidden=false;$('cancelar').hidden=false;
     }).catch(function(e){if(esta===vez)falhou(e)});
   }).prepararEnvio(p);
 });
 $('enviar').addEventListener('click',function(){
-  if(!pronto)return;var env=pronto;pronto=null;env.pedido.apagarAntigo=!$('cApagar').hidden&&$('apagar').checked;$('cApagar').hidden=true;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('card').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
+  if(!pronto)return;var env=pronto;pronto=null;env.pedido.apagarAntigo=!$('cApagar').hidden&&$('apagar').checked;$('cApagar').hidden=true;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('cCorte').hidden=true;$('card').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
   ['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=true});
   var soltar=function(){['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
   google.script.run.withFailureHandler(function(e){soltar();$('enviar').hidden=true;$('conferir').hidden=false;falhou(e)}).withSuccessHandler(function(d){
@@ -1221,6 +1265,7 @@ function acompanhar(minha,titulo){
   setTimeout(ver,40000);
 }
 $('cancelar').addEventListener('click',function(){limpar();$('arquivo').value='';mostrarQuem();recado('aviso','Imagem cancelada. Nada foi enviado. Escolha outra.')});
+['corteY','corteZ'].forEach(function(i){$(i).addEventListener('input',function(){if(mostrar)try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}})});
 $('fundo').addEventListener('change',function(){if(!mostrar)return;$('enviar').disabled=true;try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}});
 $('outra').addEventListener('click',function(){limpar();$('arquivo').value='';$('codigo').value='';mostrarQuem()});
 campos();
@@ -1231,7 +1276,7 @@ campos();
 // Foto usada por um perfume da PEFUMES não sai (nem com Visível = Não): primeiro ele tira a linha da planilha.
 // O registro das removidas (com o endereço da cópia no histórico do GitHub) permite voltar a foto e avisa os testes do site.
 const ARQUIVO_REMOVIDAS = 'administrativo/fotos-removidas.json';
-const TIPOS_IMAGEM = { masculinos: 'Perfumes masculinos', femininos: 'Perfumes femininos', unissex: 'Perfumes unissex', banners: 'Banners', livre: 'Tema livre', informacoes: 'Tópicos extras' };
+const TIPOS_IMAGEM = { masculinos: 'Perfumes masculinos', femininos: 'Perfumes femininos', unissex: 'Perfumes unissex', velas: 'Velas', banners: 'Banners', livre: 'Tema livre', informacoes: 'Tópicos extras' };
 
 function verImagens() {
   const tela = HtmlService.createHtmlOutput(TELA_IMAGENS.replace('/*TIPOS*/', JSON.stringify(TIPOS_IMAGEM)).replace('/*SITE*/', SITE)).setWidth(900).setHeight(720);
@@ -1251,9 +1296,21 @@ function listarImagens() {
     if (foto) (usos[foto] = usos[foto] || []).push(p.codigo + (p.inspiracao ? ' - ' + p.inspiracao : ''));
   });
   Object.keys(mapas.porCodigo).forEach(function (c) { (antigos[mapas.porCodigo[c]] = antigos[mapas.porCodigo[c]] || []).push(c); });
-  const itens = arquivos.map(function (a) { return fichaDaImagem_(a, usos, antigos); }).filter(function (x) { return x; });
+  // Planilha VELAS fora do ar = nenhuma foto de vela pode sair.
+  let velas = null;
+  try { velas = velasDaPlanilha_(); } catch (e) { velas = null; }
+  const itens = arquivos.map(function (a) { return a.path.indexOf(SITE_IMAGENS + 'imagens/velas/') === 0 ? fichaDaVela_(a, velas) : fichaDaImagem_(a, usos, antigos); }).filter(function (x) { return x; });
   const removidas = lerRemovidas_().lista.filter(function (r) { return !tem[r.caminho.slice(SITE_IMAGENS.length)]; });
   return { itens: itens, removidas: removidas };
+}
+
+function fichaDaVela_(a, velas) {
+  const arquivo = a.path.split('/').pop(), codigo = arquivo.replace('.webp', '');
+  const v = (velas || []).filter(function (x) { return x.codigo === codigo; })[0];
+  return { caminho: a.path, sha: a.sha, kb: Math.max(1, Math.round((a.size || 0) / 1024)), arquivo: arquivo, tipo: 'velas', codigos: codigo, pode: !!velas && !v,
+    uso: v ? [codigo + ' - ' + v.aroma] : [], nome: 'Vela ' + codigo + (v ? ' - ' + v.aroma + ' (' + v.tamanho + ')' : ''),
+    aviso: v ? 'Esta vela está ligada na planilha VELAS. Para remover a foto, ponha primeiro a Situação dela em DESATIVADO.'
+      : velas ? 'Esta vela não está ligada na planilha VELAS. Se você pretende ligar de novo, não remova.' : 'Não consegui ler a planilha VELAS agora. Por segurança, esta foto não pode sair.' };
 }
 
 function fichaDaImagem_(a, usos, antigos) {
@@ -1377,7 +1434,7 @@ var TIPOS=/*TIPOS*/,SITE='/*SITE*/',itens=[],removidas=[],atual=null,fila=[],peg
 var $=function(i){return document.getElementById(i)};
 function limpo(t){return String(t||'').normalize('NFD').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()}
 function url(x){return SITE+'/site/'+x.caminho.slice(12).split('/').map(encodeURIComponent).join('/')+'?v='+x.sha.slice(0,8)}
-function semUso(x){return x.pode&&!!TIPOS[x.tipo]&&x.tipo!=='banners'&&x.tipo!=='livre'&&x.tipo!=='informacoes'}
+function semUso(x){return x.pode&&!!TIPOS[x.tipo]&&x.tipo!=='banners'&&x.tipo!=='velas'&&x.tipo!=='livre'&&x.tipo!=='informacoes'}
 function filtros(){
   var ant=$('filtro').value||'todas';$('filtro').textContent='';
   var por=function(v,t,n){var o=document.createElement('option');o.value=v;o.textContent=t+' ('+n+')';$('filtro').appendChild(o)};
@@ -2538,6 +2595,7 @@ const ONDE_FICA = [
   ['Textos', 'Mudar Como comprar, Entrega, Dúvidas, Sobre loja', 'MENSAGENS DO SITE', 'Aba Informações'],
   ['Textos', 'Criar um tópico novo nas Informações, ou esconder um', 'MENSAGENS DO SITE', 'Aba Informações, coluna Situação'],
   ['Textos', 'Mandar a imagem de um tópico extra', AQUI, 'Menu 9, Imagem de tópico extra'],
+  ['Velas', 'Mandar ou trocar a foto de uma vela', AQUI, 'Menu 9, Foto de vela'],
   ['Visitas', 'Ver o total de visitas e cliques', '5 MAIS VISTOS', 'Aba RESUMO'],
   ['Visitas', 'Ver as fotos mais abertas (só para ler)', '5 MAIS VISTOS', 'Aba cliques'],
   ['Visitas', 'Ver cada visita (só para ler)', '5 MAIS VISTOS', 'Aba VISITAS'],
