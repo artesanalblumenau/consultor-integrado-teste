@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "24/12/2026 08h45",
+ "atualizado": "28/12/2026 00h50",
  "tarefas": [
   {
    "n": 135,
@@ -977,6 +977,30 @@
    "quando": "",
    "situacao": "feito",
    "data": "26/12/2026"
+  },
+  {
+   "n": 160,
+   "tarefa": "Fotos novas pelo menu 9 da ADM AB: ABU001 (Pomegranate Noir), ABU016 (Hacivat) e ABU020 (Kalemat). Testar o quadro \"POR FORA\" antes de enviar",
+   "quem": "Luciano",
+   "quando": "28/12",
+   "situacao": "falta",
+   "data": ""
+  },
+  {
+   "n": 161,
+   "tarefa": "Olhar todas as imagens do site e ver se tem alguma fora do padrão (tamanho do frasco, nitidez, fundo)",
+   "quem": "Claude e Luciano",
+   "quando": "28/12",
+   "situacao": "falta",
+   "data": ""
+  },
+  {
+   "n": 162,
+   "tarefa": "Limites e espaço do GitHub e da Cloudflare: quanto pode, quanto já usamos (acessos e espaço), se está perto do limite, e se dá para acompanhar pela ADM AB",
+   "quem": "Claude",
+   "quando": "28/12",
+   "situacao": "falta",
+   "data": ""
   }
  ]
 }
