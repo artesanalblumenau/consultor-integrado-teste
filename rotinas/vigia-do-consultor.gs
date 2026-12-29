@@ -10,6 +10,7 @@
  *   7) calcula um frete de verdade e olha a validade da chave do Melhor Envio (27/12/2026): avisa mais de 30 dias antes de vencer
  *   8) olha se o Google vai desligar a IA que o consultor usa (28/12/2026): avisa num e-mail separado, também mais de 30 dias antes
  *   9) confere se a última mudança gravada no GitHub entrou no site (28/12/2026: a Cloudflare perdeu a ligação com o GitHub)
+ *  10) olha no Registro.br até quando o domínio está pago (28/12/2026): avisa mais de 30 dias antes; pagou, a data muda lá e o aviso para sozinho
  * Tudo certo → não faz nada. Algum problema → manda e-mail para você.
  *
  * COMO USAR (uma vez só):
@@ -26,6 +27,9 @@ const SITE = 'https://www.artesanalblumenau.com.br';
 const SITE_RESERVA = 'https://catalogo.artesanalblumenau.workers.dev';
 // E-mail que recebe os avisos. Vazio = o e-mail da conta Google que roda o script.
 const EMAIL_AVISO = '';
+
+// Domínio da loja: a data de vencimento vem do Registro.br, todo dia. Não precisa mudar nada aqui depois de pagar.
+const DOMINIO = 'artesanalblumenau.com.br';
 
 // Chave (token) do Melhor Envio: a data vem do site sozinha. Esta aqui é só a reserva, para quando o site não disser.
 const CHAVE_DO_FRETE_VENCE = '2027-12-18';
@@ -92,6 +96,7 @@ function conferirConsultor_() {
   r.cotacao = r.frete.body && r.frete.body.ativo === true ? calcularFrete_() : null;
   r.chave = validadeDaChave_();
   r.ias = conferirIasDoGoogle_();
+  r.dominio = validadeDoDominio_();
   r.publicacao = conferirPublicacao_();
   const desligado = r.config.body && r.config.body.consultantEnabled === false;
   if (!desligado) {
@@ -111,6 +116,7 @@ function conferirConsultor_() {
       freteCalculado: !r.cotacao ? '-' : r.cotacao.opcoes ? 'sim, ' + r.cotacao.opcoes + ' opções' : 'NÃO',
       chaveDoFrete: r.chave.texto,
       iasDoGoogle: r.ias.texto,
+      dominio: r.dominio.texto,
       publicacao: r.publicacao.texto,
       perfumesNoCatalogo: ((r.catalogo.body && r.catalogo.body.products) || []).length,
       modeloQueRespondeu: (r.chat && r.chat.body && r.chat.body.model) || '-',
@@ -141,6 +147,9 @@ function avaliar_(r, desligado) {
   const c = r.chave;
   if (c && c.faltam < 0) problemas.push('A chave do frete (Melhor Envio) VENCEU em ' + c.data + '. Gere uma nova e troque na Cloudflare; o passo a passo está no manual, "Trocar a chave do frete".');
   else if (c && (c.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(c.faltam) >= 0)) avisos.push(avisoDaChave_(c));
+  const dom = r.dominio;
+  if (dom && dom.faltam < 0) problemas.push('O DOMÍNIO ' + DOMINIO + ' VENCEU em ' + dom.data + ' (data do Registro.br). Pague no Registro.br o quanto antes para não perder o endereço. Se o www parar, mande ' + SITE_RESERVA + ' para os clientes. Se já pagou, espere a data mudar lá.');
+  else if (dom && (dom.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(dom.faltam) >= 0)) avisos.push(avisoDoDominio_(dom));
   if (r.publicacao && r.publicacao.parada) problemas.push('O SITE PAROU DE ATUALIZAR: a última mudança (' + r.publicacao.quando + ') está no GitHub e não entrou no site. O site continua funcionando com a versão de antes, mas foto e mudança nova não aparecem. A Cloudflare pode ter perdido a ligação com o GitHub; o passo a passo está no manual, parte 11, "O site parou de atualizar".');
   if (desligado) {
     avisos.push('O consultor está DESLIGADO (pela planilha MENSAGENS DO SITE ou pela Cloudflare). Se não foi você, confira.');
@@ -162,6 +171,10 @@ function avaliar_(r, desligado) {
   return { problemas: problemas, avisos: avisos };
 }
 
+function avisoDoDominio_(d) {
+  return 'O domínio ' + DOMINIO + ' precisa ser pago no Registro.br até ' + d.data + (d.faltam ? ', faltam ' + d.faltam + ' dia(s)' : ', é HOJE') + '. Se já pagou, não precisa fazer nada: quando o Registro.br mudar a data, este aviso para sozinho.';
+}
+
 function avisoDaChave_(c) {
   return 'A chave do frete (Melhor Envio) vence em ' + c.data + (c.faltam ? ', faltam ' + c.faltam + ' dia(s)' : ', é HOJE') + '. Gere uma nova e troque na Cloudflare antes disso; o passo a passo está no manual, "Trocar a chave do frete".';
 }
@@ -171,6 +184,9 @@ function assunto_(resultado) {
   const todos = resultado.problemas.concat(resultado.avisos);
   if (!todos.length) return '✅ Vigia do Consultor AB: tudo certo';
   const nomes = [
+    [/DOMÍNIO \S+ VENCEU em ([\d/]+)/, function (m) { return 'O DOMÍNIO DA LOJA VENCEU em ' + m[1]; }],
+    [/Registro\.br até ([\d/]+), é HOJE/, function () { return 'O DOMÍNIO DA LOJA VENCE HOJE'; }],
+    [/Registro\.br até ([\d/]+), faltam (\d+)/, function (m) { return 'PAGAR O DOMÍNIO DA LOJA: FALTAM ' + m[2] + (m[2] === '1' ? ' DIA' : ' DIAS') + ' (' + m[1] + ')'; }],
     [/VENCEU em ([\d/]+)/, function (m) { return 'CHAVE DO FRETE VENCEU em ' + m[1]; }],
     [/vence em ([\d/]+), é HOJE/, function () { return 'CHAVE DO FRETE VENCE HOJE'; }],
     [/vence em ([\d/]+), faltam (\d+)/, function (m) { return 'CHAVE DO FRETE VENCE EM ' + m[2] + (m[2] === '1' ? ' DIA' : ' DIAS') + ' (' + m[1] + ')'; }],
@@ -258,6 +274,17 @@ function validadeDaChave_() {
   const hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
   const faltam = Math.round((Date.parse(dia) - Date.parse(hoje)) / 86400000), data = dia.split('-').reverse().join('/');
   return { data: data, faltam: faltam, texto: 'vale até ' + data + (faltam < 0 ? ' (VENCIDA)' : ' (faltam ' + faltam + ' dias)') };
+}
+
+/** Até quando o domínio está pago, pela consulta pública do Registro.br. Não respondeu → não inventa: tenta de novo amanhã. */
+function validadeDoDominio_() {
+  const eventos = lerJson_('https://rdap.registro.br/domain/' + DOMINIO).events;
+  const fim = (Array.isArray(eventos) ? eventos : []).filter(function (e) { return e && e.eventAction === 'expiration'; })[0];
+  const dia = String((fim && fim.eventDate) || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { texto: 'o Registro.br não respondeu agora' };
+  const hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  const faltam = Math.round((Date.parse(dia) - Date.parse(hoje)) / 86400000), data = dia.split('-').reverse().join('/');
+  return { data: data, faltam: faltam, texto: 'pago até ' + data + (faltam < 0 ? ' (VENCIDO)' : ' (faltam ' + faltam + ' dias)') };
 }
 
 /** As duas IAs que o consultor usa (principal e reserva): o Google já marcou data para tirar? Ainda oferece? */
@@ -356,6 +383,7 @@ function enviarEmail_(resultado, antes) {
   linhas.push('- Frete calculado de verdade: ' + d.freteCalculado);
   linhas.push('- Chave do Melhor Envio: ' + d.chaveDoFrete);
   linhas.push('- IAs do Google: ' + d.iasDoGoogle);
+  linhas.push('- Domínio ' + DOMINIO + ' (Registro.br): ' + d.dominio);
   linhas.push('- Última mudança no site: ' + d.publicacao);
   linhas.push('- Perfumes no catálogo: ' + d.perfumesNoCatalogo);
   linhas.push('- Pergunta "quero perfume masculino doce": ' + d.cardsMostrados + ' (modelo: ' + d.modeloQueRespondeu + ', ' + d.tempoDoChatSegundos + ' s)');
