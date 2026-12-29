@@ -720,7 +720,7 @@ const PASTAS_PERFUME = ['masculinos', 'femininos', 'unissex'];
 function enviarImagem() {
   const tela = HtmlService.createHtmlOutput(TELA_ENVIAR
     .replace('/*PECAS*/', JSON.stringify(PECAS_TEMA_LIVRE)))
-    .setWidth(580).setHeight(760);
+    .setWidth(760).setHeight(760);
   SpreadsheetApp.getUi().showModalDialog(tela, 'Enviar imagem para o site');
 }
 
@@ -967,6 +967,9 @@ select,input[type=text]{font-size:15px;padding:7px;width:100%;box-sizing:border-
 .quadro i{position:absolute;color:#d8b66c;font:500 12px Georgia,serif;letter-spacing:.09em;border-bottom:1px solid #d8b66c}
 #qCelular{width:130px;height:190px}#qCelular img{height:180px;padding:4px}#qCelular i{top:50%;left:8px;font-size:9px;letter-spacing:.055em;transform:translate(-50%,-50%) rotate(90deg)}
 #qComputador{width:366px;height:170px}#qComputador img{height:160px;padding:6px}#qComputador i{top:12px;right:13px}
+.noSite{position:relative;margin:4px auto 0;overflow:hidden;border-radius:6px}.noSite img{display:block;width:100%}.noSite i{position:absolute;box-sizing:border-box;pointer-events:none}
+.seta{top:50%;transform:translateY(-50%);border-radius:50%;aspect-ratio:1;background:rgba(10,12,16,.55);border:1.5px solid #e5bd67}.seta::after{content:'';position:absolute;left:50%;top:50%;width:30%;height:30%;box-sizing:border-box;border-top:2px solid #e5bd67;border-right:2px solid #e5bd67}
+#setaE::after{transform:translate(-35%,-50%) rotate(-135deg)}#setaD::after{transform:translate(-65%,-50%) rotate(45deg)}#bolinhas{left:50%;bottom:3.4%;transform:translateX(-50%);width:7.7%;height:6.3%;border-radius:30px;background:rgba(8,10,14,.42)}
 .aviso{background:#fff4d6;border-left:4px solid #d9a441;padding:7px 9px;margin-top:8px}
 .erro{background:#fde2e1;border-left:4px solid #b3261e;padding:7px 9px;margin-top:8px}
 .ok{background:#d9ead3;border-left:4px solid #38761d;padding:9px;margin-top:8px}
@@ -986,18 +989,19 @@ button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 <button id="conferir">Conferir</button>
 <div id="recado" role="status"></div>
 <div id="card" hidden><div id="coube" role="status"></div><label>POR FORA: a vitrine, o card que o cliente vê primeiro</label><div class="quadros"><div>No celular<div class="quadro" id="qCelular"><img alt="Como fica no card do celular"><i>REFERÊNCIA</i></div></div><div>No computador<div class="quadro" id="qComputador"><img alt="Como fica no card do computador"><i>REFERÊNCIA</i></div></div></div></div>
-<div id="fotos" class="fotos" hidden><div id="qAtual">Está no site hoje<img id="atual" alt="Imagem que está no site hoje"></div><div><span id="tNova">Vai ficar assim</span><img id="nova" alt="Imagem que você vai enviar"></div></div>
+<div id="cSetas" hidden><label>Como vai ficar no site, com as setas</label><div class="noSite" id="noSite"><img alt="O banner com as setas do site por cima"><i class="seta" id="setaE"></i><i class="seta" id="setaD"></i><i id="bolinhas"></i></div><button type="button" id="afastar" class="claro">Afastar das setas</button><div id="dica" class="aviso" role="status"></div></div>
+<div id="fotos" class="fotos" hidden><div id="qAtual">Está no site hoje<img id="atual" alt="Imagem que está no site hoje"></div><div id="qNova"><span id="tNova">Vai ficar assim</span><img id="nova" alt="Imagem que você vai enviar"></div></div>
 <div id="cFundo" hidden><label for="fundo">Recorte do fundo</label><select id="fundo"><option value="normal">Automático</option><option value="forte">Sobrou fundo: tirar mais</option><option value="cuidado">Comeu parte do frasco: tirar menos</option><option value="nada">Deixar o fundo como está</option></select></div>
 <div id="cCorte" hidden><label for="corteY">Subir ou descer o corte</label><input type="range" id="corteY" min="0" max="100"><label for="corteZ">Aproximar</label><input type="range" id="corteZ" min="100" max="220"></div>
 <label id="cApagar" class="aviso" hidden><input type="checkbox" id="apagar"> <span id="tApagar"></span></label>
 <div id="botoes"><button id="enviar" hidden>Enviar para o site</button> <button id="cancelar" class="claro" hidden>Cancelar esta imagem</button> <button id="outra" hidden>Enviar outra imagem</button></div>
 <script>
 var PECAS=/*PECAS*/;
-var $=function(i){return document.getElementById(i)},pronto=null,vez=0,mostrar=null;
+var $=function(i){return document.getElementById(i)},pronto=null,vez=0,mostrar=null,AFASTADO=false;
 function encher(id,obj){Object.keys(obj).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=obj[k];$(id).appendChild(o)})}
 encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
 function recado(classe,textos){$('recado').textContent='';[].concat(textos).forEach(function(t){var d=document.createElement('div');d.className=classe;d.textContent=t;$('recado').appendChild(d)})}
-function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('card').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('cCorte').hidden=true;$('fundo').value='normal';$('cApagar').hidden=true;$('apagar').checked=false;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
+function limpar(){vez++;pronto=null;AFASTADO=false;$('cSetas').hidden=true;$('afastar').hidden=$('dica').hidden=false;$('fotos').hidden=true;$('card').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('cCorte').hidden=true;$('fundo').value='normal';$('cApagar').hidden=true;$('apagar').checked=false;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
 function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume'&&t!=='vela';$('tCodigo').textContent='2. Código ou nome '+(t==='vela'?'da vela':'do perfume');$('codigo').placeholder=t==='vela'?'Ex.: ABV008 ou Alecrim':'Ex.: ABF110 ou Good Girl';$('cBanner').hidden=t!=='banner';$('cLivre').hidden=t!=='livre';$('cTopico').hidden=t!=='topico';$('cTela').hidden=t!=='banner'}
 ['tipo','codigo','numero','peca','topico','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
 // O mesmo para as velas. falhou = nao deu para ler a planilha VELAS.
@@ -1144,6 +1148,24 @@ function verNoQuadrinho(r){
   $('coube').textContent=certo?(r.avisos.length?'✓ Coube no quadrinho, no celular e no computador. Mas leia o aviso amarelo antes de enviar.':'✓ Coube: o frasco está inteiro dentro do quadrinho, no celular e no computador.'):'✗ Não coube no quadrinho. Não dá para enviar esta foto. Escolha outra.';
   return certo;
 }
+// Setas do banner (Luciano 29/12): mesmo tamanho e lugar do site, em pixels, numa tela comum de notebook e de celular. Sao so desenho por cima.
+var SETAS={computador:{tela:1366,tam:64,lado:22,bolinhas:true},celular:{tela:390,tam:44,lado:10,bolinhas:false}};
+function verAsSetas(r,p){
+  var s=SETAS[p.celular?'celular':'computador'],por=function(n){return n/s.tela*100+'%'};$('cSetas').hidden=p.tipo!=='banner';$('qNova').hidden=p.tipo==='banner';if(p.tipo!=='banner')return;
+  $('noSite').style.width=p.celular?'240px':'100%';$('noSite').querySelector('img').src=r.url;$('setaE').style.width=$('setaD').style.width=por(s.tam);$('setaE').style.left=$('setaD').style.right=por(s.lado);$('bolinhas').hidden=!s.bolinhas;
+  $('afastar').textContent=AFASTADO?'Deixar como estava':'Afastar das setas';
+  $('dica').textContent=AFASTADO?'O desenho encolheu um pouco para o meio, só neste banner. Não gostou? Clique em "Deixar como estava".':'Alguma seta está em cima do texto? Clique em "Afastar das setas". Se não está, pode enviar assim. As setas não vão na imagem.';
+}
+// Encolhe o desenho para o meio e completa as beiradas com o proprio fundo (espelhado e embacado). O tamanho da imagem nao muda.
+function afastarDasSetas(s){
+  var W=s.width,H=s.height,w=Math.round(W*0.89),h=Math.round(H*0.89),x=Math.round((W-w)/2),y=Math.round((H-h)/2),i,j,c=tela(W,H),g=c.getContext('2d');g.imageSmoothingQuality='high';
+  for(j=-1;j<=1;j++)for(i=-1;i<=1;i++){g.save();g.translate(x+w/2+i*w,y+h/2+j*h);g.scale(i?-1:1,j?-1:1);g.drawImage(s,-w/2,-h/2,w,h);g.restore()}
+  var saida=c;[4,12,32,12,4,1].forEach(function(n){var t=tela(W/n,H/n),k=t.getContext('2d');k.imageSmoothingQuality='high';k.drawImage(saida,0,0,t.width,t.height);saida=t});
+  // o desenho entra por cima com a beirada esfumada, para nao aparecer o corte
+  var f=W*0.012;g.globalCompositeOperation='destination-in';
+  [[W,0,x,w],[0,H,y,h]].forEach(function(v){var T=v[0]||v[1],d=g.createLinearGradient(0,0,v[0],v[1]);d.addColorStop(0,'rgba(0,0,0,0)');d.addColorStop((v[2]+2)/T,'rgba(0,0,0,0)');d.addColorStop((v[2]+2+f)/T,'#000');d.addColorStop((v[2]+v[3]-2-f)/T,'#000');d.addColorStop((v[2]+v[3]-2)/T,'rgba(0,0,0,0)');d.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=d;g.fillRect(0,0,W,H)});
+  saida.getContext('2d').drawImage(c,0,0);return saida;
+}
 // Vela: corta um pedaco deitado (4 por 3), sempre no meio da largura. y = de cima (0) ate embaixo (100); z = aproximar (100 = o maior que cabe).
 function corteDaVela(l,a,y,z){var cl=Math.min(l,a*4/3)*100/z,ca=cl*3/4;return{x:(l-cl)/2,y:(a-ca)*y/100,l:cl,a:ca}}
 // Pagina do catalogo do Canva (4 por 5): ja corta fora os textos de cima e o WhatsApp de baixo.
@@ -1197,6 +1219,7 @@ function preparar(img,p,formato,modo,corte){
     var certa=m.l/m.a;if(Math.abs(l/a-certa)/certa>0.03)avisos.push('A imagem tem '+l+' x '+a+'; o certo é '+m.l+' x '+m.a+'. '+(p.tipo==='livre'?'O site vai cortar a sobra.':'Vai aparecer com faixas escuras.'));
     if(l<m.l*0.7)avisos.push('A imagem é pequena e pode ficar embaçada.');
     var z=Math.min(1,m.l/l);s=tela(l*z,a*z);q=s.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(img,0,0,s.width,s.height);
+    if(p.tipo==='banner'&&corte.afastar){s=afastarDasSetas(s);q=s.getContext('2d')}
   }
   if(formato==='jpg'||formato==='jpeg'){q.globalCompositeOperation='destination-over';q.fillStyle='#fff';q.fillRect(0,0,s.width,s.height)}
   var mime={webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[formato],url=s.toDataURL(mime,p.tipo==='vela'?0.8:0.88);
@@ -1217,8 +1240,8 @@ $('conferir').addEventListener('click',function(){
       if(esta!==vez)return;
       if(ve){var ci=corteInicial(img.naturalWidth,img.naturalHeight);$('corteY').value=ci.y;$('corteZ').value=ci.z}
       mostrar=function(){
-        var r=preparar(img,p,d.formato,$('fundo').value,{y:Number($('corteY').value),z:Number($('corteZ').value)});$('cCorte').hidden=!ve;pronto={pedido:p,url:r.url,sha:d.sha};
-        $('nova').src=r.url;$('tNova').textContent=p.tipo==='perfume'?'POR DENTRO: quando o cliente clica':'Vai ficar assim';$('qAtual').hidden=!d.fotoAtual;$('fotos').hidden=false;$('cFundo').hidden=!r.semFundo;
+        var r=preparar(img,p,d.formato,$('fundo').value,{y:Number($('corteY').value),z:Number($('corteZ').value),afastar:AFASTADO});verAsSetas(r,p);$('cCorte').hidden=!ve;pronto={pedido:p,url:r.url,sha:d.sha};
+        $('nova').src=r.url;$('tNova').textContent=p.tipo==='perfume'?'POR DENTRO: quando o cliente clica':'Vai ficar assim';$('qAtual').hidden=!d.fotoAtual;$('fotos').hidden=p.tipo==='banner'&&!d.fotoAtual;$('cFundo').hidden=!r.semFundo;
         recado('aviso',[d.titulo+(d.atual?': já tem imagem. Se enviar, ela será trocada.':': imagem nova.')].concat(d.avisos,r.avisos));
         // nao coube no quadrinho do card = nao da para enviar
         if(!verNoQuadrinho(r))pronto=null;
@@ -1232,7 +1255,7 @@ $('conferir').addEventListener('click',function(){
   }).prepararEnvio(p);
 });
 $('enviar').addEventListener('click',function(){
-  if(!pronto)return;var env=pronto;pronto=null;env.pedido.apagarAntigo=!$('cApagar').hidden&&$('apagar').checked;$('cApagar').hidden=true;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('cCorte').hidden=true;$('card').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
+  if(!pronto)return;var env=pronto;pronto=null;env.pedido.apagarAntigo=!$('cApagar').hidden&&$('apagar').checked;$('cApagar').hidden=true;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('cCorte').hidden=true;$('card').hidden=true;$('afastar').hidden=$('dica').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
   ['tipo','codigo','numero','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=true});
   var soltar=function(){['tipo','codigo','numero','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
   google.script.run.withFailureHandler(function(e){soltar();$('enviar').hidden=true;$('conferir').hidden=false;falhou(e)}).withSuccessHandler(function(d){
@@ -1262,6 +1285,7 @@ function acompanhar(minha,titulo){
 $('cancelar').addEventListener('click',function(){limpar();$('arquivo').value='';mostrarQuem();recado('aviso','Imagem cancelada. Nada foi enviado. Escolha outra.')});
 ['corteY','corteZ'].forEach(function(i){$(i).addEventListener('input',function(){if(mostrar)try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}})});
 $('fundo').addEventListener('change',function(){if(!mostrar)return;$('enviar').disabled=true;try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}});
+$('afastar').addEventListener('click',function(){if(!mostrar)return;AFASTADO=!AFASTADO;try{mostrar()}catch(e){pronto=null;falhou(e);$('enviar').disabled=true}});
 $('outra').addEventListener('click',function(){limpar();$('arquivo').value='';$('codigo').value='';mostrarQuem()});
 campos();
 </script></body></html>`;
