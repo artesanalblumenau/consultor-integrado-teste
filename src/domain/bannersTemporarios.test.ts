@@ -112,7 +112,7 @@ test('planilha: "Preparar" cria os 10, os 5 de hoje já com nome, no fim (a 1ª 
   assert.ok(l.every((x: any[], i: number) => !!x[1] === i < 5 && x[5] === 'ATIVO' && x[6] === 'Fica o de sempre' && x[9] === (i < 5 ? 'Sem data: fica no ar sempre.' : 'Livre.')));
   // Sem data = vale a imagem nova; enquanto ela não existe, nada muda (trocas só usa o que está na pasta).
   assert.equal(bannerList(['1.webp', '3.webp']).temporarios, undefined);
-  assert.ok(g.banners().linhas.some((x: any[]) => x[1] === 'Natal' && /Dentro das datas hoje/.test(x[9])), 'banners de data embaixo, só para ver');
+  assert.equal(g.banners().getLastRow(), 14, 'nada embaixo dos 10: a lista cinza dos banners de data saiu (Luciano 29/12)');
 });
 
 test('planilha → site: ele põe as datas (até sem barra) e o lugar 3 troca; "Preparar" de novo não apaga o que ele escreveu', () => {
@@ -142,11 +142,11 @@ test('planilha: o aviso diz em português o que vai acontecer', () => {
   assert.match(a({ situacao: 'DESATIVADO' }), /DESATIVADO/);
 });
 
-test('erro na aba Banners nunca derruba letreiro, frete e temas; mexer na aba Temas atualiza a lista de baixo', () => {
+test('erro na aba Banners nunca derruba letreiro, frete e temas; mexer na aba Temas não escreve nada na aba Banners', () => {
   const g = planilha(); g.ctx.prepararAbaBanners();
   g.abas[1].linhas[5][2] = '01/01/2021';
   g.ctx.onEdit({ range: g.abas[1].getRange(6, 5) });
-  assert.ok(!g.banners().linhas.some((x: any[]) => /Dentro das datas hoje/.test(x[9])));
+  assert.equal(g.banners().getLastRow(), 14);
   g.banners().getRange = () => { throw new Error('defeito'); };
   const r = g.ctx.doGet();
   assert.equal(r.letreiro, 'Olá'); assert.ok(r.temas); assert.equal(r.banners, undefined);
@@ -172,7 +172,8 @@ test('aba da 1ª versão (5 linhas, sem "Fora das datas"): "Preparar" vira 10 li
   assert.deepEqual(puro(a.linhas[5].slice(0, 7)), [2, 'Nome 2', 'Lançamento', '10/01/2027', '31/01/2027', 'ATIVO', 'Fica o de sempre']);
   assert.equal(a.linhas[7][5], 'DESATIVADO');
   assert.deepEqual(puro(a.linhas.slice(4, 14).map((l: any[]) => l[0])), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.equal(a.linhas.filter((l: any[]) => l?.[0] === 'BANNERS DE DATA').length, 1);
+  assert.equal(a.linhas.filter((l: any[]) => l?.[0] === 'BANNERS DE DATA').length, 0);
+  assert.equal(a.getLastRow(), 14, 'não sobra resto da lista antiga');
   a.linhas[8][6] = 'Não aparece'; a.linhas[8][3] = '10/01/2027'; a.linhas[8][4] = '31/01/2027';
   assert.deepEqual(puro(motor().lugaresVazios(g.ctx.doGet(), new Date(2027, 2, 1), false)), [5]);
   g.ctx.prepararAbaBanners();
@@ -237,5 +238,29 @@ test('aba Banners: coluna I "Posição"; "Preparar" cria a coluna na aba de 26/1
   g.ctx.onEdit({ range: a.getRange(7, 9) });
   assert.match(l[6][9], /Posição 1 no site \(o primeiro\)/);
   for (let i = 0; i < 2; i++) { assert.deepEqual(puro(g.ctx.doGet().banners).filter((b: any) => b.posicao).map((b: any) => [b.lugar, b.posicao, b.segundos]), [[3, 1, 8]]); g.ctx.prepararAbaBanners(); }
-  assert.ok(l.slice(15).every((x: any[]) => !x?.[8]), 'embaixo, nos banners de data, a coluna fica vazia');
+  assert.equal(a.getLastRow(), 14);
+});
+
+// Luciano 29/12: "tira o cinza, porque vai me confundir... tem de 1 a 10 e faço normal e pronto".
+test('aba como está hoje, com a lista cinza na linha 16: some sozinha ao abrir a planilha, e os 10 banners ficam iguais', () => {
+  const g = planilha(); g.ctx.prepararAbaBanners();
+  const a = g.banners(), l = a.linhas;
+  l[9][1] = 'Mensagem de Ano Novo'; l[9][3] = '01/01/2027'; l[9][4] = '08/01/2027'; l[10][8] = 2;
+  g.ctx.conferirBanners();
+  const antes = puro(l.slice(0, 14)), site = puro(g.ctx.doGet().banners);
+  l[14] = ['', '', '', '', '', '', '', '', '', ''];
+  l[15] = ['BANNERS DE DATA', 'Só para ver. As datas mudam na aba Temas', '', '', '', '', '', '', '', ''];
+  ['Carnaval', 'Páscoa', 'Dia das Mães', 'Dia dos Namorados', 'Dia dos Pais', 'Oktoberfest', 'Halloween', 'Black Friday', 'Natal', 'Tema livre', 'Ano Novo']
+    .forEach((t, i) => { l[16 + i] = ['', t, '', '05/02/2027', '10/02/2027', 'DESATIVADO', '', '', '', 'Dentro das datas hoje']; });
+  g.ctx.conferirBanners();   // é o que roda ao abrir (onOpen)
+  assert.equal(a.getLastRow(), 14);
+  assert.deepEqual(puro(l.slice(0, 14)), antes);
+  assert.deepEqual(puro(g.ctx.doGet().banners), site);
+});
+
+test('anotação dele embaixo dos banners, sem ser a lista cinza, não é apagada', () => {
+  const g = planilha(); g.ctx.prepararAbaBanners();
+  const l = g.banners().linhas; l[17] = ['', 'Ideia: banner de verão'];
+  g.ctx.conferirBanners();
+  assert.equal(l[17][1], 'Ideia: banner de verão');
 });

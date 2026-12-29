@@ -494,9 +494,6 @@ function conferirFrete() {
 function onEdit(e) {
   if (!e || !e.range) return;
   if (e.range.getSheet().getName() === ABA_TEMAS) arrumarDatasDigitadas_(e.range);   // 08082027 vira 08/08/2027
-  if (e.range.getSheet().getName() === ABA_TEMAS) {
-    try { conferirBanners(); } catch (erro) { /* a lista da aba Banners se acerta na próxima vez */ }
-  }
   if (e.range.getSheet().getName() === ABA_TEMAS) { conferirTemas(); return; }
   if (e.range.getSheet().getName() === ABA_BANNERS) {
     arrumarDatasDigitadas_(e.range, { l1: PRIMEIRA_LINHA_BANNERS, l2: PRIMEIRA_LINHA_BANNERS + QUANTOS_BANNERS - 1, c1: 4 });
@@ -1137,14 +1134,13 @@ function conferirInformacoes() {
 // DESATIVADO, data errada ou planilha fora do ar = fica o banner de sempre.
 // Os nomes (colunas B e C) são só para ele se localizar: não aparecem no site.
 // Coluna I "Posição" (Luciano 26/12): a ordem no site. A linha não muda de lugar; os sem posição seguem na sequência do número.
-// Embaixo, os banners de data (Natal, Páscoa...) só para ver: as datas deles são da aba Temas.
+// Só os 10. A lista cinza dos banners de data, que era cópia da aba Temas, saiu (Luciano 29/12: "vai me confundir"). Não recolocar.
 // Quem troca é o site (public/site/index.html, abBannerTrocar e abBannerTirar; teste: src/domain/bannersTemporarios.test.ts).
 
 const ABA_BANNERS = "Banners";
 const LINHA_TITULOS_BANNERS = 3;
 const PRIMEIRA_LINHA_BANNERS = 5;
 const QUANTOS_BANNERS = 10;
-const LINHA_BANNERS_DE_DATA = 16;
 const TITULO_SEGUNDOS = "Segundos de cada banner";   // F1; o número para todos fica na H1 e o aviso na I1 (Luciano 26/12)
 const TITULO_SEGUNDOS_LINHA = "Segundos";   // coluna H: só daquele banner; em branco = o da H1. O Aviso passou da H para a I
 const TITULO_POSICAO = "Posição";   // coluna I (Luciano 26/12): a ordem no site; em branco = a do número. O Aviso passou da I para a J
@@ -1205,6 +1201,7 @@ function prepararAbaBanners() {
   let aba = planilha.getSheetByName(ABA_BANNERS);
   const segundos = lerSegundosDosBanners_() || SEGUNDOS_DE_SEMPRE;
   if (!aba) aba = planilha.insertSheet(ABA_BANNERS, planilha.getSheets().length);   // no fim: a 1ª aba continua sendo a do site
+  tirarListaCinza_(aba);
 
   aba.getRange(1, 1, 4, 10).setValues([
     ["BANNERS DO SITE", "Todos podem ter Início e Fim. A imagem vai pela ADM AB, menu 9, Banner (o mesmo número da linha)", "", "", "", TITULO_SEGUNDOS, "", segundos, "", ""],
@@ -1217,7 +1214,6 @@ function prepararAbaBanners() {
     const a = antes.filter(function (b) { return b.lugar === i + 1; })[0];
     return a ? [i + 1].concat(a.celulas.slice(1, 5), [a.situacao || "ATIVO", a.fora, a.segundosEscrito ? a.celulas[7] : "", a.posicaoEscrita ? a.celulas[8] : "", ""]) : [i + 1, nome, "", "", "", "ATIVO", FORA_DAS_DATAS[0], "", "", ""];
   });
-  linhas.push(["", "", "", "", "", "", "", "", "", ""]);   // a linha em branco antes dos banners de data
   aba.getRange(PRIMEIRA_LINHA_BANNERS, 1, linhas.length, 10).setNumberFormat("General").setFontColor("#000000").setFontWeight("normal").setValues(linhas);
 
   aba.getRange(PRIMEIRA_LINHA_BANNERS, 4, QUANTOS_BANNERS, 2).setNumberFormat("dd/mm/yyyy")
@@ -1269,6 +1265,17 @@ function avisoDaPosicao_(b, todos) {
     : " Posição " + b.posicao + " no site" + (b.posicao === 1 ? " (o primeiro)." : ".");
 }
 
+// Apaga a lista cinza "BANNERS DE DATA" que versões antigas escreviam embaixo dos 10. Sem esse título, não mexe em nada.
+function tirarListaCinza_(aba) {
+  const comeco = PRIMEIRA_LINHA_BANNERS, ultima = aba.getLastRow();
+  if (ultima < comeco) return;
+  const i = aba.getRange(comeco, 1, ultima - comeco + 1, 1).getDisplayValues().findIndex(function (l) { return String(l[0]).trim() === "BANNERS DE DATA"; });
+  if (i < 0) return;
+  const vazias = [];
+  for (let n = comeco + i; n <= ultima; n++) vazias.push(["", "", "", "", "", "", "", "", "", ""]);
+  aba.getRange(comeco + i, 1, vazias.length, 10).setValues(vazias).setNumberFormat("General").setFontColor("#000000").setFontWeight("normal");
+}
+
 function conferirBanners() {
   const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_BANNERS);
   if (!aba || !abaBannersNova_(aba)) return;
@@ -1283,18 +1290,5 @@ function conferirBanners() {
     const tempo = b.segundosEscrito && !b.segundos ? " Segundos: escreva de " + SEGUNDOS_MINIMO + " a " + SEGUNDOS_MAXIMO + "; enquanto isso vale o de cima." : "";
     aba.getRange(b.linha, coluna).setValue(avisoDoBanner_(b, hoje) + tempo + avisoDaPosicao_(b, banners));
   });
-
-  // Embaixo: os banners de data, copiados da aba Temas (só para ver).
-  const temas = (lerAbaTemas_() || { temas: [] }).temas;
-  const linhas = [["BANNERS DE DATA", "Só para ver. As datas mudam na aba Temas; a imagem vai pela ADM AB, menu 9, Banner de data", "", "", "", "", "", ""]]
-    .concat(temas.map(function (t) {
-      const dentro = campoSemAcento_(t.situacao) === "ativo" && comecoSeDentroTema_(t, hoje) !== null;
-      return ["", t.tema, "", t.inicio, t.fim, t.situacao, "", dentro ? "Dentro das datas hoje: aparece depois dos outros, se tiver imagem." : ""];
-    }));
-  const sobra = Math.max(aba.getLastRow() - LINHA_BANNERS_DE_DATA + 1, linhas.length);
-  while (linhas.length < sobra) linhas.push(["", "", "", "", "", "", "", ""]);
-  while (linhas[0].length < coluna) linhas.forEach(function (l) { l.splice(7, 0, ""); });   // Segundos e Posição ficam vazias aqui: banner de data passa depois dos outros
-  const area = aba.getRange(LINHA_BANNERS_DE_DATA, 1, linhas.length, coluna);
-  area.setNumberFormat("@").setValues(linhas).setFontColor("#777777");
-  aba.getRange(LINHA_BANNERS_DE_DATA, 1).setFontWeight("bold");
+  tirarListaCinza_(aba);
 }
