@@ -13,8 +13,10 @@
       .filter(function (n) { var c = limpo(n); if (c.length < 3 || vistas[c]) return false; vistas[c] = true; return true; });
   }
   // "Cedro da Virgínia" conta como cedro e "Absoluto de Fava Tonka" como fava tonka; "Pimenta Rosa" não conta como rosa.
+  var chaves = {}; // cada nota é "limpa" uma vez só: o botão do card pergunta por vários perfumes de uma vez
+  function chave(n) { return chaves[n] || (chaves[n] = limpo(n).replace(/^(?:absoluto|acorde|oleo|essencia|extrato) d[eao] /, '')); }
   function mesmaNota(a, b) {
-    var tira = /^(?:absoluto|acorde|oleo|essencia|extrato) d[eao] /, x = limpo(a).replace(tira, ''), y = limpo(b).replace(tira, '');
+    var x = chave(a), y = chave(b);
     return x === y || x.indexOf(y + ' ') === 0 || y.indexOf(x + ' ') === 0;
   }
   // Para o cliente ler: "Baunilha" quando um tem Baunilha e o outro Baunilha de Bourbon; sem repetir.
@@ -28,12 +30,19 @@
   function podeMostrar(p) { return !!(p && p.codigo && !p.emFalta && !p.emBreve && !p.emTestes && !p.emProducao && (p.tem60ml || p.tem100ml)); }
   // Feminino: femininos e unissex; masculino: masculinos e unissex; unissex: só unissex. Nunca o gênero oposto.
   function generoCombina(deste, outro) { var a = limpo(deste), b = limpo(outro); return a === b || (b === 'unissex' && a !== 'unissex'); }
-  function escolher(perfume, todos) {
-    if (!perfume) return [];
-    var quantasVezes = {}, notas = new Map();
+  // Contas que valem para a lista inteira: feitas uma vez por lista.
+  var pronta = null;
+  function prepararLista(todos) {
+    if (pronta && pronta.todos === todos && pronta.quantos === todos.length) return pronta;
+    var quantasVezes = {}, notas = new Map(), pesos = {};
     todos.forEach(function (p) { var n = notasDe(p); notas.set(p, n); n.forEach(function (x) { var c = limpo(x); quantasVezes[c] = (quantasVezes[c] || 0) + 1; }); });
     // Nota rara em comum vale mais do que nota que quase todos têm (almíscar, baunilha).
-    var peso = function (x) { return Math.log(1 + todos.length / (quantasVezes[limpo(x)] || 1)); };
+    var peso = function (x) { return pesos[x] || (pesos[x] = Math.log(1 + todos.length / (quantasVezes[limpo(x)] || 1))); };
+    return (pronta = { todos: todos, quantos: todos.length, notas: notas, peso: peso });
+  }
+  function escolher(perfume, todos) {
+    if (!perfume) return [];
+    var lista = prepararLista(todos), notas = lista.notas, peso = lista.peso;
     var soma = function (l) { return l.reduce(function (s, x) { return s + peso(x); }, 0); };
     var minhas = notas.get(perfume) || notasDe(perfume), familia = limpo(perfume.familia).split(' ');
     return todos.filter(function (p) {
@@ -51,7 +60,7 @@
   var painel = document.getElementById('perfumeModalPanel');
   var notasBox = document.getElementById('perfumeModalNotes');
   if (!painel || !notasBox) return;
-  var partes = painel.querySelector('.ab-janela-partes'), atual = null, achados = [], veioDaLista = false;
+  var partes = painel.querySelector('.ab-janela-partes'), atual = null, achados = [], veioDaLista = false, veioDoCard = false;
   var seguro = function (t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
 
   var botao = document.createElement('button');
@@ -72,7 +81,8 @@
       '<strong>' + seguro(p.inspiracao) + '</strong><span class="abp2-familia">' + seguro(p.familia) + '</span>' +
       '<span class="abp2-comum"><b>Em comum:</b> ' + seguro(r.emComum.slice(0, 5).join(', ')) + '</span></span></button>';
   }
-  botao.addEventListener('click', function () {
+  botao.addEventListener('click', function () { veioDoCard = false; abrirLista(); });
+  function abrirLista() {
     if (!atual || !achados.length) return;
     tela.innerHTML = '<button type="button" class="abp2-voltar" data-parecidos-voltar>‹ Voltar</button>' +
       '<h2>Parecidos com <span>' + seguro(atual.inspiracao) + '</span></h2>' +
@@ -80,9 +90,12 @@
       '<div class="abp2-lista">' + achados.map(cartao).join('') + '</div>';
     partes.hidden = true; partes.style.display = 'none'; tela.hidden = false; painel.classList.add('abp2-aberta'); painel.scrollTop = 0;
     tela.querySelector('[data-parecidos-voltar]').focus({ preventScroll: true });
-  });
+  }
   tela.addEventListener('click', function (e) {
-    if (e.target.closest('[data-parecidos-voltar]')) { mostrarPerfume(); painel.scrollTop = 0; botao.focus({ preventScroll: true }); }
+    if (!e.target.closest('[data-parecidos-voltar]')) return;
+    // Aberto direto pelo card ("Ver parecidos"): Voltar volta para a loja, que é de onde a pessoa veio.
+    if (veioDoCard) document.getElementById('closePerfumeImageModal').click();
+    else { mostrarPerfume(); painel.scrollTop = 0; botao.focus({ preventScroll: true }); }
   });
 
   // Fechou um perfume aberto pelos parecidos: a loja mostra o card dele, para escolher o tamanho e pedir.
@@ -103,17 +116,34 @@
       setTimeout(function () { card.classList.remove('ab-top5-target-highlight'); }, 2200);
     }, 120);
   }
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('.catalog-similar-link');
+    if (!link) return;
+    var codigo = link.getAttribute('data-similar-code');
+    var foto = Array.from(document.querySelectorAll('#perfumesListContainer .perfume-image-trigger')).find(function (el) { return el.getAttribute('data-image-code') === codigo; });
+    if (!foto) return;
+    foto.click();
+    veioDoCard = true;
+    abrirLista();
+  });
   raiz.abParecidos = {
+    // Na frente (Luciano 29/12: dentro da janela "ficou muito escondido"). 'linha' = ao lado do Compartilhar (640 px ou mais);
+    // 'foto' = embaixo da foto, no espaço vazio do card do celular. O CSS mostra só um dos dois.
+    botaoDoCard: function (perfume, lugar) {
+      var tem = false;
+      try { tem = escolher(perfume, allPerfumes).length > 0; } catch (e) { tem = false; }
+      return tem ? '<button type="button" class="catalog-similar-link abp2-no-card abp2-na-' + lugar + '" data-similar-code="' + seguro(perfume.codigo) + '" title="Ver perfumes com notas parecidas">Ver parecidos</button>' : '';
+    },
     abriu: function (perfume, quemAbriu) {
       veioDaLista = !!(quemAbriu && quemAbriu.hasAttribute('data-parecido'));
-      atual = perfume; achados = [];
+      veioDoCard = false; atual = perfume; achados = [];
       try { achados = escolher(perfume, allPerfumes); } catch (e) { achados = []; }
       botao.hidden = !achados.length;
       mostrarPerfume();
     },
     fechou: function () {
       var codigo = veioDaLista && atual && String(atual.codigo || '');
-      veioDaLista = false; mostrarPerfume();
+      veioDaLista = false; veioDoCard = false; mostrarPerfume();
       if (codigo) irAoCard(codigo);
     }
   };

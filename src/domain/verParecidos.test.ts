@@ -71,3 +71,21 @@ test('a página liga os arquivos, e a janela funciona mesmo sem eles', () => {
   assert.match(site, /if \(typeof abParecidos !== 'undefined'\) abParecidos\.abriu\(product, trigger\);/);
   assert.match(site, /if \(typeof abParecidos !== 'undefined'\) abParecidos\.fechou\(\);/);
 });
+
+// Luciano, 29/12 15h57: dentro da janela "ficou muito escondido"; o botão fica também na frente, ao lado do Compartilhar.
+test('o card tem o "Ver parecidos" na frente: ao lado do Compartilhar e, no celular, embaixo da foto (só um aparece)', () => {
+  const foto = site.indexOf("abParecidos.botaoDoCard(p, 'foto')"), linha = site.indexOf("abParecidos.botaoDoCard(p, 'linha')");
+  assert.ok(site.indexOf('Clique para ampliar</span>') < foto && foto < site.indexOf('class="catalog-share-link') && site.indexOf('class="catalog-share-link') < linha);
+  assert.match(css, /\n\.abp2-na-foto\{display:none\}/);
+  assert.match(css, /@media \(max-width:639px\)\{\s*\.abp2-na-linha\{display:none\}\s*\.abp2-na-foto\{display:block/);
+  assert.match(js, /return tem \? '<button[^']*catalog-similar-link/, 'sem parecido, sem botão');
+});
+
+test('aberto pelo card, o Voltar volta para a loja; escolher é rápido (o card pergunta por 12 de uma vez)', () => {
+  assert.match(js, /if \(veioDoCard\) document\.getElementById\('closePerfumeImageModal'\)\.click\(\);/);
+  escolher(todos[0], todos);
+  const antes = performance.now();
+  for (const p of todos) escolher(p, todos);
+  const cada = (performance.now() - antes) / todos.length;
+  assert.ok(cada < 8, `${cada.toFixed(1)} ms por perfume`);
+});

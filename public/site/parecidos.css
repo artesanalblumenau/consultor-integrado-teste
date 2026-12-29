@@ -19,8 +19,15 @@
 .abp2-codigo{font-size:.75rem;font-weight:700;color:#e2be78}
 .abp2-familia,.abp2-comum{font-size:.875rem;line-height:1.45;color:#d6d3d1}
 .abp2-comum b{color:#e2be78}
-@media (hover:hover) and (pointer:fine){.abp2-botao:hover{background:#c5a059;color:#111}.abp2-card:hover,.abp2-voltar:hover{border-color:#c5a059}}
+/* Na frente, no card: ao lado do Compartilhar (640 px ou mais) ou embaixo da foto (celular). Só um aparece. */
+.abp2-no-card{position:relative;margin:-2px 0;padding:0 .6rem;border:1px solid rgba(197,160,89,.75);border-radius:999px;color:#e2be78;font-size:.72rem;font-weight:600;line-height:1.05rem;white-space:nowrap}
+.abp2-no-card::after{content:"";position:absolute;inset:-7px -4px}
+.abp2-no-card:focus-visible{outline:2px solid #c5a059;outline-offset:2px}
+.abp2-na-foto{display:none}
+@media (hover:hover) and (pointer:fine){.abp2-botao:hover,.abp2-no-card:hover{background:#c5a059;color:#111}.abp2-card:hover,.abp2-voltar:hover{border-color:#c5a059}}
 @media (max-width:639px){
+  .abp2-na-linha{display:none}
+  .abp2-na-foto{display:block;margin-top:.45rem;padding:.3rem .8rem;font-size:.75rem}
   .abp2-botao{right:1rem;top:.42rem}
   .abp2-tela{padding:.8rem 1rem 1.1rem}
   .abp2-tela h2{font-size:1.15rem;margin-top:.7rem}
