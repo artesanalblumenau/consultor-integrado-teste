@@ -21,19 +21,22 @@ h1{font:700 32px/1.05 Playfair,Georgia,serif}
 main{max-width:1240px;margin:auto;padding:20px 16px 48px;display:grid;gap:24px}
 #ver{display:grid;gap:14px;align-content:start}
 canvas{display:block;width:100%;height:auto;border-radius:8px}
-figure{margin:0}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
+figure{margin:0}
+/* setas do site por cima da prévia (Luciano 29/12): mesmas medidas do site; ficam fora do desenho, então nunca saem na imagem */
+.ns{position:relative}.ns i{position:absolute;pointer-events:none;box-sizing:border-box}.ns .se{top:50%;transform:translateY(-50%);width:4.685%;aspect-ratio:1;border-radius:50%;background:rgba(10,12,16,.55);border:1.5px solid #e5bd67}.ns .se::after{content:'';position:absolute;left:50%;top:50%;width:30%;height:30%;box-sizing:border-box;border-top:2px solid #e5bd67;border-right:2px solid #e5bd67;transform:translate(-65%,-50%) rotate(45deg)}.ns .e{left:1.61%}.ns .di{right:1.61%}.ns .e::after{transform:translate(-35%,-50%) rotate(-135deg)}.ns .bo{left:50%;bottom:3.4%;transform:translateX(-50%);width:7.7%;height:6.3%;border-radius:30px;background:rgba(8,10,14,.42)}.ns.cel .se{width:11.28%}.ns.cel .e{left:2.56%}.ns.cel .di{right:2.56%}#ver.semsetas .ns i{display:none}figcaption{font-size:14px;color:var(--sub);margin-top:6px}
 #pe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;align-items:start}.p2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.p3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
 .b{background:var(--pe);color:#fff;border-color:var(--pe);font-weight:600;width:100%;margin-top:8px}.p2 .b{width:auto;margin:0}
 #aviso{font-weight:500;min-height:1.5em}ol{margin:8px 0 0;padding-left:20px;font-size:15px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#ver{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto}}
 </style>
-<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 26/12, 21h50</p></div></header>
+<header><div><h1>Montador de banners</h1><p>Artesanal Blumenau. Versão de 29/12, 14h50</p></div></header>
 <main>
 <section id="ver" aria-label="Prévia do banner">
- <figure><canvas id="pc" width="2048" height="576" role="img" aria-label="Prévia do banner de computador"></canvas><figcaption>Computador, 2048 x 576</figcaption></figure>
+ <figure><div class="ns"><canvas id="pc" width="2048" height="576" role="img" aria-label="Prévia do banner de computador"></canvas><i class="se e"></i><i class="se di"></i><i class="bo"></i></div><figcaption>Computador, 2048 x 576</figcaption></figure>
+ <label class="ch"><input type="checkbox" id="setas" checked><span>Mostrar as setas do site <small>É só para conferir: elas não saem na imagem.</small></span></label>
  <div class="p2"><button class="b" id="bpc">Baixar o de computador</button><p id="aviso" role="status"></p></div>
  <div id="pe">
- <figure><canvas id="ce" width="1080" height="1200" role="img" aria-label="Prévia do banner de celular"></canvas><figcaption>Site no celular, 1080 x 1200</figcaption><button class="b" id="bce">Baixar o de celular</button></figure>
+ <figure><div class="ns cel"><canvas id="ce" width="1080" height="1200" role="img" aria-label="Prévia do banner de celular"></canvas><i class="se e"></i><i class="se di"></i></div><figcaption>Site no celular, 1080 x 1200</figcaption><button class="b" id="bce">Baixar o de celular</button></figure>
  <figure><canvas id="po" width="1080" height="1350" role="img" aria-label="Prévia do post do Instagram"></canvas><figcaption>Post 4x5, 1080 x 1350</figcaption><button class="b" id="bpo">Baixar o post</button></figure>
  <figure><canvas id="st" width="1080" height="1920" role="img" aria-label="Prévia do Stories"></canvas><figcaption>Stories, 1080 x 1920</figcaption><button class="b" id="bst">Baixar o Stories</button></figure>
  </div>
@@ -363,6 +366,7 @@ let ultimo=0;
 async function pede(d){ultimo=d;const t=pedido(d),c=$('pedido');c.value=t;c.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{c.focus();c.select();try{ok=document.execCommand('copy')}catch{}}avisa('avisoG',ok?'Pedido copiado. Agora cole no GPT.':'Selecione o texto abaixo e copie com Ctrl+C.')}
 $('img').addEventListener('change',async e=>{const c=await le(e.target,1400);if(c){minhaOrig=c;S.tf=100;S.dy=0;tela();usa()}});
 let baixa=null;window.claude?.use?.('downloads').then(d=>baixa=d).catch(()=>{});
+$('setas').addEventListener('change',e=>$('ver').classList.toggle('semsetas',!e.target.checked));
 for(const [b,c,n] of[['bpc','pc','computador'],['bce','ce','celular'],['bpo','po','post'],['bst','st','stories']])$(b).addEventListener('click',()=>{desenha($(c),c);$(c).toBlob(async d=>{const a=$('aviso');if(!baixa){a.textContent='Clique com o botão direito na imagem e escolha "Salvar imagem como".';return}try{await baixa.save({filename:`${slug(S.titulo+' '+S.ouro)}-${n}.png`,data:d});a.textContent=`Pronto: imagem de ${n} salva.`}catch{a.textContent='A imagem não foi salva. Tente de novo ou clique com o botão direito nela e salve.'}},'image/png')});
 
 const limpa=o=>{const r={...PAD};if(o&&typeof o=='object')for(const k in PAD)if(typeof o[k]==typeof PAD[k]||(k=='fundo'&&['auto','cor','cena'].includes(o[k])))r[k]=o[k];if(!FIGS.some(f=>f[0]==r.fig))r.fig='nada';if(!(o?.vs>=2)&&r.arr=='meio')r.arr='canto';if(!(o?.vs>=3))r.baixo='link';r.vs=3;return r};
