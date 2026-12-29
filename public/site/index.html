@@ -1691,7 +1691,7 @@
     document.addEventListener('click',function(event){
       // Consultor: manda origem=consultor; a planilha 5 MAIS VISTOS só conta com a aba CHAVE em ATIVADO (Luciano 14/12).
       var trigger=event.target&&event.target.closest?event.target.closest('[data-image-code]'):null;
-      if(!trigger)return;
+      if(!trigger||trigger.closest('#abVistosPorVoce'))return; // rever pela fileira "Vistos por você" não conta de novo no ranking
       var code=safeCode(trigger.getAttribute('data-image-code'));
       if(!/^[A-Z0-9_-]{2,20}$/.test(code))return;
       var name=String(trigger.getAttribute('data-image-title')||'').trim().slice(0,150);
@@ -1860,6 +1860,9 @@
   setInterval(loadPoll,60000);
 })();
 </script>
+
+  <!-- Vistos por você (Luciano 29/12/2026): public/site/vistos.js -->
+  <section id="abVistosPorVoce" class="ab-top5-section abvs" aria-label="Vistos por você" hidden></section>
 
   <!-- ANALYTICS PRIVADO: visitas gerais e acessos às categorias -->
   <script id="ab-site-analytics">
@@ -4206,6 +4209,7 @@
       }
       function closeImageModal() {
         modal.classList.add('hidden'); modal.classList.remove('flex'); modalImg.src = ''; document.body.style.overflow = ''; document.body.classList.remove('ab-perfume-aberto');
+        if (typeof abVistos !== 'undefined') abVistos.fechou();
         if (typeof abParecidos !== 'undefined') abParecidos.fechou();
       }
       function openFor(trigger) {
@@ -4248,7 +4252,7 @@
         setText('perfumeModalHouse', product ? (product.casaFragrancia || '') : '');
         setText('perfumeModalFamily', product ? (product.familia || '') : '');
         renderModalNotes(product ? (product.notas || '') : 'Não foi possível carregar as notas deste perfume.');
-        modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; document.body.classList.add('ab-perfume-aberto'); if (typeof abParecidos !== 'undefined') abParecidos.abriu(product, trigger); voltarAoComeco(); closeBtn.focus();
+        modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; document.body.classList.add('ab-perfume-aberto'); if (typeof abParecidos !== 'undefined') abParecidos.abriu(product, trigger); if (typeof abVistos !== 'undefined') abVistos.abriu(product); voltarAoComeco(); closeBtn.focus();
       }
       document.addEventListener('click', function (event) {
         const trigger = event.target.closest('.perfume-image-trigger');
@@ -8973,6 +8977,8 @@
 <!-- "Ver parecidos" na janela do perfume (Luciano 29/12/2026) -->
 <link rel="stylesheet" href="/site/parecidos.css?v=2" media="print" onload="this.media='all'">
 <script src="/site/parecidos.js?v=3" defer></script>
+<link rel="stylesheet" href="/site/vistos.css?v=1" media="print" onload="this.media='all'">
+<script src="/site/vistos.js?v=1" defer></script>
 <!--ab-velas:fim-->
 </body>
 </html>
