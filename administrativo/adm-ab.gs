@@ -132,7 +132,7 @@ const DESCRICOES = [
   ['Planilha do catálogo (perfumes)', 'Lista dos perfumes que o site e o consultor mostram (preço, volumes, notas, disponibilidade). Perfume que ainda não chegou: Disponibilidade = "Em breve". Coluna "Imagem" é opcional.'],
   ['Cópias de segurança da PEFUMES', 'Pasta "Copias de seguranca PEFUMES" no seu Google Drive (menu 7). Guarda as 12 mais novas. Para recuperar: abrir a cópia, copiar o que se perdeu e colar na PEFUMES de verdade. Nunca apagar a PEFUMES nem pôr a cópia no lugar dela: o site só lê a original.'],
   ['Manual do site', 'Menu 8 (Baixar o manual): explica cada planilha, o GitHub, os temas, a fidelidade e o que fazer se der problema. O menu sempre pega a versão mais nova.'],
-  ['Enviar imagem para o site', 'Menu 9: foto de perfume, foto de vela, banner (1 a 10 ou de data), imagem do Tema livre ou de tópico extra das Informações, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
+  ['Enviar imagem para o site', 'Menu 9: foto de perfume, foto de vela, banner (1 a 10), imagem do Tema livre ou de tópico extra das Informações, direto do computador, sem abrir o GitHub. O nome e a pasta são automáticos. Cada envio publica no site.'],
   ['Limites e limpeza do GitHub', 'Menu 18: mostra se o GitHub e a Cloudflare estão perto de algum limite (Tranquilo, Atenção, Muita atenção, URGENTE). Menu 19: tira as cópias antigas que não fazem falta; os backups de segurança ficam.'],
   ['Ver e remover imagens', 'Menu 10: mostra todas as fotos de perfume, banners e imagens do Tema livre em miniatura. Procura pelo código ou nome, mostra as que estão sem uso, remove uma por vez e volta uma que foi removida. Foto de perfume que está na PEFUMES não sai.'],
   ['Voltar o site para uma versão boa', 'Menu 11: escolhe um dos seus backups de segurança e põe o site como era naquele dia, sem abrir a Cloudflare. A versão de agora fica guardada e aparece na mesma lista, para desfazer. As planilhas não mudam.'],
@@ -708,6 +708,7 @@ function lerManual_() {
 // põe a foto do perfume no tamanho padrão e deixa leve (.webp),
 // e o servidor (aqui) decide o nome e a pasta. Grava UM arquivo na branch do site, o que publica, igual ao "Add file" do GitHub.
 const SITE_IMAGENS = 'public/site/';
+// O menu 9 não manda mais banner de data (Luciano 29/12: banner temático vai num número de 1 a 10). A lista fica só para o menu 10 dar nome a um antigo.
 const DATAS_BANNER = { carnaval: 'Carnaval', pascoa: 'Páscoa', maes: 'Dia das Mães', namorados: 'Dia dos Namorados', pais: 'Dia dos Pais', oktoberfest: 'Oktoberfest', halloween: 'Halloween', blackfriday: 'Black Friday', natal: 'Natal', anonovo: 'Ano Novo', livre: 'Tema livre' };
 const PECAS_TEMA_LIVRE = { fundo: 'Foto do computador', 'fundo-mobile': 'Foto do celular', enfeite: 'Enfeite', rodape: 'Figura do rodapé' };
 // Banner 1 a 10 (Luciano 25/12): a imagem nunca apaga o banner de sempre; os dias são da aba Banners. O número vai por extenso no nome do arquivo (src/domain/bannerNames.ts explica por quê).
@@ -718,7 +719,7 @@ const PASTAS_PERFUME = ['masculinos', 'femininos', 'unissex'];
 
 function enviarImagem() {
   const tela = HtmlService.createHtmlOutput(TELA_ENVIAR
-    .replace('/*DATAS*/', JSON.stringify(DATAS_BANNER)).replace('/*PECAS*/', JSON.stringify(PECAS_TEMA_LIVRE)))
+    .replace('/*PECAS*/', JSON.stringify(PECAS_TEMA_LIVRE)))
     .setWidth(580).setHeight(760);
   SpreadsheetApp.getUi().showModalDialog(tela, 'Enviar imagem para o site');
 }
@@ -811,11 +812,6 @@ function destinoDaImagem_(p) {
     if (!(n >= 1 && n <= 10 && n === Math.floor(n))) throw new Error('Escolha o número do banner, de 1 a 10.');
     return { caminho: SITE_IMAGENS + 'banners/temporario-' + LUGARES_TEMPORARIOS[n - 1] + sufixo, titulo: 'Banner ' + n + onde,
       avisos: ['Quem decide os dias é a linha ' + n + ' da aba Banners (MENSAGENS DO SITE). Sem data lá, ele entra no site em alguns minutos.'], ver: SITE + '/?banners=previa' };
-  }
-  if (tipo === 'data') {
-    if (!Object.prototype.hasOwnProperty.call(DATAS_BANNER, p.data)) throw new Error('Escolha a data do banner.');
-    return { caminho: SITE_IMAGENS + 'banners/' + p.data + sufixo, titulo: 'Banner de ' + DATAS_BANNER[p.data] + onde,
-      avisos: ['Só aparece para o cliente entre o Início e o Fim dessa data na aba Temas.'], ver: SITE + '/?tema=' + p.data };
   }
   if (tipo === 'livre') {
     if (!Object.prototype.hasOwnProperty.call(PECAS_TEMA_LIVRE, p.peca)) throw new Error('Escolha a imagem do Tema livre.');
@@ -980,10 +976,9 @@ button{font-size:15px;padding:9px 18px;border-radius:5px;border:0;background:#5b
 button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 </style></head><body>
 <label for="tipo">1. O que você vai enviar?</label>
-<select id="tipo"><option value="perfume">Foto de perfume</option><option value="vela">Foto de vela</option><option value="banner">Banner (1 a 10)</option><option value="data">Banner de data (Natal, Páscoa...)</option><option value="livre">Imagem do Tema livre</option><option value="topico">Imagem de tópico extra (Informações)</option></select>
+<select id="tipo"><option value="perfume">Foto de perfume</option><option value="vela">Foto de vela</option><option value="banner">Banner (1 a 10)</option><option value="livre">Imagem do Tema livre</option><option value="topico">Imagem de tópico extra (Informações)</option></select>
 <div id="cPerfume"><label for="codigo" id="tCodigo">2. Código ou nome do perfume</label><input type="text" id="codigo" placeholder="Ex.: ABF110 ou Good Girl" autocomplete="off"><div id="achados" hidden></div><div id="quem" role="status" hidden><b id="quemNome"></b><span id="quemResto"></span></div></div>
 <div id="cBanner" hidden><label for="numero">2. Número do banner</label><select id="numero"></select></div>
-<div id="cData" hidden><label for="data">2. Qual data?</label><select id="data"></select></div>
 <div id="cLivre" hidden><label for="peca">2. Qual imagem?</label><select id="peca"></select></div>
 <div id="cTopico" hidden><label for="topico">2. Qual tópico extra?</label><select id="topico"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
 <div id="cTela" hidden><label for="tela">Para qual tela?</label><select id="tela"><option value="">Computador (2048 x 576)</option><option value="1">Celular (1080 x 1200)</option></select></div>
@@ -997,14 +992,14 @@ button:disabled{background:#bbb;cursor:default}[hidden]{display:none!important}
 <label id="cApagar" class="aviso" hidden><input type="checkbox" id="apagar"> <span id="tApagar"></span></label>
 <div id="botoes"><button id="enviar" hidden>Enviar para o site</button> <button id="cancelar" class="claro" hidden>Cancelar esta imagem</button> <button id="outra" hidden>Enviar outra imagem</button></div>
 <script>
-var DATAS=/*DATAS*/,PECAS=/*PECAS*/;
+var PECAS=/*PECAS*/;
 var $=function(i){return document.getElementById(i)},pronto=null,vez=0,mostrar=null;
 function encher(id,obj){Object.keys(obj).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=obj[k];$(id).appendChild(o)})}
-encher('data',DATAS);encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
+encher('peca',PECAS);for(var n=1;n<=10;n++){var o=document.createElement('option');o.value=n;o.textContent=n;$('numero').appendChild(o)}
 function recado(classe,textos){$('recado').textContent='';[].concat(textos).forEach(function(t){var d=document.createElement('div');d.className=classe;d.textContent=t;$('recado').appendChild(d)})}
 function limpar(){vez++;pronto=null;$('fotos').hidden=true;$('card').hidden=true;$('enviar').hidden=true;$('outra').hidden=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('cCorte').hidden=true;$('fundo').value='normal';$('cApagar').hidden=true;$('apagar').checked=false;$('conferir').hidden=false;$('conferir').disabled=false;$('recado').textContent=''}
-function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume'&&t!=='vela';$('tCodigo').textContent='2. Código ou nome '+(t==='vela'?'da vela':'do perfume');$('codigo').placeholder=t==='vela'?'Ex.: ABV008 ou Alecrim':'Ex.: ABF110 ou Good Girl';$('cBanner').hidden=t!=='banner';$('cData').hidden=t!=='data';$('cLivre').hidden=t!=='livre';$('cTopico').hidden=t!=='topico';$('cTela').hidden=t!=='banner'&&t!=='data'}
-['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
+function campos(){var t=$('tipo').value;$('cPerfume').hidden=t!=='perfume'&&t!=='vela';$('tCodigo').textContent='2. Código ou nome '+(t==='vela'?'da vela':'do perfume');$('codigo').placeholder=t==='vela'?'Ex.: ABV008 ou Alecrim':'Ex.: ABF110 ou Good Girl';$('cBanner').hidden=t!=='banner';$('cLivre').hidden=t!=='livre';$('cTopico').hidden=t!=='topico';$('cTela').hidden=t!=='banner'}
+['tipo','codigo','numero','peca','topico','tela','arquivo'].forEach(function(i){$(i).addEventListener(i==='codigo'?'input':'change',function(){limpar();campos()})});
 // O mesmo para as velas. falhou = nao deu para ler a planilha VELAS.
 function quemEhVela(digitado,nomes,falhou){
   var c=String(digitado||'').toUpperCase().replace(/[ ]+/g,'');if(!c)return null;
@@ -1073,7 +1068,7 @@ function mostrarQuem(){
 }
 $('tipo').addEventListener('change',mostrarQuem);$('codigo').addEventListener('input',mostrarQuem);
 google.script.run.withFailureHandler(function(){quemE=function(d){return d?{classe:'aviso',nome:'',resto:'Não consegui ler os nomes agora. Use o código; o nome aparece quando você clicar em Conferir.'}:null};mostrarQuem()}).withSuccessHandler(function(n){LISTAS.perfume=n;mostrarQuem()}).nomesDosPerfumes();
-function pedido(){return{tipo:$('tipo').value,codigo:ESCOLHIDO,numero:$('numero').value,data:$('data').value,peca:$('peca').value,topico:$('topico').value,celular:!!$('tela').value}}
+function pedido(){return{tipo:$('tipo').value,codigo:ESCOLHIDO,numero:$('numero').value,peca:$('peca').value,topico:$('topico').value,celular:!!$('tela').value}}
 function medida(p){
   if(p.tipo==='perfume')return{l:1000,a:1000,transparente:true};
   if(p.tipo==='vela')return{l:1200,a:900};
@@ -1238,8 +1233,8 @@ $('conferir').addEventListener('click',function(){
 });
 $('enviar').addEventListener('click',function(){
   if(!pronto)return;var env=pronto;pronto=null;env.pedido.apagarAntigo=!$('cApagar').hidden&&$('apagar').checked;$('cApagar').hidden=true;$('enviar').disabled=true;$('cancelar').hidden=true;$('cFundo').hidden=true;$('cCorte').hidden=true;$('card').hidden=true;recado('aviso','Enviando... Não feche esta janela.');
-  ['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=true});
-  var soltar=function(){['tipo','codigo','numero','data','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
+  ['tipo','codigo','numero','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=true});
+  var soltar=function(){['tipo','codigo','numero','peca','topico','tela','arquivo'].forEach(function(i){$(i).disabled=false})};
   google.script.run.withFailureHandler(function(e){soltar();$('enviar').hidden=true;$('conferir').hidden=false;falhou(e)}).withSuccessHandler(function(d){
     soltar();recado('ok',d.titulo+': enviada! Em alguns minutos está no site.'+(d.apagou?' O banner antigo saiu. Para voltar com ele: menu 10, Removidas.':''));
     var a=document.createElement('a');a.href=d.ver;a.textContent='Abrir o site para conferir (espere uns 5 minutos)';$('recado').lastChild.appendChild(document.createElement('br'));$('recado').lastChild.appendChild(a);
@@ -2553,8 +2548,6 @@ const ONDE_FICA = [
   ['Banners', 'Mudar quantos segundos cada banner fica na tela', 'MENSAGENS DO SITE', 'Aba Banners: H1 vale para todos; coluna Segundos, só para aquele'],
   ['Banners', 'Mudar a ordem dos banners', 'MENSAGENS DO SITE', 'Aba Banners, coluna Posição'],
   ['Banners', 'Trocar um banner de vez e apagar o antigo', AQUI, 'Menu 9, Banner: caixinha "Apagar o banner antigo"'],
-  ['Banners', 'Pôr o banner de uma data (Natal, Ano Novo, Páscoa...). Passa depois dos normais: com 5 normais, é o 6º', AQUI, 'Menu 9, Banner de data'],
-  ['Banners', 'Mudar os dias em que o banner de data aparece', 'MENSAGENS DO SITE', 'Aba Temas, colunas Início e Fim'],
   ['Banners', 'Ver os banners que tenho, ou tirar um', AQUI, 'Menu 10, filtro banners'],
   ['Carrinhos', 'Ver os carrinhos montados, com CEP e frete', '5 MAIS VISTOS', 'Aba CARRINHOS'],
   ['Consultor (chat)', 'Ligar ou desligar o chat', 'MENSAGENS DO SITE', 'Primeira aba, linha Consultor'],

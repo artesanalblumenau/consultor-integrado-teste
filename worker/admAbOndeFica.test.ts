@@ -53,11 +53,12 @@ test('usar de novo refaz a aba sem mudar de lugar; planilha não achada fica sem
   assert.match(g.avisos[0], /Sem link: Enquete\. Cole o link dela na aba Início/);
 });
 
-test('banners: normais, de data (o 6º), os dias e ver ou tirar', () => {
+test('banners: só os de 1 a 10 (Luciano 29/12), os dias e ver ou tirar', () => {
   const b = planilha().linhas.filter((l) => l[0] === 'Banners').map((l) => l.join(' | '));
-  assert.equal(b.length, 8); // 26/12: mais 1, a ordem (coluna Posição)
+  assert.equal(b.length, 6); // 26/12: mais 1, a ordem (coluna Posição); 29/12: menos 2, o banner de data saiu
   // // 25/12: mais 1, a aba Banners (Início e Fim); 26/12: mais 2, os segundos e apagar o antigo
-  assert.match(b.join('\n'), /números 1 a 10.*Menu 9[^]*é o 6º.*Menu 9[^]*MENSAGENS DO SITE \| Aba Temas, colunas Início e Fim[^]*Menu 10/);
+  assert.match(b.join('\n'), /números 1 a 10.*Menu 9[^]*Início e o Fim[^]*MENSAGENS DO SITE \| Aba Banners[^]*Menu 10/);
+  assert.doesNotMatch(b.join('\n'), /banner de data|banner de uma data/i);
 });
 
 test('o mapa não esquece nada: todo menu numerado, toda aba e toda planilha; assuntos em ordem', () => {

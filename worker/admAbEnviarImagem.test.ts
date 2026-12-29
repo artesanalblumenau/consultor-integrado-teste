@@ -124,7 +124,9 @@ test('banners e Tema livre: nomes iguais aos que o site e o ajudante conhecem', 
     const arquivo = ctx.prepararEnvio({ tipo: 'banner', numero: String(n), celular }).arquivo;
     assert.deepEqual([bannerTargetName(arquivo)?.slot, bannerTargetName(arquivo)?.mobile, bannerTargetName(arquivo)?.target], [n, celular, arquivo]);
   }
-  for (const data of Object.keys(BANNER_DATAS)) assert.equal(ctx.prepararEnvio({ tipo: 'data', data, celular: true }).arquivo, `${data}-mobile.webp`);
+  // Luciano 29/12: "não faz mais sentido estar ali": banner temático vai num número de 1 a 10, com datas. Pedido antigo é recusado.
+  for (const data of Object.keys(BANNER_DATAS)) assert.throws(() => ctx.prepararEnvio({ tipo: 'data', data, celular: true }));
+  assert.doesNotMatch(gs.slice(gs.indexOf('const TELA_ENVIAR'), gs.indexOf('// ---------------------------------------------------------------- 10.')), /Banner de data|cData|\$\('data'\)|'data'|DATAS/);
   for (const peca of Object.keys(PECAS_LIVRE)) assert.equal(pecaLivre(ctx.prepararEnvio({ tipo: 'livre', peca }).arquivo), peca);
   assert.deepEqual(vm.runInContext('Object.keys(DATAS_BANNER).sort().join()', ctx), Object.keys(BANNER_DATAS).sort().join());
   for (const s of [BANNER_STANDARD.desktop, BANNER_STANDARD.mobile]) assert.ok(gs.includes(`${s.width} x ${s.height}`));

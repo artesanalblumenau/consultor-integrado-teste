@@ -81,6 +81,7 @@ function adm(nomes: string[], recusa = false) {
       if (c === '/git/commits') return { sha: 'c' };
       if (m === 'PATCH') { if (recusa) throw new Error('recusou'); assert.equal(d.force, false); for (const x of pendente) if (x.sha === null) arq.delete(x.path); else if (x.content) reg = x.content; else arq.set(x.path, x.sha); return {}; }
       if (m === 'PUT') { arq.set(c.replace('/contents/', ''), 'put'); return {}; }
+      if (m === 'GET' && c.startsWith('/contents/public/site/imagens/temas/livre')) return [];
       throw new Error('inesperado ' + m + ' ' + c);
     },
   };
@@ -125,10 +126,13 @@ test('não confunde o 1 com o 10, não apaga o último antigo do site e, se o Gi
   assert.deepEqual(g.tem(), [...CINCO].sort());
 });
 
-test('foto de perfume e banner de data nunca apagam nada, mesmo com o pedido errado', () => {
+test('imagem que não é banner de 1 a 10 nunca apaga nada, mesmo com o pedido errado', () => {
   const g = adm(CINCO);
-  g.ctx.gravarEnvio({ tipo: 'data', data: 'pascoa', numero: '3', apagarAntigo: true }, WEBP, '');
-  assert.deepEqual(g.tem(), [...CINCO, 'pascoa.webp'].sort());
+  g.ctx.gravarEnvio({ tipo: 'livre', peca: 'fundo', numero: '3', apagarAntigo: true }, WEBP, '');
+  assert.ok(CINCO.every((x) => g.tem().includes(x)));
+  const antes = g.tem();
+  assert.throws(() => g.ctx.gravarEnvio({ tipo: 'data', data: 'pascoa', numero: '3', apagarAntigo: true }, WEBP, ''));   // opção tirada em 29/12
+  assert.deepEqual(g.tem(), antes);
 });
 
 test('janelinha: a caixinha vem escondida e desmarcada, e volta a ficar assim a cada imagem', () => {
