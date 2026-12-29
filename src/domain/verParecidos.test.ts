@@ -47,6 +47,18 @@ test('o mais parecido vem primeiro; em falta e sem nota em comum ficam fora', ()
   assert.ok(r[0].emComum.includes('Baunilha'), 'mostra o nome que os dois têm');
 });
 
+test('duas escritas da mesma nota ("Jasmim" e "Jasmim Sambac") contam como uma só: sozinhas não fazem um parecido', () => {
+  const base = f('ABF001', 'Topo: Jasmim e Pera.');
+  assert.equal(escolher(base, [base, f('ABF002', 'Topo: Jasmim, Jasmim Sambac e Couro.')]).length, 0);
+});
+
+test('a resposta fica guardada (o card pergunta duas vezes) e não se mistura com a de outra lista', () => {
+  const lista = [...todos];
+  assert.equal(escolher(lista[0], lista), escolher(lista[0], lista));
+  assert.equal(escolher(lista[0], [lista[0]]).length, 0);
+  assert.ok(escolher(lista[0], lista).length > 0);
+});
+
 test('"Pimenta Rosa" não conta como rosa', () => {
   const base = f('ABF001', 'Topo: Rosa e Pera.');
   assert.equal(escolher(base, [base, f('ABF002', 'Topo: Pimenta Rosa e Pera.')]).length, 0);
@@ -83,9 +95,9 @@ test('o card tem o "Ver parecidos" na frente: ao lado do Compartilhar e, no celu
 
 test('aberto pelo card, o Voltar volta para a loja; escolher é rápido (o card pergunta por 12 de uma vez)', () => {
   assert.match(js, /if \(veioDoCard\) document\.getElementById\('closePerfumeImageModal'\)\.click\(\);/);
-  escolher(todos[0], todos);
+  const lista = [...todos]; // lista nova: nenhuma resposta guardada, a conta é feita de verdade
   const antes = performance.now();
-  for (const p of todos) escolher(p, todos);
+  for (const p of lista) escolher(p, lista);
   const cada = (performance.now() - antes) / todos.length;
   assert.ok(cada < 8, `${cada.toFixed(1)} ms por perfume`);
 });

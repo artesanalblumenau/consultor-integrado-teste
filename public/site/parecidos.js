@@ -30,30 +30,52 @@
   function podeMostrar(p) { return !!(p && p.codigo && !p.emFalta && !p.emBreve && !p.emTestes && !p.emProducao && (p.tem60ml || p.tem100ml)); }
   // Feminino: femininos e unissex; masculino: masculinos e unissex; unissex: só unissex. Nunca o gênero oposto.
   function generoCombina(deste, outro) { var a = limpo(deste), b = limpo(outro); return a === b || (b === 'unissex' && a !== 'unissex'); }
-  // Contas que valem para a lista inteira: feitas uma vez por lista.
+  // Contas que valem para a lista inteira: feitas uma vez por lista. Os cards perguntam por vários perfumes de uma vez, e a
+  // resposta de cada um fica guardada (celular simples não pode engasgar).
   var pronta = null;
   function prepararLista(todos) {
     if (pronta && pronta.todos === todos && pronta.quantos === todos.length) return pronta;
-    var quantasVezes = {}, notas = new Map(), pesos = {};
-    todos.forEach(function (p) { var n = notasDe(p); notas.set(p, n); n.forEach(function (x) { var c = limpo(x); quantasVezes[c] = (quantasVezes[c] || 0) + 1; }); });
+    var quantasVezes = {}, fichas = new Map(), pesos = {}, irmas = {}, todasAsNotas = {};
+    todos.forEach(function (p) { notasDe(p).forEach(function (x) { var c = limpo(x); quantasVezes[c] = (quantasVezes[c] || 0) + 1; todasAsNotas[x] = true; }); });
     // Nota rara em comum vale mais do que nota que quase todos têm (almíscar, baunilha).
     var peso = function (x) { return pesos[x] || (pesos[x] = Math.log(1 + todos.length / (quantasVezes[limpo(x)] || 1))); };
-    return (pronta = { todos: todos, quantos: todos.length, notas: notas, peso: peso });
+    var soma = function (l) { return l.reduce(function (s, x) { return s + peso(x); }, 0); };
+    var ficha = function (p) {
+      var f = fichas.get(p);
+      if (!f) { var n = notasDe(p); fichas.set(p, f = { notas: n, soma: soma(n), familia: limpo(p.familia).split(' '), nome: limpo(p.inspiracao), pode: podeMostrar(p) }); }
+      return f;
+    };
+    // Todas as notas da planilha que contam como a mesma nota x (cedro: "Cedro", "Cedro da Virgínia"...).
+    var mesmas = function (x) { return irmas[x] || (irmas[x] = Object.keys(todasAsNotas).filter(function (y) { return mesmaNota(x, y); })); };
+    return (pronta = { todos: todos, quantos: todos.length, peso: peso, soma: soma, ficha: ficha, mesmas: mesmas, respostas: new Map() });
   }
   function escolher(perfume, todos) {
     if (!perfume) return [];
-    var lista = prepararLista(todos), notas = lista.notas, peso = lista.peso;
-    var soma = function (l) { return l.reduce(function (s, x) { return s + peso(x); }, 0); };
-    var minhas = notas.get(perfume) || notasDe(perfume), familia = limpo(perfume.familia).split(' ');
-    return todos.filter(function (p) {
-      return p !== perfume && p.codigo !== perfume.codigo && podeMostrar(p) && generoCombina(perfume.genero, p.genero) && limpo(p.inspiracao) !== limpo(perfume.inspiracao);
+    var lista = prepararLista(todos);
+    if (!lista.respostas.has(perfume)) lista.respostas.set(perfume, calcular(perfume, lista));
+    return lista.respostas.get(perfume);
+  }
+  function calcular(perfume, lista) {
+    var peso = lista.peso, soma = lista.soma, eu = lista.ficha(perfume), minhas = eu.notas, familia = eu.familia, tenho = {};
+    minhas.forEach(function (x) { lista.mesmas(x).forEach(function (y) { tenho[y] = true; }); });
+    var ordem = lista.todos.filter(function (p) {
+      var f = lista.ficha(p);
+      return f.pode && p !== perfume && p.codigo !== perfume.codigo && f.nome !== eu.nome && generoCombina(perfume.genero, p.genero);
     }).map(function (p) {
-      var dele = notas.get(p), comum = dele.filter(function (x) { return minhas.some(function (y) { return mesmaNota(x, y); }); }), f = limpo(p.familia).split(' ');
-      var palavras = f.filter(function (x) { return familia.indexOf(x) >= 0; }).length;
-      var pontos = soma(comum) / (Math.max(soma(minhas) + soma(dele) - soma(comum), soma(dele)) || 1) + 0.25 * palavras / ((familia.length + f.length - palavras) || 1);
-      return { perfume: p, emComum: nomesEmComum(comum.sort(function (a, b) { return peso(b) - peso(a); }), minhas), pontos: pontos };
-    }).filter(function (r) { return r.emComum.length >= MINIMO_EM_COMUM && r.pontos >= MINIMO_DE_PONTOS; })
-      .sort(function (a, b) { return b.pontos - a.pontos || String(a.perfume.codigo).localeCompare(String(b.perfume.codigo)); }).slice(0, QUANTOS);
+      var ele = lista.ficha(p), comum = ele.notas.filter(function (x) { return tenho[x]; });
+      if (comum.length < MINIMO_EM_COMUM) return null;
+      var emComum = soma(comum), palavras = ele.familia.filter(function (x) { return familia.indexOf(x) >= 0; }).length;
+      var pontos = emComum / (Math.max(eu.soma + ele.soma - emComum, ele.soma) || 1) + 0.25 * palavras / ((familia.length + ele.familia.length - palavras) || 1);
+      return { perfume: p, comum: comum, pontos: pontos };
+    }).filter(function (r) { return r && r.pontos >= MINIMO_DE_PONTOS; })
+      .sort(function (a, b) { return b.pontos - a.pontos || String(a.perfume.codigo).localeCompare(String(b.perfume.codigo)); });
+    // Os melhores primeiro. "Jasmim" e "Jasmim Sambac" contam como UMA nota em comum: com menos de 2, não é parecido.
+    var escolhidos = [];
+    for (var i = 0; i < ordem.length && escolhidos.length < QUANTOS; i++) {
+      var nomes = nomesEmComum(ordem[i].comum.sort(function (a, b) { return peso(b) - peso(a); }), minhas);
+      if (nomes.length >= MINIMO_EM_COMUM) escolhidos.push({ perfume: ordem[i].perfume, pontos: ordem[i].pontos, emComum: nomes });
+    }
+    return escolhidos;
   }
   if (typeof document === 'undefined') { raiz.abParecidosRegras = { escolher: escolher, notasDe: notasDe }; return; }
 
