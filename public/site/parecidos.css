@@ -1,0 +1,33 @@
+/* "Ver parecidos" na janela do perfume (Luciano 29/12/2026). O botão usa a linha do título "Notas olfativas": não aumenta a janela. */
+.abp2-lugar{position:relative}
+.abp2-botao{position:absolute;right:0;top:.78rem;padding:.3rem .75rem;border:1px solid #c5a059;border-radius:999px;background:transparent;color:#e2be78;font-size:.8rem;font-weight:700;line-height:1.2;white-space:nowrap}
+.abp2-botao[hidden]{display:none}
+.abp2-botao::after{content:"";position:absolute;inset:-8px -6px}
+.abp2-botao:focus-visible,.abp2-voltar:focus-visible,.abp2-card:focus-visible{outline:2px solid #c5a059;outline-offset:2px}
+.abp2-tela{padding:1.5rem 1.75rem 1.75rem;color:#f5f5f4}
+.abp2-tela[hidden]{display:none}
+.abp2-voltar{min-height:44px;padding:0 1rem 0 .75rem;border:1px solid #2a3241;border-radius:.6rem;color:#e2be78;font-weight:700;font-size:.95rem}
+.abp2-tela h2{margin-top:.9rem;font-family:Cinzel,serif;font-size:1.35rem;font-weight:700;line-height:1.25;color:#fff}
+.abp2-tela h2 span{color:#e2be78}
+.abp2-explica{margin-top:.45rem;max-width:46rem;color:#d6d3d1;font-size:.95rem;line-height:1.5}
+.abp2-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1.1rem}
+.abp2-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #2a3241;border-radius:1rem;background:rgba(10,13,18,.55);text-align:left;transition:border-color .2s}
+.abp2-foto{display:flex;align-items:center;justify-content:center;height:min(34vh,270px);padding:1rem;background:rgba(0,0,0,.25)}
+.abp2-foto img{max-width:100%;height:100%;object-fit:contain}
+.abp2-texto{display:flex;flex-direction:column;gap:.25rem;padding:.85rem 1rem 1rem}
+.abp2-texto strong{font-family:Cinzel,serif;font-size:1.05rem;line-height:1.25;color:#fff;overflow-wrap:anywhere}
+.abp2-codigo{font-size:.75rem;font-weight:700;color:#e2be78}
+.abp2-familia,.abp2-comum{font-size:.875rem;line-height:1.45;color:#d6d3d1}
+.abp2-comum b{color:#e2be78}
+@media (hover:hover) and (pointer:fine){.abp2-botao:hover{background:#c5a059;color:#111}.abp2-card:hover,.abp2-voltar:hover{border-color:#c5a059}}
+@media (max-width:639px){
+  .abp2-botao{right:1rem;top:.42rem}
+  .abp2-tela{padding:.8rem 1rem 1.1rem}
+  .abp2-tela h2{font-size:1.15rem;margin-top:.7rem}
+  .abp2-explica{font-size:.875rem;margin-top:.35rem}
+  .abp2-lista{grid-template-columns:minmax(0,1fr);gap:.7rem;margin-top:.8rem}
+  .abp2-card{flex-direction:row}
+  .abp2-foto{flex:0 0 96px;height:auto;min-height:128px;padding:.5rem}
+  .abp2-foto img{height:112px}
+  .abp2-texto{flex:1;min-width:0;justify-content:center;padding:.65rem .8rem}
+}

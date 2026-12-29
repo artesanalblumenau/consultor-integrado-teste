@@ -4204,6 +4204,7 @@
       }
       function closeImageModal() {
         modal.classList.add('hidden'); modal.classList.remove('flex'); modalImg.src = ''; document.body.style.overflow = ''; document.body.classList.remove('ab-perfume-aberto');
+        if (typeof abParecidos !== 'undefined') abParecidos.fechou();
       }
       function openFor(trigger) {
         const code = (trigger.dataset.imageCode || '').trim().toUpperCase();
@@ -4245,7 +4246,7 @@
         setText('perfumeModalHouse', product ? (product.casaFragrancia || '') : '');
         setText('perfumeModalFamily', product ? (product.familia || '') : '');
         renderModalNotes(product ? (product.notas || '') : 'Não foi possível carregar as notas deste perfume.');
-        modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; document.body.classList.add('ab-perfume-aberto'); voltarAoComeco(); closeBtn.focus();
+        modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden'; document.body.classList.add('ab-perfume-aberto'); if (typeof abParecidos !== 'undefined') abParecidos.abriu(product, trigger); voltarAoComeco(); closeBtn.focus();
       }
       document.addEventListener('click', function (event) {
         const trigger = event.target.closest('.perfume-image-trigger');
@@ -8967,6 +8968,9 @@
 <style>body:not(.ab-velas-on) [data-velas-menu]{display:none!important}</style>
 <link rel="stylesheet" href="/site/velas.css?v=4" media="print" onload="this.media='all'">
 <script src="/site/velas.js?v=3" defer></script>
+<!-- "Ver parecidos" na janela do perfume (Luciano 29/12/2026) -->
+<link rel="stylesheet" href="/site/parecidos.css?v=1" media="print" onload="this.media='all'">
+<script src="/site/parecidos.js?v=1" defer></script>
 <!--ab-velas:fim-->
 </body>
 </html>
