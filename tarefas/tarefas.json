@@ -1015,8 +1015,8 @@
    "tarefa": "Peso da caixa no frete: pesar a caixa pequena vazia, com o plástico bolha, e mandar o peso ao Claude, que passa os 4 valores da planilha (caixa e velas de 90, 140 e 180 g)",
    "quem": "Luciano e Claude",
    "quando": "29/12, antes de ligar o menu das velas",
-   "situacao": "falta",
-   "data": ""
+   "situacao": "feito",
+   "data": "29/12/2026"
   }
  ]
 }
