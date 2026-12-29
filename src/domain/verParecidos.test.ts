@@ -60,6 +60,8 @@ test('a janela não cresce: o botão fica solto na linha das notas e a lista nas
 
 test('explica que são parecidos, não iguais, e tem o Voltar', () => {
   assert.match(js, /São parecidos, não iguais/);
+  assert.match(js, /família olfativa e pelas notas em comum/);
+  assert.match(js, /talvez goste destes também/);
   assert.match(js, /‹ Voltar/);
 });
 

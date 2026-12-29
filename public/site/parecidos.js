@@ -76,7 +76,7 @@
     if (!atual || !achados.length) return;
     tela.innerHTML = '<button type="button" class="abp2-voltar" data-parecidos-voltar>‹ Voltar</button>' +
       '<h2>Parecidos com <span>' + seguro(atual.inspiracao) + '</span></h2>' +
-      '<p class="abp2-explica">Escolhidos pela família e pelas notas do perfume que você está vendo. São parecidos, não iguais: cada um tem o seu próprio cheiro.</p>' +
+      '<p class="abp2-explica">Escolhidos pela família olfativa e pelas notas em comum com o perfume que você está vendo. Se você gosta dele, talvez goste destes também. São parecidos, não iguais: cada um tem o seu próprio cheiro.</p>' +
       '<div class="abp2-lista">' + achados.map(cartao).join('') + '</div>';
     partes.hidden = true; partes.style.display = 'none'; tela.hidden = false; painel.classList.add('abp2-aberta'); painel.scrollTop = 0;
     tela.querySelector('[data-parecidos-voltar]').focus({ preventScroll: true });
