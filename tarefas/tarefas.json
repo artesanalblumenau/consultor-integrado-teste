@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "28/12/2026 18h20",
+ "atualizado": "28/12/2026 21h47",
  "tarefas": [
   {
    "n": 135,
@@ -1007,8 +1007,8 @@
    "tarefa": "Passar o endereço www.artesanalblumenau.com.br da Loja Integrada para o catálogo (Registro.br + Cloudflare) e depois cancelar a Loja Integrada",
    "quem": "Claude e Luciano",
    "quando": "Endereço pronto e no ar em 28/12. Falta só o Luciano cancelar a Loja Integrada quando quiser",
-   "situacao": "esperando",
-   "data": ""
+   "situacao": "feito",
+   "data": "28/12/2026"
   },
   {
    "n": 164,
