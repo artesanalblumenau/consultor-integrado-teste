@@ -64,6 +64,7 @@ function vigiar() {
     enviarEmail_(resultado);
   }
   resultado.ias.avisos.forEach(function (a) { enviarEmailDaIa_(a); });
+  if (resultado.avisoDoDominio) enviarEmailDaIa_(resultado.avisoDoDominio);
   console.log(JSON.stringify(resultado));
 }
 
@@ -74,13 +75,14 @@ function testarAgora() {
   console.log(JSON.stringify(resultado));
 }
 
-/** Para ver como chegam os avisos: manda dois e-mails de EXEMPLO, o da chave do frete e o da IA. Não quer dizer que estejam vencendo. */
+/** Para ver como chegam os avisos: manda três e-mails de EXEMPLO: chave do frete, IA e domínio (Registro.br). Não quer dizer que estejam vencendo. */
 function verExemploDoAviso() {
   const resultado = conferirConsultor_();
   resultado.problemas = [];
   resultado.avisos = [avisoDaChave_({ data: '18/12/2027', faltam: 35 })];
   enviarEmail_(resultado, 'EXEMPLO: ');
   enviarEmailDaIa_(avisoDaIa_({ nome: 'gemini-3.1-flash-lite', papel: 'principal', data: '07/05/2027', faltam: 35 }), 'EXEMPLO: ');
+  enviarEmailDaIa_(avisoDoDominio_({ data: '04/08/2027', faltam: 35 }), 'EXEMPLO: ');
 }
 
 function conferirConsultor_() {
@@ -110,6 +112,7 @@ function conferirConsultor_() {
     problemas: avaliacao.problemas,
     avisos: avaliacao.avisos,
     ias: r.ias,
+    avisoDoDominio: avisoDoDominio_(r.dominio),
     detalhes: {
       planilhasCertas: r.planilhas.filter(function (p) { return p.ok; }).length + ' de ' + r.planilhas.length,
       freteLigado: r.frete.body && r.frete.body.ativo === true ? 'sim' : 'NÃO',
@@ -147,9 +150,6 @@ function avaliar_(r, desligado) {
   const c = r.chave;
   if (c && c.faltam < 0) problemas.push('A chave do frete (Melhor Envio) VENCEU em ' + c.data + '. Gere uma nova e troque na Cloudflare; o passo a passo está no manual, "Trocar a chave do frete".');
   else if (c && (c.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(c.faltam) >= 0)) avisos.push(avisoDaChave_(c));
-  const dom = r.dominio;
-  if (dom && dom.faltam < 0) problemas.push('O DOMÍNIO ' + DOMINIO + ' VENCEU em ' + dom.data + ' (data do Registro.br). Pague no Registro.br o quanto antes para não perder o endereço. Se o www parar, mande ' + SITE_RESERVA + ' para os clientes. Se já pagou, espere a data mudar lá.');
-  else if (dom && (dom.faltam <= 3 || AVISAR_CHAVE_FALTANDO.indexOf(dom.faltam) >= 0)) avisos.push(avisoDoDominio_(dom));
   if (r.publicacao && r.publicacao.parada) problemas.push('O SITE PAROU DE ATUALIZAR: a última mudança (' + r.publicacao.quando + ') está no GitHub e não entrou no site. O site continua funcionando com a versão de antes, mas foto e mudança nova não aparecem. A Cloudflare pode ter perdido a ligação com o GitHub; o passo a passo está no manual, parte 11, "O site parou de atualizar".');
   if (desligado) {
     avisos.push('O consultor está DESLIGADO (pela planilha MENSAGENS DO SITE ou pela Cloudflare). Se não foi você, confira.');
@@ -171,8 +171,15 @@ function avaliar_(r, desligado) {
   return { problemas: problemas, avisos: avisos };
 }
 
+/** O e-mail do domínio, separado dos outros. null = hoje não tem nada para avisar. */
 function avisoDoDominio_(d) {
-  return 'O domínio ' + DOMINIO + ' precisa ser pago no Registro.br até ' + d.data + (d.faltam ? ', faltam ' + d.faltam + ' dia(s)' : ', é HOJE') + '. Se já pagou, não precisa fazer nada: quando o Registro.br mudar a data, este aviso para sozinho.';
+  if (!d.data) return null;
+  const pagou = ' Se já pagou, não precisa fazer nada: quando o Registro.br mudar a data, este aviso para sozinho.';
+  const rodape = 'Para pagar: entre no Registro.br e abra o domínio ' + DOMINIO + '. O passo a passo está no manual, parte 12.\nSite: ' + SITE;
+  if (d.faltam < 0) return { rodape: rodape, assunto: '🔴 O DOMÍNIO DA LOJA VENCEU em ' + d.data, texto: 'O domínio ' + DOMINIO + ' venceu em ' + d.data + ' (data do Registro.br). Pague o quanto antes para não perder o endereço. Se o www parar, mande ' + SITE_RESERVA + ' para os clientes.' + pagou };
+  if (d.faltam > 3 && AVISAR_CHAVE_FALTANDO.indexOf(d.faltam) < 0) return null;
+  return { rodape: rodape, assunto: d.faltam ? '⚠️ PAGAR O DOMÍNIO DA LOJA: FALTAM ' + d.faltam + (d.faltam === 1 ? ' DIA' : ' DIAS') + ' (' + d.data + ')' : '⚠️ O DOMÍNIO DA LOJA VENCE HOJE',
+    texto: 'O domínio ' + DOMINIO + ' precisa ser pago no Registro.br até ' + d.data + (d.faltam ? '. Faltam ' + d.faltam + ' dia(s).' : ': é HOJE.') + pagou };
 }
 
 function avisoDaChave_(c) {
@@ -184,9 +191,6 @@ function assunto_(resultado) {
   const todos = resultado.problemas.concat(resultado.avisos);
   if (!todos.length) return '✅ Vigia do Consultor AB: tudo certo';
   const nomes = [
-    [/DOMÍNIO \S+ VENCEU em ([\d/]+)/, function (m) { return 'O DOMÍNIO DA LOJA VENCEU em ' + m[1]; }],
-    [/Registro\.br até ([\d/]+), é HOJE/, function () { return 'O DOMÍNIO DA LOJA VENCE HOJE'; }],
-    [/Registro\.br até ([\d/]+), faltam (\d+)/, function (m) { return 'PAGAR O DOMÍNIO DA LOJA: FALTAM ' + m[2] + (m[2] === '1' ? ' DIA' : ' DIAS') + ' (' + m[1] + ')'; }],
     [/VENCEU em ([\d/]+)/, function (m) { return 'CHAVE DO FRETE VENCEU em ' + m[1]; }],
     [/vence em ([\d/]+), é HOJE/, function () { return 'CHAVE DO FRETE VENCE HOJE'; }],
     [/vence em ([\d/]+), faltam (\d+)/, function (m) { return 'CHAVE DO FRETE VENCE EM ' + m[2] + (m[2] === '1' ? ' DIA' : ' DIAS') + ' (' + m[1] + ')'; }],
@@ -313,9 +317,9 @@ function avisoDaIa_(ia) {
     texto: 'O Google pode desligar a IA ' + ia.papel + ' do consultor (' + ia.nome + ') a partir de ' + ia.data + '. Faltam ' + ia.faltam + ' dia(s). É a data mais cedo; ele ainda pode adiar.' + fazer };
 }
 
-/** Um e-mail só para a IA, separado do da chave do frete (Luciano 28/12: "para cada um vai vir um e-mail"). */
+/** Um e-mail só para a IA (e outro só para o domínio, com o rodapé dele), separado do da chave do frete (Luciano 28/12: "para cada um vai vir um e-mail"). */
 function enviarEmailDaIa_(aviso, antes) {
-  const texto = 'Para trocar: planilha ADM AB, menu Administrativo AB, 14. O passo a passo está no manual.\nSite: ' + SITE;
+  const texto = aviso.rodape || 'Para trocar: planilha ADM AB, menu Administrativo AB, 14. O passo a passo está no manual.\nSite: ' + SITE;
   MailApp.sendEmail(EMAIL_AVISO || Session.getEffectiveUser().getEmail(), (antes || '') + aviso.assunto + ' - Vigia do Consultor AB', aviso.texto + '\n\n' + texto,
     { htmlBody: emHtml_({ problemas: [aviso.texto], avisos: [] }, texto) });
 }

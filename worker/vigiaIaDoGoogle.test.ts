@@ -43,9 +43,9 @@ test('IA que o Google tirou da lista avisa, mesmo sem data marcada; lista que n�
   for (const sem of [usa('gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', null), usa('gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', []), {}]) assert.deepEqual(rodar('2027-01-10', sem), []);
 });
 
-test('um e-mail para cada assunto: chave do frete num, IA no outro; o exemplo manda os dois', () => {
+test('um e-mail para cada assunto: chave do frete num, IA no outro; o exemplo manda os três (com o domínio, 28/12)', () => {
   const dois = rodar('2027-04-02', HOJE, 'vigiar', '2027-05-07');
   assert.equal(dois.length, 2); assert.match(dois[0][1], /CHAVE DO FRETE VENCE EM 35 DIAS/); assert.match(dois[1][1], /IA DO CONSULTOR PODE SAIR EM 35 DIAS/);
-  assert.deepEqual(rodar('2026-12-28', HOJE, 'verExemploDoAviso').map((e) => /^EXEMPLO: ⚠️ (CHAVE|IA)/.exec(e[1])?.[1]), ['CHAVE', 'IA']);
+  assert.deepEqual(rodar('2026-12-28', HOJE, 'verExemploDoAviso').map((e) => /^EXEMPLO: ⚠️ (CHAVE|IA|PAGAR O DOMÍNIO)/.exec(e[1])?.[1]), ['CHAVE', 'IA', 'PAGAR O DOMÍNIO']);
   assert.match(rodar('2026-12-28', HOJE, 'testarAgora')[0][2], /IAs do Google: principal gemini-3\.1-flash-lite \(o Google pode desligar a partir de 07\/05\/2027, faltam 130 dias\); reserva gemini-3\.5-flash-lite \(sem data para sair\)/);
 });

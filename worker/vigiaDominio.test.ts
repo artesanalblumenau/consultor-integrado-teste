@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const VIGIA = fs.readFileSync(new URL('../rotinas/vigia-do-consultor.gs', import.meta.url), 'utf8');
-function rodar(hoje: string, vence: string | null) {
+function rodar(hoje: string, vence: string | null, funcao = 'vigiar') {
   const emails: string[][] = [], tudo: any = {
     status: 200, products: Array(195).fill({}), ativo: true, opcoes: [{}], vence: '2099-01-01', replyText: 'R$ 92', recommendations: [{ genderProfile: 'masculino' }],
     titulo: 'x', temas: [{}], banners: [{}], informacoes: {}, ok: true, respostas: [{}], avaliacoes: [{}], grupos: {}, codigos: [], success: true,
@@ -19,7 +19,7 @@ function rodar(hoje: string, vence: string | null) {
       return { getContentText: () => (corpo ? JSON.stringify(corpo) : '<html>fora</html>'), getResponseCode: () => 200 };
     } },
   };
-  vm.createContext(ctx); vm.runInContext(VIGIA, ctx); ctx.vigiar();
+  vm.createContext(ctx); vm.runInContext(VIGIA, ctx); ctx[funcao]();
   return emails;
 }
 
@@ -42,4 +42,16 @@ test('Domínio: vencido = vermelho todo dia; Registro.br fora = não inventa', (
   const [e] = rodar('2027-08-06', '2027-08-04');
   assert.match(e[1], /^🔴 O DOMÍNIO DA LOJA VENCEU em 04\/08\/2027/); assert.match(e[2], /catalogo\.artesanalblumenau\.workers\.dev/);
   assert.deepEqual(rodar('2027-08-06', null), []);
+});
+
+test('Domínio: vem num e-mail só dele, e o exemplo manda os três (chave, IA e domínio)', () => {
+  const e = rodar('2026-12-28', '2027-08-04', 'verExemploDoAviso');
+  assert.equal(e.length, 3); assert.ok(e.every((x) => x[1].startsWith('EXEMPLO: ')));
+  assert.match(e[0][1], /CHAVE DO FRETE/); assert.match(e[1][1], /IA DO CONSULTOR/); assert.match(e[2][1], /PAGAR O DOMÍNIO DA LOJA: FALTAM 35 DIAS \(04\/08\/2027\)/);
+  assert.match(e[2][2], /Para pagar: entre no Registro\.br/); assert.doesNotMatch(e[2][2], /menu Administrativo AB, 14/);
+});
+
+test('Domínio: o e-mail do testarAgora traz a linha com a data do Registro.br', () => {
+  const e = rodar('2026-12-28', '2027-08-04', 'testarAgora');
+  assert.equal(e.length, 1); assert.match(e[0][2], /Domínio artesanalblumenau\.com\.br \(Registro\.br\): pago até 04\/08\/2027 \(faltam 219 dias\)/);
 });
