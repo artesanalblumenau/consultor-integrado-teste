@@ -3481,6 +3481,7 @@
           </div>
         `;
       }).join('');
+      marcarTamanhoUnico(container);
       if (typeof window.updateCatalogReviewBadges === 'function') window.updateCatalogReviewBadges();
     }
 
@@ -3490,27 +3491,40 @@
       renderFilteredPerfumes();
     }
 
+    /*ab-tamanho:inicio*/
+    function marcarTamanho(sizeButton) {
+      const panel = sizeButton.closest('[data-order-panel]');
+      if (!panel) return;
+      panel.querySelectorAll('button.size-choice').forEach(btn => {
+        const selected = btn === sizeButton;
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+      const orderButton = panel.querySelector('[data-order-button]');
+      const hint = panel.querySelector('[data-size-hint]');
+      orderButton.dataset.wa = sizeButton.dataset.wa;
+      const cartAddButton = panel.querySelector('[data-cart-add]');
+      if (cartAddButton) { cartAddButton.disabled = false; cartAddButton.title = 'Adicionar o tamanho selecionado ao carrinho'; }
+      orderButton.disabled = false;
+      orderButton.classList.remove('opacity-60','cursor-not-allowed','bg-emerald-800/50','text-white/60');
+      // Verde cheio ao escolher o tamanho: antes ficava transparente (Luciano 22/12).
+      orderButton.classList.add('bg-emerald-700','hover:bg-emerald-600','text-white');
+      orderButton.title = 'Continuar pelo WhatsApp';
+      if (hint) { hint.textContent = `Tamanho selecionado: ${sizeButton.dataset.size} ml`; hint.classList.remove('text-red-400'); }
+    }
+    // Um tamanho só (178 dos 197 perfumes): já vem marcado, um clique a menos (Luciano 29/12). Com 60 e 100 ml o cliente escolhe.
+    function marcarTamanhoUnico(lista) {
+      lista.querySelectorAll('[data-order-panel]').forEach(function (panel) {
+        const tamanhos = panel.querySelectorAll('button.size-choice');
+        if (tamanhos.length === 1) marcarTamanho(tamanhos[0]);
+      });
+    }
+    /*ab-tamanho:fim*/
+
     // Seleção obrigatória de tamanho antes de abrir o WhatsApp.
     document.addEventListener('click', function(event) {
       const sizeButton = event.target.closest('button.size-choice');
       if (sizeButton) {
-        const panel = sizeButton.closest('[data-order-panel]');
-        if (!panel) return;
-        panel.querySelectorAll('button.size-choice').forEach(btn => {
-          const selected = btn === sizeButton;
-          btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
-        });
-        const orderButton = panel.querySelector('[data-order-button]');
-        const hint = panel.querySelector('[data-size-hint]');
-        orderButton.dataset.wa = sizeButton.dataset.wa;
-        const cartAddButton = panel.querySelector('[data-cart-add]');
-        if (cartAddButton) { cartAddButton.disabled = false; cartAddButton.title = 'Adicionar o tamanho selecionado ao carrinho'; }
-        orderButton.disabled = false;
-        orderButton.classList.remove('opacity-60','cursor-not-allowed','bg-emerald-800/50','text-white/60');
-        // Verde cheio ao escolher o tamanho: antes ficava transparente (Luciano 22/12).
-        orderButton.classList.add('bg-emerald-700','hover:bg-emerald-600','text-white');
-        orderButton.title = 'Continuar pelo WhatsApp';
-        if (hint) { hint.textContent = `Tamanho selecionado: ${sizeButton.dataset.size} ml`; hint.classList.remove('text-red-400'); }
+        marcarTamanho(sizeButton);
         return;
       }
       const orderButton = event.target.closest('button[data-order-button]');
@@ -4833,7 +4847,7 @@
       on + " #catalogHeadingRow{border-color:" + borda + "}",
       on + " #catalogHeadingRow h2," + on + " #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
       on + " #catalogHeadingRow p," + on + " #perfumeSortToolbar label{color:#f6eeee}",
-      on + " #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg," + tom(14, .97) + "," + tom(8.5, .97) + ")!important;",
+      on + " .abw-card," + on + " #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg," + tom(14, .97) + "," + tom(8.5, .97) + ")!important;",
       "border-color:" + borda + ";box-shadow:0 10px 26px rgba(0,0,0,.4)}",
       on + " #perfumesListContainer .perfume-image-trigger{background:" + tom(6) + "!important}",
       on + " .filter-btn.bg-brand-surface," + on + " #perfumeSortSelect," + on + " .size-choice{background-color:" + tom(18) + ";border-color:" + borda + "}"
@@ -6233,7 +6247,7 @@
     ".abo-cenario-on #catalogHeadingRow{border-color:rgba(222,186,110,.5)}",
     ".abo-cenario-on #catalogHeadingRow h2,.abo-cenario-on #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
     ".abo-cenario-on #catalogHeadingRow p,.abo-cenario-on #perfumeSortToolbar label{color:#f3efe2}",
-    ".abo-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(24,62,40,.98),rgba(13,40,25,.98))!important;",
+    ".abo-cenario-on .abw-card,.abo-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(24,62,40,.98),rgba(13,40,25,.98))!important;",
     "border-color:rgba(222,186,110,.55);box-shadow:0 10px 26px rgba(0,0,0,.4)}",
     ".abo-cenario-on #perfumesListContainer .perfume-image-trigger{background:#081c10!important}",
     ".abo-cenario-on .filter-btn.bg-brand-surface,.abo-cenario-on #perfumeSortSelect,.abo-cenario-on .size-choice{background-color:#1b4a30;border-color:rgba(222,186,110,.5)}",
@@ -6861,7 +6875,7 @@
     ".abp-cenario-on #catalogHeadingRow{border-color:rgba(240,197,128,.5)}",
     ".abp-cenario-on #catalogHeadingRow h2,.abp-cenario-on #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
     ".abp-cenario-on #catalogHeadingRow p,.abp-cenario-on #perfumeSortToolbar label{color:#eef4f7}",
-    ".abp-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(10,34,51,.97),rgba(7,26,40,.97))!important;",
+    ".abp-cenario-on .abw-card,.abp-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(10,34,51,.97),rgba(7,26,40,.97))!important;",
     "border-color:rgba(240,197,128,.5);box-shadow:0 10px 26px rgba(0,0,0,.4)}",
     ".abp-cenario-on #perfumesListContainer .perfume-image-trigger{background:#05141f!important}",
     ".abp-cenario-on .filter-btn.bg-brand-surface,.abp-cenario-on #perfumeSortSelect,.abp-cenario-on .size-choice{background-color:#0a2233;border-color:rgba(240,197,128,.5)}",
@@ -7142,7 +7156,7 @@
     ".abm-cenario-on #catalogHeadingRow{border-color:rgba(243,184,170,.5)}",
     ".abm-cenario-on #catalogHeadingRow h2,.abm-cenario-on #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
     ".abm-cenario-on #catalogHeadingRow p,.abm-cenario-on #perfumeSortToolbar label{color:#f8ecef}",
-    ".abm-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(52,15,36,.97),rgba(34,10,24,.97))!important;",
+    ".abm-cenario-on .abw-card,.abm-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(52,15,36,.97),rgba(34,10,24,.97))!important;",
     "border-color:rgba(243,184,170,.5);box-shadow:0 10px 26px rgba(0,0,0,.4)}",
     ".abm-cenario-on #perfumesListContainer .perfume-image-trigger{background:#1a0712!important}",
     ".abm-cenario-on .filter-btn.bg-brand-surface,.abm-cenario-on #perfumeSortSelect,.abm-cenario-on .size-choice{background-color:#3a1129;border-color:rgba(243,184,170,.5)}",
@@ -7390,7 +7404,7 @@
     ".abh-cenario-on #catalogHeadingRow{border-color:rgba(255,160,70,.5)}",
     ".abh-cenario-on #catalogHeadingRow h2,.abh-cenario-on #catalogHeadingRow p{text-shadow:0 2px 6px rgba(0,0,0,.65)}",
     ".abh-cenario-on #catalogHeadingRow p,.abh-cenario-on #perfumeSortToolbar label{color:#f3eafa}",
-    ".abh-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(58,28,88,.98),rgba(34,15,53,.98))!important;",
+    ".abh-cenario-on .abw-card,.abh-cenario-on #perfumesListContainer .bg-brand-surface{background:linear-gradient(180deg,rgba(58,28,88,.98),rgba(34,15,53,.98))!important;",
     "border-color:rgba(255,160,70,.55);box-shadow:0 10px 26px rgba(0,0,0,.45)}",
     ".abh-cenario-on #perfumesListContainer .perfume-image-trigger{background:#150823!important}",
     ".abh-cenario-on .filter-btn.bg-brand-surface,.abh-cenario-on #perfumeSortSelect,.abh-cenario-on .size-choice{background-color:#432068;border-color:rgba(255,160,70,.5)}",
@@ -8951,8 +8965,8 @@
 <!--ab-velas:inicio-->
 <!-- Menu de velas (Luciano 28/12/2026): tudo em velas.js e velas.css, para a página da loja continuar leve. -->
 <style>body:not(.ab-velas-on) [data-velas-menu]{display:none!important}</style>
-<link rel="stylesheet" href="/site/velas.css?v=3" media="print" onload="this.media='all'">
-<script src="/site/velas.js?v=2" defer></script>
+<link rel="stylesheet" href="/site/velas.css?v=4" media="print" onload="this.media='all'">
+<script src="/site/velas.js?v=3" defer></script>
 <!--ab-velas:fim-->
 </body>
 </html>
