@@ -45,7 +45,7 @@ function planilhas(): Record<string, Record<string, L[]>> {
   };
 }
 
-function rodar(o: { dados?: any; msg?: any; banners?: any; site?: any; ativo?: string; commits?: any[]; props?: any; versao?: string } = {}) {
+function rodar(o: { dados?: any; msg?: any; banners?: any; site?: any; ativo?: string; commits?: any[]; props?: any; versao?: string; vence?: any } = {}) {
   const dados = o.dados ?? planilhas(), mudancas: string[] = [], cache: Record<string, string> = {}, linhasLidas: number[] = [];
   const proibido = (nome: string) => new Proxy({}, { get: (_t, k) => { throw new Error('PROIBIDO ' + nome + '.' + String(k)); } });
   const folha = (planilha: string, nome: string): any => {
@@ -87,6 +87,9 @@ function rodar(o: { dados?: any; msg?: any; banners?: any; site?: any; ativo?: s
       pedidos.push(u); metodos.push(op.method ?? 'get');
       if (u.includes('script.google')) return resposta(o.msg === null ? 500 : 200, o.msg ?? MENSAGENS());
       if (u.includes('/api/frete/status')) return resposta(200, { ativo: o.site?.frete ?? true });
+      if (u.includes('rdap.registro.br')) return resposta(200, o.vence?.dominio === null ? 'fora do ar' : { events: [{ eventAction: 'registration', eventDate: '2021-08-04T18:19:52Z' }, { eventAction: 'expiration', eventDate: (o.vence?.dominio ?? '2027-08-04') + 'T18:19:52Z' }] });
+      if (u.includes('/api/frete/chave')) return resposta(200, { vence: o.vence?.frete ?? '2027-12-18' });
+      if (u.endsWith('/api/ia')) return resposta(200, o.vence?.ia ?? { principal: 'gemini-3.1-flash-lite', reserva: 'gemini-3.5-flash-lite', disponiveis: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] });
       if (u.includes('lista.json')) return resposta(200, o.banners ?? BANNERS());
       if (u.includes('versao.json')) return resposta(200, { versao: o.versao ?? commits[0].sha });
       if (u.includes('/commits?')) return resposta(200, commits);
@@ -199,4 +202,28 @@ test('painel: a página abre com a última leitura e o texto do cliente não vir
   assert.ok(r.saida.html.includes('lavanda') && !r.saida.html.includes('<b>vela'));
   assert.doesNotMatch(painel.slice(painel.indexOf('const PAINEL_TELA')), /innerHTML|\\/);
   const js = r.saida.html.match(/<script>([\s\S]*)<\/script>/)[1]; new vm.Script(js);
+});
+
+test('painel: Segurança mostra o que vence, o mais perto primeiro (datas de verdade de 30/12)', () => {
+  const x = rodar().painelLer('adm'), so = x.linhas.filter((l: any) => /vence$|^IA (principal|reserva)/.test(l.o)).map((l: any) => l.o + ': ' + l.v + ' | ' + l.onde);
+  assert.deepEqual(so, ['IA principal pode sair: 07/05/2027 | Faltam 128 dias. gemini-3.1-flash-lite, menu 14', 'Domínio do site vence: 04/08/2027 | Faltam 217 dias. Pagar no Registro.br', 'Chave do frete vence: 18/12/2027 | Faltam 353 dias. Como trocar: manual, parte 12', 'IA reserva: Sem data para sair | gemini-3.5-flash-lite, menu 14']);
+  assert.deepEqual(textos(x), []);
+  assert.equal(x.olhar, false);
+});
+
+test('painel: faltando 35 dias, vencido ou IA que saiu → "Precisa de você"; sem resposta não inventa data', () => {
+  assert.deepEqual(textos(rodar({ vence: { dominio: '2027-02-04' } }).painelLer('adm')), []); // 36 dias
+  assert.deepEqual(textos(rodar({ vence: { dominio: '2027-02-03' } }).painelLer('adm')), ['! domínio do site: faltam 35 dias']);
+  assert.deepEqual(textos(rodar({ vence: { frete: '2026-12-31' } }).painelLer('adm')), ['! chave do frete (Melhor Envio): falta 1 dia']);
+  assert.deepEqual(textos(rodar({ vence: { frete: '2026-12-30' } }).painelLer('adm')), ['! chave do frete (Melhor Envio): é hoje']);
+  assert.deepEqual(textos(rodar({ vence: { frete: '2026-12-29' } }).painelLer('adm')), ['! chave do frete (Melhor Envio): venceu em 29/12/2026']);
+  assert.deepEqual(textos(rodar({ vence: { ia: { principal: 'gemini-3.1-flash-lite', reserva: 'gemini-3.5-flash-lite', disponiveis: ['gemini-3.5-flash-lite'] } } }).painelLer('adm')), ['! a IA principal saiu do Google: troque no menu 14']);
+  const x = rodar({ vence: { dominio: null, frete: '', ia: {} } }).painelLer('adm');
+  for (const o of ['Domínio do site vence', 'Chave do frete vence', 'IA principal', 'IA reserva']) assert.equal(v(x, o), 'Não consegui ver agora');
+  assert.deepEqual(textos(x), []);
+});
+
+test('painel: a lista de IAs com data para sair é a mesma do Vigia', () => {
+  const pega = (t: string) => t.match(/IA_PODE_SAIR = (\{[^}]*\})/)?.[1];
+  assert.ok(pega(painel)); assert.equal(pega(painel), pega(ler('rotinas/vigia-do-consultor.gs')));
 });

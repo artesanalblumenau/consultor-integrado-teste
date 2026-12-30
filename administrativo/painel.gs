@@ -21,6 +21,9 @@ const PAINEL_PLANILHAS = [
 ];
 const PAINEL_DIAS_PERGUNTAS = 3;   // pergunta que o consultor não soube: fica em "Precisa de você" por 3 dias (ou até ir para o Caderno)
 const PAINEL_MAXIMO_LINHAS = 4000; // as abas que crescem têm o mais novo em cima: não precisa ler tudo
+const PAINEL_VENCE_EM = 35;      // vencimento a 35 dias ou menos fica em "Precisa de você" (o mesmo começo dos e-mails do Vigia)
+// IA que o Google já marcou para tirar (a data mais cedo). Igual à lista IA_PODE_SAIR do Vigia do Consultor.
+const PAINEL_IA_PODE_SAIR = { 'gemini-3.1-flash-lite': '2027-05-07' };
 const PAINEL_GUARDA = 21600;       // a última leitura fica guardada 6 horas, para o painel abrir já preenchido
 
 /** Só a conta dona abre. Mesmo que a implantação seja feita errada ("qualquer pessoa"), quem não é o Luciano só vê uma frase. */
@@ -349,6 +352,12 @@ function painelAdm_() {
     linhas.push(painelLinha_('Backup de segurança', semBackup ? 'Falta (' + painelConta_(semBackup, 'mudança', 'mudanças') + ')' : 'Em dia', 'Menu 1' + (i < 0 ? '' : ', último em ' + dataBr_(lista[i].commit.committer.date)), p.link('Publicações'), semBackup > 0));
   } catch (e) { linhas.push(painelLinha_('Backup de segurança', 'Não consegui ver agora', 'Menu 1', p.link('Publicações'))); }
 
+  // O que vence (Luciano 30/12: "tudo que vai vencer... dentro de segurança"), o mais perto primeiro
+  painelVencimentos_().forEach(function (x) {
+    if (x.aviso) avisos.push({ n: '!', texto: x.aviso });
+    linhas.push(painelLinha_(x.o, x.v, x.onde, x.link, !!x.aviso));
+  });
+
   const copia = painelUltimaCopia_();
   linhas.push(painelLinha_('Cópia da planilha dos perfumes', copia || 'Nenhuma', 'Menu 7', '', !copia));
   if (!copia) avisos.push({ n: '!', texto: 'não há cópia de segurança da PEFUMES (menu 7)' });
@@ -356,12 +365,39 @@ function painelAdm_() {
     const falta = lerTarefas_().dados, l = (Array.isArray(falta) ? falta : falta.tarefas).filter(function (t) { return t.situacao === 'falta'; }).length;
     linhas.push(painelLinha_('Tarefas faltando', l || 'Nenhuma', 'Menu 6', p.link('Tarefas')));
   } catch (e) { linhas.push(painelLinha_('Tarefas faltando', 'Não consegui ver agora', 'Menu 6', p.link('Tarefas'))); }
-  [['LIMITES_AVISO', 'Limites e espaço', 'Menu 18', 'algum limite do site está perto do fim (menu 18)'], ['IA_AVISO', 'IA do consultor', 'Menu 14', 'há um recado sobre a IA do consultor (menu 14)']].forEach(function (x) {
+  [['LIMITES_AVISO', 'Limites e espaço', 'Menu 18', 'algum limite do site está perto do fim (menu 18)'], ['IA_AVISO', 'Recado sobre a IA', 'Menu 14', 'há um recado sobre a IA do consultor (menu 14)']].forEach(function (x) {
     const recado = props.getProperty(x[0]);
     if (recado) avisos.push({ n: '!', texto: x[3] });
-    linhas.push(painelLinha_(x[1], recado ? 'Tem recado' : 'Tranquilo', x[2] + (recado ? ': ' + painelCurto_(recado, 120) : ''), '', !!recado));
+    linhas.push(painelLinha_(x[1], recado ? 'Tem recado' : x[0] === 'IA_AVISO' ? 'Nenhum' : 'Tranquilo', x[2] + (recado ? ': ' + painelCurto_(recado, 120) : ''), '', !!recado));
   });
   return { url: p.url, resumo: avisos.length ? avisos[0].texto.charAt(0).toUpperCase() + avisos[0].texto.slice(1) : 'Site no ar e backup em dia', avisos: avisos, linhas: linhas };
+}
+/** Domínio, chave do frete e as duas IAs, com as datas lidas na hora de quem manda nelas. Não respondeu = diz que não viu, nunca inventa. */
+function painelVencimentos_() {
+  const hoje = Date.parse(Utilities.formatDate(new Date(), FUSO, 'yyyy-MM-dd'));
+  const certo = function (t) { const d = String(t || '').slice(0, 10); return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d) ? d : ''; };
+  const faz = function (o, dia, onde, link, oQue, passou) {
+    if (!dia) return { o: o, v: 'Não consegui ver agora', onde: onde, link: link, ordem: 99999 };
+    const faltam = Math.round((Date.parse(dia) - hoje) / 86400000), data = dia.split('-').reverse().join('/');
+    const falta = faltam === 0 ? 'é hoje' : faltam === 1 ? 'falta 1 dia' : 'faltam ' + faltam + ' dias';
+    return { o: o, v: data, onde: (faltam < 0 ? 'Já passou da data' : falta.charAt(0).toUpperCase() + falta.slice(1)) + '. ' + onde, link: link, ordem: faltam,
+      aviso: faltam < 0 ? oQue + ': ' + passou + ' ' + data : faltam <= PAINEL_VENCE_EM ? oQue + ': ' + falta : '' };
+  };
+  const dominio = SITE.replace('https://www.', ''), d = lerDoSite_('https://rdap.registro.br/domain/' + dominio).corpo || {};
+  const fim = (Array.isArray(d.events) ? d.events : []).filter(function (e) { return e && e.eventAction === 'expiration'; })[0];
+  const frete = lerDoSite_(SITE + '/api/frete/chave').corpo || {}, ia = lerDoSite_(SITE + '/api/ia').corpo || {};
+  const lista = [
+    faz('Domínio do site vence', certo(fim && fim.eventDate), 'Pagar no Registro.br', 'https://registro.br', 'domínio do site', 'venceu em'),
+    faz('Chave do frete vence', certo(frete.vence), 'Como trocar: manual, parte 12', '', 'chave do frete (Melhor Envio)', 'venceu em'),
+  ];
+  const oferece = Array.isArray(ia.disponiveis) ? ia.disponiveis : [];
+  [['principal', ia.principal], ['reserva', ia.reserva]].forEach(function (x) {
+    const o = 'IA ' + x[0], onde = (x[1] ? x[1] + ', menu 14' : 'Menu 14'), dia = PAINEL_IA_PODE_SAIR[x[1]];
+    if (x[1] && oferece.length && oferece.indexOf(x[1]) < 0) lista.push({ o: o, v: 'O Google não oferece mais', onde: onde, link: '', ordem: -99999, aviso: 'a IA ' + x[0] + ' saiu do Google: troque no menu 14' });
+    else if (x[1] && !dia) lista.push({ o: o, v: 'Sem data para sair', onde: onde, link: '', ordem: 99998 });
+    else lista.push(faz(o + (x[1] ? ' pode sair' : ''), x[1] ? dia : '', onde, '', 'IA ' + x[0] + ' do consultor pode sair', 'desde'));
+  });
+  return lista.sort(function (a, b) { return a.ordem - b.ordem; });
 }
 function painelSiteNoAr_() {
   try {
