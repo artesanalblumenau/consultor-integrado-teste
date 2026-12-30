@@ -1,0 +1,457 @@
+/**
+ * PAINEL AB (Luciano, 30/12/2026): "uma visão geral... se tem alguma coisa acontecendo, eu já vou direto na planilha".
+ * Arquivo SEPARADO, chamado "painel", dentro do Apps Script da planilha ADM AB (ao lado do código que já está lá, que não muda).
+ * Uma página só do Luciano, com o resumo das 9 planilhas. SÓ LÊ: nenhuma função daqui escreve, apaga ou muda nada.
+ *
+ * Para ligar (1ª vez): Implantar → Nova implantação → App da Web → Executar como: Eu → Quem pode acessar: SOMENTE EU.
+ * Mudou este código: Implantar → Gerenciar implantações → lápis → Nova versão (o endereço continua o mesmo).
+ *
+ * Usa do código da ADM AB: acharPlanilha_, abaPefumes_, chaveDoNome_, lerDoSite_, gh_, publicacao_, lerTarefas_ e os endereços.
+ */
+const PAINEL_PLANILHAS = [
+  { id: 'pef', assunto: 'Perfumes', nome: 'PEFUMES' },
+  { id: 'msg', assunto: 'Site: frete, banners e temas', nome: 'MENSAGENS DO SITE' },
+  { id: 'cad', assunto: 'Perguntas dos clientes', nome: 'Caderno de Perguntas AB' },
+  { id: 'vis', assunto: 'Visitas e carrinhos', nome: '5 MAIS VISTOS' },
+  { id: 'ava', assunto: 'Avaliações e notas novas', nome: 'Avaliacoes' },
+  { id: 'fid', assunto: 'Fidelidade', nome: 'Fidelidade AB' },
+  { id: 'enq', assunto: 'Enquete', nome: 'Enquete' },
+  { id: 'vel', assunto: 'Velas', nome: 'VELAS' },
+  { id: 'adm', assunto: 'Segurança', nome: 'ADM AB' },
+];
+const PAINEL_DIAS_PERGUNTAS = 3;   // pergunta que o consultor não soube: fica em "Precisa de você" por 3 dias (ou até ir para o Caderno)
+const PAINEL_MAXIMO_LINHAS = 4000; // as abas que crescem têm o mais novo em cima: não precisa ler tudo
+const PAINEL_GUARDA = 21600;       // a última leitura fica guardada 6 horas, para o painel abrir já preenchido
+
+/** Só a conta dona abre. Mesmo que a implantação seja feita errada ("qualquer pessoa"), quem não é o Luciano só vê uma frase. */
+function painelEhDono_() {
+  const quem = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+  return !!quem && quem === String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
+}
+
+function doGet() {
+  if (!painelEhDono_()) return ContentService.createTextOutput('Este painel só abre com a conta Google da Artesanal Blumenau.');
+  const dados = JSON.stringify({ planilhas: PAINEL_PLANILHAS, guardado: painelGuardado_() }).replace(/</g, '\\u003c');
+  return HtmlService.createHtmlOutput(PAINEL_TELA.replace('/*DADOS*/', function () { return dados; }))
+    .setTitle('Painel AB').setFaviconUrl(SITE + '/site/imagens/icone-ab-180.png')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** Uma planilha de cada vez: a página pede as 9 juntas, e o erro de uma não atrapalha as outras. */
+function painelLer(id) {
+  if (!painelEhDono_()) throw new Error('Este painel só abre com a conta Google da Artesanal Blumenau.');
+  const ler = { pef: painelPefumes_, msg: painelMensagens_, cad: painelCaderno_, vis: painelVistos_, ava: painelAvaliacoes_, fid: painelFidelidade_, enq: painelEnquete_, vel: painelVelas_, adm: painelAdm_ }[id];
+  if (!ler) throw new Error('Planilha desconhecida.');
+  const r = ler(new Date());
+  r.id = id;
+  r.t = Date.now();
+  r.quando = Utilities.formatDate(new Date(), FUSO, 'dd/MM HH:mm');
+  r.avisos = r.avisos || [];
+  r.olhar = r.avisos.length > 0 || r.linhas.some(function (l) { return l.olhar; });
+  try { CacheService.getScriptCache().put('painel-' + id, JSON.stringify(r), PAINEL_GUARDA); } catch (e) { /* sem guardar: só abre vazio da próxima vez */ }
+  return r;
+}
+
+function painelGuardado_() {
+  const saida = {};
+  try {
+    const g = CacheService.getScriptCache().getAll(PAINEL_PLANILHAS.map(function (p) { return 'painel-' + p.id; }));
+    PAINEL_PLANILHAS.forEach(function (p) { if (g['painel-' + p.id]) saida[p.id] = JSON.parse(g['painel-' + p.id]); });
+  } catch (e) { /* começa vazio */ }
+  return saida;
+}
+
+// ---------------------------------------------------------------- ajudantes
+/** Abre a planilha para LER e devolve como achar o link de cada aba. */
+function painelAbrir_(nome) {
+  let arquivo;
+  try { arquivo = acharPlanilha_(nome); }
+  catch (e) { throw new Error('Não achei a planilha ' + nome + ' no Drive, ou existe mais de uma com esse nome.'); }
+  return painelDe_(SpreadsheetApp.openById(arquivo.getId()));
+}
+function painelDe_(ss) {
+  const url = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/edit';
+  return {
+    url: url,
+    aba: function (nome) { return ss.getSheetByName(nome); },
+    link: function (nome) { const a = ss.getSheetByName(nome); return a ? url + '#gid=' + a.getSheetId() : url; },
+  };
+}
+/** o = o que é, v = como está, onde = aba, link = abre direto na aba, olhar = fica marcado. */
+function painelLinha_(o, v, onde, link, olhar) { return { o: o, v: String(v), onde: onde, link: link || '', olhar: !!olhar }; }
+function painelAviso_(n, um, varios) { return { n: n, texto: n === 1 ? um : varios }; }
+function painelConta_(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
+function painelDados_(aba, primeira, colunas) {
+  const n = aba ? Math.min(aba.getLastRow() - primeira + 1, PAINEL_MAXIMO_LINHAS) : 0;
+  return n > 0 ? aba.getRange(primeira, 1, n, colunas).getValues() : [];
+}
+/** Data da célula (ou texto dd/mm/aaaa, com ou sem hora) → Date; o que não é data → null. */
+function painelData_(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]') return isNaN(v.getTime()) ? null : v;
+  const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/);
+  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0)) : null;
+}
+function painelDia_(d) { return Utilities.formatDate(d, FUSO, 'yyyyMMdd'); }
+function painelDiaMes_(d) { return Utilities.formatDate(d, FUSO, 'dd/MM'); }
+function painelHaDias_(d, agora) { return (agora.getTime() - d.getTime()) / 86400000; }
+function painelLigado_(v) { return /^ativ[oa](do|da)?$/.test(chaveDoNome_(v)); }
+function painelCurto_(t, n) { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+// ---------------------------------------------------------------- as 9 planilhas
+function painelPefumes_() {
+  const aba = abaPefumes_();
+  if (!aba) throw new Error('Não achei a aba dos perfumes.');
+  const linhas = aba.getDataRange().getDisplayValues(), titulos = (linhas[0] || []).map(chaveDoNome_);
+  const col = function (t) { return titulos.findIndex(function (x) { return x.indexOf(t) === 0; }); };
+  const c = col('codigo'), d = col('disponibilidade'), v = col('visivel'), n = col('novidade');
+  if (c < 0) throw new Error('Não achei a coluna Código.');
+  const le = function (l, i) { return i < 0 ? '' : chaveDoNome_(l[i]); };
+  const todos = linhas.slice(1).filter(function (l) { return String(l[c]).trim(); });
+  const noSite = todos.filter(function (l) { return !/^(nao|n|false|0|ocult[oa]|naovisivel|invisivel)$/.test(le(l, v)); });
+  const conta = function (padrao) { return noSite.filter(function (l) { return padrao.test(le(l, d)); }).length; };
+  const falta = conta(/falta|esgotad|indisponivel|^nao$/), testes = conta(/teste/), breve = conta(/breve|producao/);
+  const novidades = noSite.filter(function (l) { return /^(sim|s|true|1)$/.test(le(l, n)); }).length;
+  const ver = Number(PropertiesService.getScriptProperties().getProperty('PERFUMES_AVISO')) || 0;
+  const url = 'https://docs.google.com/spreadsheets/d/' + PEFUMES_ID + '/edit', link = url + '#gid=' + PEFUMES_ABA;
+  return {
+    url: link,
+    resumo: noSite.length + ' no site' + (falta ? ', ' + falta + ' em falta' : '') + (testes ? ', ' + testes + ' em testes' : ''),
+    avisos: noSite.length ? [] : [{ n: '!', texto: 'a PEFUMES veio sem nenhum perfume' }],
+    linhas: [
+      painelLinha_('No site', noSite.length, 'Aba dos perfumes', link),
+      painelLinha_('Em falta', falta || 'Nenhum', 'Coluna Disponibilidade', link),
+      painelLinha_('Em testes', testes || 'Nenhum', 'Coluna Disponibilidade', link),
+      painelLinha_('Em breve ou em produção', breve || 'Nenhum', 'Coluna Disponibilidade', link),
+      painelLinha_('Novidades', novidades || 'Nenhuma', 'Coluna Novidade', link),
+      painelLinha_('Escondidos', (todos.length - noSite.length) || 'Nenhum', 'Coluna Visível', link),
+      painelLinha_('Para conferir', ver ? painelConta_(ver, 'coisa', 'coisas') : 'Nada', 'ADM AB, menu 13', '', ver > 0),
+    ],
+  };
+}
+
+function painelMensagens_(agora) {
+  const r = lerDoSite_(MENSAGENS_URL), d = r.corpo;
+  if (r.codigo !== 200 || !d) throw new Error('A planilha não respondeu agora. Tente de novo em 1 minuto.');
+  const p = painelAbrir_('MENSAGENS DO SITE'), hoje = painelDia_(agora);
+  const dia = function (t) { const x = painelData_(t); return x ? painelDia_(x) : ''; };
+  const curta = function (t) { return String(t).slice(0, 5); };
+  const consultor = !d.statusConsultor || painelLigado_(d.statusConsultor), frete = painelLigado_(d.statusFrete);
+  const noAr = frete ? lerDoSite_(SITE + '/api/frete/status').corpo : null, freteFora = !!noAr && noAr.ativo === false;
+
+  // Tema: a mesma regra do site (ATIVO e dentro das datas; dois juntos = o que começou mais perto de hoje).
+  const controle = String(d.temaControle || ''), manual = controle && !/^automatico$/.test(chaveDoNome_(controle));
+  const ativos = (d.temas || []).filter(function (t) { return painelLigado_(t.situacao) && dia(t.inicio) && dia(t.fim); })
+    .sort(function (a, b) { return dia(b.inicio) > dia(a.inicio) ? 1 : -1; });
+  const tema = ativos.filter(function (t) { return dia(t.inicio) <= hoje && hoje <= dia(t.fim); })[0];
+  const depois = ativos.filter(function (t) { return dia(t.inicio) > hoje; }).pop();
+  const nomeTema = manual ? (/^desl|^desat/.test(chaveDoNome_(controle)) ? 'Desligado' : controle) : tema ? tema.tema : 'Nenhum';
+
+  // Banners: o número está no ar com o de sempre (1 a 5) ou com o novo, dentro das datas dele.
+  const lista = lerDoSite_(SITE + '/site/banners/lista.json').corpo || {}, novos = lista.temporarios || {}, normais = lista.normais || {};
+  const banners = (d.banners || []).map(function (b) {
+    const i = dia(b.inicio), f = dia(b.fim), ligado = painelLigado_(b.situacao), comData = !!(i && f), dentro = comData && i <= hoje && hoje <= f;
+    const deSempre = b.lugar <= 5 || !!normais[b.lugar], some = ligado && comData && !dentro && /^naoaparece$/.test(chaveDoNome_(b.fora));
+    return { lugar: b.lugar, inicio: b.inicio, i: i, novo: !!novos[b.lugar], futuro: ligado && comData && i > hoje,
+      noAr: (ligado && !!novos[b.lugar] && (dentro || (!b.inicio && !b.fim))) || (deSempre && !some) };
+  });
+  const quantos = banners.filter(function (b) { return b.noAr; }).length;
+  const futuros = banners.filter(function (b) { return b.futuro; }).sort(function (a, b) { return a.i > b.i ? 1 : -1; });
+  const limite = painelDia_(new Date(agora.getTime() + 7 * 86400000));
+  const semImagem = lista.temporarios ? futuros.filter(function (b) { return !b.novo && b.i <= limite; }) : [];
+  const zap = String((d.informacoes && d.informacoes.whatsapp) || '').replace(/^55(\d\d)(\d{4,5})(\d{4})$/, '($1) $2-$3');
+
+  const avisos = [];
+  if (!consultor) avisos.push({ n: '!', texto: 'o consultor (chat) está desligado' });
+  if (!frete) avisos.push({ n: '!', texto: 'o frete está desligado' });
+  if (freteFora) avisos.push({ n: '!', texto: 'o frete está ligado na planilha, mas o site não está calculando' });
+  semImagem.forEach(function (b) { avisos.push({ n: '!', texto: 'o banner ' + b.lugar + ' entra em ' + curta(b.inicio) + ' e está sem imagem' }); });
+  return {
+    url: p.url,
+    resumo: (consultor === frete ? (frete ? 'Frete e consultor ligados' : 'Frete e consultor desligados') : 'Frete ' + (frete ? 'ligado' : 'desligado') + ', consultor ' + (consultor ? 'ligado' : 'desligado')) +
+      (nomeTema === 'Nenhum' || nomeTema === 'Desligado' ? ', sem tema' : ', tema ' + nomeTema),
+    avisos: avisos,
+    linhas: [
+      painelLinha_('Consultor (chat)', consultor ? 'Ligado' : 'Desligado', 'Página1', p.link('Página1'), !consultor),
+      painelLinha_('Frete', frete ? (freteFora ? 'Ligado, mas não calcula' : 'Ligado') : 'Desligado', 'Página1', p.link('Página1'), !frete || freteFora),
+      painelLinha_('Letreiro', painelLigado_(d.statusLetreiro) || painelLigado_(d.statusLetreiroMobile) ? 'Ligado' : 'Desligado', 'Página1', p.link('Página1')),
+      painelLinha_('Tema de hoje', nomeTema + (!manual && tema ? ', até ' + curta(tema.fim) : ''), 'Aba Temas', p.link('Temas')),
+      painelLinha_('Próximo tema', depois ? depois.tema + ', em ' + curta(depois.inicio) : 'Nenhum ativo', 'Aba Temas', p.link('Temas')),
+      painelLinha_('Cor do site sem tema', d.corDoSite || 'Preto', 'Aba Temas, B3', p.link('Temas')),
+      painelLinha_('Banners no ar', quantos, 'Aba Banners', p.link('Banners')),
+      painelLinha_('Próximo banner', futuros.length ? 'Nº ' + futuros[0].lugar + ', em ' + curta(futuros[0].inicio) : 'Nenhum', 'Aba Banners', p.link('Banners'), semImagem.length > 0),
+      painelLinha_('WhatsApp dos pedidos', zap || 'O de sempre', 'Aba Informações, B2', p.link('Informações')),
+    ],
+  };
+}
+
+function painelCaderno_(agora) {
+  const p = painelAbrir_('Caderno de Perguntas AB'), hoje = painelDia_(agora), conversas = p.aba('Conversas');
+  const linhas = painelDados_(conversas, 3, 8).map(function (l) {
+    return { data: painelData_(l[0]), conversa: String(l[1]), pergunta: String(l[2]), naoSoube: /^nao soube/i.test(String(l[5]).normalize('NFD').replace(/[\u0300-\u036f]/g, '')), erro: /^erro/i.test(String(l[5])), resolvida: l[6] === true || !!String(l[7]).trim() };
+  }).filter(function (l) { return l.data; });
+  const deHoje = linhas.filter(function (l) { return painelDia_(l.data) === hoje; });
+  const semana = linhas.filter(function (l) { return painelHaDias_(l.data, agora) <= 7; });
+  const naoSoube = linhas.filter(function (l) { return l.naoSoube && !l.resolvida && painelHaDias_(l.data, agora) <= PAINEL_DIAS_PERGUNTAS; });
+  const erros = deHoje.filter(function (l) { return l.erro; }).length;
+  const status = painelDados_(p.aba('Caderno'), 2, 8).map(function (l) { return chaveDoNome_(l[7]); });
+  const novas = status.filter(function (s) { return s === 'novo'; }).length, aprovadas = status.filter(function (s) { return s === 'aprovado'; }).length;
+  const guarda = conversas ? painelLigado_(conversas.getRange('B1').getDisplayValue()) : false;
+  const pessoas = Object.keys(semana.reduce(function (m, l) { m[l.conversa] = true; return m; }, {})).length;
+  const avisos = [];
+  if (naoSoube.length) avisos.push(painelAviso_(naoSoube.length, 'pergunta que o consultor não soube', 'perguntas que o consultor não soube'));
+  if (novas) avisos.push(painelAviso_(novas, 'pergunta no Caderno esperando a sua resposta', 'perguntas no Caderno esperando a sua resposta'));
+  if (!guarda) avisos.push({ n: '!', texto: 'as conversas do chat não estão sendo guardadas' });
+  return {
+    url: p.url,
+    resumo: deHoje.length ? painelConta_(deHoje.length, 'pergunta hoje', 'perguntas hoje') : semana.length ? 'Nenhuma hoje, ' + semana.length + ' em 7 dias' : 'Nenhuma pergunta em 7 dias',
+    avisos: avisos,
+    linhas: [
+      painelLinha_('Perguntas hoje', deHoje.length || 'Nenhuma', 'Aba Conversas', p.link('Conversas')),
+      painelLinha_('Em 7 dias', semana.length ? semana.length + ' (' + painelConta_(pessoas, 'conversa', 'conversas') + ')' : 'Nenhuma', 'Aba Conversas', p.link('Conversas')),
+      painelLinha_('Não soube responder', naoSoube.length || 'Nenhuma', 'Aba Conversas, últimos ' + PAINEL_DIAS_PERGUNTAS + ' dias', p.link('Conversas'), naoSoube.length > 0),
+    ].concat(naoSoube.slice(0, 5).map(function (l) { return painelLinha_('“' + painelCurto_(l.pergunta, 90) + '”', painelDiaMes_(l.data), 'Não soube', p.link('Conversas')); }), [
+      painelLinha_('Esperando a sua resposta', novas || 'Nenhuma', 'Aba Caderno, Status NOVO', p.link('Caderno'), novas > 0),
+      painelLinha_('Respostas aprovadas', aprovadas, 'Aba Caderno', p.link('Caderno')),
+      painelLinha_('Erros do chat hoje', erros || 'Nenhum', 'Aba Conversas', p.link('Conversas')),
+      painelLinha_('Última pergunta', linhas.length ? painelDiaMes_(linhas[0].data) : 'Nenhuma', linhas.length ? '“' + painelCurto_(linhas[0].pergunta, 90) + '”' : 'Aba Conversas', p.link('Conversas')),
+    ]),
+  };
+}
+
+function painelVistos_(agora) {
+  const p = painelAbrir_('5 MAIS VISTOS'), hoje = painelDia_(agora);
+  const visitas = painelDados_(p.aba('VISITAS'), 2, 4).filter(function (l) { return chaveDoNome_(l[1]) === 'visita'; }).map(function (l) { return { data: painelData_(l[0]), onde: chaveDoNome_(l[3]) }; }).filter(function (l) { return l.data; });
+  const semana = visitas.filter(function (l) { return painelHaDias_(l.data, agora) <= 7; }), deHoje = visitas.filter(function (l) { return painelDia_(l.data) === hoje; }).length;
+  const celular = semana.filter(function (l) { return l.onde === 'mobile'; }).length;
+  const carrinhos = painelDados_(p.aba('CARRINHOS'), 2, 7).map(function (l) { return { data: painelData_(l[0]), codigo: String(l[1]), total: l[6] }; }).filter(function (l) { return l.data; });
+  const carHoje = carrinhos.filter(function (l) { return painelDia_(l.data) === hoje; }).length, carSemana = carrinhos.filter(function (l) { return painelHaDias_(l.data, agora) <= 7; }).length;
+  const cont = {}, nomes = {};
+  painelDados_(p.aba('cliques'), 2, 3).forEach(function (l) {
+    const data = painelData_(l[0]), codigo = String(l[1]).trim().toUpperCase();
+    if (data && codigo && painelHaDias_(data, agora) <= 7) { cont[codigo] = (cont[codigo] || 0) + 1; nomes[codigo] = nomes[codigo] || String(l[2] || codigo); }
+  });
+  const top = Object.keys(cont).sort(function (a, b) { return cont[b] - cont[a]; }).slice(0, 3);
+  const chave = p.aba('CHAVE'), conta = !!chave && chaveDoNome_(chave.getRange('B1').getDisplayValue()) === 'ativado';
+  const ultimo = carrinhos[0], total = ultimo ? painelReais_(ultimo.total) : '';
+  return {
+    url: p.url,
+    resumo: painelConta_(deHoje, 'visita', 'visitas') + ' e ' + painelConta_(carHoje, 'carrinho', 'carrinhos') + ' hoje',
+    avisos: conta ? [] : [{ n: '!', texto: 'a contagem de visitas está desligada' }],
+    linhas: [
+      painelLinha_('Visitas hoje', deHoje, 'Aba VISITAS', p.link('VISITAS')),
+      painelLinha_('Visitas em 7 dias', semana.length, semana.length ? Math.round(celular * 100 / semana.length) + '% pelo celular' : 'Aba VISITAS', p.link('VISITAS')),
+      painelLinha_('Carrinhos hoje', carHoje, 'Aba CARRINHOS', p.link('CARRINHOS')),
+      painelLinha_('Carrinhos em 7 dias', carSemana, 'Aba CARRINHOS', p.link('CARRINHOS')),
+      painelLinha_('Último carrinho', ultimo ? painelDiaMes_(ultimo.data) + (total ? ', ' + total : '') : 'Nenhum', 'Aba CARRINHOS' + (ultimo ? ', ' + ultimo.codigo : ''), p.link('CARRINHOS')),
+    ].concat(top.map(function (c, i) { return painelLinha_((i + 1) + 'º mais visto', painelCurto_(nomes[c], 26), c + ', ' + painelConta_(cont[c], 'clique', 'cliques') + ' em 7 dias', p.link('cliques')); }), [
+      painelLinha_('Contagem', conta ? 'Ligada' : 'Desligada', 'Aba CHAVE', p.link('CHAVE'), !conta),
+    ]),
+  };
+}
+/** 184 → "R$ 184,00"; texto que já é valor fica como está. */
+function painelReais_(v) { return typeof v === 'number' ? (v ? 'R$ ' + v.toFixed(2).replace('.', ',') : '') : String(v == null ? '' : v).trim(); }
+
+function painelAvaliacoes_() {
+  const p = painelAbrir_('Avaliacoes');
+  const st = painelDados_(p.aba('Avaliacoes'), 2, 6).map(function (l) { return chaveDoNome_(l[5]); });
+  const notas = painelDados_(p.aba('Notas'), 2, 5).filter(function (l) { return chaveDoNome_(l[4]) === 'pendente'; });
+  const quantas = function (s) { return st.filter(function (x) { return x === s; }).length; }, pend = quantas('pendente');
+  const avisos = [];
+  if (pend) avisos.push(painelAviso_(pend, 'avaliação para aprovar', 'avaliações para aprovar'));
+  if (notas.length) avisos.push(painelAviso_(notas.length, 'nota nova de perfume para aprovar', 'notas novas de perfume para aprovar'));
+  return {
+    url: p.url,
+    resumo: pend ? painelConta_(pend, 'avaliação para aprovar', 'avaliações para aprovar') : notas.length ? painelConta_(notas.length, 'nota nova para aprovar', 'notas novas para aprovar') : 'Nada para aprovar',
+    avisos: avisos,
+    linhas: [
+      painelLinha_('Avaliações para aprovar', pend || 'Nenhuma', 'Aba Avaliacoes', p.link('Avaliacoes'), pend > 0),
+      painelLinha_('Aprovadas', quantas('aprovado'), 'Aba Avaliacoes', p.link('Avaliacoes')),
+      painelLinha_('Reprovadas', quantas('reprovado') || 'Nenhuma', 'Aba Avaliacoes', p.link('Avaliacoes')),
+      painelLinha_('Notas novas de perfume', notas.length ? painelCurto_(notas.map(function (l) { return l[1]; }).join(', '), 60) : 'Nenhuma', 'Aba Notas', p.link('Notas'), notas.length > 0),
+    ],
+  };
+}
+
+function painelFidelidade_() {
+  const p = painelAbrir_('Fidelidade AB'), config = p.aba('Config');
+  const cel = function (c) { return config ? String(config.getRange(c).getDisplayValue()).trim() : ''; };
+  const ligada = painelLigado_(cel('B2'));
+  const clientes = painelDados_(p.aba('Saldos'), 2, 3).filter(function (l) { return String(l[0]).trim(); });
+  const situacao = painelDados_(p.aba('Brindes'), 2, 7).map(function (l) { return String(l[6]); });
+  const retirar = situacao.filter(function (s) { return /^Falta retirar/i.test(s); }).length, vencidos = situacao.filter(function (s) { return /^PRAZO VENCIDO/i.test(s); }).length;
+  const erros = painelDados_(p.aba('Avisos'), 2, 1).filter(function (l) { return String(l[0]).trim() && !/^Nenhum aviso/i.test(String(l[0])); }).length;
+  const avisos = [];
+  if (vencidos) avisos.push(painelAviso_(vencidos, 'brinde da fidelidade com o prazo vencido', 'brindes da fidelidade com o prazo vencido'));
+  return {
+    url: p.url,
+    resumo: ligada ? painelConta_(clientes.length, 'cliente participando', 'clientes participando') : 'Desligada no site',
+    avisos: avisos,
+    linhas: [
+      painelLinha_('No site', ligada ? 'Ligada' : 'Desligada', 'Aba Config, B2', p.link('Config')),
+      painelLinha_('Vale para compras a partir de', cel('B1') || 'Sem data', 'Aba Config, B1', p.link('Config')),
+      painelLinha_('Clientes na contagem', clientes.length || 'Nenhum', 'Aba Saldos', p.link('Saldos')),
+      painelLinha_('Brindes para retirar', retirar || 'Nenhum', 'Aba Brindes', p.link('Brindes')),
+      painelLinha_('Brindes com prazo vencido', vencidos || 'Nenhum', 'Aba Brindes', p.link('Brindes'), vencidos > 0),
+      painelLinha_('Avisos do Excel', erros || 'Nenhum', 'Aba Avisos', p.link('Avisos')),
+    ],
+  };
+}
+
+function painelEnquete_() {
+  const p = painelAbrir_('Enquete');
+  const lista = painelDados_(p.aba('Enquete'), 2, 10).filter(function (l) { return String(l[1]).trim(); });
+  const votos = painelDados_(p.aba('Votos'), 2, 2), ativa = lista.filter(function (l) { return painelLigado_(l[7]); })[0];
+  const dela = ativa ? votos.filter(function (v) { return String(v[1]).trim() === String(ativa[0]).trim(); }).length : 0;
+  return {
+    url: p.url,
+    resumo: ativa ? painelCurto_(ativa[1], 40) + ' (' + painelConta_(dela, 'voto', 'votos') + ')' : 'Nenhuma no ar',
+    linhas: [
+      painelLinha_('Enquete no ar', ativa ? painelCurto_(ativa[1], 60) : 'Nenhuma', 'Aba Enquete', p.link('Enquete')),
+      painelLinha_('Votos nela', ativa ? dela : '-', 'Aba Votos', p.link('Votos')),
+      painelLinha_('Enquetes escritas', lista.length, 'Aba Enquete', p.link('Enquete')),
+    ],
+  };
+}
+
+function painelVelas_() {
+  const p = painelAbrir_('VELAS'), aba = p.aba('Velas');
+  if (!aba) throw new Error('Não achei a aba Velas.');
+  const menu = painelLigado_(aba.getRange('B1').getDisplayValue());
+  const velas = painelDados_(aba, 5, 7).filter(function (l) { return String(l[0]).trim(); });
+  const ligadas = velas.filter(function (l) { return painelLigado_(l[5]); }).length;
+  const erros = velas.filter(function (l) { return /^Não aparece/i.test(String(l[6])); }).length;
+  return {
+    url: p.url,
+    resumo: menu ? painelConta_(ligadas, 'vela no site', 'velas no site') : 'Menu desligado no site',
+    avisos: menu && erros ? [painelAviso_(erros, 'vela com erro, que não aparece no site', 'velas com erro, que não aparecem no site')] : [],
+    linhas: [
+      painelLinha_('Menu de velas no site', menu ? 'Ligado' : 'Desligado', 'Aba Velas, B1', p.link('Velas')),
+      painelLinha_('Velas ativadas', ligadas + ' de ' + velas.length, 'Aba Velas, Situação', p.link('Velas')),
+      painelLinha_('Com erro', erros || 'Nenhuma', 'Aba Velas, Aviso', p.link('Velas'), menu && erros > 0),
+    ],
+  };
+}
+
+function painelAdm_() {
+  const p = painelDe_(SpreadsheetApp.getActive()), props = PropertiesService.getScriptProperties(), avisos = [], linhas = [];
+  const site = painelSiteNoAr_();
+  if (!site) avisos.push({ n: '!', texto: 'o site não abriu quando o painel tentou' });
+  linhas.push(painelLinha_('Site', site ? 'No ar' : 'Não abriu', 'Menu 5', p.link('Início'), !site));
+
+  // GitHub: a última mudança entrou no site? E falta backup? (sem a chave, só avisa que não viu)
+  try {
+    const lista = gh_('GET', '/commits?sha=' + BRANCH_SITE + '&per_page=40', null, true);
+    const ehBackup = function (c) { return /^BACKUP DE SEGURANCA OK/.test(String(c.commit.message)); };
+    const parada = publicacao_(lista[0]).situacao === 'parada', i = lista.findIndex(ehBackup), semBackup = i < 0 ? lista.length : i;
+    if (parada) avisos.push({ n: '!', texto: 'a última mudança não entrou no site (menu 5)' });
+    if (semBackup) avisos.push({ n: '!', texto: 'falta fazer o backup de segurança (menu 1)' });
+    linhas.push(painelLinha_('Última mudança', parada ? 'Não entrou no site' : 'Está no site', 'Menu 2', p.link('Publicações'), parada));
+    linhas.push(painelLinha_('Backup de segurança', semBackup ? 'Falta (' + painelConta_(semBackup, 'mudança', 'mudanças') + ')' : 'Em dia', 'Menu 1' + (i < 0 ? '' : ', último em ' + dataBr_(lista[i].commit.committer.date)), p.link('Publicações'), semBackup > 0));
+  } catch (e) { linhas.push(painelLinha_('Backup de segurança', 'Não consegui ver agora', 'Menu 1', p.link('Publicações'))); }
+
+  const copia = painelUltimaCopia_();
+  linhas.push(painelLinha_('Cópia da planilha dos perfumes', copia || 'Nenhuma', 'Menu 7', '', !copia));
+  if (!copia) avisos.push({ n: '!', texto: 'não há cópia de segurança da PEFUMES (menu 7)' });
+  try {
+    const falta = lerTarefas_().dados, l = (Array.isArray(falta) ? falta : falta.tarefas).filter(function (t) { return t.situacao === 'falta'; }).length;
+    linhas.push(painelLinha_('Tarefas faltando', l || 'Nenhuma', 'Menu 6', p.link('Tarefas')));
+  } catch (e) { linhas.push(painelLinha_('Tarefas faltando', 'Não consegui ver agora', 'Menu 6', p.link('Tarefas'))); }
+  [['LIMITES_AVISO', 'Limites e espaço', 'Menu 18', 'algum limite do site está perto do fim (menu 18)'], ['IA_AVISO', 'IA do consultor', 'Menu 14', 'há um recado sobre a IA do consultor (menu 14)']].forEach(function (x) {
+    const recado = props.getProperty(x[0]);
+    if (recado) avisos.push({ n: '!', texto: x[3] });
+    linhas.push(painelLinha_(x[1], recado ? 'Tem recado' : 'Tranquilo', x[2] + (recado ? ': ' + painelCurto_(recado, 120) : ''), '', !!recado));
+  });
+  return { url: p.url, resumo: avisos.length ? avisos[0].texto.charAt(0).toUpperCase() + avisos[0].texto.slice(1) : 'Site no ar e backup em dia', avisos: avisos, linhas: linhas };
+}
+function painelSiteNoAr_() {
+  try {
+    const r = UrlFetchApp.fetch(SITE + '/?conferir=' + Date.now(), { muteHttpExceptions: true, followRedirects: true });
+    return r.getResponseCode() === 200 && r.getContentText().indexOf('Artesanal Blumenau') >= 0;
+  } catch (e) { return false; }
+}
+/** Data da cópia mais nova da PEFUMES (pelo nome do arquivo). Só lê a pasta. */
+function painelUltimaCopia_() {
+  const pastas = DriveApp.getFoldersByName(PASTA_COPIAS);
+  if (!pastas.hasNext()) return '';
+  const arquivos = pastas.next().getFiles(), datas = [];
+  while (arquivos.hasNext()) { const m = arquivos.next().getName().match(/^COPIA PEFUMES (\d{4})-(\d\d)-(\d\d)/); if (m) datas.push(m[1] + m[2] + m[3]); }
+  const d = datas.sort().pop();
+  return d ? d.slice(6) + '/' + d.slice(4, 6) + '/' + d.slice(0, 4) : '';
+}
+
+// ---------------------------------------------------------------- a página (tudo o que vem das planilhas entra como TEXTO, nunca como código)
+const PAINEL_TELA = `<!DOCTYPE html><html lang="pt-BR"><head><base target="_blank"><style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#eef3f4;color:#14272c;font:16px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+header{background:#0d4350;color:#fff;padding:16px 20px}
+.meio{max-width:1180px;margin:0 auto}
+header .meio{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px}
+h1{margin:0;font-size:25px;line-height:1.2}h2{margin:22px 0 10px;font-size:18px}
+#quando{font-size:14px;color:#cfe3e7}
+button,a.b{font:inherit;cursor:pointer}
+#atualizar{min-height:44px;padding:0 16px;border:1px solid #cfe3e7;border-radius:10px;background:none;color:#fff;font-weight:700}
+#atualizar:disabled{opacity:.6;cursor:default}
+main{max-width:1212px;margin:0 auto;padding:16px 16px 28px}
+.caixa{background:#fff;border:1px solid #cfdcdf;border-radius:14px;padding:14px 16px 6px}.caixa h2{margin:0 0 4px}
+#avisos{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));column-gap:28px}
+#avisos p{margin:0;padding:8px 0 12px}
+.aviso{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 0;border:0;border-top:1px solid #e3ebed;background:none;color:inherit;text-align:left}
+.n{flex:none;min-width:30px;padding:3px 8px;border-radius:15px;background:#a83a10;color:#fff;font-weight:700;text-align:center}
+.cresce{flex:1;min-width:0;overflow-wrap:anywhere}.seta{color:#4d6a71;font-size:22px}
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.cartao{display:flex;align-items:center;gap:10px;min-height:88px;padding:11px 14px;border:1px solid #cfdcdf;border-radius:14px;background:#fff;color:inherit;text-align:left}
+.cartao b,.cartao i,.cartao small{display:block}.cartao i{font-style:normal;font-size:15px}small{font-size:13px;color:#4d6a71}
+.marca{flex:none;font-size:13px;font-weight:700;padding:4px 9px;border-radius:12px;background:#e6ecee;color:#3f565c}
+.marca.certo{background:#dcefee;color:#0b5350}.marca.olhar{background:#fde6db;color:#8a2f0c}
+#voltar{min-height:44px;padding:0 16px;border:1px solid #0d4350;border-radius:10px;background:#fff;color:#0d4350;font-weight:700}
+#dentro h2{margin:16px 0 2px;font-size:24px;line-height:1.2}#dentro .caixa{margin-top:14px;padding:2px 16px}
+.linha{display:block;padding:12px 0;border-bottom:1px solid #e3ebed;color:inherit;text-decoration:none}.linha:last-child{border-bottom:0}
+.linha span{display:flex;justify-content:space-between;align-items:baseline;gap:14px}.linha b{min-width:0;overflow-wrap:anywhere}
+.linha em{font-style:normal;text-align:right;max-width:60%}.linha.olhar em{color:#8a2f0c;font-weight:700}
+a.linha small::after{content:' ›'}
+a.b{display:flex;align-items:center;justify-content:center;max-width:420px;min-height:52px;margin-top:16px;border-radius:12px;background:#0d4350;color:#fff;font-size:17px;font-weight:700;text-decoration:none}
+:focus-visible{outline:3px solid #d08a2c;outline-offset:2px}
+</style></head><body>
+<header><div class="meio"><div><h1>Painel AB</h1><div id="quando" role="status"></div></div><button id="atualizar">Atualizar</button></div></header>
+<main><div id="inicio"><section class="caixa"><h2>Precisa de você</h2><div id="avisos"></div></section><h2>Suas planilhas</h2><div id="lista"></div></div>
+<div id="dentro" hidden><button id="voltar">‹ Voltar</button><h2 id="titulo"></h2><small id="nome"></small><div class="caixa" id="linhas"></div><a class="b" id="abrir">Abrir a planilha</a></div></main>
+<script>
+var D=/*DADOS*/,P=D.planilhas,R=D.guardado||{},E={},LENDO={},aberta='',ultima=0;
+function $(i){return document.getElementById(i)}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function erroDe(e){return String((e&&e.message)||e||'Não consegui ler.').replace('Error: ','')}
+function cartao(p){
+  var r=R[p.id],b=el('button','cartao'),t=el('span','cresce');
+  t.appendChild(el('b','',p.assunto));t.appendChild(el('i','',r?r.resumo:E[p.id]?'Não consegui ler agora':'Lendo...'));t.appendChild(el('small','',p.nome));b.appendChild(t);
+  var olhar=E[p.id]||(r&&r.olhar);b.appendChild(el('span','marca '+(olhar?'olhar':r?'certo':''),olhar?'Olhar':r?'Certo':'...'));
+  var s=el('span','seta','›');s.setAttribute('aria-hidden','true');b.appendChild(s);b.onclick=function(){ir(p.id)};return b}
+function desenhar(){
+  var lendo=P.filter(function(p){return LENDO[p.id]}).length,lidas=P.filter(function(p){return R[p.id]}),l=$('lista'),a=$('avisos');
+  l.textContent='';P.forEach(function(p){l.appendChild(cartao(p))});
+  a.textContent='';P.forEach(function(p){
+    var lista=E[p.id]?[{n:'!',texto:'não consegui ler: '+p.nome}]:(R[p.id]&&R[p.id].avisos)||[];
+    lista.forEach(function(v){var b=el('button','aviso');b.appendChild(el('span','n',v.n));b.appendChild(el('span','cresce',v.texto));var s=el('span','seta','›');s.setAttribute('aria-hidden','true');b.appendChild(s);b.onclick=function(){ir(p.id)};a.appendChild(b)})});
+  if(!a.firstChild)a.appendChild(el('p','',lendo||lidas.length<P.length?'Lendo as planilhas...':'Nada agora. Está tudo certo.'));
+  $('quando').textContent=lendo?'Lendo '+(P.length-lendo)+' de '+P.length+'...':'Atualizado: '+(lidas.length?lidas.map(function(p){return R[p.id]}).sort(function(a,b){return b.t-a.t})[0].quando:'-');
+  $('atualizar').disabled=!!lendo;
+  $('inicio').hidden=!!aberta;$('dentro').hidden=!aberta;if(aberta)detalhe()}
+function detalhe(){
+  var p=P.filter(function(x){return x.id===aberta})[0],r=R[aberta],c=$('linhas');
+  $('titulo').textContent=p.assunto;$('nome').textContent='Planilha '+p.nome+(r?', lida em '+r.quando:'');c.textContent='';
+  if(E[aberta])c.appendChild(linha({o:'Não consegui ler agora',v:'',onde:E[aberta]+' Toque em Atualizar para tentar de novo.',olhar:true}));
+  if(r)r.linhas.forEach(function(x){c.appendChild(linha(x))});else if(!E[aberta])c.appendChild(linha({o:'Lendo...',v:'',onde:''}));
+  $('abrir').hidden=!(r&&r.url);if(r&&r.url)$('abrir').href=r.url}
+function linha(x){
+  var e=el(x.link?'a':'div','linha'+(x.olhar?' olhar':''));if(x.link)e.href=x.link;
+  var s=el('span');s.appendChild(el('b','',x.o));s.appendChild(el('em','',x.v));e.appendChild(s);e.appendChild(el('small','',x.onde));return e}
+function mostrar(id){aberta=P.some(function(p){return p.id===id})?id:'';desenhar();window.scrollTo(0,0)}
+function ir(id){mostrar(id);try{google.script.history.push({t:id},{},id)}catch(e){}}
+function ler(){
+  ultima=Date.now();P.forEach(function(p){if(LENDO[p.id])return;LENDO[p.id]=true;
+    google.script.run.withSuccessHandler(function(r){LENDO[p.id]=false;delete E[p.id];R[p.id]=r;desenhar()})
+      .withFailureHandler(function(e){LENDO[p.id]=false;E[p.id]=erroDe(e);desenhar()}).painelLer(p.id)});desenhar()}
+$('voltar').onclick=function(){ir('')};$('atualizar').onclick=ler;
+try{google.script.history.setChangeHandler(function(e){mostrar((e.state&&e.state.t)||'')})}catch(e){}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-ultima>300000)ler()});
+ler();
+</script></body></html>`;
