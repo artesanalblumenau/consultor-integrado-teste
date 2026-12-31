@@ -2709,7 +2709,7 @@ const ONDE_FICA = [
   ['Site', 'Testar com 50 clientes ao mesmo tempo', AQUI, 'Menus 3 e 4 (aba Testes de carga)'],
   ['Site', 'Ver tudo o que os menus já fizeram', AQUI, 'Aba Histórico'],
   ['Site', 'Abrir o site, o GitHub ou a Cloudflare', AQUI, 'Aba Início, Atalhos'],
-  ['Tarefas', 'Ver o que falta fazer', AQUI, 'Aba Tarefas (atualiza sozinha; menu 6 se precisar)'],
+  ['Tarefas', 'Ver o que falta fazer', AQUI, 'Menu 6 (aba Tarefas; atualiza sozinha)'],
   ['Temas', 'Mudar as datas, a frase ou os enfeites (Natal, Páscoa...)', 'MENSAGENS DO SITE', 'Aba Temas'],
   ['Temas', 'Mandar as imagens do Tema livre', AQUI, 'Menu 9, Tema livre'],
   ['Temas', 'Ver o tamanho das imagens do Tema livre', 'MENSAGENS DO SITE', 'Aba Medidas do Tema livre'],
