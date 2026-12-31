@@ -45,7 +45,7 @@ function planilhas(): Record<string, Record<string, L[]>> {
   };
 }
 
-function rodar(o: { dados?: any; msg?: any; banners?: any; site?: any; ativo?: string; commits?: any[]; props?: any; versao?: string; vence?: any } = {}) {
+function rodar(o: { dados?: any; msg?: any; banners?: any; site?: any; ativo?: string; commits?: any[]; props?: any; versao?: string; vence?: any; tarefas?: any[] } = {}) {
   const dados = o.dados ?? planilhas(), mudancas: string[] = [], cache: Record<string, string> = {}, linhasLidas: number[] = [];
   const proibido = (nome: string) => new Proxy({}, { get: (_t, k) => { throw new Error('PROIBIDO ' + nome + '.' + String(k)); } });
   const folha = (planilha: string, nome: string): any => {
@@ -93,7 +93,7 @@ function rodar(o: { dados?: any; msg?: any; banners?: any; site?: any; ativo?: s
       if (u.includes('lista.json')) return resposta(200, o.banners ?? BANNERS());
       if (u.includes('versao.json')) return resposta(200, { versao: o.versao ?? commits[0].sha });
       if (u.includes('/commits?')) return resposta(200, commits);
-      if (u.includes('tarefas.json')) return resposta(200, { sha: 'x', content: Buffer.from(JSON.stringify({ tarefas: [{ situacao: 'feito' }] })).toString('base64') });
+      if (u.includes('tarefas.json')) return resposta(200, { sha: 'x', content: Buffer.from(JSON.stringify({ tarefas: o.tarefas ?? [{ situacao: 'feito' }] })).toString('base64') });
       return resposta(o.site?.fora ? 500 : 200, 'Artesanal Blumenau');
     } },
   };
@@ -206,7 +206,7 @@ test('painel: a página abre com a última leitura e o texto do cliente não vir
 
 test('painel: Segurança mostra o que vence, o mais perto primeiro (datas de verdade de 30/12)', () => {
   const x = rodar().painelLer('adm'), so = x.linhas.filter((l: any) => /vence$|^IA (principal|reserva)/.test(l.o)).map((l: any) => l.o + ': ' + l.v + ' | ' + l.onde);
-  assert.deepEqual(so, ['IA principal pode sair: 07/05/2027 | Faltam 128 dias. gemini-3.1-flash-lite, menu 14', 'Domínio do site vence: 04/08/2027 | Faltam 217 dias. Pagar no Registro.br', 'Chave do frete vence: 18/12/2027 | Faltam 353 dias. Como trocar: manual, parte 12', 'IA reserva: Sem data para sair | gemini-3.5-flash-lite, menu 14']);
+  assert.deepEqual(so, ['IA principal pode sair: 07/05/2027 | Faltam 128 dias. gemini-3.1-flash-lite, menu 14', 'Domínio do site vence: 04/08/2027 | Faltam 217 dias. Pagar no Registro.br', 'Chave do frete vence: 18/12/2027 | Faltam 353 dias. Como trocar: manual, parte 12', 'IA reserva: Tudo certo | Sem data para sair. gemini-3.5-flash-lite, menu 14']);
   assert.deepEqual(textos(x), []);
   assert.equal(x.olhar, false);
 });
@@ -226,4 +226,15 @@ test('painel: faltando 35 dias, vencido ou IA que saiu → "Precisa de você"; s
 test('painel: a lista de IAs com data para sair é a mesma do Vigia', () => {
   const pega = (t: string) => t.match(/IA_PODE_SAIR = (\{[^}]*\})/)?.[1];
   assert.ok(pega(painel)); assert.equal(pega(painel), pega(ler('rotinas/vigia-do-consultor.gs')));
+});
+
+test('painel: tarefa faltando aparece em "Precisa de você" e, dentro de Segurança, com o nome dela (Luciano 31/12)', () => {
+  const tarefa = (n: number, situacao = 'falta') => ({ n, tarefa: 'Decidir o X da bolinha ' + n, quem: 'Luciano e Claude', situacao });
+  const um = rodar({ tarefas: [tarefa(164, 'feito'), tarefa(165), tarefa(166, 'ideia')] }).painelLer('adm');
+  assert.deepEqual(textos(um), ['1 tarefa na lista para resolver']); assert.equal(um.resumo, '1 tarefa na lista para resolver'); assert.equal(um.olhar, true);
+  assert.equal(v(um, '“Decidir o X da bolinha 165”'), 'Falta'); assert.equal(v(um, 'Tarefas faltando'), '1');
+  assert.ok(!um.linhas.some((l: any) => /164|166/.test(l.o)));
+  const sete = rodar({ tarefas: [1, 2, 3, 4, 5, 6, 7].map((n) => tarefa(n)) }).painelLer('adm');
+  assert.deepEqual(textos(sete), ['7 tarefas na lista para resolver']); assert.equal(v(sete, 'E mais tarefas'), '2');
+  assert.equal(sete.linhas.filter((l: any) => l.o.startsWith('“')).length, 5);
 });
