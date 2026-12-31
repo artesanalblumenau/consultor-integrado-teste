@@ -1022,9 +1022,9 @@
    "n": 165,
    "tarefa": "Bolinha do consultor (chat) no site: decidir se ganha um X para o cliente fechar ou se fica fixa, vendo as vantagens e desvantagens (se fechar, quando ela volta?)",
    "quem": "Luciano e Claude",
-   "quando": "31/12, decidir antes de mexer no site",
-   "situacao": "falta",
-   "data": ""
+   "quando": "Decidido em 31/12: fica fixa, sem o X",
+   "situacao": "feito",
+   "data": "31/12/2026"
   }
  ]
 }
