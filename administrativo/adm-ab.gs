@@ -375,28 +375,126 @@ function conferirChave() {
 // A lista mora no arquivo tarefas/tarefas.json, no ramo "tarefas" do GitHub (esse ramo NÃO publica o site).
 // O menu 6: (1) grava o que o Luciano mudou na aba "Tarefas" (Situação, ou tarefa nova numa linha sem Nº);
 // (2) lê a lista de novo (com o que o Claude marcou) e redesenha a aba: o que falta em cima, feito em verde embaixo.
+// Desde 31/12 isso acontece sozinho ao abrir a planilha e ao mudar uma linha; o menu 6 ficou para ligar isso e para emergência.
 // A linha "Backup de segurança da versão no ar" é automática: aparece só quando falta (some depois do menu 1).
 const SITUACOES = { falta: '⏳ Falta', esperando: '⏸️ Esperando', ideia: '💡 Ideia', feito: '✅ Feito', tirada: '❌ Tirar' };
 const TITULOS_TAREFAS = ['Nº', 'Tarefa', 'Quem', 'Quando', 'Situação', 'Data'];
 
 function atualizarTarefas() {
-  const arq = lerTarefas_();
-  const aba = aba_('Tarefas');
-  const hoje = Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy');
-  const linhas = aba.getLastRow() > 2 ? aba.getRange(3, 1, aba.getLastRow() - 2, 7).getDisplayValues() : [];
-  const r = mesclarTarefas_(arq.dados, linhas, hoje);
-  if (r.mudancas.length) {
+  const sozinho = ligarTarefasSozinhas_(); // Luciano 31/12: "sempre tem que ir lá atualizar, às vezes eu vou esquecer"
+  const r = comTravaTarefas_(function () { return sincronizarTarefas_(false); });
+  SpreadsheetApp.getActive().setActiveSheet(aba_('Tarefas'));
+  historico_('Lista de tarefas', r.mudancas.length ? 'Gravado' : 'Atualizada', r.mudancas.join('; ') || ('faltam ' + r.faltam));
+  avisar_((r.mudancas.length ? 'Gravei o que você mudou:\n- ' + r.mudancas.join('\n- ') + '\n\n' : '') +
+    'Faltam ' + r.faltam + ' tarefa(s). Estão na aba "Tarefas".' +
+    (sozinho === 'agora' ? '\n\nPronto: daqui para a frente a aba se atualiza sozinha. Não precisa mais usar este menu.' :
+      sozinho === 'nao' ? '\n\nNão consegui ligar a atualização sozinha. Por enquanto continue usando este menu, e avise o Claude.' : ''));
+}
+
+// Atualiza sozinha (Luciano 31/12), com dois avisos do Google criados uma vez só, pelo menu 6:
+// abriu a planilha = busca o que mudou; mexeu numa linha da aba Tarefas = grava só aquela linha, sem redesenhar a aba embaixo dele.
+function ligarTarefasSozinhas_() {
+  try {
+    const tem = ScriptApp.getProjectTriggers().map(function (g) { return g.getHandlerFunction(); });
+    const ss = SpreadsheetApp.getActive(), novo = function (f) { return ScriptApp.newTrigger(f).forSpreadsheet(ss); };
+    const falta = ['tarefasAoAbrir', 'tarefasAoMudar'].filter(function (f) { return tem.indexOf(f) < 0; });
+    if (falta.indexOf('tarefasAoAbrir') >= 0) novo('tarefasAoAbrir').onOpen().create();
+    if (falta.indexOf('tarefasAoMudar') >= 0) novo('tarefasAoMudar').onEdit().create();
+    return falta.length ? 'agora' : 'ja';
+  } catch (e) { return 'nao'; }
+}
+
+/** Uma gravação de cada vez (duas mudanças rápidas não se atropelam). */
+function comTravaTarefas_(fazer) {
+  const trava = LockService.getDocumentLock();
+  if (!trava.tryLock(25000)) throw new Error('A lista de tarefas está ocupada. Tente de novo em 1 minuto.');
+  try { return fazer(); } finally { trava.releaseLock(); }
+}
+
+/** Lê a lista, aplica a mudança e grava. Se alguém gravou no meio, lê de novo e repete (até 3 vezes). */
+function gravarMudancas_(aplicar) {
+  for (let vez = 1; ; vez++) {
+    const arq = lerTarefas_(), r = aplicar(arq.dados);
+    if (!r.mudancas.length) return r;
     r.dados.atualizado = Utilities.formatDate(new Date(), FUSO, "dd/MM/yyyy HH'h'mm");
-    gravarTarefas_(r.dados, arq.sha, 'Tarefas pela ADM AB (Luciano): ' + r.mudancas.join('; ').slice(0, 200));
+    try { gravarTarefas_(r.dados, arq.sha, 'Tarefas pela ADM AB (Luciano): ' + r.mudancas.join('; ').slice(0, 200)); return r; }
+    catch (e) { if (vez >= 3 || !/conflito/.test(String(e && e.message))) throw e; Utilities.sleep(800); }
   }
+}
+
+function linhasTarefas_(aba) { return aba.getLastRow() > 2 ? aba.getRange(3, 1, aba.getLastRow() - 2, 7).getDisplayValues() : []; }
+
+/** Grava o que mudou na aba e a redesenha. sozinha = ao abrir: não redesenha se já está igual, nem se ele começou a escrever. */
+function sincronizarTarefas_(sozinha) {
+  const aba = aba_('Tarefas'), linhas = linhasTarefas_(aba);
+  const hoje = Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy');
+  const r = gravarMudancas_(function (dados) { return mesclarTarefas_(dados, linhas, hoje); });
   let backupFalta = false;
   try { backupFalta = !/^BACKUP DE SEGURANCA OK/.test(String(gh_('GET', '/commits/' + BRANCH_SITE).commit.message)); } catch (e) { /* sem a linha automática */ }
-  const tabela = montarTabelaTarefas_(r.dados, backupFalta);
+  const tabela = montarTabelaTarefas_(r.dados, backupFalta), saida = { mudancas: r.mudancas, faltam: tabela.faltam, desenhou: false };
+  if (sozinha) {
+    const agora = linhasTarefas_(aba), texto = function (l) { return JSON.stringify(l.map(function (c) { return c.map(String); }).filter(function (c) { return c.join('').trim(); })); };
+    if (texto(agora) !== texto(linhas) || texto(agora) === texto(tabela.linhas)) return saida;
+  }
   desenharTarefas_(aba, tabela);
-  SpreadsheetApp.getActive().setActiveSheet(aba);
-  historico_('Lista de tarefas', r.mudancas.length ? 'Gravado' : 'Atualizada', r.mudancas.join('; ') || ('faltam ' + tabela.faltam));
-  avisar_((r.mudancas.length ? 'Gravei o que você mudou:\n- ' + r.mudancas.join('\n- ') + '\n\n' : '') +
-    'Faltam ' + tabela.faltam + ' tarefa(s). Estão na aba "Tarefas".');
+  saida.desenhou = true;
+  return saida;
+}
+
+/** Chamada pelo Google quando ele abre a ADM AB. Falhou = fica como estava (o menu 6 continua valendo). */
+function tarefasAoAbrir() {
+  try { comTravaTarefas_(function () { return sincronizarTarefas_(true); }); } catch (e) { /* sem internet ou GitHub fora: tenta na próxima vez */ }
+}
+
+/** Chamada pelo Google quando ele muda uma célula. Só age na aba Tarefas, da coluna Tarefa até a Situação. */
+function tarefasAoMudar(e) {
+  const faixa = e && e.range;
+  if (!faixa) return;
+  const aba = faixa.getSheet();
+  if (aba.getName() !== 'Tarefas') return;
+  const c1 = faixa.getColumn(), c2 = c1 + faixa.getNumColumns() - 1, l1 = Math.max(3, faixa.getRow()), l2 = Math.min(faixa.getRow() + faixa.getNumRows() - 1, l1 + 49);
+  if (c2 < 2 || c1 > 5 || l2 < l1) return;
+  try {
+    const mudou = comTravaTarefas_(function () { return gravarLinhasTarefas_(aba, l1, l2 - l1 + 1, c1, c2); });
+    if (mudou.length) SpreadsheetApp.getActive().toast(mudou.join('; ').slice(0, 150), 'Tarefa gravada', 5);
+  } catch (err) {
+    SpreadsheetApp.getActive().toast('Não consegui gravar agora. Use o menu 6 daqui a pouco.', 'Tarefas', 10);
+  }
+}
+
+function gravarLinhasTarefas_(aba, primeira, quantas, c1, c2) {
+  const hoje = Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy');
+  const linhas = aba.getRange(primeira, 1, quantas, 7).getDisplayValues();
+  const r = gravarMudancas_(function (dados) { return aplicarLinhas_(dados, linhas, c1, c2, hoje); });
+  if (!r.mudancas.length) return [];
+  const agora = aba.getRange(primeira, 1, quantas, 7).getDisplayValues();
+  r.achadas.forEach(function (t, i) {
+    if (!t || String(agora[i][1]).trim() !== String(linhas[i][1]).trim()) return; // a linha mudou no meio: a próxima abertura acerta
+    if (!String(agora[i][0]).trim()) aba.getRange(primeira + i, 1).setValue(t.n);
+    aba.getRange(primeira + i, 5, 1, 3).setValues([[SITUACOES[t.situacao] || t.situacao, t.data || '', t.situacao]]);
+    aba.getRange(primeira + i, 1, 1, TITULOS_TAREFAS.length).setBackground(t.situacao === 'feito' ? '#d9ead3' : null);
+  });
+  aba.getRange(1, 1).setValue(tituloTarefas_(montarTabelaTarefas_(r.dados, String(aba.getRange(3, 1).getDisplayValue()).trim() === 'auto').faltam));
+  return r.mudancas;
+}
+
+/** O mesmo do menu 6, só para as linhas mexidas, e também o texto (Tarefa, Quem, Quando) das colunas que ele mexeu. */
+function aplicarLinhas_(dadosOriginais, linhas, c1, c2, hoje) {
+  const r = mesclarTarefas_(dadosOriginais, linhas, hoje);
+  r.achadas = linhas.map(function (l) {
+    const n = String(l[0]).trim(), texto = String(l[1]).trim();
+    if (n === 'auto' || (!n && !texto)) return null;
+    const t = r.dados.tarefas.filter(function (x) { return n ? String(x.n) === n : x.tarefa === texto; }).pop();
+    if (!t) return null;
+    [[2, 'tarefa'], [3, 'quem'], [4, 'quando']].forEach(function (c) {
+      const v = String(l[c[0] - 1]).trim();
+      if (!n || c[0] < c1 || c[0] > c2 || v === String(t[c[1]] || '').trim() || (c[1] === 'tarefa' && !v)) return;
+      t[c[1]] = v;
+      r.mudancas.push('Nº ' + t.n + ': mudou ' + { tarefa: 'o texto', quem: 'quem faz', quando: 'quando' }[c[1]]);
+    });
+    return t;
+  });
+  return r;
 }
 
 /** Junta o que está na aba (o Luciano mudou) com o arquivo. Não mexe no arquivo original; devolve uma cópia. */
@@ -426,6 +524,8 @@ function mesclarTarefas_(dadosOriginais, linhasDaAba, hoje) {
       return;
     }
     if (!n && tarefa) { // tarefa nova escrita pelo Luciano numa linha sem número
+      // já entrou e a linha só ficou sem o número (a gravação foi interrompida): não entra duas vezes
+      if (dados.tarefas.some(function (x) { return x.tarefa === tarefa && x.situacao !== 'feito' && x.situacao !== 'tirada'; })) return;
       maior++;
       const nova = { n: maior, tarefa: tarefa, quem: String(l[2] || '').trim(), quando: String(l[3] || '').trim(), situacao: chave || 'falta', data: '' };
       if (nova.situacao === 'feito' || nova.situacao === 'tirada') nova.data = hoje;
@@ -452,10 +552,14 @@ function montarTabelaTarefas_(dados, backupFalta) {
   return { linhas: linhas, faltam: faltam, primeiroFeito: primeiroFeito };
 }
 
+function tituloTarefas_(faltam) {
+  return 'Faltam ' + faltam + ' tarefa(s). Mude a Situação, ou escreva uma tarefa nova numa linha vazia no fim (sem Nº): grava sozinho em alguns segundos.';
+}
+
 function desenharTarefas_(aba, tabela) {
   aba.clear();
   aba.getRange(1, 1, aba.getMaxRows(), aba.getMaxColumns()).clearDataValidations();
-  aba.getRange(1, 1).setValue('Faltam ' + tabela.faltam + ' tarefa(s). Para marcar: mude a Situação e use o menu "6. Atualizar lista de tarefas". Tarefa nova: escreva numa linha vazia no fim (sem Nº) e use o menu 6.')
+  aba.getRange(1, 1).setValue(tituloTarefas_(tabela.faltam))
     .setFontWeight('bold');
   aba.getRange(2, 1, 1, TITULOS_TAREFAS.length).setValues([TITULOS_TAREFAS]).setFontWeight('bold').setBackground(BEGE);
   aba.setFrozenRows(2);
@@ -2605,7 +2709,7 @@ const ONDE_FICA = [
   ['Site', 'Testar com 50 clientes ao mesmo tempo', AQUI, 'Menus 3 e 4 (aba Testes de carga)'],
   ['Site', 'Ver tudo o que os menus já fizeram', AQUI, 'Aba Histórico'],
   ['Site', 'Abrir o site, o GitHub ou a Cloudflare', AQUI, 'Aba Início, Atalhos'],
-  ['Tarefas', 'Ver o que falta fazer', AQUI, 'Menu 6 (aba Tarefas)'],
+  ['Tarefas', 'Ver o que falta fazer', AQUI, 'Aba Tarefas (atualiza sozinha; menu 6 se precisar)'],
   ['Temas', 'Mudar as datas, a frase ou os enfeites (Natal, Páscoa...)', 'MENSAGENS DO SITE', 'Aba Temas'],
   ['Temas', 'Mandar as imagens do Tema livre', AQUI, 'Menu 9, Tema livre'],
   ['Temas', 'Ver o tamanho das imagens do Tema livre', 'MENSAGENS DO SITE', 'Aba Medidas do Tema livre'],
