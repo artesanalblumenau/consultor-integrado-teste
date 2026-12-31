@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "28/12/2026 21h47",
+ "atualizado": "31/12/2026 09h08",
  "tarefas": [
   {
    "n": 135,
@@ -1025,6 +1025,14 @@
    "quando": "Decidido em 31/12: fica fixa, sem o X",
    "situacao": "feito",
    "data": "31/12/2026"
+  },
+  {
+   "n": 166,
+   "tarefa": "Teste",
+   "quem": "",
+   "quando": "",
+   "situacao": "falta",
+   "data": ""
   }
  ]
 }
