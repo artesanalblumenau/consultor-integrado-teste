@@ -234,7 +234,7 @@ test('painel: tarefa faltando aparece em "Precisa de você" e, dentro de Seguran
   assert.deepEqual(textos(um), ['1 tarefa na lista para resolver']); assert.equal(um.resumo, '1 tarefa na lista para resolver'); assert.equal(um.olhar, true);
   assert.equal(v(um, '“Decidir o X da bolinha 165”'), 'Falta'); assert.equal(v(um, 'Tarefas faltando'), '1');
   assert.ok(!um.linhas.some((l: any) => /164|166/.test(l.o)));
-  const sete = rodar({ tarefas: [1, 2, 3, 4, 5, 6, 7].map((n) => tarefa(n)) }).painelLer('adm');
-  assert.deepEqual(textos(sete), ['7 tarefas na lista para resolver']); assert.equal(v(sete, 'E mais tarefas'), '2');
-  assert.equal(sete.linhas.filter((l: any) => l.o.startsWith('“')).length, 5);
+  const sete = rodar({ tarefas: Array.from({ length: 17 }, (_x, i) => tarefa(i + 1)) }).painelLer('adm');
+  assert.deepEqual(textos(sete), ['17 tarefas na lista para resolver']); assert.equal(v(sete, 'E mais tarefas'), '2');
+  assert.equal(sete.linhas.filter((l: any) => l.o.startsWith('“')).length, 15); assert.deepEqual(um.linhas.slice(0, 2).map((l: any) => l.tarefa ?? 0), [0, 165]);
 });

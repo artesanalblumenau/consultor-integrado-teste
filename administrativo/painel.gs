@@ -1,12 +1,12 @@
 /**
  * PAINEL AB (Luciano, 30/12/2026): "uma visão geral... se tem alguma coisa acontecendo, eu já vou direto na planilha".
  * Arquivo SEPARADO, chamado "painel", dentro do Apps Script da planilha ADM AB (ao lado do código que já está lá, que não muda).
- * Uma página só do Luciano, com o resumo das 9 planilhas. SÓ LÊ: nenhuma função daqui escreve, apaga ou muda nada.
+ * Uma página só do Luciano, com o resumo das 9 planilhas. SÓ LÊ, com uma exceção: a lista de tarefas (painelTarefa: dar baixa e anotar).
  *
  * Para ligar (1ª vez): Implantar → Nova implantação → App da Web → Executar como: Eu → Quem pode acessar: SOMENTE EU.
  * Mudou este código: Implantar → Gerenciar implantações → lápis → Nova versão (o endereço continua o mesmo).
  *
- * Usa do código da ADM AB: acharPlanilha_, abaPefumes_, chaveDoNome_, lerDoSite_, gh_, publicacao_, lerTarefas_ e os endereços.
+ * Usa do código da ADM AB: acharPlanilha_, abaPefumes_, chaveDoNome_, lerDoSite_, gh_, publicacao_, lerTarefas_, gravarMudancas_, sincronizarTarefas_ e os endereços.
  */
 const PAINEL_PLANILHAS = [
   { id: 'pef', assunto: 'Perfumes', nome: 'PEFUMES' },
@@ -62,6 +62,39 @@ function painelGuardado_() {
     PAINEL_PLANILHAS.forEach(function (p) { if (g['painel-' + p.id]) saida[p.id] = JSON.parse(g['painel-' + p.id]); });
   } catch (e) { /* começa vazio */ }
   return saida;
+}
+
+// ---------------------------------------------------------------- a única coisa que o painel grava: a lista de tarefas
+/** Luciano 31/12: "dar baixa automático sem eu ter que abrir a planilha". Só mexe em tarefas.json (não publica o site); dá para voltar pela aba Tarefas. */
+function painelTarefa(acao, valor) {
+  if (!painelEhDono_()) throw new Error('Este painel só abre com a conta Google da Artesanal Blumenau.');
+  if (acao !== 'resolver' && acao !== 'anotar') throw new Error('Ação desconhecida.');
+  const texto = String(valor == null ? '' : valor).replace(/\s+/g, ' ').trim();
+  if (acao === 'anotar' && texto.length < 3) throw new Error('Escreva a tarefa antes de guardar.');
+  if (acao === 'anotar' && texto.length > 600) throw new Error('Ficou comprido demais. Divida em duas tarefas.');
+  const trava = LockService.getScriptLock();
+  if (!trava.tryLock(20000)) throw new Error('Ainda estou gravando a anterior. Tente de novo em alguns segundos.');
+  try {
+    const hoje = Utilities.formatDate(new Date(), FUSO, 'dd/MM/yyyy');
+    let resposta = '';
+    gravarMudancas_(function (originais) {
+      const dados = JSON.parse(JSON.stringify(originais)), mudancas = [];
+      if (acao === 'resolver') {
+        const t = dados.tarefas.filter(function (x) { return String(x.n) === texto; })[0];
+        if (!t) throw new Error('Não achei essa tarefa. Toque em Atualizar.');
+        if (t.situacao === 'falta') { t.situacao = 'feito'; t.data = hoje; mudancas.push('Nº ' + t.n + ' → Feito, pelo painel'); }
+        resposta = 'Tarefa ' + t.n + ' resolvida.';
+      } else {
+        const igual = dados.tarefas.filter(function (x) { return x.tarefa === texto && x.situacao === 'falta'; })[0];
+        const n = igual ? igual.n : 1 + dados.tarefas.reduce(function (m, x) { return Math.max(m, Number(x.n) || 0); }, 0);
+        if (!igual) { dados.tarefas.push({ n: n, tarefa: texto, quem: 'Luciano', quando: '', situacao: 'falta', data: '' }); mudancas.push('nova Nº ' + n + ', pelo painel: ' + texto.slice(0, 60)); }
+        resposta = 'Guardada: tarefa ' + n + '.';
+      }
+      return { dados: dados, mudancas: mudancas };
+    });
+    try { sincronizarTarefas_(true); } catch (e) { /* já está gravada; a aba se acerta quando ele abrir a planilha */ }
+    return resposta;
+  } finally { trava.releaseLock(); }
 }
 
 // ---------------------------------------------------------------- ajudantes
@@ -336,7 +369,8 @@ function painelVelas_() {
 }
 
 function painelAdm_() {
-  const p = painelDe_(SpreadsheetApp.getActive()), props = PropertiesService.getScriptProperties(), avisos = [], linhas = [];
+  const p = painelDe_(SpreadsheetApp.getActive()), props = PropertiesService.getScriptProperties(), avisos = [];
+  let linhas = [];
   const site = painelSiteNoAr_();
   if (!site) avisos.push({ n: '!', texto: 'o site não abriu quando o painel tentou' });
   linhas.push(painelLinha_('Site', site ? 'No ar' : 'Não abriu', 'Menu 5', p.link('Início'), !site));
@@ -365,9 +399,10 @@ function painelAdm_() {
     const falta = lerTarefas_().dados, l = (Array.isArray(falta) ? falta : falta.tarefas).filter(function (t) { return t.situacao === 'falta'; });
     // Luciano 31/12: "tem essa tarefa pendente, ele devia aparecer no painel": vai para "Precisa de você" e aqui diz qual é
     if (l.length) avisos.push(painelAviso_(l.length, 'tarefa na lista para resolver', 'tarefas na lista para resolver'));
-    linhas.push(painelLinha_('Tarefas faltando', l.length || 'Nenhuma', 'Menu 6', p.link('Tarefas'), l.length > 0));
-    l.slice(0, 5).forEach(function (t) { linhas.push(painelLinha_('“' + painelCurto_(t.tarefa, 170) + '”', 'Falta', 'Tarefa ' + t.n + '. Quem: ' + (t.quem || 'a combinar'), '')); });
-    if (l.length > 5) linhas.push(painelLinha_('E mais tarefas', l.length - 5, 'A lista toda: menu 6', p.link('Tarefas')));
+    const blocos = [painelLinha_('Tarefas faltando', l.length || 'Nenhuma', 'Aba Tarefas', p.link('Tarefas'), l.length > 0)];
+    l.slice(0, 15).forEach(function (t) { const x = painelLinha_('“' + painelCurto_(t.tarefa, 300) + '”', 'Falta', 'Tarefa ' + t.n + '. Quem: ' + (t.quem || 'a combinar'), ''); x.tarefa = t.n; blocos.push(x); });
+    if (l.length > 15) blocos.push(painelLinha_('E mais tarefas', l.length - 15, 'A lista toda: aba Tarefas', p.link('Tarefas')));
+    if (l.length) linhas = blocos.concat(linhas); else linhas.push(blocos[0]); // tem tarefa = vem primeiro, para ele não ter de procurar
   } catch (e) { linhas.push(painelLinha_('Tarefas faltando', 'Não consegui ver agora', 'Menu 6', p.link('Tarefas'))); }
   [['LIMITES_AVISO', 'Limites e espaço', 'Menu 18', 'algum limite do site está perto do fim (menu 18)'], ['IA_AVISO', 'Recado sobre a IA', 'Menu 14', 'há um recado sobre a IA do consultor (menu 14)']].forEach(function (x) {
     const recado = props.getProperty(x[0]);
@@ -450,13 +485,19 @@ main{max-width:1212px;margin:0 auto;padding:16px 16px 28px}
 .linha em{font-style:normal;text-align:right;max-width:60%}.linha.olhar em{color:#8a2f0c;font-weight:700}
 a.linha small::after{content:' ›'}
 a.b{display:flex;align-items:center;justify-content:center;max-width:420px;min-height:52px;margin-top:16px;border-radius:12px;background:#0d4350;color:#fff;font-size:17px;font-weight:700;text-decoration:none}
+.acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}.acoes b{flex-basis:100%}
+.p{min-height:44px;padding:0 18px;border:1px solid #0d4350;border-radius:10px;background:#fff;color:#0d4350;font-weight:700}.p.sim{background:#0d4350;color:#fff}.p:disabled{opacity:.6;cursor:default}
+#nova{border-top:1px solid #e3ebed;padding:12px 0 10px}#nova label{display:block;font-weight:700;margin-bottom:6px}
+#nova textarea{display:block;width:100%;min-height:84px;padding:10px 12px;border:1px solid #8aa3a9;border-radius:10px;font:inherit;color:inherit;resize:vertical}
+#recado{margin:0;padding:0 0 10px;color:#0b5350;font-weight:700}#recado.erro{color:#8a2f0c}
 :focus-visible{outline:3px solid #d08a2c;outline-offset:2px}
 </style></head><body>
 <header><div class="meio"><div><h1>Painel AB</h1><div id="quando" role="status"></div></div><button id="atualizar">Atualizar</button></div></header>
-<main><div id="inicio"><section class="caixa"><h2>Precisa de você</h2><div id="avisos"></div></section><h2>Suas planilhas</h2><div id="lista"></div></div>
+<main><p id="recado" role="status" hidden></p><div id="inicio"><section class="caixa"><h2>Precisa de você</h2><div id="avisos"></div>
+<div id="nova"><button class="p" id="abrirNova">+ Anotar uma tarefa</button><div id="escrever" hidden><label for="texto">Anotar uma tarefa</label><textarea id="texto" maxlength="600"></textarea><div class="acoes"><button class="p sim" id="guardar">Guardar</button><button class="p" id="desistir">Cancelar</button></div></div></div></section><h2>Suas planilhas</h2><div id="lista"></div></div>
 <div id="dentro" hidden><button id="voltar">‹ Voltar</button><h2 id="titulo"></h2><small id="nome"></small><div class="caixa" id="linhas"></div><a class="b" id="abrir">Abrir a planilha</a></div></main>
 <script>
-var D=/*DADOS*/,P=D.planilhas,R=D.guardado||{},E={},LENDO={},aberta='',ultima=0;
+var D=/*DADOS*/,P=D.planilhas,R=D.guardado||{},E={},LENDO={},aberta='',ultima=0,PERGUNTA=0,GRAVANDO=false;
 function $(i){return document.getElementById(i)}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function erroDe(e){return String((e&&e.message)||e||'Não consegui ler.').replace('Error: ','')}
@@ -483,14 +524,32 @@ function detalhe(){
   $('abrir').hidden=!(r&&r.url);if(r&&r.url)$('abrir').href=r.url}
 function linha(x){
   var e=el(x.link?'a':'div','linha'+(x.olhar?' olhar':''));if(x.link)e.href=x.link;
-  var s=el('span');s.appendChild(el('b','',x.o));s.appendChild(el('em','',x.v));e.appendChild(s);e.appendChild(el('small','',x.onde));return e}
-function mostrar(id){aberta=P.some(function(p){return p.id===id})?id:'';desenhar();window.scrollTo(0,0)}
+  var s=el('span');s.appendChild(el('b','',x.o));s.appendChild(el('em','',x.v));e.appendChild(s);e.appendChild(el('small','',x.onde));if(x.tarefa)e.appendChild(baixa(x.tarefa));return e}
+function botao(t,c,f){var b=el('button',c,t);b.disabled=GRAVANDO;b.onclick=f;return b}
+function baixa(n){
+  var d=el('div','acoes');
+  if(PERGUNTA!==n){d.appendChild(botao('Já resolvi','p',function(){PERGUNTA=n;desenhar()}));return d}
+  d.appendChild(el('b','',GRAVANDO?'Gravando...':'Marcar como resolvida?'));
+  d.appendChild(botao('Sim','p sim',function(){gravar('resolver',n)}));d.appendChild(botao('Não','p',function(){PERGUNTA=0;desenhar()}));return d}
+function recado(t,erro){var r=$('recado');r.textContent=t;r.className=erro?'erro':'';r.hidden=!t}
+function escrever(sim){$('escrever').hidden=!sim;$('abrirNova').hidden=sim;if(sim)$('texto').focus()}
+function gravar(acao,valor){
+  if(GRAVANDO)return;GRAVANDO=true;recado('Gravando...');$('guardar').disabled=true;desenhar();
+  function fim(t,erro){GRAVANDO=false;$('guardar').disabled=false;recado(t,erro);if(!erro){PERGUNTA=0;if(acao==='anotar'){$('texto').value='';escrever(false)}
+    if(acao==='resolver'&&R.adm){R.adm.linhas=R.adm.linhas.filter(function(x){return x.tarefa!==valor})}
+    LENDO.adm=false;lerUma('adm')}desenhar()}
+  google.script.run.withSuccessHandler(function(t){fim(t)}).withFailureHandler(function(e){fim(erroDe(e),true)}).painelTarefa(acao,valor)}
+function mostrar(id){PERGUNTA=0;aberta=P.some(function(p){return p.id===id})?id:'';desenhar();window.scrollTo(0,0)}
 function ir(id){mostrar(id);try{google.script.history.push({t:id},{},id)}catch(e){}}
-function ler(){
-  ultima=Date.now();P.forEach(function(p){if(LENDO[p.id])return;LENDO[p.id]=true;
-    google.script.run.withSuccessHandler(function(r){LENDO[p.id]=false;delete E[p.id];R[p.id]=r;desenhar()})
-      .withFailureHandler(function(e){LENDO[p.id]=false;E[p.id]=erroDe(e);desenhar()}).painelLer(p.id)});desenhar()}
-$('voltar').onclick=function(){ir('')};$('atualizar').onclick=ler;
+var VEZ={};
+function lerUma(id){
+  if(LENDO[id])return;LENDO[id]=true;var vez=VEZ[id]=(VEZ[id]||0)+1;
+  google.script.run.withSuccessHandler(function(r){if(vez!==VEZ[id])return;LENDO[id]=false;delete E[id];R[id]=r;desenhar()})
+    .withFailureHandler(function(e){if(vez!==VEZ[id])return;LENDO[id]=false;E[id]=erroDe(e);desenhar()}).painelLer(id)}
+function ler(){ultima=Date.now();P.forEach(function(p){lerUma(p.id)});desenhar()}
+$('abrirNova').onclick=function(){recado('');escrever(true)};$('desistir').onclick=function(){escrever(false)};
+$('guardar').onclick=function(){var t=$('texto').value.trim();if(t.length<3){recado('Escreva a tarefa antes de guardar.',true);$('texto').focus();return}gravar('anotar',t)};
+$('voltar').onclick=function(){ir('')};$('atualizar').onclick=function(){recado('');ler()};
 try{google.script.history.setChangeHandler(function(e){mostrar((e.state&&e.state.t)||'')})}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-ultima>300000)ler()});
 ler();
