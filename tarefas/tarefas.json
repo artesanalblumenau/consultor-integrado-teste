@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "31/12/2026 09h17",
+ "atualizado": "01/01/2027 09h25",
  "tarefas": [
   {
    "n": 135,
@@ -1033,6 +1033,22 @@
    "quando": "",
    "situacao": "feito",
    "data": "31/12/2026"
+  },
+  {
+   "n": 167,
+   "tarefa": "Plano B: chave na ADM AB (pronta e desligada) para os cards mostrarem o frasco AB, o código, a família e as notas; a busca e o consultor continuam funcionando igual",
+   "quem": "Claude",
+   "quando": "Outro dia, quando o Luciano quiser",
+   "situacao": "falta",
+   "data": ""
+  },
+  {
+   "n": 168,
+   "tarefa": "Nomes próprios para os perfumes: o Claude sugere um nome para cada código, numa coluna só de sugestão; o Luciano escolhe",
+   "quem": "Claude e Luciano",
+   "quando": "Junto com o plano B",
+   "situacao": "falta",
+   "data": ""
   }
  ]
 }
