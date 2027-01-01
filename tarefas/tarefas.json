@@ -1,6 +1,6 @@
 {
  "sobre": "Lista de tarefas do Consultor AB (fonte única). A ADM AB lê e grava este arquivo (menu 6). Ramo \"tarefas\": não publica o site. Situação: falta, feito, ideia, esperando, tirada.",
- "atualizado": "01/01/2027 09h31",
+ "atualizado": "01/01/2027 10h20",
  "tarefas": [
   {
    "n": 135,
@@ -1037,8 +1037,8 @@
   {
    "n": 167,
    "tarefa": "Plano B: chave na ADM AB (pronta e desligada) para os cards mostrarem o frasco AB, o código, a família e as notas; a busca e o consultor continuam funcionando igual",
-   "quem": "Claude",
-   "quando": "Outro dia, quando o Luciano quiser",
+   "quem": "Luciano",
+   "quando": "No site desde 01/01/2027, desligado. Falta: olhar o link da prévia, colar o código da ADM AB (menu 20) e fazer o menu 1",
    "situacao": "falta",
    "data": ""
   },
