@@ -1559,6 +1559,24 @@
     }
     @media(prefers-reduced-motion:reduce){.ab-top5-card{transition:none}}
   </style>
+  <!-- ?contar=nao: visitas do Luciano não contam (CLAUDE.md) -->
+  <script id="ab-minhas-visitas">
+(function(){
+var K='abNaoContar',D=document,L=location,u=new URL(L.href),q=(u.searchParams.get('contar')||'').toLowerCase().replace('ã','a'),fora=false;
+try{fora=localStorage.getItem(K)==='1';}catch(e){}
+try{fora=fora||/abNaoContar=1/.test(D.cookie);}catch(e){}
+var usou=q==='nao'||q==='sim';if(usou)fora=q==='nao';
+if(fora||usou){
+var ok=false;
+try{if(fora)localStorage.setItem(K,'1');else localStorage.removeItem(K);ok=true;}catch(e){}
+try{D.cookie=K+'=1;path=/;max-age='+(fora?34560000:0)+';SameSite=Lax'+(/artesanalblumenau\.com\.br$/.test(L.hostname)?';domain=artesanalblumenau.com.br':'');ok=ok||/abNaoContar=1/.test(D.cookie);}catch(e){}
+}
+window.abNaoContar=function(){return fora;};
+if(!usou)return;
+u.searchParams.delete('contar');history.replaceState(null,'',u.pathname+u.search+u.hash);
+var a=D.createElement('script');a.src='/site/aviso-visitas.js';a.dataset.r=!fora?'sim':ok?'nao':'erro';D.body.appendChild(a);
+})();
+</script>
   <script id="ab-top5-integration">
   (function(){
     'use strict';
@@ -1691,7 +1709,7 @@
     document.addEventListener('click',function(event){
       // Consultor: manda origem=consultor; a planilha 5 MAIS VISTOS só conta com a aba CHAVE em ATIVADO (Luciano 14/12).
       var trigger=event.target&&event.target.closest?event.target.closest('[data-image-code]'):null;
-      if(!trigger)return;
+      if(!trigger||(window.abNaoContar?.()))return;
       var code=safeCode(trigger.getAttribute('data-image-code'));
       if(!/^[A-Z0-9_-]{2,20}$/.test(code))return;
       var name=String(trigger.getAttribute('data-image-title')||'').trim().slice(0,150);
@@ -1872,6 +1890,7 @@
       return /Android|iPhone|iPad|iPod|Mobile|Tablet|Windows Phone/i.test(ua) ? 'Mobile' : 'PC';
     }
     window.abRegistrarEvento=function(tipo,categoria,quantidade){
+      if(window.abNaoContar?.())return;
       // Consultor: manda origem=consultor; a planilha 5 MAIS VISTOS só conta com a aba CHAVE em ATIVADO (Luciano 14/12).
       var dispositivo=abTipoDispositivo();
       var url=API+'?acao=evento&origem=consultor&tipo='+encodeURIComponent(tipo)+'&categoria='+encodeURIComponent(categoria||'')+'&dispositivo='+encodeURIComponent(dispositivo);
@@ -1891,6 +1910,7 @@
     // (Luciano 20/12) "extra" = entrega, CEP (só depois de calcular o frete) e frete escolhido:
     // vão para as colunas CEP, FRETE e TOTAL da aba CARRINHOS. Nunca nome ou telefone.
     window.abRegistrarCarrinho=function(itens,extra){
+      if(window.abNaoContar?.())return false;
       try{
         var id=localStorage.getItem('abCartTrackingId');
         if(!id){id=window.abNovoIdCarrinho();}
