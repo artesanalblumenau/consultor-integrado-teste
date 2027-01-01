@@ -111,3 +111,10 @@ test('instruções da IA: assunto desconhecido nunca vira assunto parecido (fide
   assert.match(instrucao, /NUNCA responda sobre outro assunto parecido \(ex\.: fidelidade não é fixação\)/);
   assert.match(instrucao, /diga que não tem essa informação e indique o WhatsApp/);
 });
+
+test('chat (Worker): programa ENCERRANDO (B2) → não convida ninguém e tranquiliza quem já participa (Luciano, 01/01/2027)', async () => {
+  const r = await perguntar('Me fala sobre a fidelidade', { ok: true, ativo: false, encerrando: true, inicio: '2027-01-05' });
+  assert.equal(r.body.model, 'backend-fidelidade');
+  assert.match(String(r.body.replyText), /encerrado para novos participantes\. Mas, se você já participava, o seu continua valendo/);
+  assert.doesNotMatch(String(r.body.replyText), /05\/01\/2027/);
+});

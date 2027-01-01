@@ -1,6 +1,6 @@
 # Fidelidade AB: manual do Luciano
 
-Atualizado em 25/12/2026. Explica como o programa funciona e para que serve cada parte: o Excel, cada aba da planilha Google e o site.
+Atualizado em 01/01/2027. Explica como o programa funciona e para que serve cada parte: o Excel, cada aba da planilha Google e o site.
 Os códigos atuais ficam no projeto, na pasta `fidelidade/` do GitHub. Se precisar colar de novo, peça ao Claude o código inteiro.
 
 ## 1. A regra do programa
@@ -40,7 +40,7 @@ Os códigos atuais ficam no projeto, na pasta `fidelidade/` do GitHub. Se precis
 | Aba | Para que serve | Você mexe? |
 |---|---|---|
 | **Config** | As chaves do programa (ver abaixo) | **Sim** |
-| **Saldos** | **Quem está participando** e quantos perfumes cada um tem. Amarelo = tem brinde para retirar | Não. É refeita a cada salvamento do Excel |
+| **Saldos** | **Quem está participando** (coluna "Participando") e quantos perfumes cada um tem. Amarelo = tem brinde para retirar | Não. É refeita a cada salvamento do Excel |
 | **Vendas** | Cópia das vendas de perfume que vieram do Excel, **de todas as datas**. Não quer dizer que a pessoa participa | Não. Volta igual a cada salvamento |
 | **Histórico** | Quando alguém ganhou brinde, retirou ou zerou o ano | Não |
 | **Avisos** | Problemas de digitação: WhatsApp sem DDD, Data Venda vazia, brinde lançado sem ter 10 | Só ler e corrigir no Excel |
@@ -52,11 +52,24 @@ Os códigos atuais ficam no projeto, na pasta `fidelidade/` do GitHub. Se precis
 | Célula | O que faz |
 |---|---|
 | **B1** Data de início | Só contam vendas **a partir dessa data** (pela Data Venda). Escreva completa: **18/12/2026** (fica encostada à direita). Vazia = contam todas as vendas antigas. Pode ser data futura: aí a Saldos fica vazia até lá |
-| **B2** Fidelidade no site | **ATIVO** = a página "Fidelidade" aparece no site. **DESATIVADO** = some do site (a contagem continua) |
+| **B2** Fidelidade no site | **ATIVO** = a página "Fidelidade" aparece no site. **ENCERRANDO** = ninguém novo entra, e quem já participa termina os 10 (parte 3b). **DESATIVADO** = some do site (a contagem continua) |
 | **B3** Mensagem de boas-vindas | **ATIVO** = aparece a janelinha no Excel para cliente novo. **DESATIVADO** = nenhuma janelinha (o resto continua) |
 | **B4** Mensagem dos 10 perfumes | **ATIVO** = aparece a janelinha quando o cliente completa 10. **DESATIVADO** = não aparece |
 
 Mudou alguma coisa na Config? **Salve o Excel uma vez** para a Saldos se atualizar.
+
+## 3b. Encerrar o programa sem prejudicar ninguém
+- **Para que serve:** acabar com a fidelidade deixando quem já está no meio ir até o final.
+- **Caminho:** aba Config, célula **B2**, escolha **ENCERRANDO**. Depois salve o Excel uma vez.
+- **O que acontece:**
+  - a data de hoje é anotada sozinha embaixo, em "Último dia para entrar". Pode corrigir, se quiser outro dia;
+  - a Fidelidade sai do menu do site. Quem participa consulta pelo link que recebeu no WhatsApp;
+  - cliente novo não entra e não recebe boas-vindas;
+  - quem já tinha perfumes contando continua até **fechar 10** ou até acabar o ano dele. Fechou 10: ganha o brinde, e a sobra não conta mais.
+- **Quando ninguém mais estiver no meio** (aba Saldos), escolha **DESATIVADO**.
+- **Voltar com o programa:** escolha **ATIVO**. Quem ainda estava no meio segue com o que tem, e o resto começa do zero.
+- **Escolheu sem querer?** Volte para ATIVO **no mesmo dia**: a data some e nada muda. Percebeu depois: escolha ATIVO e apague as duas datas daquela linha.
+- **Não apague as datas dos encerramentos de verdade:** a conta precisa delas.
 
 ## 4. Mensagem de boas-vindas (janelinha no Excel)
 - Aparece uma vez só na vida de cada cliente, na 1ª compra que conta.

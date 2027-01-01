@@ -208,3 +208,19 @@ test('fidelidade (site): o prazo para retirar o brinde só passa se for uma data
   assert.equal(saldoDoPrazo({ ...r, prazoRetirada: '2027-01-24' })?.prazoRetirada, '2027-01-24');
   for (const prazoRetirada of [null, 'Maria', '24/01/2027', 5]) assert.equal('prazoRetirada' in (saldoDoPrazo({ ...r, prazoRetirada }) ?? {}), false);
 });
+
+// Config B2 = ENCERRANDO (Luciano, 01/01/2027): sai do menu, mas a consulta continua para quem participa.
+test('fidelidade (site) encerrando: a consulta funciona e diz que está encerrando; DESATIVADO continua fechado', async () => {
+  const status = async () => Response.json({ ok: true, ativo: false, encerrando: true });
+  resetFidelidadeLimiter();
+  const r = await consultar('47999991234', base, async () => Response.json({ ok: true, encontrado: true, encerrando: true, saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3, proximoVencimento: null }), '1.2.3.4', status);
+  assert.deepEqual([r.status, r.body.encerrando, r.body.progresso], [200, true, 7]);
+  resetFidelidadeLimiter();
+  assert.deepEqual((await consultar('47999991234', base, async () => Response.json({ ok: true, encontrado: false, encerrando: true }), '1.2.3.4', status)).body, { encontrado: false, encerrando: true });
+  resetFidelidadeLimiter();
+  const fechado = await consultar('47999991234', base, async () => Response.json({ ok: true, encontrado: false }), '1.2.3.4', async () => Response.json({ ok: true, ativo: false }));
+  assert.deepEqual([fechado.status, fechado.body.code, fechado.chamadas.length], [503, 'FIDELIDADE_DESATIVADA', 0]);
+  resetFidelidadeLimiter();
+  const real = globalThis.fetch; globalThis.fetch = status as typeof fetch;
+  try { assert.deepEqual(await (await worker.fetch(new Request('https://x.dev/api/fidelidade/status'), base)).json(), { ativa: false, encerrando: true }); } finally { globalThis.fetch = real; resetFidelidadeLimiter(); }
+});

@@ -21,6 +21,9 @@
  *  - Opcional: aba "Config", célula B1 = data de início do programa (vendas antes dela não contam).
  *  - LIGA/DESLIGA no site: aba "Config", célula B2 = ATIVO ou DESATIVADO (começa DESATIVADO).
  *    DESATIVADO = o "Fidelidade" some do menu do site e a consulta não responde.
+ *    ENCERRANDO (Luciano 01/01/2027) = ninguém novo entra; quem já participava continua até fechar 10 (ganha 1 brinde e a
+ *    sobra morre) ou até acabar o ano dele, e continua consultando pelo link. As datas ficam na própria Config, linhas 6 em
+ *    diante ("Último dia para entrar" e "Voltou em"). Voltou o programa: quem estava no meio segue; o resto começa do zero.
  *
  * PALAVRA SECRETA (opcional; decisão do Luciano em 10/12: por enquanto SEM). Em branco ('') = aceita qualquer envio.
  * Para ligar depois: escreva a mesma palavra aqui e no Excel. Sem ela, quem descobrir o endereço do script
@@ -88,9 +91,16 @@ function isoDe(dia) {
 /**
  * linhas: [{ linha, qtd, tipo, ml, whatsapp, situacao, data }] (data em "AAAA-MM-DD")
  * hojeIso: "AAAA-MM-DD"; inicioIso: "AAAA-MM-DD" ou vazio.
+ * encerramentos (opcional): [{ ultimo, volta }], "ultimo" = último dia em que alguém novo podia entrar; volta vazia = continua encerrado.
  * Devolve { clientes: { numero: { saldo, brindesDisponiveis, progresso, faltam, proximoVencimento } }, avisos: [] }
  */
-function calcularFidelidade(linhas, hojeIso, inicioIso) {
+function calcularFidelidade(linhas, hojeIso, inicioIso, encerramentos) {
+  var fechamentos = (encerramentos || []).map(function (p) { return { ultimo: diaDe(p.ultimo), volta: diaDe(p.volta) }; })
+    .filter(function (p) { return p.ultimo !== null && (p.volta === null || p.volta > p.ultimo + 1); })
+    .sort(function (a, b) { return a.ultimo - b.ultimo; });
+  var fechado = function (dia) {
+    return fechamentos.some(function (p) { return dia > p.ultimo && (p.volta === null || dia < p.volta); });
+  };
   var hoje = diaDe(hojeIso);
   var inicio = inicioIso ? diaDe(inicioIso) : null;
   var avisos = [];
@@ -121,6 +131,7 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
 
   var clientes = {};
   var historico = [];
+  var participacao = {}; // a "caixinha" de cada um (Luciano 01/01/2027)
   var ganhosPorNumero = {}; // quantos brindes o número já ganhou ao todo (inclui os retirados)
   Object.keys(eventos).forEach(function (numero) {
     // Ordem: data; no mesmo dia, compras antes do brinde; depois a ordem da planilha.
@@ -133,6 +144,15 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
     var inicioCiclo = null;
     var contagem = 0;
     var brindes = 0;
+    var contou = false; // alguma compra dele valeu para o programa
+    var ignorou = false; // alguma compra ficou de fora porque o programa estava encerrado
+    var passados = 0;
+    // Chegou o encerramento e ele não estava no meio de uma contagem → terminou ali.
+    var passarEncerramentos = function (diaAtual) {
+      for (; passados < fechamentos.length && diaAtual > fechamentos[passados].ultimo; passados++) {
+        if (contagem === 0) inicioCiclo = null;
+      }
+    };
     var fecharSeVenceu = function (diaAtual) {
       if (inicioCiclo === null) return;
       var prazo = somarMeses(inicioCiclo, MESES_DE_VALIDADE);
@@ -144,6 +164,7 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
     };
     lista.forEach(function (e) {
       fecharSeVenceu(e.dia);
+      passarEncerramentos(e.dia);
       if (e.brinde) {
         if (brindes >= e.qtd) {
           brindes -= e.qtd;
@@ -154,17 +175,29 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
         }
         return;
       }
+      var encerrado = fechado(e.dia);
+      if (encerrado && inicioCiclo === null) { ignorou = true; return; } // não participa: programa encerrado para novos
+      contou = true;
       if (inicioCiclo === null) inicioCiclo = e.dia;
       contagem += e.qtd;
       if (contagem >= PERFUMES_POR_BRINDE) {
-        var ganhos = Math.floor(contagem / PERFUMES_POR_BRINDE);
+        var ganhos = encerrado ? 1 : Math.floor(contagem / PERFUMES_POR_BRINDE); // encerrando: fechou 10, acabou
         brindes += ganhos;
         ganhosPorNumero[numero] = (ganhosPorNumero[numero] || 0) + ganhos;
         historico.push({ numero: numero, data: isoDe(e.dia), evento: 'Ganhou ' + (ganhos > 1 ? ganhos + ' brindes' : 'brinde') + ' (' + contagem + ' perfumes)' });
+        if (encerrado) {
+          var sobra = contagem - PERFUMES_POR_BRINDE;
+          if (sobra > 0) historico.push({ numero: numero, data: isoDe(e.dia), evento: 'Programa encerrado: a sobra (' + sobra + ') não conta' });
+          contagem = 0;
+          inicioCiclo = null;
+          return;
+        }
         contagem = contagem % PERFUMES_POR_BRINDE; // a sobra continua valendo até o fim do mesmo ano
       }
     });
     fecharSeVenceu(hoje);
+    passarEncerramentos(hoje);
+    participacao[numero] = { participando: inicioCiclo !== null, contou: contou, foraDoPrograma: ignorou && !contou }; // fora = só comprou com o programa encerrado
     clientes[numero] = {
       saldo: contagem,
       brindesDisponiveis: brindes,
@@ -174,7 +207,7 @@ function calcularFidelidade(linhas, hojeIso, inicioIso) {
       proximoVencimento: inicioCiclo !== null ? { data: isoDe(somarMeses(inicioCiclo, MESES_DE_VALIDADE)), quantidade: contagem } : null,
     };
   });
-  return { clientes: clientes, avisos: avisos, historico: historico, ganhos: ganhosPorNumero };
+  return { clientes: clientes, avisos: avisos, historico: historico, ganhos: ganhosPorNumero, participacao: participacao, encerrado: fechado(hoje) };
 }
 
 /**
@@ -220,6 +253,11 @@ function linhaDoAviso(numero, nome, brindes) {
 function siteAtivo(valor) {
   var v = semAcento(valor);
   return v === 'ativo' || v === 'ativado';
+}
+
+/** Config B2 = ENCERRANDO: some do menu, mas quem já participava termina os 10 (Luciano 01/01/2027). */
+function siteEncerrando(valor) {
+  return semAcento(valor) === 'encerrando';
 }
 
 /** Sem palavra secreta configurada, aceita; com ela, só o envio com a mesma palavra. */
@@ -300,6 +338,12 @@ function pendentesBoasVindas(linhas, registrados, inicioIso) {
     lista.push({ numero: numero, nome: nomes[numero] || '' });
   });
   return lista;
+}
+
+/** Programa encerrado: quem não entrou (ou já terminou) não recebe "você já está participando". */
+function recebeBoasVindas(conta, numero) {
+  var c = conta.participacao[numero];
+  return !!c && c.contou && (!conta.encerrado || c.participando);
 }
 
 /** Linhas que vão de volta para o Excel: BOASVINDAS, número, "Nome — (47) 99999-1234", link do WhatsApp. */
@@ -424,21 +468,84 @@ function config_(planilha, criar) {
   if (!aba) aba = planilha.insertSheet('Config');
   if (criar) {
     if (aba.getRange('A1').getValue() === '') aba.getRange('A1').setValue('Data de início (opcional)');
-    if (aba.getRange('A2').getValue() === '') aba.getRange('A2').setValue('Fidelidade no site (ATIVO ou DESATIVADO)');
+    if (['', 'Fidelidade no site (ATIVO ou DESATIVADO)'].indexOf(aba.getRange('A2').getValue()) >= 0) aba.getRange('A2').setValue(ROTULO_B2);
     if (String(aba.getRange('B2').getValue()).trim() === '') aba.getRange('B2').setValue('DESATIVADO');
     if (aba.getRange('A3').getValue() === '') aba.getRange('A3').setValue('Mensagem de boas-vindas no Excel (ATIVO ou DESATIVADO)');
     if (String(aba.getRange('B3').getValue()).trim() === '') aba.getRange('B3').setValue('ATIVO');
     if (aba.getRange('A4').getValue() === '') aba.getRange('A4').setValue('Mensagem dos 10 perfumes no Excel (ATIVO ou DESATIVADO)');
     if (String(aba.getRange('B4').getValue()).trim() === '') aba.getRange('B4').setValue('ATIVO');
     caixaDeSelecao_(aba);
+    anotarEncerramento_(aba);
   }
   return siteAtivo(aba.getRange('B2').getDisplayValue());
 }
 
-/** B2 vira uma caixa de seleção com só ATIVO e DESATIVADO (pedido do Luciano, 10/12 23h): é só clicar e escolher. */
+var ROTULO_B2 = 'Fidelidade no site (ATIVO, ENCERRANDO ou DESATIVADO)';
+
+// ---------------------------------------------------------------- encerramento (Luciano 01/01/2027)
+// Config, linha 6 em diante: uma linha por encerramento, escrita sozinha quando ele troca a B2. As datas podem ser
+// mudadas à mão. As antigas têm de ficar: a conta é refeita do zero a cada salvamento e precisa saber quando fechou.
+var LINHA_ENCERRAMENTOS = 8;
+var MAXIMO_ENCERRAMENTOS = 20;
+
+function lerEncerramentos_(aba) {
+  var iso = function (v) {
+    if (v instanceof Date) return Utilities.formatDate(v, 'America/Sao_Paulo', 'yyyy-MM-dd');
+    var dia = diaDe(v);
+    return dia === null ? '' : isoDe(dia);
+  };
+  return aba.getRange(LINHA_ENCERRAMENTOS, 1, MAXIMO_ENCERRAMENTOS, 2).getValues().map(function (l, i) {
+    return { linha: LINHA_ENCERRAMENTOS + i, ultimo: iso(l[0]), volta: iso(l[1]), livre: String(l[0]).trim() === '' && String(l[1]).trim() === '' };
+  });
+}
+
+/** O que a conta usa. Trocou a B2 e a data ainda não foi anotada → vale hoje. */
+function encerramentos_(planilha) {
+  var aba = planilha.getSheetByName('Config');
+  if (!aba) return [];
+  var b2 = aba.getRange('B2').getDisplayValue();
+  var lista = lerEncerramentos_(aba).filter(function (p) { return p.ultimo; });
+  var abertos = lista.filter(function (p) { return !p.volta; });
+  if (siteEncerrando(b2) && !abertos.length) lista.push({ ultimo: hojeIso_(), volta: '' });
+  if (siteAtivo(b2)) abertos.forEach(function (p) { p.volta = hojeIso_(); });
+  return lista;
+}
+
+/** ENCERRANDO → anota o dia; ATIVO de novo → anota a volta (no mesmo dia foi engano: a linha some). DESATIVADO não muda nada. */
+function anotarEncerramento_(aba) {
+  var b2 = aba.getRange('B2').getDisplayValue();
+  var hoje = hojeIso_();
+  var linhas = lerEncerramentos_(aba);
+  var abertos = linhas.filter(function (p) { return p.ultimo && !p.volta; });
+  if (siteEncerrando(b2) && !abertos.length) {
+    var vaga = linhas.filter(function (p) { return p.livre; })[0];
+    if (!vaga) return;
+    aba.getRange('A6').setValue('Encerramentos da fidelidade (preenchido sozinho; pode corrigir a data, não apague as antigas)');
+    aba.getRange(LINHA_ENCERRAMENTOS - 1, 1, 1, 2).setValues([['Último dia para entrar', 'Voltou em (vazio = continua encerrado)']]).setFontWeight('bold');
+    aba.getRange(vaga.linha, 1).setValue("'" + dataBr(hoje));
+  } else if (siteAtivo(b2)) {
+    abertos.forEach(function (p) {
+      if (diaDe(p.ultimo) >= diaDe(hoje)) aba.getRange(p.linha, 1, 1, 2).setValues([['', '']]);
+      else aba.getRange(p.linha, 2).setValue("'" + dataBr(hoje));
+    });
+  }
+}
+
+/** Roda sozinho quando ele troca a B2 da Config. */
+function onEdit(e) {
+  if (!e || !e.range || e.range.getSheet().getName() !== 'Config' || e.range.getRow() !== 2 || e.range.getColumn() !== 2) return;
+  anotarEncerramento_(e.range.getSheet());
+}
+
+/** A conta com tudo o que está na planilha (data de início e encerramentos). */
+function contaDaPlanilha_(planilha, linhas) {
+  return calcularFidelidade(linhas, hojeIso_(), inicioIso_(planilha), encerramentos_(planilha));
+}
+
+/** B2 vira uma caixa de seleção (pedido do Luciano, 10/12 23h): é só clicar e escolher. ENCERRANDO só existe na B2. */
 function caixaDeSelecao_(aba) {
+  aba.getRange('B2').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['ATIVO', 'ENCERRANDO', 'DESATIVADO'], true).setAllowInvalid(false).build());
   var regra = SpreadsheetApp.newDataValidation().requireValueInList(['ATIVO', 'DESATIVADO'], true).setAllowInvalid(false).build();
-  aba.getRange('B2').setDataValidation(regra);
   aba.getRange('B3').setDataValidation(regra);
   aba.getRange('B4').setDataValidation(regra);
 }
@@ -450,8 +557,9 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Fidelidade AB').addItem('Ver os textos das mensagens', 'verTextoDaMensagem').addToUi();
   var planilha = SpreadsheetApp.getActiveSpreadsheet();
   try { prepararTexto_(planilha); } catch (erro) { /* o menu cria depois */ }
+  try { if (planilha.getSheetByName('Config')) config_(planilha, true); } catch (erro) { /* a caixa da B2 entra no próximo salvamento */ }
   try { // "PRAZO VENCIDO" aparece só de abrir a planilha, sem esperar o Excel
-    if (planilha.getSheetByName('Brindes')) atualizarBrindes_(planilha, calcularFidelidade(lerVendasGuardadas_(planilha), hojeIso_(), inicioIso_(planilha)));
+    if (planilha.getSheetByName('Brindes')) atualizarBrindes_(planilha, contaDaPlanilha_(planilha, lerVendasGuardadas_(planilha)));
   } catch (erro) { /* atualiza no próximo salvamento */ }
 }
 
@@ -571,7 +679,7 @@ function doPost(e) {
     }));
     vendas.getRange(1, 1, valores.length, 8).setValues(valores);
     // 2. Saldos e avisos.
-    var conta = calcularFidelidade(envio.linhas, hojeIso_(), inicioIso_(planilha));
+    var conta = contaDaPlanilha_(planilha, envio.linhas);
     escreverSaldos_(planilha, conta);
     avisarQuemChegouA10_(conta, nomesPorNumero(envio.linhas));
     var extra = boasVindasLigada_(planilha) ? respostaBoasVindas(clientesNovos_(planilha, envio.linhas), textoDaPlanilha_(planilha)) : '';
@@ -593,16 +701,19 @@ function doPost(e) {
 function escreverSaldos_(planilha, conta) {
   var saldos = aba_(planilha, 'Saldos');
   saldos.clear();
-  var linhas = [['WhatsApp', 'Perfumes na contagem', 'Brindes para retirar', 'Faltam para o próximo', 'Prazo para completar os 10']];
+  var linhas = [['WhatsApp', 'Perfumes na contagem', 'Brindes para retirar', 'Faltam para o próximo', 'Prazo para completar os 10', 'Participando']];
   Object.keys(conta.clientes).sort(function (a, b) { return conta.clientes[b].saldo - conta.clientes[a].saldo; }).forEach(function (n) {
     var c = conta.clientes[n];
+    var caixinha = conta.participacao[n];
+    if (c.brindesDisponiveis === 0 && (caixinha.foraDoPrograma || (conta.encerrado && !caixinha.participando))) return; // encerrado: só quem ainda está no meio ou tem brinde
     linhas.push([formatarNumero_(n), c.saldo, c.brindesDisponiveis, c.faltam,
-      c.proximoVencimento ? 'até ' + c.proximoVencimento.data.split('-').reverse().join('/') : '']);
+      c.proximoVencimento ? 'até ' + c.proximoVencimento.data.split('-').reverse().join('/') : '',
+      caixinha.participando ? (conta.encerrado ? 'Sim, até fechar 10' : 'Sim') : conta.encerrado ? 'Terminou (falta retirar o brinde)' : 'Volta na próxima compra']);
   });
-  saldos.getRange(1, 1, linhas.length, 5).setValues(linhas);
-  saldos.getRange(1, 1, 1, 5).setFontWeight('bold');
+  saldos.getRange(1, 1, linhas.length, 6).setValues(linhas);
+  saldos.getRange(1, 1, 1, 6).setFontWeight('bold');
   for (var i = 1; i < linhas.length; i++) {
-    if (linhas[i][2] > 0) saldos.getRange(i + 1, 1, 1, 5).setBackground('#fde68a');
+    if (linhas[i][2] > 0) saldos.getRange(i + 1, 1, 1, 6).setBackground('#fde68a');
   }
   // Histórico (pedido do Luciano): fica registrado quando zerou por prazo, quando ganhou e quando retirou.
   var hist = aba_(planilha, 'Histórico');
@@ -730,7 +841,8 @@ function clientesNovos_(planilha, linhas) {
     aba.getRange(1, 1, 1, 4).setFontWeight('bold');
     return [];
   }
-  return pendentesBoasVindas(linhas, registrados, inicio);
+  var conta = contaDaPlanilha_(planilha, linhas);
+  return pendentesBoasVindas(linhas, registrados, inicio).filter(function (p) { return recebeBoasVindas(conta, p.numero); });
 }
 
 /** O site chama isto: ?status=1 → se está ligada; ?numero=47999991234 → só a contagem daquele número. */
@@ -738,18 +850,23 @@ function doGet(e) {
   var p = e && e.parameter ? e.parameter : {};
   var planilha = SpreadsheetApp.getActiveSpreadsheet();
   var ativo = config_(planilha, false);
+  var abaConfig = planilha.getSheetByName('Config');
+  var encerrando = !!abaConfig && siteEncerrando(abaConfig.getRange('B2').getDisplayValue());
   var numero = normalizarWhatsapp(p.numero);
   var resposta;
   if (p.status) {
     resposta = { ok: true, ativo: ativo, inicio: inicioIso_(planilha) || null };
-  } else if (!ativo) {
+    if (encerrando) resposta.encerrando = true;
+  } else if (!ativo && !encerrando) {
     resposta = { ok: false, erro: 'desativado' };
   } else if (!numero) {
     resposta = { ok: false, erro: 'numero-invalido' };
   } else {
     var vendas = lerVendasGuardadas_(planilha);
-    var conta = calcularFidelidade(vendas, hojeIso_(), inicioIso_(planilha));
+    var conta = contaDaPlanilha_(planilha, vendas);
     var c = conta.clientes[numero];
+    var caixinha = conta.participacao[numero];
+    if (c && c.brindesDisponiveis === 0 && (caixinha.foraDoPrograma || (encerrando && !caixinha.participando))) c = null; // não participa (ou já terminou)
     var prazoRetirada = null;
     try { prazoRetirada = prazoParaRetirar(numero, conta, registrosBrinde_(planilha)); } catch (erro) { /* sem a data, o resto responde igual */ }
     resposta = c
@@ -757,6 +874,7 @@ function doGet(e) {
           prazoRetirada: prazoRetirada, // só a data
           nome: primeiroNome(nomesPorNumero(vendas)[numero]) } // só o primeiro nome (13/12)
       : { ok: true, encontrado: false };
+    if (encerrando) resposta.encerrando = true;
   }
   return ContentService.createTextOutput(JSON.stringify(resposta)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -768,7 +886,7 @@ function doGet(e) {
 function testarEmailBrinde() {
   var planilha = SpreadsheetApp.getActiveSpreadsheet();
   var linhas = lerVendasGuardadas_(planilha);
-  var conta = calcularFidelidade(linhas, hojeIso_(), inicioIso_(planilha));
+  var conta = contaDaPlanilha_(planilha, linhas);
   var nomes = nomesPorNumero(linhas);
   var lista = Object.keys(conta.clientes).filter(function (n) { return conta.clientes[n].brindesDisponiveis > 0; })
     .map(function (n) { return linhaDoAviso(n, nomes[n], conta.clientes[n].brindesDisponiveis); });

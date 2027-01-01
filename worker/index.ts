@@ -290,7 +290,7 @@ async function handleChat(request: Request, env: Env, candidata?: Candidata, sem
     // programa ATIVO (Config B2); a data de início (B1) entra só quando preenchida. Desligado → segue para a IA.
     if (isLoyaltyQuestion(validation.data.message)) {
       const fidelidade = await fidelidadeStatus(env.FIDELIDADE_URL);
-      if (fidelidade.ativa) return json(buildLoyaltyReply(validation.data, fidelidade.inicio));
+      if (fidelidade.ativa || fidelidade.encerrando) return json(buildLoyaltyReply(validation.data, fidelidade.inicio, fidelidade.encerrando));
     }
 
     const catalog = await catalogPromise;

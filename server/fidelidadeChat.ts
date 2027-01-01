@@ -26,15 +26,22 @@ const TEXTO_FIDELIDADE =
   'O ano começa a contar na sua primeira compra. Se você recebeu nossa mensagem de boas-vindas pelo WhatsApp, já está participando. ' +
   'Também dá para ver quantos você já tem pelo seu WhatsApp, na página Fidelidade do site.';
 
+/** Config B2 = ENCERRANDO (Luciano 01/01/2027): não convida ninguém novo e tranquiliza quem já participa. */
+const TEXTO_ENCERRANDO =
+  'Nosso Programa de Fidelidade está encerrado para novos participantes. Mas, se você já participava, o seu continua valendo ' +
+  'até completar os 10 perfumes, dentro do prazo de um ano da sua primeira compra. ' +
+  'Para ver quantos você já tem, use o link que enviamos no seu WhatsApp.';
+
 /** inicio = "AAAA-MM-DD" da Config B1, ou null quando está em branco. */
-export function buildLoyaltyReplyText(inicio: string | null): string {
+export function buildLoyaltyReplyText(inicio: string | null, encerrando = false): string {
+  if (encerrando) return TEXTO_ENCERRANDO;
   const data = inicio && /^(\d{4})-(\d{2})-(\d{2})$/.exec(inicio);
   return data ? `${TEXTO_FIDELIDADE} Válido para compras a partir de ${data[3]}/${data[2]}/${data[1]}.` : TEXTO_FIDELIDADE;
 }
 
-export function buildLoyaltyReply(req: ChatApiRequest, inicio: string | null): ChatApiResponse {
+export function buildLoyaltyReply(req: ChatApiRequest, inicio: string | null, encerrando = false): ChatApiResponse {
   return {
-    replyText: buildLoyaltyReplyText(inicio),
+    replyText: buildLoyaltyReplyText(inicio, encerrando),
     flow: req.flow ?? 'idle',
     step: req.step ?? 'welcome',
     profile: req.profile,

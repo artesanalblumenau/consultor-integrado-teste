@@ -407,7 +407,7 @@ function painelAvaliacoes_() {
 function painelFidelidade_() {
   const p = painelAbrir_('Fidelidade AB'), config = p.aba('Config');
   const cel = function (c) { return config ? String(config.getRange(c).getDisplayValue()).trim() : ''; };
-  const ligada = painelLigado_(cel('B2'));
+  const ligada = painelLigado_(cel('B2')), encerrando = /^encerrando$/.test(chaveDoNome_(cel('B2'))); // ENCERRANDO: Luciano 01/01/2027
   const brindes = painelDados_(p.aba('Brindes'), 2, 7);
   const retirar = brindes.filter(function (l) { return /^Falta retirar/i.test(String(l[6])); }).length, comVencido = brindes.filter(function (l) { return /^PRAZO VENCIDO/i.test(String(l[6])); }), vencidos = comVencido.length;
   // O nome vem da aba Vendas (cópia do Excel); as últimas linhas são as mais novas.
@@ -421,7 +421,7 @@ function painelFidelidade_() {
   const ate = function (c) { const b = brindes.filter(function (l) { return painelNumero_(l[0]) === c.numero && /^(Falta retirar|PRAZO VENCIDO)/i.test(String(l[6])); }).pop(), d = b ? painelData_(b[4]) : null; return d ? Utilities.formatDate(d, FUSO, 'dd/MM/yyyy') : ''; };
   const erros = painelDados_(p.aba('Avisos'), 2, 1).filter(function (l) { return String(l[0]).trim() && !/^Nenhum aviso/i.test(String(l[0])); }).length;
   const avisos = [];
-  if (ligada) { // Luciano 31/12: "já tem um que chegou nos 10 perfumes... já botar ali o nome do cliente"
+  if (ligada || encerrando) { // Luciano 31/12: "já tem um que chegou nos 10 perfumes... já botar ali o nome do cliente"
     const novos = ganhou.filter(function (c) { return !comVencido.some(function (l) { return painelNumero_(l[0]) === c.numero; }); });
     novos.slice(0, PAINEL_ULTIMAS).forEach(function (c) { avisos.push({ n: c.brindes, texto: painelCurto_(c.nome, 40) + ' completou ' + (c.brindes * 10) + ' perfumes: tem brinde para retirar' }); });
     if (novos.length > PAINEL_ULTIMAS) avisos.push({ n: novos.length - PAINEL_ULTIMAS, texto: 'clientes a mais com brinde para retirar' });
@@ -429,14 +429,14 @@ function painelFidelidade_() {
   if (vencidos) avisos.push(painelAviso_(vencidos, 'brinde da fidelidade com o prazo vencido', 'brindes da fidelidade com o prazo vencido'));
   return {
     url: p.url,
-    resumo: ligada ? painelConta_(clientes.length, 'cliente participando', 'clientes participando') : 'Desligada no site',
+    resumo: ligada ? painelConta_(clientes.length, 'cliente participando', 'clientes participando') : encerrando ? (perto.length ? 'Encerrando: ' + painelConta_(perto.length, 'cliente ainda participa', 'clientes ainda participam') : 'Encerrando: ninguém mais no meio') : 'Desligada no site',
     mais: ganhou.length ? 'Brinde para retirar: ' + painelNomes_(ganhou.map(function (c) { return c.nome; }), 2) : perto.length ? 'Mais perto: ' + painelCurto_(perto[0].nome, 30) + ', ' + perto[0].saldo + ' de 10' : '',
     avisos: avisos,
     linhas: [
-      painelLinha_('No site', ligada ? 'Ligada' : 'Desligada', 'Aba Config, B2', p.link('Config')),
+      painelLinha_('No site', ligada ? 'Ligada' : encerrando ? 'Encerrando' : 'Desligada', 'Aba Config, B2', p.link('Config')),
       painelLinha_('Vale para compras a partir de', cel('B1') || 'Sem data', 'Aba Config, B1', p.link('Config')),
       painelLinha_('Clientes na contagem', clientes.length || 'Nenhum', 'Aba Saldos', p.link('Saldos')),
-      painelLinha_('Completaram 10 perfumes', ganhou.length || 'Nenhum', 'Com brinde para retirar, aba Saldos', p.link('Saldos'), ligada && ganhou.length > 0),
+      painelLinha_('Completaram 10 perfumes', ganhou.length || 'Nenhum', 'Com brinde para retirar, aba Saldos', p.link('Saldos'), (ligada || encerrando) && ganhou.length > 0),
     ].concat(ganhou.slice(0, 15).map(function (c) { const d = ate(c); return painelLinha_(c.nome, painelConta_(c.brindes, 'brinde', 'brindes'), c.zap + (d ? '. Retirar até ' + d : ''), p.link('Saldos')); }), [
       painelLinha_('Mais perto de completar', perto.length ? 'Os ' + Math.min(PAINEL_ULTIMAS, perto.length) + ' primeiros' : 'Nenhum', 'Aba Saldos', p.link('Saldos')),
     ], perto.slice(0, PAINEL_ULTIMAS).map(function (c) { return painelLinha_(c.nome, c.saldo + ' de 10', c.zap + (c.prazo ? '. Prazo: ' + c.prazo : ''), p.link('Saldos')); }), [

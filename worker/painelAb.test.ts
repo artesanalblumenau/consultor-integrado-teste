@@ -264,8 +264,8 @@ test('painel resumos: o carrinho mostra os perfumes e o frete', () => {
   assert.equal(onde(rodar({ dados: d }).painelLer('vis'), 'Último carrinho'), 'C012: 2x SANTAL 33 60 ml, 1x SI 100 ml. PAC');
 });
 
-const fidelidade = (ligada: boolean) => {
-  const d = planilhas(), f = d['Fidelidade AB']; f.Config[1][1] = ligada ? 'ATIVO' : 'DESATIVADO';
+const fidelidade = (ligada: boolean | 'ENCERRANDO') => {
+  const d = planilhas(), f = d['Fidelidade AB']; f.Config[1][1] = ligada === 'ENCERRANDO' ? ligada : ligada ? 'ATIVO' : 'DESATIVADO';
   f.Vendas = [['Comprador'], ['Ana Souza', 1, 'Perfume Feminino', 60, '(47) 99999-1111'], ['Bia Lima', 1, '', 60, '5547988882222'], ['Caio', 1, '', 60, '(47) 97777-3333']];
   f.Saldos = [['WhatsApp'], ['(47) 98888-2222', 8, 0, 2, 'até 10/11/2027'], ['(47) 99999-1111', 1, 1, 9, 'até 01/10/2027'], ['(47) 97777-3333', 0, 1, 10, ''], ['(47) 96666-4444', 3, 0, 7, '']];
   f.Brindes = [['WhatsApp'], ['(47) 99999-1111', 'Ana Souza', '', 'Enviada', '20/01/2027', 2, 'Falta retirar'], ['(47) 99999-1111', 'Ana Souza', '', 'Enviada', '05/06/2026', 1, 'Retirado'], ['(47) 97777-3333', 'Caio', '', 'Enviada', '01/12/2026', 1, 'PRAZO VENCIDO (você decide)']];
@@ -307,4 +307,10 @@ test('painel resumos: planilhas vazias não quebram nem mostram conta errada', (
   d['Caderno de Perguntas AB'].Conversas = [['x', 'ATIVADO'], ['x']]; d['Fidelidade AB'].Config[1][1] = 'ATIVO';
   const r = rodar({ dados: d }); for (const id of ['vis', 'ava', 'cad', 'fid']) { const x = r.painelLer(id); assert.doesNotMatch(JSON.stringify(x), /undefined|NaN|null|Invalid/); for (const l of x.linhas) assert.ok(l.o && l.v && l.onde, id + JSON.stringify(l)); }
   assert.deepEqual(r.mudancas, []);
+});
+
+test('painel resumos: fidelidade ENCERRANDO mostra quantos ainda participam e continua avisando quem completou 10 (Luciano 01/01/2027)', () => {
+  const x = fidelidade('ENCERRANDO');
+  assert.match(x.resumo, /^Encerrando: \d+ clientes? ainda participa/);
+  assert.match(textos(x)[0], /Ana Souza completou 10 perfumes/);
 });

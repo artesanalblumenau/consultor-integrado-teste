@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../../public/site/index.html', import.meta.url), 'utf8');
 const script = html.split('<script id="ab-fidelidade-script">')[1]?.split('</script>')[0] ?? '';
 
-function pagina(respostaApi?: { status: number; body: unknown }, ativa = true, inicio: string | null = null) {
+function pagina(respostaApi?: { status: number; body: unknown }, ativa = true, inicio: string | null = null, encerrando = false) {
   const elementos: Record<string, { value?: string; innerHTML: string; textContent?: string; hidden?: boolean; focus(): void }> = {
     abFidelidadeNumero: { value: '', innerHTML: '', focus() {} },
     abFidelidadeResultado: { innerHTML: '', focus() {} },
@@ -25,7 +25,7 @@ function pagina(respostaApi?: { status: number; body: unknown }, ativa = true, i
       body: { classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) } },
     },
     fetch: async (url: string) => {
-      if (url === '/api/fidelidade/status') return { ok: true, json: async () => (inicio ? { ativa, inicio } : { ativa }) };
+      if (url === '/api/fidelidade/status') return { ok: true, json: async () => ({ ativa, ...(inicio ? { inicio } : {}), ...(encerrando ? { encerrando } : {}) }) };
       chamadas.push(url);
       return { ok: (respostaApi?.status ?? 200) < 400, json: async () => respostaApi?.body ?? {} };
     },
@@ -180,4 +180,25 @@ test('fidelidade: brinde com prazo mostra até quando retirar; vencido manda fal
     assert.doesNotMatch(h, /<img/);
   }
   assert.match(html, /Você tem 30 dias corridos para retirar, a partir da mensagem que enviamos\./);
+});
+
+// Encerrar sem prejudicar quem já participa (Luciano, 01/01/2027; textos aprovados por ele na conversa).
+test('fidelidade encerrando: quem participa vê o saldo e a tranquilidade; quem fechou 10 só o brinde; o resto, "encerrado"', () => {
+  const { janela } = pagina();
+  const base = { encontrado: true, encerrando: true, nome: 'Maria', saldo: 7, brindesDisponiveis: 0, progresso: 7, faltam: 3, proximoVencimento: { data: '2028-03-15', quantidade: 7 } };
+  assert.equal(semTags(janela.abTextoFidelidade(base).replace(/<svg.*?<\/svg>/g, '')), 'Maria, você tem 7 de 10 perfumes. O programa de fidelidade foi encerrado para novos participantes, mas o seu continua valendo! Complete os 10 até 15/03/2028 e ganhe o seu perfume de 60 ml.');
+  const fechou = janela.abTextoFidelidade({ ...base, brindesDisponiveis: 1, progresso: 0, faltam: 10, proximoVencimento: null, prazoRetirada: '2099-08-20' });
+  assert.match(semTags(fechou), /Parabéns, Maria! Você tem 1 perfume de 60 ml por nossa conta\. Você tem até 20\/08\/2099 para retirar/);
+  assert.doesNotMatch(fechou, /<svg/, 'sem os 10 frascos vazios de uma contagem que não existe');
+  const fora = semTags(janela.abTextoFidelidade({ encontrado: false, encerrando: true }));
+  assert.match(fora, /O programa de fidelidade está encerrado no momento\. Obrigado pelo carinho!/);
+  assert.match(fora, /Se você já participava, confira se digitou o mesmo WhatsApp/);
+});
+
+test('fidelidade encerrando: sai do menu e a página aberta pelo link mostra o aviso', async () => {
+  const p = pagina(undefined, false, null, true);
+  for (let i = 0; i < 5; i++) await espera();
+  assert.deepEqual([...p.classes], ['ab-fidelidade-encerrando']);
+  assert.match(html, /\.ab-fidelidade \.ab-fid-encerrado\{display:none/);
+  assert.match(html, /body\.ab-fidelidade-encerrando \.ab-fidelidade \.ab-fid-encerrado\{display:block\}/);
 });

@@ -25,6 +25,8 @@ export interface SaldoFidelidade {
   /** Último dia para retirar o brinde (30 dias da mensagem; Luciano 25/12/2026). */
   prazoRetirada?: string;
   nome?: string;
+  /** Config B2 = ENCERRANDO (Luciano 01/01/2027): ninguém novo entra; quem participa consulta até terminar. */
+  encerrando?: true;
 }
 
 /** Mesma regra do Google (primeiroNome): só a 1ª palavra, só letras, 2 a 20; senão, sem nome. */
@@ -50,18 +52,20 @@ export function resetFidelidadeLimiter(): void {
 const STATUS_VALIDO_MS = 60_000;
 const STATUS_FALHA_MS = 15_000;
 const TEMPO_MAXIMO_STATUS_MS = 4_000;
-let statusGuardado: { ativa: boolean; inicio: string | null; ate: number } | null = null;
+export interface StatusFidelidade { ativa: boolean; inicio: string | null; encerrando: boolean }
+let statusGuardado: (StatusFidelidade & { ate: number }) | null = null;
 
 export async function fidelidadeAtiva(enderecoGoogle: string | undefined, agora: number = Date.now()): Promise<boolean> {
   return (await fidelidadeStatus(enderecoGoogle, agora)).ativa;
 }
 
 /** Liga/desliga + data de início (aba Config, B1), para a página mostrar "válido para compras a partir de ...". */
-export async function fidelidadeStatus(enderecoGoogle: string | undefined, agora: number = Date.now()): Promise<{ ativa: boolean; inicio: string | null }> {
+export async function fidelidadeStatus(enderecoGoogle: string | undefined, agora: number = Date.now()): Promise<StatusFidelidade> {
   const endereco = enderecoGoogle?.trim();
-  if (!endereco) return { ativa: false, inicio: null };
-  if (statusGuardado && agora < statusGuardado.ate) return { ativa: statusGuardado.ativa, inicio: statusGuardado.inicio };
+  if (!endereco) return { ativa: false, inicio: null, encerrando: false };
+  if (statusGuardado && agora < statusGuardado.ate) return { ativa: statusGuardado.ativa, inicio: statusGuardado.inicio, encerrando: statusGuardado.encerrando };
   let ativa = false;
+  let encerrando = false;
   let inicio: string | null = null;
   let valido = STATUS_FALHA_MS;
   try {
@@ -69,9 +73,10 @@ export async function fidelidadeStatus(enderecoGoogle: string | undefined, agora
     alvo.searchParams.set('status', '1');
     const google = await fetch(alvo.toString(), { signal: AbortSignal.timeout(TEMPO_MAXIMO_STATUS_MS), redirect: 'follow' });
     if (google.ok) {
-      const corpo = (await google.json()) as { ok?: unknown; ativo?: unknown; inicio?: unknown };
+      const corpo = (await google.json()) as { ok?: unknown; ativo?: unknown; inicio?: unknown; encerrando?: unknown };
       if (corpo && corpo.ok === true) {
         ativa = corpo.ativo === true;
+        encerrando = !ativa && corpo.encerrando === true;
         inicio = typeof corpo.inicio === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(corpo.inicio) ? corpo.inicio : null;
         valido = STATUS_VALIDO_MS;
       }
@@ -79,13 +84,13 @@ export async function fidelidadeStatus(enderecoGoogle: string | undefined, agora
   } catch (error) {
     console.warn('[fidelidade] liga/desliga não respondeu (fica desligado):', error instanceof Error ? error.message : String(error));
   }
-  statusGuardado = { ativa, inicio, ate: agora + valido };
-  return { ativa, inicio };
+  statusGuardado = { ativa, inicio, encerrando, ate: agora + valido };
+  return { ativa, inicio, encerrando };
 }
 
 export async function handleFidelidadeStatus(enderecoGoogle: string | undefined): Promise<Response> {
-  const { ativa, inicio } = await fidelidadeStatus(enderecoGoogle);
-  return resposta(ativa && inicio ? { ativa, inicio } : { ativa });
+  const { ativa, inicio, encerrando } = await fidelidadeStatus(enderecoGoogle);
+  return resposta({ ativa, ...(ativa && inicio ? { inicio } : {}), ...(encerrando ? { encerrando } : {}) });
 }
 
 function podeConsultar(pessoa: string, agora: number): boolean {
@@ -107,12 +112,14 @@ export function saldoSeguro(resposta: unknown): SaldoFidelidade | null {
   if (!resposta || typeof resposta !== 'object') return null;
   const r = resposta as Record<string, unknown>;
   if (r.ok !== true) return null;
-  if (r.encontrado !== true) return { encontrado: false };
+  const fim = r.encerrando === true ? { encerrando: true as const } : {};
+  if (r.encontrado !== true) return { encontrado: false, ...fim };
   const venc = r.proximoVencimento as Record<string, unknown> | null | undefined;
   const nome = primeiroNomeSeguro(r.nome);
   return {
     ...(nome ? { nome } : {}),
     encontrado: true,
+    ...fim,
     saldo: numeroOuUndefined(r.saldo),
     brindesDisponiveis: numeroOuUndefined(r.brindesDisponiveis),
     progresso: numeroOuUndefined(r.progresso),
@@ -149,7 +156,8 @@ export async function handleFidelidade(
   if (!endereco) {
     return resposta({ code: 'FIDELIDADE_INDISPONIVEL', error: 'A consulta da fidelidade estará disponível em breve.' }, 503);
   }
-  if (!(await fidelidadeAtiva(endereco, agora))) {
+  const { ativa, encerrando } = await fidelidadeStatus(endereco, agora);
+  if (!ativa && !encerrando) {
     return resposta({ code: 'FIDELIDADE_DESATIVADA', error: 'O programa de fidelidade estará disponível em breve.' }, 503);
   }
   try {

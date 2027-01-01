@@ -213,9 +213,11 @@ test('fidelidade (liga/desliga): só "ATIVO" na aba Config liga; o resto deixa d
   assert.match(codigo, /setValue\('DESATIVADO'\)/, 'a aba Config nasce DESATIVADO');
 });
 
-test('fidelidade (liga/desliga): a célula B2 vira caixa de seleção só com ATIVO e DESATIVADO', () => {
+test('fidelidade (liga/desliga): a célula B2 vira caixa de seleção (ATIVO, ENCERRANDO e DESATIVADO)', () => {
+  // Mudado de propósito (Luciano, 01/01/2027): a B2 ganhou ENCERRANDO; B3 e B4 continuam só com as duas.
+  assert.match(codigo, /aba\.getRange\('B2'\)\.setDataValidation\([^;]*requireValueInList\(\['ATIVO', 'ENCERRANDO', 'DESATIVADO'\], true\)\.setAllowInvalid\(false\)/);
   assert.match(codigo, /requireValueInList\(\['ATIVO', 'DESATIVADO'\], true\)/);
-  assert.match(codigo, /aba\.getRange\('B2'\)\.setDataValidation\(regra\)/);
+  assert.match(codigo, /aba\.getRange\('B3'\)\.setDataValidation\(regra\)/);
   assert.match(codigo, /function prepararConfig\(\)/);
 });
 
