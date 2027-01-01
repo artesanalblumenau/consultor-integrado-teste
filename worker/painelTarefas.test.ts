@@ -50,8 +50,28 @@ test('painel: plano B liga e desliga a mesma chave do menu 20; já estando assim
   assert.match(painel, /Ligar agora, para TODOS os clientes\?/);
 });
 
-test('painel: a lista de tarefas e a chave do plano B são as ÚNICAS coisas que ele grava', () => {
+test('painel: o backup é o do menu 1, só da versão que está no ar e que ele viu na tela', () => {
+  const H = 3600000, nova = (o: { msg?: string; noAr?: string; ha?: number; semVersao?: boolean; falha?: boolean; ativo?: string } = {}) => {
+    const r = rodar({ ativo: o.ativo }), fez: string[] = [], topo = { sha: 'a'.repeat(40), commit: { message: o.msg ?? 'Plano B', committer: { date: new Date(Date.now() - (o.ha ?? H)).toISOString() } } };
+    r.ctx.gh_ = (m: string, c: string) => { assert.equal(m, 'GET'); return topo; };
+    r.ctx.versaoNoAr_ = () => (o.semVersao ? '' : o.noAr ?? topo.sha);
+    r.ctx.marcaSemMudanca_ = (b: string, m: string) => { fez.push(b, m); return 'b'.repeat(40); };
+    r.ctx.criarBackup_ = (n: string, sha: string) => { if (o.falha) throw new Error('x'); fez.push(n, sha); };
+    return { r, fez, ir: (sha = topo.sha) => r.ctx.painelBackup(sha) };
+  };
+  const ok = nova(); assert.match(ok.ir(), /^Backup de segurança feito/);
+  assert.equal(ok.fez[0], 'consultor-integrado-teste'); assert.match(ok.fez[1], /^BACKUP DE SEGURANCA OK - .* - versao conferida pelo Luciano$/); assert.match(ok.fez[2], /^backup-seguranca-ok-/); assert.equal(ok.fez[3], 'b'.repeat(40)); assert.equal(ok.r.estado.preso, false);
+  const naoFaz = (x: ReturnType<typeof nova>, erro: RegExp, sha?: string) => { assert.throws(() => x.ir(sha), erro); assert.deepEqual(x.fez, []); assert.equal(x.r.estado.preso, false); };
+  naoFaz(nova(), /mudou depois/, 'c'.repeat(40)); naoFaz(nova(), /mudou depois/, '');
+  naoFaz(nova({ noAr: 'd'.repeat(40), ha: 60000 }), /ainda está entrando/); naoFaz(nova({ noAr: 'd'.repeat(40) }), /não entrou no site/); naoFaz(nova({ semVersao: true }), /Não consegui conferir/);
+  naoFaz(nova({ ativo: 'outra@x.com' }), /só abre com a conta/);
+  const ja = nova({ msg: 'BACKUP DE SEGURANCA OK - 01/01' }); assert.match(ja.ir(), /já tem backup/); assert.deepEqual(ja.fez, []);
+  assert.throws(() => nova({ falha: true }).ir(), /pela metade/);
+});
+
+test('painel: tarefas, chave do plano B e backup de segurança são as ÚNICAS coisas que ele grava', () => {
+  for (const f of ['marcaSemMudanca_', 'criarBackup_']) assert.equal(painel.split(f + '(').length - 1, 1, f);
   assert.equal((painel.match(/gravarPlanoB_\(/g) ?? []).length, 1);
-  assert.equal((painel.match(/gravarMudancas_\(/g) ?? []).length, 1); assert.doesNotMatch(painel, /gravarTarefas_\(|gravarEnvio|gravarIA_|marcaSemMudanca_|criarBackup_|corrigirNaPefumes_|gh_\('(PUT|POST|PATCH|DELETE)/);
+  assert.equal((painel.match(/gravarMudancas_\(/g) ?? []).length, 1); assert.doesNotMatch(painel, /gravarTarefas_\(|gravarEnvio|gravarIA_|corrigirNaPefumes_|gh_\('(PUT|POST|PATCH|DELETE)/);
   const tela = painel.slice(painel.indexOf('const PAINEL_TELA')); assert.doesNotMatch(tela, /innerHTML/); assert.equal(tela.includes('\\'), false);
 });

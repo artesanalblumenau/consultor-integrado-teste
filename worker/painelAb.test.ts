@@ -185,6 +185,12 @@ test('painel: segurança → em dia, falta backup, publicação parada, site for
   assert.equal(ok.resumo, 'Site no ar e backup em dia'); assert.equal(v(ok, 'Cópia da planilha dos perfumes'), '28/12/2026'); assert.equal(v(ok, 'Tarefas faltando'), 'Nenhuma'); assert.equal(ok.olhar, false);
   const falta = rodar({ commits: [commit('c', 'Imagem pela ADM AB', H), commit('a', 'BACKUP DE SEGURANCA OK', 5 * H)] }).painelLer('adm');
   assert.deepEqual(textos(falta), ['! falta fazer o backup de segurança (menu 1)']); assert.equal(v(falta, 'Backup de segurança'), 'Falta (1 mudança)');
+  // Botão "Fazer o backup" (Luciano 01/01/2027): só quando falta e a versão está mesmo no ar
+  const bk = (x: any) => x.linhas.find((l: any) => l.o === 'Backup de segurança');
+  assert.equal(bk(ok).backup, undefined);
+  const pronto = rodar({ versao: commit('c', '', H).sha, commits: [commit('c', 'Imagem pela ADM AB', H), commit('a', 'BACKUP DE SEGURANCA OK', 5 * H)] }).painelLer('adm');
+  assert.equal(bk(pronto).backup, commit('c', '', H).sha); assert.equal(bk(pronto).versao, 'Imagem pela ADM AB'); assert.equal(bk(pronto).link, '');
+  assert.equal(bk(rodar({ versao: 'f'.repeat(40), commits: [commit('c', 'x', H)] }).painelLer('adm')).backup, undefined, 'publicação parada: sem botão');
   assert.match(textos(rodar({ versao: 'f'.repeat(40) }).painelLer('adm')).join(), /não entrou no site/);
   assert.match(textos(rodar({ site: { fora: true } }).painelLer('adm')).join(), /o site não abriu/);
 });
