@@ -3,7 +3,7 @@ import { normalizeSearchableText } from '../src/domain/realCatalog.ts';
 
 /**
  * Qual perfume o cliente citou, sem trazer parente de uma palavra só (Luciano 01/01/2027: "não pode vir coisas que não, ainda mais que é
- * código"). "tem good girl?" = Good Girl e as versões dele, não o Very Good Girl; "Black Opium", que não temos, não vira Black XS.
+ * código"). "tem good girl?" = Good Girl, Légère e Very Good Girl (os 3 estão certos, ele confirmou 10h42); "Black Opium", que não temos, não vira Black XS.
  */
 const CONVERSA = new Set(('tem tens teria tinha possui possuem vende vendem trabalha trabalham voce voces vc vcs oi ola bom boa dia tarde noite ai aqui algo algum alguma ' +
   'alguns algumas um uma uns umas o a os as e ou de do da dos das no na com por pra para perfume perfumes fragrancia fragrancias marca marcas grife casa linha inspirado inspirada ' +
@@ -36,10 +36,10 @@ export function perfumesDoNome(frase: string, produtos: readonly CatalogProduct[
     const doNome = pedido.filter((x) => d.palavras.includes(x));
     if (!doNome.length || !pedido.every((x) => d.palavras.includes(x) || (x.length > 3 && marca.includes(x)))) return null;
     const limpo = d.palavras.filter((x) => !CONVERSA.has(x)).map((x) => IGUAIS[x] ?? x).join(' '), termo = doNome.join(' ');
-    return { p, grau: limpo === so || limpo === termo ? 3 : limpo.startsWith(`${termo} `) ? 2 : 1 };
+    return { p, grau: limpo === so || limpo === termo ? 3 : limpo.startsWith(`${termo} `) ? 2 : ` ${limpo} `.includes(` ${termo} `) ? 1 : 0 };
   }).filter((x): x is { p: CatalogProduct; grau: number } => !!x).sort((a, b) => b.grau - a.grau);
   // "tem algo da Dior?" é a marca, não o Miss Dior; "tem chloe?" é o perfume (o nome é igual).
-  if (certos.length) return marcas.has(so) && certos[0].grau < 3 ? [] : (certos[0].grau === 3 ? certos.filter((x) => x.grau > 1) : certos).map((x) => x.p);
+  if (certos.length) return marcas.has(so) && certos[0].grau < 3 ? [] : (certos[0].grau === 3 ? certos.filter((x) => x.grau > 0) : certos).map((x) => x.p);
   // Frase maior ("tem o angel pra minha esposa?"): vale o nome escrito inteiro; o nome maior ganha do que está dentro dele.
   const texto = ` ${palavrasDe(frase).map((p) => IGUAIS[p] ?? p).join(' ')} `;
   const inteiros = produtos.filter((p) => {

@@ -48,16 +48,16 @@ test('busca pelo nome continua: os mesmos perfumes que a loja acha hoje', () => 
   assert.deepEqual(codigosDaBusca(LINHAS, 'xyzxyz'), []);
 });
 
-// Luciano 01/01/2027, testando a prévia: "o Good Girl só tem 2, veio 3", "o rótulo está vermelho", "algo da Dior, veio outros que não eram".
+// Luciano 01/01/2027, testando a prévia (o Very Good Girl junto está certo, confirmou às 10h42): "o rótulo está vermelho", "algo da Dior, veio outros que não eram".
 test('nome inteiro: só ele e as versões dele, na loja e no consultor', () => {
-  assert.deepEqual(buscaPeloNome(LINHAS, 'Good Girl'), { codigos: ['ABF056', 'ABF015'], exato: true });
+  assert.deepEqual(buscaPeloNome(LINHAS, 'Good Girl'), { codigos: ['ABF056', 'ABF015', 'ABF070'], exato: true });
   assert.deepEqual(buscaPeloNome(LINHAS, 'very good girl').codigos, ['ABF070']);
   assert.ok(!codigosDaBusca(LINHAS, 'angel').includes('ABU034'), 'Angels Share não é Angel');
   assert.match(PAGINA, /\.exato && searchableText\.includes\(term\)/);
   const catalogo = { products: PRODUTOS, availableProducts: PRODUTOS } as never;
   const resp = (message: string) => buildHavePerfumeByNameReply({ message, history: [] } as never, catalogo);
   const cod = (message: string) => resp(message)?.recommendations.map((p) => p.code);
-  assert.deepEqual(cod('tem o good girl?'), ['ABF056', 'ABF015']);
+  assert.deepEqual(cod('tem o good girl?'), ['ABF056', 'ABF015', 'ABF070']);
   assert.deepEqual(cod('tem good girl legere?'), ['ABF015']);
   assert.deepEqual(cod('tem one million?'), ['ABM035']);
   assert.equal(resp('vocês têm Black Opium?'), null, 'não temos: nunca Black XS no lugar');
@@ -138,7 +138,7 @@ test('servidor: desligado nada muda; na prévia, lista, busca, catálogo e chat 
     assert.deepEqual(sobrou(await (await pedir('/api/catalog', true)).text()), []);
     assert.deepEqual(sobrou(await (await pedir('/api/catalog/ABF031', true)).text()), []);
     assert.deepEqual(sobrou(await (await pedir('/api/vitrine')).text()), []);
-    assert.deepEqual(((await (await pedir('/api/vitrine/busca?q=good%20girl')).json()) as { codigos: string[] }).codigos.sort(), ['ABF015', 'ABF056']);
+    assert.deepEqual(((await (await pedir('/api/vitrine/busca?q=good%20girl')).json()) as { codigos: string[] }).codigos.sort(), ['ABF015', 'ABF056', 'ABF070']);
     const chat = (await (await pedir('/api/chat', true, pergunta)).json()) as { replyText: string; recommendations: { code: string; image: string }[] };
     assert.match(chat.replyText, /ABF031/); assert.deepEqual(sobrou(chat.replyText), []);
     assert.match(chat.recommendations[0].image, /^\/api\/frasco\/ABF031\.svg\?cor=437db8$/);

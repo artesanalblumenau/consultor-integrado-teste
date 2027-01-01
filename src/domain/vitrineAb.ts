@@ -73,8 +73,8 @@ export function linhasSemNome(linhas: unknown[][]): string[][] {
 }
 
 /**
- * Busca da loja pelo nome, feita aqui. Como a tela só mostra código, não pode vir perfume errado (Luciano 01/01/2027: "good girl" trazia
- * também o Very Good Girl): nome escrito inteiro = ele e as versões dele (Good Girl, Good Girl Légère), e a página mostra só esses (`exato`);
+ * Busca da loja pelo nome, feita aqui. Como a tela só mostra código, não pode vir perfume errado (Luciano 01/01/2027): nome escrito inteiro =
+ * ele e os que têm esse nome inteiro dentro (Good Girl, Good Girl Légère, Very Good Girl; "angel" não traz o Angels Share), só esses (`exato`);
  * só um pedaço do nome, ou a marca = o trecho igual, como a loja faz hoje.
  */
 const paraBusca = (v: unknown) => semAcento(v).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ');
@@ -84,7 +84,7 @@ export function buscaPeloNome(linhas: unknown[][], procurado: unknown): { codigo
   const c = colunas(linhas);
   const lista = linhas.slice(1).map((l) => ({ codigo: String(l[c.codigo] ?? '').trim().toUpperCase(), nome: paraBusca(l[c.nome]).trim(), casa: paraBusca(l[c.casa]).trim(), fora: escondida(l[c.visivel]) })).filter((p) => p.codigo && !p.fora);
   const exato = lista.some((p) => p.nome === termo);
-  const serve = (p: { nome: string; casa: string }) => exato ? p.nome === termo || p.nome.startsWith(`${termo} `) || p.casa === termo
+  const serve = (p: { nome: string; casa: string }) => exato ? ` ${p.nome} `.includes(` ${termo} `) || p.casa === termo
     : p.nome.includes(termo) || p.casa.includes(termo) || `${p.nome} ${p.casa}`.includes(termo);
   return { codigos: [...new Set(lista.filter(serve).map((p) => p.codigo))], exato };
 }
