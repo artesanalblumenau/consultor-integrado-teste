@@ -190,7 +190,8 @@ test('painel: segurança → em dia, falta backup, publicação parada, site for
 });
 
 test('painel: planilha que não abre avisa só nela, e planilha enorme não é lida inteira', () => {
-  const d = planilhas(); delete d.VELAS; for (let i = 0; i < 9000; i++) d['5 MAIS VISTOS'].VISITAS.push([ha(20 * DIA), 'visita', '', 'PC']);
+  const d = planilhas(); delete d.VELAS; for (let i = 0; i < 9000; i++) d['5 MAIS VISTOS'].cliques.push([ha(20 * DIA), 'ABF009', 'SI']);
+  // Mudou de propósito (Luciano 31/12: "o total, do início até a data de hoje"): SÓ a aba VISITAS é lida toda. As outras continuam com o limite.
   const r = rodar({ dados: d });
   assert.throws(() => r.painelLer('vel'), /Não achei a planilha VELAS/); assert.equal(r.painelLer('enq').id, 'enq');
   r.painelLer('vis'); assert.ok(Math.max(...r.linhasLidas) <= 4000);
@@ -237,4 +238,58 @@ test('painel: tarefa faltando aparece em "Precisa de você" e, dentro de Seguran
   const sete = rodar({ tarefas: Array.from({ length: 17 }, (_x, i) => tarefa(i + 1)) }).painelLer('adm');
   assert.deepEqual(textos(sete), ['17 tarefas na lista para resolver']); assert.equal(v(sete, 'E mais tarefas'), '2');
   assert.equal(sete.linhas.filter((l: any) => l.o.startsWith('“')).length, 15); assert.deepEqual(um.linhas.slice(0, 2).map((l: any) => l.tarefa ?? 0), [0, 165]);
+});
+
+// Luciano 31/12: "dentro de cada categoria um resumo para mim, que aí eu não preciso ficar abrindo planilha"
+const onde = (r: any, o: string) => r.linhas.find((l: any) => l.o === o)?.onde;
+
+test('painel resumos: visitas de hoje, 7 dias e total desde a primeira, com computador e celular separados', () => {
+  const d = planilhas(); for (let i = 0; i < 9000; i++) d['5 MAIS VISTOS'].VISITAS.push([ha(40 * DIA), 'visita', '', i % 3 ? 'PC' : 'Mobile']);
+  d['5 MAIS VISTOS'].VISITAS.push([ha(41 * DIA), 'visita', '', 'Não identificado']);
+  const x = rodar({ dados: d }).painelLer('vis');
+  assert.equal(v(x, 'Visitas hoje'), '1'); assert.equal(onde(x, 'Visitas hoje'), 'Computador 0 (0%), celular 1 (100%)');
+  assert.equal(v(x, 'Visitas em 7 dias'), '2'); assert.equal(onde(x, 'Visitas em 7 dias'), 'Computador 1 (50%), celular 1 (50%)');
+  assert.equal(v(x, 'Visitas no total'), '9.004'); assert.equal(onde(x, 'Visitas no total'), 'De 19/11/2026 até hoje. Computador 6.002 (67%), celular 3.001 (33%), sem identificar 1');
+  assert.equal(x.mais, '2 visitas em 7 dias, 9.004 no total'); assert.equal(v(x, 'Mais procurado em 7 dias'), 'Feminino'); assert.equal(v(x, 'Carrinhos no total'), '2');
+});
+
+test('painel resumos: o carrinho mostra os perfumes e o frete', () => {
+  const d = planilhas(); d['5 MAIS VISTOS'].CARRINHOS[1][2] = 'ABU023 - SANTAL 33 | 60 ml | Qtd: 2 | R$ 92,00\nABF009 - SI | 100 ml | Qtd: 1 | R$ 150,00';
+  assert.equal(onde(rodar({ dados: d }).painelLer('vis'), 'Último carrinho'), 'C012: 2x SANTAL 33 60 ml, 1x SI 100 ml. PAC');
+});
+
+const fidelidade = (ligada: boolean) => {
+  const d = planilhas(), f = d['Fidelidade AB']; f.Config[1][1] = ligada ? 'ATIVO' : 'DESATIVADO';
+  f.Vendas = [['Comprador'], ['Ana Souza', 1, 'Perfume Feminino', 60, '(47) 99999-1111'], ['Bia Lima', 1, '', 60, '5547988882222'], ['Caio', 1, '', 60, '(47) 97777-3333']];
+  f.Saldos = [['WhatsApp'], ['(47) 98888-2222', 8, 0, 2, 'até 10/11/2027'], ['(47) 99999-1111', 1, 1, 9, 'até 01/10/2027'], ['(47) 97777-3333', 0, 1, 10, ''], ['(47) 96666-4444', 3, 0, 7, '']];
+  f.Brindes = [['WhatsApp'], ['(47) 99999-1111', 'Ana Souza', '', 'Enviada', '20/01/2027', 2, 'Falta retirar'], ['(47) 99999-1111', 'Ana Souza', '', 'Enviada', '05/06/2026', 1, 'Retirado'], ['(47) 97777-3333', 'Caio', '', 'Enviada', '01/12/2026', 1, 'PRAZO VENCIDO (você decide)']];
+  return rodar({ dados: d }).painelLer('fid');
+};
+test('painel resumos: fidelidade ligada → quem completou 10 aparece pelo nome em "Precisa de você"', () => {
+  const x = fidelidade(true);
+  assert.deepEqual(textos(x), ['1 Ana Souza completou 10 perfumes: tem brinde para retirar', '1 brinde da fidelidade com o prazo vencido']);
+  assert.equal(v(x, 'Completaram 10 perfumes'), '2'); assert.equal(v(x, 'Ana Souza'), '1 brinde'); assert.equal(onde(x, 'Ana Souza'), '(47) 99999-1111. Retirar até 20/01/2027');
+  assert.equal(v(x, 'Bia Lima'), '8 de 10'); assert.equal(onde(x, 'Bia Lima'), '(47) 98888-2222. Prazo: até 10/11/2027'); assert.equal(onde(x, 'Brindes com prazo vencido'), 'Caio');
+  assert.equal(v(x, '(47) 96666-4444'), '3 de 10', 'sem nome nas vendas: mostra o número'); assert.equal(x.mais, 'Brinde para retirar: Ana Souza, Caio');
+});
+test('painel resumos: fidelidade desligada não chama por brinde novo', () => {
+  assert.deepEqual(textos(fidelidade(false)), ['1 brinde da fidelidade com o prazo vencido']); assert.equal(fidelidade(false).resumo, 'Desligada no site');
+});
+
+test('painel resumos: perfumes pelo nome, perguntas com a resposta, avaliação por extenso, votos por opção', () => {
+  const d = planilhas(); d.Enquete.Enquete[1][7] = 'ATIVA'; d.Enquete.Votos.push([1, 'E1', 'b'], [1, 'E1', 'b'], [1, 'E1', 'a'], [1, 'E9', 'a']);
+  const r = rodar({ dados: d }), pef = r.painelLer('pef'), cad = r.painelLer('cad'), ava = r.painelLer('ava'), enq = r.painelLer('enq');
+  assert.equal(onde(pef, 'Em falta'), 'Nome ABF002'); assert.equal(onde(pef, 'Escondidos'), 'Nome ABF067'); assert.equal(onde(pef, 'No site'), '3 femininos, 0 masculinos, 0 unissex');
+  assert.equal(onde(cad, 'Em 7 dias'), 'Quem respondeu: Não soube 3, IA 1'); assert.equal(v(cad, '“quero doce”'), '30/12'); assert.equal(onde(cad, '“quero doce”'), 'r');
+  assert.equal(v(ava, 'x'), '5 estrelas'); assert.equal(onde(ava, 'x'), '“bom”'); assert.equal(v(ava, 'Média das aprovadas'), '5,0 de 5');
+  assert.equal(v(enq, 'b'), '2 votos'); assert.equal(onde(enq, 'b'), '67% dos votos'); assert.equal(enq.mais, 'Na frente: b, 67%');
+  assert.equal(r.painelLer('msg').mais, '5 banners no ar, próximo em 01/01'); assert.equal(onde(r.painelLer('msg'), 'Banners no ar'), 'Números 1, 2, 3, 4, 5');
+  assert.equal(r.painelLer('adm').mais, 'Último backup: 30/12/2026 09:00');
+});
+
+test('painel resumos: planilhas vazias não quebram nem mostram conta errada', () => {
+  const d = planilhas(); d['5 MAIS VISTOS'].VISITAS = [['data']]; d['5 MAIS VISTOS'].CARRINHOS = [['x']]; d['5 MAIS VISTOS'].cliques = [['x']]; d.Avaliacoes.Avaliacoes = [['x']];
+  d['Caderno de Perguntas AB'].Conversas = [['x', 'ATIVADO'], ['x']]; d['Fidelidade AB'].Config[1][1] = 'ATIVO';
+  const r = rodar({ dados: d }); for (const id of ['vis', 'ava', 'cad', 'fid']) { const x = r.painelLer(id); assert.doesNotMatch(JSON.stringify(x), /undefined|NaN|null|Invalid/); for (const l of x.linhas) assert.ok(l.o && l.v && l.onde, id + JSON.stringify(l)); }
+  assert.deepEqual(r.mudancas, []);
 });
