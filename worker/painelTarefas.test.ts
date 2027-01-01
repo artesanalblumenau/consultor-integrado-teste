@@ -39,7 +39,19 @@ test('painel: outra conta não grava nada; ação desconhecida e gravação em a
   const f = rodar({ abaFalha: true }); assert.equal(f.ctx.painelTarefa('resolver', 7), 'Tarefa 7 resolvida.'); assert.equal(f.t(7).situacao, 'feito');
 });
 
-test('painel: a lista de tarefas é a ÚNICA coisa que ele grava', () => {
+test('painel: plano B liga e desliga a mesma chave do menu 20; já estando assim, outra conta ou valor estranho não grava', () => {
+  const r = rodar(), gravou: any[] = []; let ligado = false;
+  r.ctx.planoBGravado_ = () => ({ ligado, sha: 'abc' }); r.ctx.gravarPlanoB_ = (l: boolean, sha: string) => { gravou.push([l, sha]); ligado = l; };
+  assert.match(r.ctx.painelPlanoB(true), /LIGADO/); assert.match(r.ctx.painelPlanoB(true), /já estava LIGADO/); assert.match(r.ctx.painelPlanoB(false), /DESLIGADO/);
+  assert.deepEqual(gravou, [[true, 'abc'], [false, 'abc']]); assert.equal(r.estado.preso, false);
+  assert.throws(() => r.ctx.painelPlanoB('sim'), /desconhecida/); assert.throws(() => r.ctx.painelPlanoB(undefined), /desconhecida/);
+  const x = rodar({ ativo: 'outra@x.com' }); x.ctx.planoBGravado_ = r.ctx.planoBGravado_; x.ctx.gravarPlanoB_ = r.ctx.gravarPlanoB_;
+  assert.throws(() => x.ctx.painelPlanoB(true), /só abre com a conta/); assert.equal(gravou.length, 2);
+  assert.match(painel, /Ligar agora, para TODOS os clientes\?/);
+});
+
+test('painel: a lista de tarefas e a chave do plano B são as ÚNICAS coisas que ele grava', () => {
+  assert.equal((painel.match(/gravarPlanoB_\(/g) ?? []).length, 1);
   assert.equal((painel.match(/gravarMudancas_\(/g) ?? []).length, 1); assert.doesNotMatch(painel, /gravarTarefas_\(|gravarEnvio|gravarIA_|marcaSemMudanca_|criarBackup_|corrigirNaPefumes_|gh_\('(PUT|POST|PATCH|DELETE)/);
   const tela = painel.slice(painel.indexOf('const PAINEL_TELA')); assert.doesNotMatch(tela, /innerHTML/); assert.equal(tela.includes('\\'), false);
 });

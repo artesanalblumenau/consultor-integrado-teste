@@ -1,12 +1,14 @@
 /**
  * PAINEL AB (Luciano, 30/12/2026): "uma visão geral... se tem alguma coisa acontecendo, eu já vou direto na planilha".
  * Arquivo SEPARADO, chamado "painel", dentro do Apps Script da planilha ADM AB (ao lado do código que já está lá, que não muda).
- * Uma página só do Luciano, com o resumo das 9 planilhas. SÓ LÊ, com uma exceção: a lista de tarefas (painelTarefa: dar baixa e anotar).
+ * Uma página só do Luciano, com o resumo das 9 planilhas. SÓ LÊ, com duas exceções pedidas por ele: a lista de tarefas
+ * (painelTarefa: dar baixa e anotar) e a chave do plano B (painelPlanoB, 01/01/2027).
  *
  * Para ligar (1ª vez): Implantar → Nova implantação → App da Web → Executar como: Eu → Quem pode acessar: SOMENTE EU.
  * Mudou este código: Implantar → Gerenciar implantações → lápis → Nova versão (o endereço continua o mesmo).
  *
- * Usa do código da ADM AB: acharPlanilha_, abaPefumes_, chaveDoNome_, lerDoSite_, gh_, publicacao_, lerTarefas_, gravarMudancas_, sincronizarTarefas_ e os endereços.
+ * Usa do código da ADM AB: acharPlanilha_, abaPefumes_, chaveDoNome_, lerDoSite_, gh_, publicacao_, lerTarefas_, gravarMudancas_, sincronizarTarefas_,
+ * planoBGravado_, gravarPlanoB_ (menu 20) e os endereços.
  */
 const PAINEL_PLANILHAS = [
   { id: 'pef', assunto: 'Perfumes', nome: 'PEFUMES' },
@@ -66,7 +68,7 @@ function painelGuardado_() {
   return saida;
 }
 
-// ---------------------------------------------------------------- a única coisa que o painel grava: a lista de tarefas
+// ---------------------------------------------------------------- o que o painel grava: a lista de tarefas e a chave do plano B
 /** Luciano 31/12: "dar baixa automático sem eu ter que abrir a planilha". Só mexe em tarefas.json (não publica o site); dá para voltar pela aba Tarefas. */
 function painelTarefa(acao, valor) {
   if (!painelEhDono_()) throw new Error('Este painel só abre com a conta Google da Artesanal Blumenau.');
@@ -96,6 +98,20 @@ function painelTarefa(acao, valor) {
     });
     try { sincronizarTarefas_(true); } catch (e) { /* já está gravada; a aba se acerta quando ele abrir a planilha */ }
     return resposta;
+  } finally { trava.releaseLock(); }
+}
+
+/** Luciano 01/01/2027: a chave do plano B também no painel, em Segurança. É a mesma do menu 20. MUDA O SITE para todos; a tela pergunta Sim ou Não antes. */
+function painelPlanoB(ligar) {
+  if (!painelEhDono_()) throw new Error('Este painel só abre com a conta Google da Artesanal Blumenau.');
+  if (ligar !== true && ligar !== false) throw new Error('Ação desconhecida.');
+  const trava = LockService.getScriptLock();
+  if (!trava.tryLock(20000)) throw new Error('Ainda estou gravando a anterior. Tente de novo em alguns segundos.');
+  try {
+    const antes = planoBGravado_();
+    if (antes.ligado === ligar) return 'O plano B já estava ' + (ligar ? 'LIGADO' : 'DESLIGADO') + '. Nada mudou.';
+    gravarPlanoB_(ligar, antes.sha);
+    return ligar ? 'Plano B LIGADO. Em uns 5 minutos o site mostra o frasco AB e o código.' : 'Plano B DESLIGADO. Em uns 5 minutos voltam as fotos e os nomes.';
   } finally { trava.releaseLock(); }
 }
 
@@ -466,6 +482,11 @@ function painelAdm_() {
     linhas.push(painelLinha_('Backup de segurança', semBackup ? 'Falta (' + painelConta_(semBackup, 'mudança', 'mudanças') + ')' : 'Em dia', 'Menu 1' + (i < 0 ? '' : ', último em ' + dataBr_(lista[i].commit.committer.date)), p.link('Publicações'), semBackup > 0));
   } catch (e) { linhas.push(painelLinha_('Backup de segurança', 'Não consegui ver agora', 'Menu 1', p.link('Publicações'))); }
 
+  try {
+    const b = planoBGravado_().ligado, x = painelLinha_('Plano B (frasco AB no lugar da foto)', b ? 'LIGADO' : 'Desligado', b ? 'O site mostra só o frasco AB e o código.' : 'O site está normal, com as fotos e os nomes.', '');
+    x.planoB = b; x.previa = PREVIA_PLANO_B; linhas.push(x);
+  } catch (e) { linhas.push(painelLinha_('Plano B (frasco AB no lugar da foto)', 'Não consegui ver agora', 'Menu 20', '')); }
+
   // O que vence (Luciano 30/12: "tudo que vai vencer... dentro de segurança"), o mais perto primeiro
   painelVencimentos_().forEach(function (x) {
     if (x.aviso) avisos.push({ n: '!', texto: x.aviso });
@@ -567,7 +588,7 @@ main{max-width:1212px;margin:0 auto;padding:16px 16px 28px}
 a.linha small::after{content:' ›'}
 a.b{display:flex;align-items:center;justify-content:center;max-width:420px;min-height:52px;margin-top:16px;border-radius:12px;background:#0d4350;color:#fff;font-size:17px;font-weight:700;text-decoration:none}
 .acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}.acoes b{flex-basis:100%}
-.p{min-height:44px;padding:0 18px;border:1px solid #0d4350;border-radius:10px;background:#fff;color:#0d4350;font-weight:700}.p.sim{background:#0d4350;color:#fff}.p:disabled{opacity:.6;cursor:default}
+.p{min-height:44px;padding:0 18px;border:1px solid #0d4350;border-radius:10px;background:#fff;color:#0d4350;font-weight:700}.p.sim{background:#0d4350;color:#fff}.p.ver{display:flex;align-items:center;text-decoration:none}.p:disabled{opacity:.6;cursor:default}
 #nova{border-top:1px solid #e3ebed;padding:12px 0 10px}#nova label{display:block;font-weight:700;margin-bottom:6px}
 #nova textarea{display:block;width:100%;min-height:84px;padding:10px 12px;border:1px solid #8aa3a9;border-radius:10px;font:inherit;color:inherit;resize:vertical}
 #recado{margin:0;padding:0 0 10px;color:#0b5350;font-weight:700}#recado.erro{color:#8a2f0c}
@@ -605,21 +626,28 @@ function detalhe(){
   $('abrir').hidden=!(r&&r.url);if(r&&r.url)$('abrir').href=r.url}
 function linha(x){
   var e=el(x.link?'a':'div','linha'+(x.olhar?' olhar':''));if(x.link)e.href=x.link;
-  var s=el('span');s.appendChild(el('b','',x.o));s.appendChild(el('em','',x.v));e.appendChild(s);e.appendChild(el('small','',x.onde));if(x.tarefa)e.appendChild(baixa(x.tarefa));return e}
+  var s=el('span');s.appendChild(el('b','',x.o));s.appendChild(el('em','',x.v));e.appendChild(s);e.appendChild(el('small','',x.onde));if(x.tarefa)e.appendChild(baixa(x.tarefa));if(typeof x.planoB==='boolean')e.appendChild(planoB(x));return e}
 function botao(t,c,f){var b=el('button',c,t);b.disabled=GRAVANDO;b.onclick=f;return b}
 function baixa(n){
   var d=el('div','acoes');
   if(PERGUNTA!==n){d.appendChild(botao('Já resolvi','p',function(){PERGUNTA=n;desenhar()}));return d}
   d.appendChild(el('b','',GRAVANDO?'Gravando...':'Marcar como resolvida?'));
   d.appendChild(botao('Sim','p sim',function(){gravar('resolver',n)}));d.appendChild(botao('Não','p',function(){PERGUNTA=0;desenhar()}));return d}
+function planoB(x){
+  var d=el('div','acoes'),ligar=!x.planoB;
+  if(PERGUNTA!=='planoB'){d.appendChild(botao(ligar?'Ligar o plano B':'Desligar o plano B','p',function(){PERGUNTA='planoB';desenhar()}));var a=el('a','p ver','Só olhar como fica');a.href=x.previa;d.appendChild(a);return d}
+  d.appendChild(el('b','',GRAVANDO?'Gravando...':ligar?'Ligar agora, para TODOS os clientes? Saem as fotos e os nomes, entram o frasco AB e o código.':'Desligar agora? Voltam as fotos e os nomes para todos os clientes.'));
+  d.appendChild(botao(ligar?'Sim, ligar':'Sim, desligar','p sim',function(){gravar('planoB',ligar)}));d.appendChild(botao('Não','p',function(){PERGUNTA=0;desenhar()}));return d}
 function recado(t,erro){var r=$('recado');r.textContent=t;r.className=erro?'erro':'';r.hidden=!t}
 function escrever(sim){$('escrever').hidden=!sim;$('abrirNova').hidden=sim;if(sim)$('texto').focus()}
 function gravar(acao,valor){
   if(GRAVANDO)return;GRAVANDO=true;recado('Gravando...');$('guardar').disabled=true;desenhar();
   function fim(t,erro){GRAVANDO=false;$('guardar').disabled=false;recado(t,erro);if(!erro){PERGUNTA=0;if(acao==='anotar'){$('texto').value='';escrever(false)}
+    if(acao==='planoB'&&R.adm)R.adm.linhas.forEach(function(x){if(typeof x.planoB==='boolean'){x.planoB=valor;x.v=valor?'LIGADO':'Desligado';x.onde='Gravado agora. O site muda em uns 5 minutos.'}});
     if(acao==='resolver'&&R.adm){R.adm.linhas=R.adm.linhas.filter(function(x){return x.tarefa!==valor})}
     LENDO.adm=false;lerUma('adm')}desenhar()}
-  google.script.run.withSuccessHandler(function(t){fim(t)}).withFailureHandler(function(e){fim(erroDe(e),true)}).painelTarefa(acao,valor)}
+  var g=google.script.run.withSuccessHandler(function(t){fim(t)}).withFailureHandler(function(e){fim(erroDe(e),true)});
+  if(acao==='planoB')g.painelPlanoB(valor);else g.painelTarefa(acao,valor)}
 function mostrar(id){PERGUNTA=0;aberta=P.some(function(p){return p.id===id})?id:'';desenhar();window.scrollTo(0,0)}
 function ir(id){mostrar(id);try{google.script.history.push({t:id},{},id)}catch(e){}}
 var VEZ={};
