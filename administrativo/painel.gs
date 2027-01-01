@@ -143,7 +143,8 @@ function painelDados_(aba, primeira, colunas, maximo) {
 function painelData_(v) {
   if (Object.prototype.toString.call(v) === '[object Date]') return isNaN(v.getTime()) ? null : v;
   const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/);
-  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0)) : null;
+  // Hora de Brasília (UTC-3) sempre, seja qual for o fuso do projeto do Apps Script: senão a data escrita pode andar um dia
+  return m ? new Date(Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0) + 3, Number(m[5] || 0))) : null;
 }
 function painelDia_(d) { return Utilities.formatDate(d, FUSO, 'yyyyMMdd'); }
 function painelDiaMes_(d) { return Utilities.formatDate(d, FUSO, 'dd/MM'); }

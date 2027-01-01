@@ -272,6 +272,15 @@ test('painel resumos: fidelidade ligada → quem completou 10 aparece pelo nome 
   assert.equal(v(x, 'Bia Lima'), '8 de 10'); assert.equal(onde(x, 'Bia Lima'), '(47) 98888-2222. Prazo: até 10/11/2027'); assert.equal(onde(x, 'Brindes com prazo vencido'), 'Caio');
   assert.equal(v(x, '(47) 96666-4444'), '3 de 10', 'sem nome nas vendas: mostra o número'); assert.equal(x.mais, 'Brinde para retirar: Ana Souza, Caio');
 });
+test('painel: data escrita como texto não anda um dia, em nenhum fuso (GitHub reprovou em 01/01/2027)', () => {
+  const antes = process.env.TZ;
+  try {
+    for (const fuso of ['UTC', 'America/Sao_Paulo', 'Asia/Tokyo', 'America/New_York']) {
+      process.env.TZ = fuso;
+      assert.equal(onde(fidelidade(true), 'Ana Souza'), '(47) 99999-1111. Retirar até 20/01/2027', fuso);
+    }
+  } finally { if (antes === undefined) delete process.env.TZ; else process.env.TZ = antes; }
+});
 test('painel resumos: fidelidade desligada não chama por brinde novo', () => {
   assert.deepEqual(textos(fidelidade(false)), ['1 brinde da fidelidade com o prazo vencido']); assert.equal(fidelidade(false).resumo, 'Desligada no site');
 });
