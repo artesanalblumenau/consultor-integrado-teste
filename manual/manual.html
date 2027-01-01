@@ -272,7 +272,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 <li><b>O que vai vencer:</b> toque em <b>Segurança</b>. Ali estão o domínio do site, a chave do frete (Melhor Envio) e as IAs do consultor, com a data e quantos dias faltam. Faltando 35 dias, vai para "Precisa de você". As datas são lidas na hora: pagou ou trocou, muda sozinho. Os e-mails do Vigia continuam iguais.</li>
 <li><b>Pergunta que o consultor não soube:</b> sai do aviso quando você marca "Mandar para o Caderno", ou sozinha depois de 3 dias.</li>
 </ul>
-<p><b>O que acontece:</b> o painel só lê, com duas exceções: a lista de tarefas e a chave do <b>plano B</b>. Não mexe em perfume nem em preço e não apaga nada. Leva alguns segundos; o botão <b>Atualizar</b> lê de novo.</p>
+<p><b>O que acontece:</b> o painel só lê, com três exceções: a lista de tarefas, a chave do <b>plano B</b> e o <b>backup de segurança</b>. Não mexe em perfume nem em preço e não apaga nada. Leva alguns segundos; o botão <b>Atualizar</b> lê de novo.</p>
 <p><b>Ligar pela primeira vez (no notebook, com a conta da Artesanal):</b></p>
 <ol>
 <li>ADM AB, <b>Extensões, Apps Script</b>. Na lista da esquerda, ao lado de "Arquivos", clique em <b>+</b> e em <b>Script</b>. Escreva o nome <b>painel</b>. Não mexa no outro arquivo.</li>
@@ -280,6 +280,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 <li><b>Implantar, Nova implantação</b>. Na engrenagem, escolha <b>App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Somente eu</b>. Clique em Implantar e autorize.</li>
 <li>Copie o endereço e abra. No celular, abra no navegador que está com a conta da Artesanal (o Edge, por exemplo), toque no menu e em <b>Adicionar à tela inicial</b>.</li>
 </ol>
+<p><b>Backup pelo painel:</b> toque em <b>Segurança</b>. Quando falta backup, a linha <b>Backup de segurança</b> mostra o botão <b>Fazer o backup</b>. Ele diz qual foi a última mudança e pergunta Sim ou Não: só confirme depois de olhar o site. É o mesmo backup do menu 1, e nada muda no site. Se o botão não aparecer, a última mudança ainda está entrando: toque em <b>Atualizar</b> daqui a 5 minutos. Se aparecer uma mensagem de que o backup não foi feito, ela diz o que fazer.</p>
 <p><b>Plano B pelo painel:</b> toque em <b>Segurança</b>. A linha <b>Plano B</b> diz se está ligado. <b>Só olhar como fica</b> abre a prévia, que só você vê. <b>Ligar o plano B</b> pergunta Sim ou Não; com o Sim, o site muda <b>para todos os clientes</b> em uns 5 minutos. Para voltar, toque em <b>Desligar o plano B</b>. É a mesma chave do menu 20 (<a class="ir" href="#parte-3">parte 3</a>).</p>
 <p><b>Mudou o código do painel?</b> Cole por cima no arquivo <b>painel</b> (ou Painel Controle), salve e use <b>Implantar, Gerenciar implantações, lápis, Nova versão, Implantar</b>. O endereço e o ícone continuam os mesmos.</p>
 <div class="aviso"><b>Diz que não tem acesso, ou "só abre com a conta da Artesanal"?</b> O navegador está com outra conta do Google. Troque para a da Artesanal. <b>"Não consegui ler" numa planilha?</b> Toque em Atualizar. Se continuar, confira se o nome da planilha no Drive não mudou. As outras continuam funcionando.</div>
@@ -1085,7 +1086,7 @@ a.ir{white-space:nowrap}#parte-10-2,#parte-10-3,#parte-10-4,#parte-10-6{page-bre
 <tr><td><b>Enquete</b></td><td>Entrega a pergunta ao site e conta os votos.</td></tr>
 <tr><td><b>VELAS</b></td><td>Entrega a lista de velas e os textos ao site.</td></tr>
 <tr><td><b>ADM AB</b></td><td>Faz os menus do painel. O site n&#227;o depende dele.</td></tr>
-<tr><td>ADM AB, arquivo <b>painel</b></td><td>Faz o Painel AB (o resumo das planilhas). Só grava a lista de tarefas e a chave do plano B.</td></tr>
+<tr><td>ADM AB, arquivo <b>painel</b></td><td>Faz o Painel AB (o resumo das planilhas). Só grava a lista de tarefas, a chave do plano B e o backup de segurança.</td></tr>
 </table>
 <p><b>Fora das planilhas</b> (em script.google.com, na conta da Artesanal): <b>Rotinas de Notas</b>, que avisa nota nova, e <b>Vigia do Consultor</b>, que manda e-mail quando uma planilha para de mandar os dados, o frete desliga ou para de calcular, a chave do Melhor Envio est&#225; para vencer ou o consultor falha. Para testar na hora: abra o projeto, escolha <b>testarAgora</b> e clique em Executar. Chega um e-mail com o resultado. Para ver como são os avisos da chave e da IA, escolha <b>verExemploDoAviso</b>: chegam dois e-mails de exemplo. Em todo aviso, o assunto j&#225; diz qual &#233; o problema.</p>
 <div class="dica"><b>N&#227;o mude o nome das abas.</b> O site acha cada aba pelo nome (na P&#225;gina1, pelo que est&#225; escrito nela). Mudar a ordem das abas pode.</div>
