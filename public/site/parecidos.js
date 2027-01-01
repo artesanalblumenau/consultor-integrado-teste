@@ -79,6 +79,20 @@
   }
   if (typeof document === 'undefined') { raiz.abParecidosRegras = { escolher: escolher, notasDe: notasDe }; return; }
 
+  // Liga e desliga (Luciano 01/01/2027: "se começar a ter reclamação, eu vou lá e tiro"): MENSAGENS DO SITE, Página1, linha
+  // "Ver parecidos". Só DESATIVADO esconde; sem a linha ou planilha fora = como estava. O aparelho guarda, para já abrir escondido.
+  var CHAVE = 'abParecidosDesligado', corpo = document.documentElement;
+  function marcar(desligado) { corpo.classList.toggle('abp2-desligado', desligado); }
+  function decidir(dados) {
+    if (!dados) return;
+    var desligado = dados.statusParecidos === 'desativado';
+    marcar(desligado);
+    try { if (desligado) localStorage.setItem(CHAVE, '1'); else localStorage.removeItem(CHAVE); } catch (e) { /* segue sem guardar */ }
+  }
+  try { marcar(localStorage.getItem(CHAVE) === '1'); } catch (e) { /* segue ligado */ }
+  raiz.addEventListener('ab-planilha', function (e) { decidir(e.detail); });
+  decidir(raiz.abPlanilha); // a planilha pode ter respondido antes deste arquivo
+
   var painel = document.getElementById('perfumeModalPanel');
   var notasBox = document.getElementById('perfumeModalNotes');
   if (!painel || !notasBox) return;

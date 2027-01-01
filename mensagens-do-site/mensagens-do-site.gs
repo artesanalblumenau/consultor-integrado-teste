@@ -4,6 +4,7 @@
 // Colunas: A campo | B mensagem | C tamanho | D status (ativo/desativado) | E tempo do letreiro (10 a 180 s).
 // Caixa seletora no STATUS (Luciano 27/12/2026): ATIVO ou DESATIVADO em todas as linhas de liga e desliga da 1ª aba, colocada sozinha ao abrir
 // a planilha (caixasDaPrimeiraAba_). Só ATIVO liga. 
+// "Ver parecidos" (Luciano 01/01/2027): D = ATIVO ou DESATIVADO (o botão some dos perfumes). A linha é criada sozinha ao abrir, embaixo do Consultor.
 // Página1 em qualquer lugar da fila de abas (Luciano 27/12/2026): abaDoSite_ acha pelo que está escrito, também para o site (doGet). Precisa de Nova versão.
 // Frete (Luciano, 17/12/2026; lido pelo Worker em worker/freteConfig.ts):
 //   "Frete"            D = ATIVO (cálculo do frete no carrinho para todos) ou DESATIVADO (só com ?frete=teste)
@@ -73,6 +74,9 @@ function doGet() {
   // Sem a linha "Consultor" na planilha, fica vazio = consultor LIGADO.
   let statusConsultor = "";
 
+  // Botão "Ver parecidos" dos perfumes. Sem a linha = LIGADO.
+  let statusParecidos = "";
+
   // Frete (sem a linha "Frete" = DESLIGADO)
   let statusFrete = "";
   let frete1Frasco = "";
@@ -103,6 +107,8 @@ function doGet() {
     const tempo = Number(
       String(linha[4] || "").replace(",", ".")
     );
+
+    if (campo === "ver parecidos") statusParecidos = status === "desativado" ? "desativado" : "ativo";
 
     // Título da aba do navegador
     if (campo === "aba do navegador") {
@@ -235,6 +241,9 @@ function doGet() {
       // Consultor
       statusConsultor: statusConsultor,
 
+      // Ver parecidos
+      statusParecidos: statusParecidos,
+
       // Frete
       statusFrete: statusFrete,
       frete1Frasco: frete1Frasco,
@@ -300,6 +309,7 @@ function onOpen() {
     .addItem("Preparar aba Informações", "prepararAbaInformacoes")
     .addItem("Conferir aba Informações", "conferirInformacoes")
     .addToUi();
+  try { linhaDosParecidos_(); } catch (e) { /* tenta de novo na próxima abertura */ }
   try { caixasDaPrimeiraAba_(); } catch (e) { /* os menus aparecem do mesmo jeito; pelo menu "Frete AB" o erro aparece */ }
   try { conferirBanners(); } catch (e) { /* só os avisos da aba Banners */ }
 }
@@ -311,8 +321,18 @@ function colocarCaixasDoStatus() {
   SpreadsheetApp.getUi().alert(n ? "Pronto: " + n + " linhas com a caixa ATIVO / DESATIVADO na coluna D." : "Não achei as linhas (Aba do navegador, Letreiro, Rodape...). Mande um print para o Claude.");
 }
 
+// Cria a linha "Ver parecidos" embaixo da linha "Consultor", já em ATIVO. Se ela existe, não mexe. Sem a linha Consultor, não cria (aba errada).
+function linhaDosParecidos_() {
+  const aba = abaDoSite_();
+  const campos = aba.getDataRange().getDisplayValues().map(function (l) { return campoSemAcento_(l[0]); });
+  const consultor = campos.indexOf("consultor");
+  if (consultor < 0 || campos.indexOf("ver parecidos") >= 0) return;
+  aba.insertRowAfter(consultor + 1);
+  aba.getRange(consultor + 2, 1, 1, 4).setValues([["Ver parecidos", 'Botão "Ver parecidos" dos perfumes (DESATIVADO = some do site)', "", "ATIVO"]]);
+}
+
 // As linhas da 1ª aba que ligam e desligam (coluna D). As outras linhas do frete são medidas e pesos, sem status.
-const LINHAS_COM_STATUS = ["aba do navegador", "letreiro", "letreiro pc", "letreiro mobile", "letreiro celular", "rodape pc", "rodape celular", "rodape mobile", "consultor", "frete"];
+const LINHAS_COM_STATUS = ["aba do navegador", "letreiro", "letreiro pc", "letreiro mobile", "letreiro celular", "rodape pc", "rodape celular", "rodape mobile", "consultor", "ver parecidos", "frete"];
 function caixasDaPrimeiraAba_() {
   const aba = abaDoSite_(), estranhas = [];
   let quantas = 0;

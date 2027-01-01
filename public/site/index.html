@@ -1713,7 +1713,7 @@ var a=D.createElement('script');a.src='/site/aviso-visitas.js';a.dataset.r=!fora
       var code=safeCode(trigger.getAttribute('data-image-code'));
       if(!/^[A-Z0-9_-]{2,20}$/.test(code))return;
       var name=String(trigger.getAttribute('data-image-title')||'').trim().slice(0,150);
-      var url=API+'?acao=clique&codigo='+encodeURIComponent(code)+'&nome='+encodeURIComponent(name)+'&origem=consultor&t='+Date.now();
+      var url=(window.abPlanoB?'/api/carrinho':API)+'?acao=clique&codigo='+encodeURIComponent(code)+'&nome='+encodeURIComponent(name)+'&origem=consultor&t='+Date.now();
       try{fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){});}catch(e){}
     },true);
 
@@ -1925,7 +1925,7 @@ var a=D.createElement('script');a.src='/site/aviso-visitas.js';a.dataset.r=!fora
           if(extra.entrega)dados.entrega=String(extra.entrega).slice(0,60);
           if(extra.frete&&typeof extra.freteValor==='number'&&isFinite(extra.freteValor)){dados.frete=String(extra.frete).slice(0,80);dados.freteValor=Math.round(extra.freteValor*100)/100;}
         }
-        var url=API+'?acao=carrinho&origem=consultor&dados='+encodeURIComponent(JSON.stringify(dados))+'&t='+Date.now();
+        var url=(window.abPlanoB?'/api/carrinho':API)+'?acao=carrinho&origem=consultor&dados='+encodeURIComponent(JSON.stringify(dados))+'&t='+Date.now();
         fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){});
         return true;
       }catch(e){return false;}
@@ -5032,7 +5032,7 @@ var a=D.createElement('script');a.src='/site/aviso-visitas.js';a.dataset.r=!fora
   fetch(URL_PLANILHA, { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error("planilha"); return r.json(); })
     .then(function (dados) {
-      guardar(dados);
+      guardar(dados);window.abPlanilha=dados;
       clearTimeout(relogio);
       fechar(dados && Array.isArray(dados.temas) ? dados : null);
       try { window.dispatchEvent(new CustomEvent("ab-planilha", { detail: dados })); } catch (e) { /* navegador antigo: textos do site */ }
@@ -9024,8 +9024,8 @@ var a=D.createElement('script');a.src='/site/aviso-visitas.js';a.dataset.r=!fora
 <link rel="stylesheet" href="/site/velas.css?v=4" media="print" onload="this.media='all'">
 <script src="/site/velas.js?v=3" defer></script>
 <!-- "Ver parecidos" na janela do perfume (Luciano 29/12/2026) -->
-<link rel="stylesheet" href="/site/parecidos.css?v=2" media="print" onload="this.media='all'">
-<script src="/site/parecidos.js?v=3" defer></script>
+<link rel="stylesheet" href="/site/parecidos.css?v=3" media="print" onload="this.media='all'">
+<script src="/site/parecidos.js?v=4" defer></script>
 <!--ab-velas:fim-->
 </body>
 </html>

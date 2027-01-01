@@ -9,6 +9,7 @@ import { getRealCatalogSnapshot, usarReservaDoSite } from '../server/catalogServ
 import { lerReserva } from '../src/domain/listaReserva.ts';
 import { generateABConsultantReply, tryFastBackendReply } from '../server/geminiService.ts';
 import { ChatRateLimiter } from '../server/rateLimiter.ts';
+import { repassarParaPlanilha } from './carrinho.ts';
 import { fidelidadeStatus, handleFidelidade, handleFidelidadeStatus } from './fidelidade.ts';
 import { buildLoyaltyReply, isLoyaltyQuestion } from '../server/fidelidadeChat.ts';
 import { buildCadernoReply, codigoDaConversa, ehConversaDeTeste, limparPergunta, quemRespondeu } from '../server/caderno.ts';
@@ -448,6 +449,12 @@ export default {
       if (path === '/api/catalog' && request.method === 'GET') return handleCatalog(url, vitrineLigada(request, url));
       if (path === '/api/vitrine' && request.method === 'GET') return handleVitrine(url, false);
       if (path === '/api/vitrine/busca' && request.method === 'GET') return handleVitrine(url, true);
+      if (path === '/api/carrinho' && request.method === 'GET') {
+        // Plano B: o nome do perfume entra aqui, a caminho da planilha 5 MAIS VISTOS; nunca volta para o navegador.
+        const anotar = repassarParaPlanilha(url.searchParams, async () => (await getRealCatalogSnapshot()).products);
+        if (ctx) ctx.waitUntil(anotar); else await anotar;
+        return json({ ok: true });
+      }
       if (path.startsWith('/api/frasco/') && request.method === 'GET') return handleFrasco(path, url);
       if (path.startsWith('/api/catalog/') && request.method === 'GET') {
         try {
