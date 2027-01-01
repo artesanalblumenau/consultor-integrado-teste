@@ -16,7 +16,8 @@ const claro = (cor: string) => {
 
 export function desenharFrasco(codigo: string, nomeDaCor?: string | null): string {
   const cod = String(codigo ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12);
-  const cor = CORES_ROTULO[String(nomeDaCor ?? '')] ?? CORES_ROTULO[corDaFamilia('')];
+  const pedida = String(nomeDaCor ?? '');
+  const cor = /^[0-9a-f]{6}$/.test(pedida) ? `#${pedida}` : CORES_ROTULO[pedida] ?? CORES_ROTULO[corDaFamilia('')];
   const letras = [...cod].map((c) => P.letras[c]).filter(Boolean);
   const largura = letras.reduce((s, l) => s + l[0], 0) || 1;
   const e = Math.min(82 / P.upm, 440 / largura);

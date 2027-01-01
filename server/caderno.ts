@@ -132,6 +132,7 @@ const RESPOSTAS_PRONTAS: Record<string, string> = {
   'backend-sem-frasco': 'sem descrever frasco',
   'backend-shown-reconfirmation': 'sobre os mostrados',
   'backend-tem-perfume': 'tem o perfume',
+  'backend-tem-marca': 'tem a marca',
   'backend-vague-clarification': 'pergunta vaga',
   'catalog-accepted-card-offer': 'aceitou a sugestão',
   'catalog-explicit-product-view': 'ficha do perfume',

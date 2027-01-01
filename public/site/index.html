@@ -2074,7 +2074,7 @@
       var dadosRodape = null;
 
       function aplicarRodape() {
-        if (!dadosRodape) return;
+        if (!dadosRodape || window.abPlanoB) return;
 
         var celular = window.matchMedia("(max-width: 639px)").matches;
         var texto = celular ? dadosRodape.rodapeCelular : dadosRodape.rodapePC;
@@ -2466,6 +2466,7 @@
           if (window.sessionStorage.getItem('abVitrine') === 'previa') this.ligado = true;
         } catch (_) { /* sem memória no aparelho: vale a chave */ }
         window.abPlanoB = this.ligado;
+        try { if (this.ligado) document.getElementById('ab-rodape-mensagem').style.display = 'none'; } catch (_) { /* sem rodapé */ }
       },
       linhas: async function () {
         const r = await fetch('/api/vitrine', { cache: 'no-store' });
@@ -2488,6 +2489,7 @@
         this.relogio = setTimeout(() => {
           fetch('/api/vitrine/busca?q=' + encodeURIComponent(termo)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then((d) => {
             this.achados[termo] = d && Array.isArray(d.codigos) ? d.codigos : [];
+            this.achados[termo].exato = !!(d && d.exato);
             pronto(termo);
             if (!d) delete this.achados[termo];
           });
@@ -3345,7 +3347,7 @@
         ].map(normalizeSearchText).join(' ');
         const matchSearch = is60mlSearch || is100mlSearch
           ? matchSize
-          : (!term || searchableText.includes(term) || abVitrine.achou(term, p.codigo));
+          : (!term || (!(abVitrine.achados[term] || {}).exato && searchableText.includes(term)) || abVitrine.achou(term, p.codigo));
 
         return (term ? true : matchGender) && matchSearch;
       });

@@ -1,4 +1,6 @@
 import type { CatalogProduct } from './catalog';
+import coresDasFotos from './coresDosRotulos.json';
+import coresNovas from './coresNovas.json';
 
 /**
  * Plano B da vitrine (Luciano 01/01/2027, tarefa 167), chave em administrativo/vitrine.json (ADM AB, menu 20), nasce DESLIGADA.
@@ -24,10 +26,16 @@ export function corDaFamilia(familia: unknown): string {
   const f = semAcento(familia);
   return FAMILIAS.map(([re, cor]) => ({ cor, em: f.search(re) })).filter((x) => x.em >= 0).sort((a, b) => a.em - b.em)[0]?.cor ?? 'azul-petroleo';
 }
-/** Coluna opcional "Cor do rótulo" da PEFUMES; vazia ou com cor desconhecida = cor da família. */
-export function corDoRotulo(escolhida: unknown, familia: unknown): string {
-  const cor = semAcento(escolhida).replace(/\s+/g, '-');
-  return Object.hasOwn(CORES_ROTULO, cor) ? cor : corDaFamilia(familia);
+/**
+ * Cor de cada rótulo, parecida com a do frasco original (Luciano 01/01/2027). coresDosRotulos.json = tirada das fotos e conferida;
+ * coresNovas.json = vazio no git, a publicação preenche com os perfumes novos que já têm foto (vite.config.ts).
+ */
+export const CORES_DAS_FOTOS: Record<string, string> = { ...coresNovas, ...coresDasFotos };
+/** Ordem: coluna opcional "Cor do rótulo" da PEFUMES, cor da foto do original, cor da família. */
+export function corDoRotulo(escolhida: unknown, familia: unknown, codigo?: unknown): string {
+  const cor = semAcento(escolhida).replace(/\s+/g, '-'), cod = String(codigo ?? '').trim().toUpperCase();
+  if (Object.hasOwn(CORES_ROTULO, cor)) return cor;
+  return Object.hasOwn(CORES_DAS_FOTOS, cod) ? CORES_DAS_FOTOS[cod] : corDaFamilia(familia);
 }
 export const fotoDoFrasco = (codigo: string, cor: string) => `/api/frasco/${encodeURIComponent(codigo.toUpperCase())}.svg?cor=${cor}`;
 
@@ -58,30 +66,34 @@ export function linhasSemNome(linhas: unknown[][]): string[][] {
     if (c.casa >= 0) nova[c.casa] = '';
     if (c.imagem >= 0) nova[c.imagem] = '';
     if (c.nome >= 0) nova[c.nome] = codigo.toUpperCase();
-    nova[corEm] = corDoRotulo(c.cor >= 0 ? l[c.cor] : '', l[c.familia]);
+    nova[corEm] = corDoRotulo(c.cor >= 0 ? l[c.cor] : '', l[c.familia], codigo);
     saida.push(nova);
   }
   return saida;
 }
 
-/** A mesma conta da busca da loja (texto sem acento e sem pontuação, trecho igual), mas feita aqui, com o nome. */
-const paraBusca = (v: unknown) => semAcento(v).replace(/[^a-z0-9\s]/g, '');
-export function codigosDaBusca(linhas: unknown[][], procurado: unknown): string[] {
-  const termo = paraBusca(String(procurado ?? '').slice(0, 80));
-  if (termo.length < 2 || !linhas.length) return [];
-  const c = colunas(linhas), achados = new Set<string>();
-  for (const l of linhas.slice(1)) {
-    const codigo = String(l[c.codigo] ?? '').trim().toUpperCase();
-    if (!codigo || escondida(l[c.visivel])) continue;
-    if ([c.nome, c.casa].some((i) => i >= 0 && paraBusca(l[i]).includes(termo)) || paraBusca(`${l[c.nome] ?? ''} ${l[c.casa] ?? ''}`).includes(termo)) achados.add(codigo);
-  }
-  return [...achados];
+/**
+ * Busca da loja pelo nome, feita aqui. Como a tela só mostra código, não pode vir perfume errado (Luciano 01/01/2027: "good girl" trazia
+ * também o Very Good Girl): nome escrito inteiro = ele e as versões dele (Good Girl, Good Girl Légère), e a página mostra só esses (`exato`);
+ * só um pedaço do nome, ou a marca = o trecho igual, como a loja faz hoje.
+ */
+const paraBusca = (v: unknown) => semAcento(v).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ');
+export function buscaPeloNome(linhas: unknown[][], procurado: unknown): { codigos: string[]; exato: boolean } {
+  const termo = paraBusca(String(procurado ?? '').slice(0, 80)).trim();
+  if (termo.length < 2 || !linhas.length) return { codigos: [], exato: false };
+  const c = colunas(linhas);
+  const lista = linhas.slice(1).map((l) => ({ codigo: String(l[c.codigo] ?? '').trim().toUpperCase(), nome: paraBusca(l[c.nome]).trim(), casa: paraBusca(l[c.casa]).trim(), fora: escondida(l[c.visivel]) })).filter((p) => p.codigo && !p.fora);
+  const exato = lista.some((p) => p.nome === termo);
+  const serve = (p: { nome: string; casa: string }) => exato ? p.nome === termo || p.nome.startsWith(`${termo} `) || p.casa === termo
+    : p.nome.includes(termo) || p.casa.includes(termo) || `${p.nome} ${p.casa}`.includes(termo);
+  return { codigos: [...new Set(lista.filter(serve).map((p) => p.codigo))], exato };
 }
+export const codigosDaBusca = (linhas: unknown[][], procurado: unknown): string[] => buscaPeloNome(linhas, procurado).codigos;
 
 // ------------------------------------------------------------------ perfume que vai para o chat
 export function produtoSemNome(p: CatalogProduct): CatalogProduct {
   const codigo = String(p.code ?? '').trim().toUpperCase() || 'AB';
-  const foto = fotoDoFrasco(codigo, corDoRotulo(p.labelColor, p.familyLabel));
+  const foto = fotoDoFrasco(codigo, corDoRotulo(p.labelColor, p.familyLabel, codigo));
   const { labelColor: _cor, ...resto } = p;
   return { ...resto, name: codigo, inspirationName: null, referenceBrand: null, image: foto, imageCandidates: [foto], imageAlt: `Frasco do perfume ${codigo}` };
 }
@@ -193,6 +205,7 @@ export function prepararPaginaDaVitrine(html: string, ligada: boolean): string {
   trocar(/const unisexImageByName = \{[^\n]*\};/, 'const unisexImageByName = {};');
   trocar(/const APPS_SCRIPT_URL = "[^"]*";/, 'const APPS_SCRIPT_URL = "";');
   trocar(/const SHEET_ID = "[^"]*";/, 'const SHEET_ID = "";');
+  trocar(/(<div id="ab-rodape-mensagem"[^>]*>)[^<]*<\/div>/, '<div id="ab-rodape-mensagem" style="display:none"></div>');
   // Nome trocado à mão para um código (ABM017): com a chave ligada não é usado.
   return html.replace(/'212 VIP BLACK'/g, "''");
 }

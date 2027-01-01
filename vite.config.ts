@@ -7,8 +7,9 @@ import {defineConfig} from 'vite';
 import {bannerList, prepararPaginaDosBanners} from './src/domain/bannerNames';
 import {listaLivre} from './src/domain/temaLivre';
 import {montarReserva} from './src/domain/listaReserva';
-import {linhasSemNome, prepararPaginaDaVitrine} from './src/domain/vitrineAb';
-import {DEFAULT_APPS_SCRIPT_CATALOG_URL} from './src/domain/realCatalog';
+import {CORES_DAS_FOTOS, linhasSemNome, prepararPaginaDaVitrine} from './src/domain/vitrineAb';
+import {corPrincipal} from './src/domain/corDoFrasco';
+import {DEFAULT_APPS_SCRIPT_CATALOG_URL, parseSheetRowsToCatalog} from './src/domain/realCatalog';
 
 /** Plano B (ADM AB, menu 20): administrativo/vitrine.json. */
 const frascoAB = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'administrativo/vitrine.json'), 'utf8')).frascoAB === true;
@@ -70,6 +71,37 @@ export default defineConfig(() => {
             } catch (e) { console.warn(`[gerador] tentativa ${vez + 1}: ${e instanceof Error ? e.message : e}`); }
           }
           console.warn('[gerador] ficou a cópia guardada no git');
+        },
+      },
+      // Perfume novo com foto: a cor do rótulo do frasco AB sai da própria foto (src/domain/corDoFrasco.ts). Não conseguiu = cor da família.
+      {
+        name: 'cores-dos-rotulos',
+        apply: 'build',
+        closeBundle: {
+          order: 'post',
+          sequential: true,
+          async handler(error?: Error): Promise<void> {
+            const site = path.resolve(__dirname, 'dist/site');
+            if (error || !fs.existsSync(site)) return;
+            try {
+              const {linhas} = JSON.parse(fs.readFileSync(path.join(site, 'reserva/perfumes.json'), 'utf8'));
+              const novos = parseSheetRowsToCatalog(linhas, {byCode: {}, unisexByName: {}}).products.filter((p) => p.code && !(p.code.toUpperCase() in CORES_DAS_FOTOS));
+              if (!novos.length) return;
+              const {default: sharp} = await import('sharp');
+              const cores: Record<string, string> = {};
+              for (const p of novos) {
+                const arquivo = [p.image, ...(p.imageCandidates ?? [])].map((u) => path.join(__dirname, 'dist', decodeURIComponent(String(u ?? '').split('?')[0]))).find((a) => /\.(webp|png|jpe?g)$/i.test(a) && fs.existsSync(a));
+                if (!arquivo) continue;
+                const {data, info} = await sharp(arquivo).ensureAlpha().resize({height: 140}).raw().toBuffer({resolveWithObject: true});
+                const cor = corPrincipal(data, info.width, info.height);
+                if (cor) cores[p.code!.toUpperCase()] = cor;
+              }
+              if (!Object.keys(cores).length) return;
+              Object.assign(CORES_DAS_FOTOS, cores);
+              fs.writeFileSync(path.resolve(__dirname, 'src/domain/coresNovas.json'), JSON.stringify(cores) + '\n');
+              console.log(`[cores] rótulos novos: ${Object.keys(cores).join(', ')}`);
+            } catch (e) { console.warn(`[cores] ficou a cor da família: ${e instanceof Error ? e.message : e}`); }
+          },
         },
       },
       // Plano B ligado: nenhum nome nem foto de outra marca vai para a internet, nem por trás da página. Vem DEPOIS do gerador:

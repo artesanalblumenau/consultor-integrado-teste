@@ -26,7 +26,7 @@ import { enforceCatalogFacts, auditCatalogFacts, hasInstructionLeak, SAFE_CATALO
 import { handleFrete, handleFreteChave, handleFreteStatus } from './frete.ts';
 import vitrine from '../administrativo/vitrine.json';
 import reservaPrivada from '../server/reservaPrivada.json';
-import { CABECALHO_PREVIA, codigosDaBusca, INSTRUCAO_SEM_NOMES, linhasSemNome, produtoSemNome, respostaSemNomes } from '../src/domain/vitrineAb.ts';
+import { CABECALHO_PREVIA, buscaPeloNome, INSTRUCAO_SEM_NOMES, linhasSemNome, produtoSemNome, respostaSemNomes } from '../src/domain/vitrineAb.ts';
 import { handleFrasco } from './frasco.ts';
 import { type Candidata, nomeDaCandidata, PERGUNTAS_DO_TESTE, podeTestar, resultadoDoTeste, situacaoDasIas } from './ia.ts';
 
@@ -125,7 +125,7 @@ const vitrineLigada = (request: Request, url: URL) =>
 async function handleVitrine(url: URL, busca: boolean): Promise<Response> {
   try {
     const { linhas = [], fetchedAt } = await getRealCatalogSnapshot();
-    return json(busca ? { codigos: codigosDaBusca(linhas, url.searchParams.get('q')) } : { linhas: linhasSemNome(linhas), quando: fetchedAt });
+    return json(busca ? buscaPeloNome(linhas, url.searchParams.get('q')) : { linhas: linhasSemNome(linhas), quando: fetchedAt });
   } catch (error) {
     console.error('[/api/vitrine]', error instanceof Error ? error.message : String(error));
     return json(CATALOG_ERROR, 503);

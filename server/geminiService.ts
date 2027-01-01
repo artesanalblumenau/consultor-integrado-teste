@@ -1,3 +1,4 @@
+import { palavrasDaMarca, perfumesDaMarca, perfumesDoNome, soPalavraGenerica } from './nomeCerto.ts';
 import { arrumarFraseCurta } from './fraseCurta.ts';
 import { buildQualOMaisReply } from './qualOMais.ts';
 import { aplicarTravaDoEstilo } from './travaEstilo.ts';
@@ -229,6 +230,8 @@ export function planCNamedProducts(
 ): { products: CatalogProduct[]; approximate: boolean } {
   // Auditoria 13/12: outro produto ("tem body splash?", "creme") não é perfume do catálogo.
   if (PLAN_C_OTHER_PRODUCTS.test(normalizeSearchableText(message))) return { products: [], approximate: false };
+  const certos = perfumesDoNome(message, catalog.availableProducts ?? catalog.products);
+  if (certos.length) return { products: certos.slice(0, 3), approximate: false };
   const hits = findRealCatalogMatches(message, catalog.availableProducts ?? catalog.products, 6);
   if (!hits.length) return { products: [], approximate: false };
   const words = new Set(normalizeSearchableText(message).split(' ').filter(Boolean));
@@ -237,12 +240,13 @@ export function planCNamedProducts(
       .split(' ')
       .filter((word) => word.length >= 3 && !PLAN_C_NAME_STOPWORDS.has(word));
   const exact = hits
-    .filter((hit) => !hit.approximate && ownWords(hit.product).some((word) => words.has(word)))
+    .filter((hit) => !hit.approximate && ownWords(hit.product).some((word) => words.has(word)) && !soPalavraGenerica(message, hit.product))
     .map((hit) => hit.product);
   if (exact.length) return { products: exact.slice(0, 3), approximate: false };
   // Escrita diferente só vale se uma palavra do cliente parece MESMO uma palavra do nome (auditoria 13/12:
   // "posso" virava Polo Black, "site" → White, "clube" → Club, "vale" → Le Male).
-  const messageWords = [...words].filter((word) => word.length >= 4 && !PLAN_C_COMMON_WORDS.has(word));
+  const daMarca = palavrasDaMarca(message, catalog.availableProducts ?? catalog.products);
+  const messageWords = [...words].filter((word) => word.length >= 4 && !PLAN_C_COMMON_WORDS.has(word) && !daMarca.has(word));
   const approx = hits
     .filter((hit) => hit.approximate && ownWords(hit.product).some((own) => messageWords.some((word) => looksLikeNameWord(word, own))))
     .map((hit) => hit.product);
@@ -728,9 +732,28 @@ export function tryFastBackendReply(req: ChatApiRequest): ChatApiResponse | null
 const HAVE_QUESTION = /^(?:(?:oi|ola|bom dia|boa tarde|boa noite)\s+)?(?:(?:voces|vcs|vc|voce)\s+)?(?:tem|tem ai|teria|tens|possui|possuem|vende|vendem|trabalha com|trabalham com)\b/;
 const HAVE_OTHER_TOPIC = /\b(ml|fixa|fixacao|dura|duracao|projecao|rastro|nota|notas|cheiro|preco|valor|custa|quanto|parecido|parecida|semelhante|similar|igual|tipo|estilo|frasco|entrega|frete|pronta|estoque)\b/;
 
+/** "tem algo da marca Dior?": só os perfumes dela (Luciano 01/01/2027: vinham perfumes de outras marcas). Os 3 primeiros viram cards. */
+function marcaReply(req: ChatApiRequest, m: { produtos: CatalogProduct[]; marca: string; resto: boolean }): ChatApiResponse {
+  const total = m.produtos.length, lista = m.produtos.slice(0, 8).map(planCNameLabel).join(', ');
+  const inicio = total > 8 ? `Temos ${total} perfumes da marca ${m.marca}, entre eles: ${lista}.` : `Da marca ${m.marca} temos: ${lista}.`;
+  return {
+    replyText: `${inicio}${m.resto ? ' O outro nome que você citou eu não encontrei no nosso catálogo.' : ''}${total > 3 ? ' Nos cards estão 3 deles. Para ver todos, escreva a marca na busca da loja.' : ' Confira nos cards.'}`,
+    flow: 'discover',
+    step: 'recommended',
+    profile: req.profile,
+    recommendations: m.produtos.slice(0, 3),
+    recommendationReasons: {},
+    lastRecommendedIds: Array.from(new Set([...(req.lastRecommendedIds ?? []), ...m.produtos.slice(0, 3).map((product) => product.id)])).slice(-24),
+    pendingQueryText: null,
+    model: 'backend-tem-marca',
+  };
+}
+
 export function buildHavePerfumeByNameReply(req: ChatApiRequest, catalog: RealCatalogSnapshot): ChatApiResponse | null {
   const text = normalizeSearchableText(req.message).trim();
   if (!HAVE_QUESTION.test(text) || HAVE_OTHER_TOPIC.test(text) || text.split(' ').length > 9) return null;
+  const marca = PLAN_C_OTHER_PRODUCTS.test(text) ? null : perfumesDaMarca(req.message, catalog.availableProducts ?? catalog.products);
+  if (marca && !perfumesDoNome(req.message, catalog.availableProducts ?? catalog.products).length) return marcaReply(req, marca);
   const named = planCNamedProducts(req.message, catalog);
   if (!named.products.length) return null;
   const lista = named.products.map(planCNameLabel).join(', ');

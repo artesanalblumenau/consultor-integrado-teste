@@ -4,9 +4,11 @@ import test from 'node:test';
 import vm from 'node:vm';
 import worker from './index.ts';
 import { desenharFrasco } from './frasco.ts';
+import { buildHavePerfumeByNameReply } from '../server/geminiService.ts';
+import { corPrincipal } from '../src/domain/corDoFrasco.ts';
 import { lerReserva } from '../src/domain/listaReserva.ts';
 import { parseSheetRowsToCatalog } from '../src/domain/realCatalog.ts';
-import { codigosDaBusca, corDoRotulo, CORES_ROTULO, esconderNomes, linhasSemNome, prepararPaginaDaVitrine, produtoSemNome } from '../src/domain/vitrineAb.ts';
+import { buscaPeloNome, codigosDaBusca, CORES_DAS_FOTOS, corDoRotulo, CORES_ROTULO, esconderNomes, linhasSemNome, prepararPaginaDaVitrine, produtoSemNome } from '../src/domain/vitrineAb.ts';
 
 // Plano B (Luciano 01/01/2027, tarefa 167): "vai sair a foto do original e não vai mostrar mais nada escrito com o nome
 // da marca ou o nome do perfume, mas na busca aparece". Nasce desligado.
@@ -29,7 +31,7 @@ test('lista do plano B: todos os códigos, sem nenhum nome, com a cor do rótulo
   const s = linhasSemNome(LINHAS), cor = s[0].indexOf('Cor do rótulo');
   assert.deepEqual(s.slice(1).map((l) => l[0]), LINHAS.slice(1).filter((l) => !/^n[aã]o$/i.test(l[13]?.trim() ?? '') && l[0].trim()).map((l) => l[0].trim()));
   assert.deepEqual(sobrou(JSON.stringify(s)), []);
-  assert.ok(s.slice(1).every((l) => l[cor] in CORES_ROTULO));
+  assert.ok(s.slice(1).every((l) => l[cor] in CORES_ROTULO || /^[0-9a-f]{6}$/.test(l[cor])));
   assert.ok(lerReserva({ linhas: s }), 'serve para o gerador');
   const comCor = LINHAS.slice(0, 2).map((l, i) => [...l, i ? 'Azul Petróleo' : 'Cor do rótulo']);
   assert.equal(linhasSemNome(comCor)[1].at(-1), 'azul-petroleo');
@@ -38,12 +40,56 @@ test('lista do plano B: todos os códigos, sem nenhum nome, com a cor do rótulo
 
 test('busca pelo nome continua: os mesmos perfumes que a loja acha hoje', () => {
   const norm = (v: string) => liso(v).replace(/[^a-z0-9\s]/g, '');
-  for (const q of ['good girl', 'Lancôme', 'sauvag', 'ANGEL', '212', 'chloe']) {
+  for (const q of ['good gir', 'Lancôme', 'sauvag', 'ANGE', '212', 'chloe']) {
     const hoje = LINHAS.slice(1).filter((l) => norm(`${l[2]} ${l[1]}`).includes(norm(q))).map((l) => l[0]).sort();
     assert.ok(hoje.length > 0, q);
     assert.deepEqual(codigosDaBusca(LINHAS, q).sort(), hoje, q);
   }
   assert.deepEqual(codigosDaBusca(LINHAS, 'xyzxyz'), []);
+});
+
+// Luciano 01/01/2027, testando a prévia: "o Good Girl só tem 2, veio 3", "o rótulo está vermelho", "algo da Dior, veio outros que não eram".
+test('nome inteiro: só ele e as versões dele, na loja e no consultor', () => {
+  assert.deepEqual(buscaPeloNome(LINHAS, 'Good Girl'), { codigos: ['ABF056', 'ABF015'], exato: true });
+  assert.deepEqual(buscaPeloNome(LINHAS, 'very good girl').codigos, ['ABF070']);
+  assert.ok(!codigosDaBusca(LINHAS, 'angel').includes('ABU034'), 'Angels Share não é Angel');
+  assert.match(PAGINA, /\.exato && searchableText\.includes\(term\)/);
+  const catalogo = { products: PRODUTOS, availableProducts: PRODUTOS } as never;
+  const resp = (message: string) => buildHavePerfumeByNameReply({ message, history: [] } as never, catalogo);
+  const cod = (message: string) => resp(message)?.recommendations.map((p) => p.code);
+  assert.deepEqual(cod('tem o good girl?'), ['ABF056', 'ABF015']);
+  assert.deepEqual(cod('tem good girl legere?'), ['ABF015']);
+  assert.deepEqual(cod('tem one million?'), ['ABM035']);
+  assert.equal(resp('vocês têm Black Opium?'), null, 'não temos: nunca Black XS no lugar');
+  const dior = resp('vocês têm algo da marca Dior? e Black Opium?')!;
+  assert.ok(dior.recommendations.length === 3 && dior.recommendations.every((p) => p.referenceBrand === 'Dior'));
+  assert.match(dior.replyText, /^Da marca Dior temos: .*não encontrei/);
+  assert.deepEqual(sobrou(esconderNomes(dior.replyText, PRODUTOS)), []);
+  assert.doesNotMatch(resp('tem algo da Dior?')!.replyText, /não encontrei/);
+  assert.equal(resp('tem perfume floral da Dior?'), null, 'pedido com estilo continua com a IA');
+});
+
+test('cor do rótulo parecida com a do frasco original; a coluna da planilha vale antes', () => {
+  const luz = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [r, , b] = luz(corDoRotulo('', 'Oriental Floral', 'ABF056'));
+  assert.ok(b > r * 2, 'Good Girl é azul-escuro');
+  const [r2, g2] = luz(corDoRotulo('', '', 'ABF070'));
+  assert.ok(r2 > 180 && g2 < 80, 'Very Good Girl é vermelho');
+  assert.equal(corDoRotulo('Verde', '', 'ABF056'), 'verde');
+  assert.equal(corDoRotulo('', 'Cítrico', 'ABF999'), 'dourado');
+  assert.ok(Object.values(CORES_DAS_FOTOS).every((c) => /^[0-9a-f]{6}$/.test(c)));
+  assert.ok(Object.keys(CORES_DAS_FOTOS).length > 190);
+  assert.ok(desenharFrasco('ABF056', CORES_DAS_FOTOS.ABF056).includes(`fill="#${CORES_DAS_FOTOS.ABF056}"`));
+  const azul = new Uint8Array(100 * 4).fill(255);
+  for (let i = 0; i < 400; i += 4) { azul[i] = 20; azul[i + 1] = 40; azul[i + 2] = 200; }
+  assert.equal(corPrincipal(azul, 10, 10), '1428c8');
+});
+
+test('rodapé: a frase das marcas some sozinha no plano B e volta com ele desligado', () => {
+  assert.match(PAGINA, /if \(this\.ligado\) document\.getElementById\('ab-rodape-mensagem'\)\.style\.display = 'none'/);
+  assert.match(PAGINA, /if \(!dadosRodape \|\| window\.abPlanoB\) return;/);
+  assert.match(PAGINA, /nomes das marcas são utilizados/);
+  assert.doesNotMatch(prepararPaginaDaVitrine(PAGINA, true), /nomes das marcas são utilizados/);
 });
 
 test('texto do consultor: sai o nome, entra o código, e a frase comum não muda', () => {
@@ -92,10 +138,10 @@ test('servidor: desligado nada muda; na prévia, lista, busca, catálogo e chat 
     assert.deepEqual(sobrou(await (await pedir('/api/catalog', true)).text()), []);
     assert.deepEqual(sobrou(await (await pedir('/api/catalog/ABF031', true)).text()), []);
     assert.deepEqual(sobrou(await (await pedir('/api/vitrine')).text()), []);
-    assert.deepEqual(((await (await pedir('/api/vitrine/busca?q=good%20girl')).json()) as { codigos: string[] }).codigos.sort(), ['ABF015', 'ABF056', 'ABF070']);
+    assert.deepEqual(((await (await pedir('/api/vitrine/busca?q=good%20girl')).json()) as { codigos: string[] }).codigos.sort(), ['ABF015', 'ABF056']);
     const chat = (await (await pedir('/api/chat', true, pergunta)).json()) as { replyText: string; recommendations: { code: string; image: string }[] };
     assert.match(chat.replyText, /ABF031/); assert.deepEqual(sobrou(chat.replyText), []);
-    assert.match(chat.recommendations[0].image, /^\/api\/frasco\/ABF031\.svg\?cor=vinho$/);
+    assert.match(chat.recommendations[0].image, /^\/api\/frasco\/ABF031\.svg\?cor=437db8$/);
     const foto = await pedir('/api/frasco/ABF031.svg?cor=vinho');
     assert.equal(foto.status, 200); assert.match(foto.headers.get('content-type') ?? '', /svg/);
   } finally { globalThis.fetch = antes; }
