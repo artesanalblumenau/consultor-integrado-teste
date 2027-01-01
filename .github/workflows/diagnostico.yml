@@ -1,7 +1,7 @@
 name: Diagnostico do chat (nao publica nada)
 on:
   push:
-    branches: [diagnostico-chat-20261208]
+    branches: [fidelidade-encerrando]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        s: [versao, simbolos]
+        s: [fidelidade-encerrando]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
