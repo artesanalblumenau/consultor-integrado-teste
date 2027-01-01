@@ -1609,7 +1609,7 @@
         card.type='button';card.className='ab-top5-card';card.setAttribute('aria-label','Ver fragrância '+name);
         var imageCandidates=[];
         try{imageCandidates=Array.isArray(item.perfume)?[]:getPerfumeImageCandidates(item.perfume);}catch(e){}
-        card.innerHTML='<span class="ab-top5-photo"><img loading="lazy" src="'+escapeText(source)+'" data-image-candidates="'+escapeText(JSON.stringify(imageCandidates))+'" data-image-candidate-index="0" alt="'+escapeText(name)+'"></span><span class="ab-top5-code">'+escapeText(code)+'</span><span class="ab-top5-name">'+escapeText(name)+'</span><span class="ab-top5-cta">Ver fragrância</span>';
+        card.innerHTML='<span class="ab-top5-photo"><img loading="lazy" src="'+escapeText(source)+'" data-image-candidates="'+escapeText(JSON.stringify(imageCandidates))+'" data-image-candidate-index="0" alt="'+escapeText(name)+'"></span><span class="ab-top5-code">'+escapeText(code)+'</span><span class="ab-top5-name">'+escapeText(window.abPlanoB?(item.perfume&&item.perfume.familia)||'':name)+'</span><span class="ab-top5-cta">Ver fragrância</span>';
         card.addEventListener('click',function(){
           try{
             currentFilter='todos';
@@ -2209,6 +2209,7 @@
       const STORAGE_KEY = 'artesanalBlumenauCartV1';
       let cart = [];
       try { const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); if (Array.isArray(saved)) cart = saved.filter(x => x && x.code && x.size && Number(x.price) >= 0 && Number(x.qty) > 0); } catch (_) { cart = []; }
+      if (window.abPlanoB) cart.forEach(x => { if (x.tipo !== 'vela') x.name = x.code; });
       const overlay = document.getElementById('abCartOverlay');
       const itemsNode = document.getElementById('abCartItems');
       const emptyNode = document.getElementById('abCartEmpty');
@@ -2321,7 +2322,7 @@
       function render(){
         const totalQty=cart.reduce((sum,item)=>sum+item.qty,0); countNode.textContent=String(totalQty); countNode.setAttribute('aria-label',totalQty+' itens');
         emptyNode.hidden=cart.length>0; summaryNode.hidden=cart.length===0;
-        itemsNode.innerHTML=cart.map((item,index)=>`<div class="ab-cart-item"><div class="min-w-0"><div class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-brand-gold mb-1">${item.tipo==='vela'?'VELA AROMÁTICA':'INSPIRADO NO'}</div><div class="text-[11px] sm:text-xs font-semibold text-white">${escapeHtml(item.name)}</div><div class="text-xs text-stone-400 mt-1">${escapeHtml(item.code)} · ${item.tipo==='vela'?escapeHtml(item.size):item.size+' ml'} · ${money(item.price)} cada</div><div class="ab-cart-qty mt-3"><button type="button" data-cart-change="-1" data-cart-index="${index}" aria-label="Diminuir quantidade">−</button><span class="min-w-[18px] text-center">${item.qty}</span><button type="button" data-cart-change="1" data-cart-index="${index}" aria-label="Aumentar quantidade">+</button></div></div><div class="flex flex-col items-end justify-between gap-3"><strong>${money(item.price*item.qty)}</strong><button type="button" class="ab-cart-remove" data-cart-remove="${index}" aria-label="Remover ${escapeHtml(item.name)}"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
+        itemsNode.innerHTML=cart.map((item,index)=>`<div class="ab-cart-item"><div class="min-w-0"><div class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-brand-gold mb-1">${item.tipo==='vela'?'VELA AROMÁTICA':window.abPlanoB?'PERFUME':'INSPIRADO NO'}</div><div class="text-[11px] sm:text-xs font-semibold text-white">${escapeHtml(item.name)}</div><div class="text-xs text-stone-400 mt-1">${escapeHtml(item.code)} · ${item.tipo==='vela'?escapeHtml(item.size):item.size+' ml'} · ${money(item.price)} cada</div><div class="ab-cart-qty mt-3"><button type="button" data-cart-change="-1" data-cart-index="${index}" aria-label="Diminuir quantidade">−</button><span class="min-w-[18px] text-center">${item.qty}</span><button type="button" data-cart-change="1" data-cart-index="${index}" aria-label="Aumentar quantidade">+</button></div></div><div class="flex flex-col items-end justify-between gap-3"><strong>${money(item.price*item.qty)}</strong><button type="button" class="ab-cart-remove" data-cart-remove="${index}" aria-label="Remover ${escapeHtml(item.name)}"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
         totalNode.textContent=money(cart.reduce((sum,item)=>sum+item.price*item.qty,0));
         atualizarFrete();
         save();
@@ -2401,7 +2402,7 @@
         errorNode.classList.add('hidden');
         const divider='────────────────────';
         const lines=cart.map((item,index)=>[
-          `*${index+1}. ${item.tipo==='vela'?'VELA AROMÁTICA':'INSPIRADO NO'} ${item.name}*`,
+          `*${index+1}. ${item.tipo==='vela'?'VELA AROMÁTICA':window.abPlanoB?'PERFUME':'INSPIRADO NO'} ${item.name}*`,
           `Código: ${item.code}`,
           `${item.tipo==='vela'?item.size:item.size+' ml'} · Qtd.: ${item.qty}`,
           `*Valor: ${money(item.price*item.qty)}*`
@@ -2451,36 +2452,50 @@
     const PRECO_60ML = "R$ 92,00";
     const PRECO_100ML = "R$ 150,00";
 
-    // Fallback de segurança (caso o Google demore para responder ou ocorra falha de rede)
-    const fallbackPerfumes = [
-      {
-        codigo: "ABM034",
-        inspiracao: "SAUVAGE",
-        genero: "Masculino",
-        familia: "Fougère Especiado Fresco",
-        notas: "Bergamota da Calábria, Pimenta Rosa, Lavanda e Ambroxan",
-        tem60ml: true,
-        tem100ml: true
+    // PLANO B DA VITRINE (Luciano 01/01/2027, tarefa 167; ADM AB, menu 20): no lugar da foto entra o frasco AB com o código, e
+    // nenhum nome de perfume ou marca aparece. A busca pelo nome continua: quem procura é o servidor (/api/vitrine/busca).
+    // Nasce desligado. Prévia só para quem abre ?vitrine=previa (vale na aba; ?vitrine=off desliga).
+    /*ab-vitrine:inicio*/
+    const abVitrine = {
+      ligado: /*ab-vitrine-chave*/false, achados: {}, relogio: 0,
+      decidir: function () {
+        try {
+          const pedido = new URLSearchParams(window.location.search).get('vitrine');
+          if (pedido === 'previa') window.sessionStorage.setItem('abVitrine', 'previa');
+          if (pedido === 'off') window.sessionStorage.removeItem('abVitrine');
+          if (window.sessionStorage.getItem('abVitrine') === 'previa') this.ligado = true;
+        } catch (_) { /* sem memória no aparelho: vale a chave */ }
+        window.abPlanoB = this.ligado;
       },
-      {
-        codigo: "ABF012",
-        inspiracao: "GOOD GIRL",
-        genero: "Feminino",
-        familia: "Floral Oriental Acolhedor",
-        notas: "Amêndoa Amarga, Café Torrado, Jasmim Sambac e Fava Tonka",
-        tem60ml: true,
-        tem100ml: true
+      linhas: async function () {
+        const r = await fetch('/api/vitrine', { cache: 'no-store' });
+        const d = r.ok ? await r.json() : null;
+        if (!d || !Array.isArray(d.linhas) || d.linhas.length < 2) throw new Error('O site não mandou a lista de perfumes.');
+        return d.linhas;
       },
-      {
-        codigo: "ABU005",
-        inspiracao: "BACCARAT ROUGE 540",
-        genero: "Unissex",
-        familia: "Âmbar Amadeirado Sofisticado",
-        notas: "Açafrão Raro, Jasmim Egípcio, Cedro Nobre e Âmbar Cinzento",
-        tem60ml: true,
-        tem100ml: false
+      foto: function (p) {
+        const codigo = String(p.codigo || '').trim().toUpperCase();
+        return codigo ? '/api/frasco/' + encodeURIComponent(codigo) + '.svg?cor=' + encodeURIComponent(p.corRotulo || '') : '';
+      },
+      nome: function (p) { return String(p.codigo || '').trim().toUpperCase(); },
+      /** O nome digitado bate com este perfume? (resposta do servidor já guardada) */
+      achou: function (termo, codigo) { const l = this.ligado && this.achados[termo]; return !!l && l.includes(String(codigo || '').trim().toUpperCase()); },
+      procurando: function (termo) { return this.ligado && termo.length > 1 && !this.achados[termo]; },
+      /** Espera a pessoa parar de digitar, pergunta uma vez por palavra e redesenha se ela ainda quer a mesma coisa. */
+      procurar: function (termo, pronto) {
+        clearTimeout(this.relogio);
+        if (!this.procurando(termo)) return;
+        this.relogio = setTimeout(() => {
+          fetch('/api/vitrine/busca?q=' + encodeURIComponent(termo)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then((d) => {
+            this.achados[termo] = d && Array.isArray(d.codigos) ? d.codigos : [];
+            pronto(termo);
+            if (!d) delete this.achados[termo];
+          });
+        }, 250);
       }
-    ];
+    };
+    /*ab-vitrine:fim*/
+    abVitrine.decidir();
 
     // Estado da Aplicação
     let allPerfumes = [];
@@ -2555,6 +2570,7 @@
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwbLE6xVmi_JHqb_HMYpisXcCViAUtUbzJYmDrbbT8R4qWTImVhHqoTTYNkTAnekV1C/exec";
 
     function loadGoogleSheetRows() {
+      if (abVitrine.ligado) return abVitrine.linhas();
       return new Promise((resolve, reject) => {
         const callbackName = 'handleGoogleSheetResponse';
         const previous = document.getElementById('googleSheetJsonpScript');
@@ -2638,7 +2654,7 @@
     // 8 s → entra a última lista boa (a mais nova entre a do aparelho e a do site), com aviso. Voltou → sai sozinho.
     /*ab-gerador:inicio*/
     const abGerador = {
-      ESPERA: 8000, DE_NOVO: 60000, CHAVE: 'abPerfumesGuardados', ligado: null, relogio: 0, noAr: '',
+      ESPERA: 8000, DE_NOVO: 60000, CHAVE: window.abPlanoB ? 'abVitrineGuardada' : 'abPerfumesGuardados', ligado: null, relogio: 0, noAr: '',
       serve: function (d) { return !!d && Array.isArray(d.linhas) && d.linhas.length >= 50 && d.linhas.every(Array.isArray); },
       guardar: function (linhas) {
         try {
@@ -2649,7 +2665,7 @@
       buscar: async function () {
         let aparelho = null, site = null;
         try { aparelho = JSON.parse(window.localStorage.getItem(this.CHAVE) || 'null'); } catch (_) { /* sem a do aparelho */ }
-        try { const r = await fetch('/site/reserva/perfumes.json', { cache: 'no-cache' }); if (r.ok) site = await r.json(); } catch (_) { /* sem a do site */ }
+        try { const r = await fetch(window.abPlanoB ? '/api/vitrine' : '/site/reserva/perfumes.json', { cache: 'no-cache' }); if (r.ok) site = await r.json(); } catch (_) { /* sem a do site */ }
         return [aparelho, site].filter(this.serve).sort(function (a, b) { return String(b.quando).localeCompare(String(a.quando)); })[0] || null;
       },
       avisar: function (sim) { const aviso = document.getElementById('abListaGuardada'); if (aviso) aviso.hidden = !sim; }
@@ -2763,12 +2779,14 @@
           arabe: -1,
           disponibilidade: -1,
           visivel: -1,
-          imagem: -1
+          imagem: -1,
+          corRotulo: -1
         };
 
         headerRow.forEach((h, index) => {
           const norm = normalizeHeader(h);
-          if (norm.includes('codigo') || norm.includes('cod')) colIndices.codigo = index;
+          if (norm === 'cordorotulo') colIndices.corRotulo = index;
+          else if (norm.includes('codigo') || norm.includes('cod')) colIndices.codigo = index;
           else if (norm.includes('casadafragrancia') || norm.includes('marca') || norm.includes('casaperfumista')) colIndices.casaFragrancia = index;
           else if (norm.includes('inspiracao') || norm.includes('insp')) colIndices.inspiracao = index;
           else if (norm.includes('genero') || norm.includes('sexo')) colIndices.genero = index;
@@ -2852,7 +2870,8 @@
             emTestes: emTestes,
             emProducao: emProducao,
             emBreve: emBreve,
-            imagem: getVal(row, colIndices.imagem, -1)
+            imagem: getVal(row, colIndices.imagem, -1),
+            corRotulo: getVal(row, colIndices.corRotulo, -1)
           });
         }
 
@@ -2950,6 +2969,7 @@
     const unisexImageByName = {"renaissance":"imagens/unissex/Renaissance.webp","lostcherry":"imagens/unissex/Lost Cherry.webp","ani":"imagens/unissex/Ani.webp","godoffire":"imagens/unissex/God Of Fire.webp","neroliavetiver":"imagens/unissex/Nerolia Vetiver.webp","musamamwhiteintense":"imagens/unissex/Musamam White Intense.webp","oajan":"imagens/unissex/Oajan.webp","royalamber":"imagens/unissex/Royal Amber.webp","hacivat":"imagens/unissex/Hacivat.webp","ameer":"imagens/unissex/Ameer.webp","kalemat":"imagens/unissex/Kalemat.webp","santal33":"imagens/unissex/Santal 33.webp","ombreleather":"imagens/unissex/Ombre Leather.webp","erbapura":"imagens/unissex/Erba Pura.webp","ckbe":"imagens/unissex/CK BE.webp","blackphantom":"imagens/unissex/Black Phantom.webp","africanleather":"imagens/unissex/African Leather.webp","badeealoudsublime":"imagens/unissex/Badee Al Oud Sublime.webp","pomegranatenoir":"imagens/unissex/Pomegranate Noir.webp","ckone":"imagens/unissex/CK One.webp","accento":"imagens/unissex/Accento.webp","fuckingfabulous":"imagens/unissex/Fucking Fabulous.webp","tobaccovanille":"imagens/unissex/Tobacco Vanille.webp","mimosacardamom":"imagens/unissex/Mimosa & Cardamom.webp","bitterpeach":"imagens/unissex/Bitter Peach.webp","toy2pearl":"imagens/unissex/Toy 2 Pearl.webp","roseprick":"imagens/unissex/Rose Prick.webp","layton":"imagens/unissex/Layton.webp","nooralsabah":"imagens/unissex/Noor Al Sabah.webp","amberrouge":"imagens/unissex/Amber Rouge.webp","rababblue":"imagens/unissex/Rabab Blue.webp","oudwood":"imagens/unissex/Oud Wood.webp","oudsaffron":"imagens/unissex/Oud Saffron.webp","baccaratrouge540":"imagens/unissex/Baccarat Rouge 540.webp","vibrato":"imagens/unissex/Vibrato.webp"};
     function normalizeImageKey(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
     function getPerfumeImageCandidates(perfume) {
+      if (globalThis.abPlanoB) return [abVitrine.foto(perfume)].filter(Boolean);
       const code = String(perfume.codigo || '').trim();
       const inspiration = String(perfume.inspiracao || '').trim();
       const nameKey = normalizeImageKey(inspiration);
@@ -2988,13 +3008,13 @@
       const titleName = spaceName.toLocaleLowerCase('pt-BR').replace(/\b\p{L}/gu, ch => ch.toLocaleUpperCase('pt-BR'));
       const lowerName = spaceName.toLocaleLowerCase('pt-BR');
       const upperName = spaceName.toLocaleUpperCase('pt-BR');
-      // Versões sem apóstrofo e sem acento (ex.: "Angel's Share" -> "Angels Share", "Olympéa" -> "Olympea").
+      // Versões sem apóstrofo e sem acento .
       const plainLower = lowerName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`´]/g, '').replace(/\s+/g, ' ').trim();
       const plainTitle = plainLower.replace(/(^|\s)(\S)/g, (_m, sep, ch) => sep + ch.toUpperCase());
       // Aceita nomes de arquivo com espaços, sublinhados ou hífens,
       // independentemente de maiúsculas/minúsculas. O Cloudflare diferencia
       // maiúsculas de minúsculas, ao contrário do Windows.
-      // Também do jeito exato que está escrito na planilha (ex.: "Bleu de Chanel", "CK One", "Black XS").
+      // Também do jeito exato que está escrito na planilha.
       const rawSafe = String(perfume.inspiracaoOriginal || '').trim().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
       const rawVariants = rawSafe ? [rawSafe, rawSafe.replace(/_+/g, ' '), rawSafe.replace(/_+/g, '-')] : [];
       const safeVariants = [
@@ -3163,7 +3183,7 @@
       const codigo = String(p.codigo || '').trim().toUpperCase();
       const nome = codigo === 'ABM017' ? '212 VIP BLACK' : String(p.inspiracao || '').trim();
       const genero = String(p.genero || '').trim();
-      const linhas = ['Olha esse perfume da Artesanal Blumenau:', '', `*${codigo} - Inspirado no ${nome}*` + (genero ? ` (${genero})` : '')];
+      const linhas = ['Olha esse perfume da Artesanal Blumenau:', '', `*${globalThis.abPlanoB ? codigo : `${codigo} - Inspirado no ${nome}`}*` + (genero ? ` (${genero})` : '')];
       const familia = String(p.familia || '').trim();
       if (familia) linhas.push(`Família: ${familia}`);
       const partes = abSepararNotasCard(p.notas);
@@ -3286,6 +3306,8 @@
       const container = document.getElementById('perfumesListContainer');
       const noResults = document.getElementById('noResultsAlert');
       const activeCountLabel = document.getElementById('activeCountLabel');
+      const termoDaBusca = normalizeSearchText(currentSearchTerm);
+      abVitrine.procurar(termoDaBusca, function (termo) { if (termo === normalizeSearchText(currentSearchTerm)) renderFilteredPerfumes(); });
 
       // Filtragem por Gênero e Busca
       const filtered = allPerfumes.filter(p => {
@@ -3323,7 +3345,7 @@
         ].map(normalizeSearchText).join(' ');
         const matchSearch = is60mlSearch || is100mlSearch
           ? matchSize
-          : (!term || searchableText.includes(term));
+          : (!term || searchableText.includes(term) || abVitrine.achou(term, p.codigo));
 
         return (term ? true : matchGender) && matchSearch;
       });
@@ -3344,10 +3366,10 @@
       const loadMoreButton = document.getElementById('loadMorePerfumesBtn');
 
       if (filtered.length === 0) {
-        activeCountLabel.textContent = '0 fragrância(s) visível(is)';
+        activeCountLabel.textContent = abVitrine.procurando(termoDaBusca) ? 'Procurando...' : '0 fragrância(s) visível(is)';
         container.innerHTML = '';
         if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
-        noResults.classList.remove('hidden');
+        noResults.classList.toggle('hidden', abVitrine.procurando(termoDaBusca));
         return;
       }
 
@@ -3388,7 +3410,7 @@
                 <div class="shrink-0 flex flex-col items-center gap-1">
                   <button type="button" class="perfume-image-trigger rounded-xl overflow-hidden border border-brand-border bg-brand-dark/70 hover:border-brand-gold transition focus:outline-none focus:ring-2 focus:ring-brand-gold" data-image-src="${getPerfumeImage(p)}" data-image-title="${p.inspiracao.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-image-gender="${String(p.genero || '').replace(/"/g, '&quot;')}" data-image-code="${String(p.codigo || '').replace(/"/g, '&quot;')}" data-perfume-index="${allPerfumes.indexOf(p)}" aria-label="Ampliar imagem de ${p.inspiracao.replace(/"/g, '&quot;')} — clique para ampliar">
                     <img src="${getPerfumeImage(p)}" data-image-candidates="${JSON.stringify(getPerfumeImageCandidates(p)).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-image-candidate-index="0" alt="Frasco do perfume ${p.inspiracao.replace(/"/g, '&quot;')}" loading="lazy" class="w-[76px] h-[92px] sm:w-[88px] sm:h-[104px] object-contain p-1.5" />
-                    <span class="ab-reference-label" aria-hidden="true">REFERÊNCIA</span>
+                    ${abVitrine.ligado ? '' : '<span class="ab-reference-label" aria-hidden="true">REFERÊNCIA</span>'}
                   </button>
                   <span class="text-[10px] leading-tight text-brand-gold text-center whitespace-nowrap"><i class="fa-solid fa-magnifying-glass-plus mr-1" aria-hidden="true"></i>Clique para ampliar</span>
                   ${window.abParecidos ? abParecidos.botaoDoCard(p, 'foto') : ''}
@@ -3401,13 +3423,13 @@
               
               <!-- LINHA 1: CÓDIGO + TÍTULO EM DESTAQUE + GÊNERO -->
               <div class="flex flex-wrap items-center gap-2">
-                ${String(p.codigo || '').trim() ? `
+                ${String(p.codigo || '').trim() && !abVitrine.ligado ? `
                 <span class="bg-brand-dark text-stone-300 border border-brand-border font-mono font-bold text-[11px] px-2.5 py-1 rounded-md tracking-wider">
                   ${p.codigo}
                 </span>` : ''}
 
                 <h3 class="font-serif text-lg sm:text-xl font-bold text-white tracking-wide">
-                  Inspirado no <span class="gold-gradient-text uppercase font-black">${(String(p.codigo).trim().toUpperCase() === 'ABM017' ? '212 VIP BLACK' : p.inspiracao)}</span>
+                  ${abVitrine.ligado ? '' : 'Inspirado no '}<span class="gold-gradient-text uppercase font-black">${abVitrine.ligado ? abVitrine.nome(p) : (String(p.codigo).trim().toUpperCase() === 'ABM017' ? '212 VIP BLACK' : p.inspiracao)}</span>
                 </h3>
 
                 <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${genderBadgeClass}">
@@ -3553,7 +3575,7 @@
     // GERAÇÃO DE MENSAGENS E LINKS DO WHATSAPP
     // ========================================================
     function generateWaLink(codigo, inspiracao, tamanhoTexto) {
-      const mensagem = `Olá, Artesanal Blumenau! Tenho interesse no perfume *${codigo} - Inspirado no ${inspiracao}* no tamanho *${tamanhoTexto}*. Como combinamos a entrega/retirada e o pagamento?`;
+      const mensagem = `Olá, Artesanal Blumenau! Tenho interesse no perfume *${abVitrine.ligado ? codigo : `${codigo} - Inspirado no ${inspiracao}`}* no tamanho *${tamanhoTexto}*. Como combinamos a entrega/retirada e o pagamento?`;
       return `https://wa.me/${window.abWhatsappLoja ? window.abWhatsappLoja() : WHATSAPP_NUMERO}?text=${encodeURIComponent(mensagem)}`;
     }
 
@@ -4242,7 +4264,7 @@
         if (cardImg && cardImg.naturalHeight) modalImg.style.setProperty('--foto-r', cardImg.naturalWidth / cardImg.naturalHeight); else modalImg.style.removeProperty('--foto-r');
         modalImg.src = (cardImg && (cardImg.currentSrc || cardImg.src)) || trigger.dataset.imageSrc || '';
         modalImg.alt = 'Imagem ampliada do perfume ' + title;
-        setText('perfumeImageModalTitle', title ? 'INSPIRADO NO ' + title : '');
+        setText('perfumeImageModalTitle', abVitrine.ligado ? code : title ? 'INSPIRADO NO ' + title : '');
         setText('perfumeModalCode', code);
         setText('perfumeModalGender', product ? product.genero : '');
         setText('perfumeModalHouse', product ? (product.casaFragrancia || '') : '');

@@ -171,6 +171,8 @@ export interface CatalogProduct {
   /** Exact value from spreadsheet column "Inspiração", or null when empty/unregistered. */
   inspirationName?: string | null;
   referenceBrand?: string | null;
+  /** Coluna opcional "Cor do rótulo" (plano B, src/domain/vitrineAb.ts). */
+  labelColor?: string;
   subtitle: string;
   family: OlfactoryFamily;
   familyLabel: string;

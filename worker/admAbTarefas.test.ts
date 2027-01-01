@@ -84,10 +84,13 @@ test('Tarefas: só grava no ramo "tarefas", nunca no ramo que publica o site', (
   assert.equal(ctx.ARQ, 'tarefas/tarefas.json');
   assert.notEqual(ctx.BT, ctx.BS);
   assert.equal((ctx.BP as string[]).includes(ctx.BT as string), false);
-  // Só três gravações de arquivo na ADM AB: a de tarefas (ramo fixo), a de imagens (menu 9, sempre pela trava do destino,
-  // worker/admAbEnviarImagem.test.ts) e, desde 24/12 (menu 14, tarefa 156), a da IA, só no arquivo dela (worker/trocarIa.test.ts).
+  // Só quatro gravações de arquivo na ADM AB: a de tarefas (ramo fixo), a de imagens (menu 9, sempre pela trava do destino,
+  // worker/admAbEnviarImagem.test.ts) e, desde 24/12 (menu 14, tarefa 156), a da IA, só no arquivo dela (worker/trocarIa.test.ts),
+  // e, desde 01/01/2027 (menu 20, tarefa 167), a chave do plano B, também só no arquivo dela (worker/planoB.test.ts).
   const puts = gs.match(/gh_\('PUT'[^)]*/g) || [];
-  assert.equal(puts.length, 3);
+  assert.equal(puts.length, 4);
+  assert.equal(puts.filter((p) => p.includes('ARQUIVO_PLANO_B')).length, 1);
+  assert.match(gs, /const ARQUIVO_PLANO_B = 'administrativo\/vitrine\.json';/);
   assert.equal(puts.filter((p) => p.includes('ARQUIVO_IA')).length, 1);
   assert.match(gs, /const ARQUIVO_IA = 'administrativo\/ia\.json';/);
   assert.equal(puts.filter((p) => p.includes('ARQUIVO_TAREFAS')).length, 1);

@@ -71,6 +71,15 @@ function getAbSessionId(): string {
   }
 }
 
+/** Prévia do plano B (?vitrine=previa na loja): a mesma aba guarda a escolha, e o chat pede igual. */
+function previaDaVitrine(): Record<string, string> {
+  try {
+    return window.sessionStorage.getItem('abVitrine') === 'previa' ? { 'X-AB-Vitrine': 'previa' } : {};
+  } catch {
+    return {};
+  }
+}
+
 export async function fetchRealCatalog(
   signal?: AbortSignal
 ): Promise<RealCatalogApiResponse> {
@@ -82,7 +91,7 @@ export async function fetchRealCatalog(
   try {
     const response = await fetch('/api/catalog', {
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...previaDaVitrine() },
       signal: controller.signal,
     });
 
@@ -167,6 +176,7 @@ async function postChatOnce(
       headers: {
         'Content-Type': 'application/json',
         'X-AB-Session-ID': getAbSessionId(),
+        ...previaDaVitrine(),
       },
       body: JSON.stringify(payload),
       signal: controller.signal,

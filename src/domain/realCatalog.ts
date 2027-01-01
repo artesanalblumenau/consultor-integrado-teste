@@ -42,6 +42,8 @@ export interface RealCatalogSnapshot {
   stats: RealCatalogStats;
   catalogUrl: string;
   fetchedAt: string;
+  /** Linhas da planilha como vieram (plano B: /api/vitrine). Nunca vão para a página com os nomes. */
+  linhas?: unknown[][];
 }
 
 export function normalizeCatalogKey(value: unknown): string {
@@ -951,6 +953,7 @@ export function parseSheetRowsToCatalog(
   }
 
   const col = resolveSheetColumnIndices(rows[0]);
+  const corCol = (rows[0] ?? []).findIndex((h) => normalizeCatalogKey(h) === 'cordorotulo');
   const products: CatalogProduct[] = [];
   const availableProducts: CatalogProduct[] = [];
   const unavailableProducts: CatalogProduct[] = [];
@@ -1057,6 +1060,7 @@ export function parseSheetRowsToCatalog(
       name: displayName,
       inspirationName: inspiration || null,
       referenceBrand,
+      ...(corCol >= 0 && String(row[corCol] ?? '').trim() ? { labelColor: String(row[corCol]).trim() } : {}),
       subtitle: subtitleParts.join(' · '),
       family,
       familyLabel,

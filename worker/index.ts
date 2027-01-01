@@ -24,6 +24,10 @@ import { runModelChain, type ChainTier } from '../server/modelChain.ts';
 import { type AiBinding, createWorkersAiCall, GEMMA_FORMAT_INSTRUCTION } from './workersai.ts';
 import { enforceCatalogFacts, auditCatalogFacts, hasInstructionLeak, SAFE_CATALOG_FALLBACK_TEXT } from '../server/catalogGuard.ts';
 import { handleFrete, handleFreteChave, handleFreteStatus } from './frete.ts';
+import vitrine from '../administrativo/vitrine.json';
+import reservaPrivada from '../server/reservaPrivada.json';
+import { CABECALHO_PREVIA, codigosDaBusca, INSTRUCAO_SEM_NOMES, linhasSemNome, produtoSemNome, respostaSemNomes } from '../src/domain/vitrineAb.ts';
+import { handleFrasco } from './frasco.ts';
 import { type Candidata, nomeDaCandidata, PERGUNTAS_DO_TESTE, podeTestar, resultadoDoTeste, situacaoDasIas } from './ia.ts';
 
 /**
@@ -111,12 +115,36 @@ function clientIp(request: Request): string {
   );
 }
 
+/**
+ * Plano B (administrativo/vitrine.json, ADM AB menu 20): frasco AB e código no lugar da foto e do nome.
+ * Desligado, só a prévia do Luciano (?vitrine=previa) pede assim; o cliente não vê diferença nenhuma.
+ */
+const vitrineLigada = (request: Request, url: URL) =>
+  vitrine.frascoAB === true || url.searchParams.get('vitrine') === 'previa' || request.headers.get(CABECALHO_PREVIA) === 'previa';
+
+async function handleVitrine(url: URL, busca: boolean): Promise<Response> {
+  try {
+    const { linhas = [], fetchedAt } = await getRealCatalogSnapshot();
+    return json(busca ? { codigos: codigosDaBusca(linhas, url.searchParams.get('q')) } : { linhas: linhasSemNome(linhas), quando: fetchedAt });
+  } catch (error) {
+    console.error('[/api/vitrine]', error instanceof Error ? error.message : String(error));
+    return json(CATALOG_ERROR, 503);
+  }
+}
+
+/** A resposta do consultor sai sem nome de perfume e de marca (a planilha Conversas continua com o texto completo). */
+async function semNomes(resposta: Response): Promise<Response> {
+  if (!resposta.ok) return resposta;
+  const { products } = await getRealCatalogSnapshot().catch(() => ({ products: [] }));
+  return new Response(JSON.stringify(respostaSemNomes(await resposta.json(), products)), { status: resposta.status, headers: resposta.headers });
+}
+
 const CATALOG_ERROR = {
   code: 'CATALOG_UNAVAILABLE',
   error: 'Não foi possível consultar o catálogo atualizado da Artesanal Blumenau neste momento.',
 };
 
-async function handleCatalog(url: URL): Promise<Response> {
+async function handleCatalog(url: URL, semNome = false): Promise<Response> {
   try {
     const snapshot = await getRealCatalogSnapshot();
     const availableOnly = (url.searchParams.get('availableOnly') ?? '').toLowerCase() === 'true';
@@ -139,7 +167,7 @@ async function handleCatalog(url: URL): Promise<Response> {
       );
     }
     return json({
-      products: items,
+      products: semNome ? items.map(produtoSemNome) : items,
       stats: snapshot.stats,
       catalogUrl: snapshot.catalogUrl,
       fetchedAt: snapshot.fetchedAt,
@@ -150,7 +178,7 @@ async function handleCatalog(url: URL): Promise<Response> {
   }
 }
 
-async function handleCatalogItem(rawCode: string): Promise<Response> {
+async function handleCatalogItem(rawCode: string, semNome = false): Promise<Response> {
   const code = rawCode.trim();
   if (!SAFE_CODE_PARAM.test(code)) return json({ error: 'Código de perfume inválido.' }, 400);
   try {
@@ -160,7 +188,7 @@ async function handleCatalogItem(rawCode: string): Promise<Response> {
       (item) => item.id.toUpperCase() === upper || item.code?.toUpperCase() === upper
     );
     if (!found) return json({ error: 'Perfume não encontrado no catálogo.' }, 404);
-    return json({ product: found, catalogUrl: snapshot.catalogUrl, fetchedAt: snapshot.fetchedAt });
+    return json({ product: semNome ? produtoSemNome(found) : found, catalogUrl: snapshot.catalogUrl, fetchedAt: snapshot.fetchedAt });
   } catch (error) {
     console.error('[/api/catalog/:codigo]', error instanceof Error ? error.message : String(error));
     return json(CATALOG_ERROR, 503);
@@ -182,7 +210,7 @@ async function consultantEnabled(env: Env): Promise<boolean> {
 }
 
 /** `candidata`: teste da ADM AB (menu 14). Responde só com essa IA, sem Caderno, sem reserva e sem mexer no disjuntor do site. */
-async function handleChat(request: Request, env: Env, candidata?: Candidata): Promise<Response> {
+async function handleChat(request: Request, env: Env, candidata?: Candidata, semNome = false): Promise<Response> {
   // Primeiro confere o pedido (sem internet): pedido que vai ser recusado não lê planilha nenhuma (16/12).
   const panelOff = (env.CONSULTOR_ATIVO ?? 'true').trim().toLowerCase() === 'false';
   let bodyError: Response | null = null;
@@ -315,7 +343,7 @@ async function handleChat(request: Request, env: Env, candidata?: Candidata): Pr
     ): Promise<string> => {
       if (!chainPromise) {
         // Corrida entre os modelos (server/modelChain.ts): quem responder primeiro vence.
-        chainPromise = runModelChain(tiers, systemInstruction, contents, {
+        chainPromise = runModelChain(tiers, semNome ? systemInstruction + INSTRUCAO_SEM_NOMES : systemInstruction, contents, {
           hedgeDelaysMs: [HEDGE_SECONDARY_AFTER_MS, HEDGE_EDGE_AFTER_MS],
           deadlineMs: CHAIN_DEADLINE_MS,
           signal,
@@ -410,17 +438,20 @@ export default {
 
     if (path.startsWith('/api/')) {
       // Google fora: os perfumes vêm da lista guardada no próprio site (gerador, Luciano 27/12).
-      usarReservaDoSite(async () => lerReserva(await (await env.ASSETS.fetch(new Request(new URL('/site/reserva/perfumes.json', url)))).json()));
+      usarReservaDoSite(async () => lerReserva(reservaPrivada) ?? lerReserva(await (await env.ASSETS.fetch(new Request(new URL('/site/reserva/perfumes.json', url)))).json()));
       if (path === '/api/config' && request.method === 'GET') {
         return json({ consultantEnabled: await consultantEnabled(env) });
       }
       if (path === '/api/health' && request.method === 'GET') {
         return json({ ok: true, status: 'healthy' });
       }
-      if (path === '/api/catalog' && request.method === 'GET') return handleCatalog(url);
+      if (path === '/api/catalog' && request.method === 'GET') return handleCatalog(url, vitrineLigada(request, url));
+      if (path === '/api/vitrine' && request.method === 'GET') return handleVitrine(url, false);
+      if (path === '/api/vitrine/busca' && request.method === 'GET') return handleVitrine(url, true);
+      if (path.startsWith('/api/frasco/') && request.method === 'GET') return handleFrasco(path, url);
       if (path.startsWith('/api/catalog/') && request.method === 'GET') {
         try {
-          return handleCatalogItem(decodeURIComponent(path.slice('/api/catalog/'.length)));
+          return handleCatalogItem(decodeURIComponent(path.slice('/api/catalog/'.length)), vitrineLigada(request, url));
         } catch {
           return json({ error: 'Código de perfume inválido.' }, 400);
         }
@@ -428,14 +459,15 @@ export default {
       if (path === '/api/chat' && request.method === 'POST') {
         const copia = env.CADERNO_URL ? request.clone() : null;
         const inicio = Date.now();
-        const resposta = await handleChat(request, env);
+        const semNome = vitrineLigada(request, url);
+        const resposta = await handleChat(request, env, undefined, semNome);
         const tempoMs = Date.now() - inicio;
         // Aba Conversas: a pergunta vai para a planilha depois da resposta, sem atrasar o cliente.
         if (copia) {
           const anotar = anotarConversa(copia, resposta.clone(), env.CADERNO_URL, tempoMs);
           if (ctx) ctx.waitUntil(anotar); else void anotar;
         }
-        return resposta;
+        return semNome ? semNomes(resposta) : resposta;
       }
       if (path === '/api/fidelidade/status' && request.method === 'GET') return handleFidelidadeStatus(env.FIDELIDADE_URL);
       if (path === '/api/fidelidade' && request.method === 'GET') return handleFidelidade(url, clientIp(request), env.FIDELIDADE_URL);

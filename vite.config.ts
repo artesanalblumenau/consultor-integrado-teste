@@ -7,7 +7,11 @@ import {defineConfig} from 'vite';
 import {bannerList, prepararPaginaDosBanners} from './src/domain/bannerNames';
 import {listaLivre} from './src/domain/temaLivre';
 import {montarReserva} from './src/domain/listaReserva';
+import {linhasSemNome, prepararPaginaDaVitrine} from './src/domain/vitrineAb';
 import {DEFAULT_APPS_SCRIPT_CATALOG_URL} from './src/domain/realCatalog';
+
+/** Plano B (ADM AB, menu 20): administrativo/vitrine.json. */
+const frascoAB = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'administrativo/vitrine.json'), 'utf8')).frascoAB === true;
 
 export default defineConfig(() => {
   return {
@@ -66,6 +70,30 @@ export default defineConfig(() => {
             } catch (e) { console.warn(`[gerador] tentativa ${vez + 1}: ${e instanceof Error ? e.message : e}`); }
           }
           console.warn('[gerador] ficou a cópia guardada no git');
+        },
+      },
+      // Plano B ligado: nenhum nome nem foto de outra marca vai para a internet, nem por trás da página. Vem DEPOIS do gerador:
+      // a lista completa passa para dentro do servidor (server/reservaPrivada.json) e a pública fica só com os códigos.
+      {
+        name: 'vitrine-frasco-ab',
+        apply: 'build',
+        closeBundle: {
+          order: 'post',
+          sequential: true,
+          handler(error?: Error): void {
+            const site = path.resolve(__dirname, 'dist/site');
+            const privada = path.resolve(__dirname, 'server/reservaPrivada.json');
+            if (error || !fs.existsSync(site)) return;
+            if (!frascoAB) return;
+            const publica = path.join(site, 'reserva/perfumes.json');
+            const lista = JSON.parse(fs.readFileSync(publica, 'utf8'));
+            fs.writeFileSync(privada, JSON.stringify(lista));
+            fs.writeFileSync(publica, JSON.stringify({quando: lista.quando, linhas: linhasSemNome(lista.linhas)}));
+            for (const pasta of ['masculinos', 'femininos', 'unissex']) fs.rmSync(path.join(site, 'imagens', pasta), {recursive: true, force: true});
+            const pagina = path.join(site, 'index.html');
+            fs.writeFileSync(pagina, prepararPaginaDaVitrine(fs.readFileSync(pagina, 'utf8'), true));
+            console.log('[vitrine] PLANO B LIGADO: fotos e nomes fora da publicação');
+          },
         },
       },
       // Qual versão do GitHub está no ar (Luciano 28/12: a Cloudflare perdeu a ligação com o GitHub e ninguém avisou).

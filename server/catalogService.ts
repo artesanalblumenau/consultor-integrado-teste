@@ -138,6 +138,7 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
     // Images are resolved from the map bundled from public/site/index.html.
     // No request is made to the retired external catalog host for image maps.
     const snapshot = parseSheetRowsToCatalog(rows, LOCAL_CATALOG_IMAGE_MAPS, catalogBaseUrl);
+    snapshot.linhas = rows;
     if (snapshot.products.length === 0) {
       throw new Error('Catalog endpoint returned 0 visible perfumes');
     }
@@ -190,6 +191,7 @@ export function createCatalogService(deps: CatalogServiceDeps = {}) {
       const reserva = await deps.loadReserve?.().catch(() => null);
       if (reserva && !cachedSnapshot) {
         const snapshot = parseSheetRowsToCatalog(reserva, LOCAL_CATALOG_IMAGE_MAPS, resolveAllowedUrl(process.env.CATALOG_BASE_URL, DEFAULT_CATALOG_BASE_URL));
+        snapshot.linhas = reserva;
         if (snapshot.products.length > 0) {
           // Fica como cópia vencida: a planilha é tentada de novo depois da pausa curta e, voltando, assume sozinha.
           cachedSnapshot = snapshot;

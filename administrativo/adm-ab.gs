@@ -7,7 +7,7 @@
  *   Nunca numa célula, nunca em mensagem.
  * - Este código só cria "marcas" (commit sem nenhuma alteração de arquivo) e branches de backup, e recusa qualquer outra
  *   branch e qualquer outro nome de backup. O que ele muda no site: IMAGENS, pelos menus 9 e 10, só nas pastas de fotos de
- *   perfume, banners e Tema livre (travaDoDestino_); o nome da IA, pelo menu 14 (só administrativo/ia.json); e o menu 11, que põe de volta os arquivos de um backup (planoDaVolta_).
+ *   perfume, banners e Tema livre (travaDoDestino_); o nome da IA, pelo menu 14 (só administrativo/ia.json); a chave do plano B, pelo menu 20 (só administrativo/vitrine.json); e o menu 11, que põe de volta os arquivos de um backup (planoDaVolta_).
  * - O menu 19 (limpeza) só tira do GitHub ETIQUETAS (branches backup-antes-... e fix-...) que já estão inteiras dentro do histórico do site
  *   (ramosParaLimpar_ e apagarRamo_). Backup de segurança, o site, o manual e qualquer cópia com algo que só existe nela: nunca.
  * - As cópias só LEEM as planilhas originais. O que está escrito na PEFUMES só muda num lugar: corrigirNaPefumes_ (menus 13 e 16),
@@ -55,6 +55,7 @@ function onOpen() {
     .addItem('17. Testar o frete', 'testarFrete')
     .addItem('18. Ver limites e espaço', 'verLimites')
     .addItem('19. Limpar cópias antigas do GitHub', 'limparCopias')
+    .addItem('20. Plano B: frasco AB no lugar da foto', 'planoB')
     .addSeparator()
     .addItem('Atualizar descrições (Para que serve)', 'atualizarDescricoes')
     .addItem('Arrumar aparência das abas', 'arrumarAparencia')
@@ -1967,6 +1968,8 @@ const CAIXAS_PEFUMES = [
   { titulo: 'arabe', opcoes: SIM_NAO }, { titulo: 'tem60ml', opcoes: SIM_NAO }, { titulo: 'tem100ml', opcoes: SIM_NAO }, { titulo: 'novidade', opcoes: SIM_NAO },
   { titulo: 'disponibilidade', opcoes: ['Disponível', 'Em Falta', 'Em Breve', 'Em Testes', 'Em Produção'] },
   { titulo: 'visivel', opcoes: SIM_NAO },
+  // Coluna que ele cria se quiser (plano B, menu 20): sem ela, o site escolhe a cor pela família.
+  { titulo: 'cordorotulo', opcional: true, opcoes: ['Azul petróleo', 'Dourado', 'Vinho', 'Rosa', 'Preto', 'Branco', 'Verde', 'Marrom', 'Roxo', 'Vermelho'] },
 ];
 
 function caixasPefumes() {
@@ -1995,7 +1998,7 @@ function planoDasCaixas_(linhas) {
   const titulos = (linhas[0] || []).map(chaveDoNome_), r = { colunas: [], faltam: [], plano: [], resumo: {}, estranhas: [] };
   CAIXAS_PEFUMES.forEach(function (c) {
     const i = titulos.indexOf(c.titulo);
-    if (i < 0) { r.faltam.push(c.titulo); return; }
+    if (i < 0) { if (!c.opcional) r.faltam.push(c.titulo); return; }
     const nome = String(linhas[0][i]).trim();
     r.colunas.push({ nome: nome, coluna: i + 1, opcoes: c.opcoes });
     linhas.slice(1).forEach(function (l, n) {
@@ -2317,6 +2320,34 @@ function desenharIA_(aba, site, gravada, testes, escolha) {
   aba.getRange(1, 1, LINHA_LISTA_IA + lista.length, 4).setVerticalAlignment('top');
   aba.getRange(LINHA_IA, 3, 2, 2).setWrap(true);
   [190, 330, 360, 280].forEach(function (w, i) { aba.setColumnWidth(i + 1, w); });
+}
+
+// ---------------------------------------------------------------- 20. plano B: frasco AB no lugar da foto (Luciano 01/01/2027, tarefa 167)
+// Uma chave só. Ligada: cards com o frasco AB, código, família e notas, sem nome de perfume nem de marca; a busca e o consultor continuam achando
+// pelo nome. Grava administrativo/vitrine.json no GitHub, o que publica o site. Nada é apagado: desligar traz as fotos e os nomes de volta.
+const ARQUIVO_PLANO_B = 'administrativo/vitrine.json';
+const PREVIA_PLANO_B = SITE + '/?vitrine=previa';
+
+function planoB() {
+  const ui = SpreadsheetApp.getUi(), antes = planoBGravado_();
+  const resp = antes.ligado
+    ? ui.alert('Plano B: está LIGADO', 'O site mostra o frasco AB e só o código.\n\nQuer DESLIGAR e voltar com as fotos e os nomes de antes?\n\nEm uns 5 minutos volta tudo.', ui.ButtonSet.YES_NO)
+    : ui.alert('Plano B: está DESLIGADO', 'O site está normal, com as fotos e os nomes.\n\nQuer LIGAR? Para todos os clientes:\n- no lugar da foto entra o frasco AB com o código;\n- o nome do perfume e da marca some da tela;\n- a busca e o consultor continuam achando pelo nome.\n\nPara só olhar antes, responda Não e abra:\n' + PREVIA_PLANO_B + '\n\nLigar agora, para todos?', ui.ButtonSet.YES_NO);
+  if (resp !== ui.Button.YES) { avisar_('Nada mudou. O plano B continua ' + (antes.ligado ? 'LIGADO' : 'DESLIGADO') + '.'); return; }
+  gravarPlanoB_(!antes.ligado, antes.sha);
+  historico_('Plano B', antes.ligado ? 'Desligado' : 'Ligado', antes.ligado ? 'Voltaram as fotos e os nomes' : 'Frasco AB e código no lugar da foto e do nome');
+  avisar_('Enviado! Em uns 5 minutos o site ' + (antes.ligado ? 'volta ao normal, com as fotos e os nomes.' : 'mostra o frasco AB e o código.') + '\n\nDepois, abra o site e confira. Para voltar atrás: use o menu 20 de novo.');
+}
+
+function planoBGravado_() {
+  const r = gh_('GET', '/contents/' + ARQUIVO_PLANO_B + '?ref=' + BRANCH_SITE);
+  const d = JSON.parse(Utilities.newBlob(Utilities.base64Decode(String(r.content).replace(/\s/g, ''))).getDataAsString('UTF-8'));
+  if (typeof d.frascoAB !== 'boolean') throw new Error('Não entendi a chave do plano B. Nada mudou. Chame o Claude.');
+  return { ligado: d.frascoAB, sha: r.sha };
+}
+
+function gravarPlanoB_(ligar, sha) {
+  gh_('PUT', '/contents/' + ARQUIVO_PLANO_B, { message: 'Plano B pela ADM AB (Luciano): ' + (ligar ? 'LIGADO' : 'DESLIGADO'), content: Utilities.base64Encode(JSON.stringify({ frascoAB: ligar === true }, null, 2) + '\n', Utilities.Charset.UTF_8), branch: BRANCH_SITE, sha: sha });
 }
 
 // ---------------------------------------------------------------- 18. limites e espaço (Luciano 28/12)
@@ -2704,6 +2735,7 @@ const ONDE_FICA = [
   ['Manual', 'Baixar o manual', AQUI, 'Menu 8'],
   ['Perfumes', 'Pôr perfume novo, mudar preço ou notas, marcar em falta', 'PEFUMES', 'Aba dos perfumes'],
   ['Perfumes', 'Colocar as caixas seletoras (gênero, disponibilidade, sim ou não)', AQUI, 'Menu 16'],
+  ['Perfumes', 'Trocar todas as fotos pelo frasco AB e esconder os nomes (plano B)', AQUI, 'Menu 20'],
   ['Perfumes', 'Ver o que falta ou está errado', AQUI, 'Menu 13 (aba Conferir perfumes)'],
   ['Site', 'Conferir se está no ar', AQUI, 'Menu 5'],
   ['Site', 'Testar com 50 clientes ao mesmo tempo', AQUI, 'Menus 3 e 4 (aba Testes de carga)'],
