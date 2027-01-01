@@ -193,6 +193,9 @@ export function respostaSemNomes<T>(corpo: T, produtos: readonly Produto[]): T {
 }
 
 // ------------------------------------------------------------------ publicação
+/** Rodapé do plano B, aprovado pelo Luciano em 01/01/2027; a frase da planilha fala das marcas e não entra. A mesma frase está na página. */
+export const RODAPE_PLANO_B = 'Artesanal Blumenau: perfumaria artesanal e independente. Trabalhamos com contratipos e não temos vínculo com outras marcas.';
+
 /** Com a chave ligada, a página publicada sai sem os nomes que estão escritos dentro dela e sem o endereço da planilha. */
 export function prepararPaginaDaVitrine(html: string, ligada: boolean): string {
   if (!ligada) return html;
@@ -205,7 +208,7 @@ export function prepararPaginaDaVitrine(html: string, ligada: boolean): string {
   trocar(/const unisexImageByName = \{[^\n]*\};/, 'const unisexImageByName = {};');
   trocar(/const APPS_SCRIPT_URL = "[^"]*";/, 'const APPS_SCRIPT_URL = "";');
   trocar(/const SHEET_ID = "[^"]*";/, 'const SHEET_ID = "";');
-  trocar(/(<div id="ab-rodape-mensagem"[^>]*>)[^<]*<\/div>/, '<div id="ab-rodape-mensagem" style="display:none"></div>');
+  trocar(/(?<=<div id="ab-rodape-mensagem"[^>]*>)[^<]*(?=<\/div>)/, RODAPE_PLANO_B);
   // Nome trocado à mão para um código (ABM017): com a chave ligada não é usado.
   return html.replace(/'212 VIP BLACK'/g, "''");
 }

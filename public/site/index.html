@@ -2466,7 +2466,7 @@
           if (window.sessionStorage.getItem('abVitrine') === 'previa') this.ligado = true;
         } catch (_) { /* sem memória no aparelho: vale a chave */ }
         window.abPlanoB = this.ligado;
-        try { if (this.ligado) document.getElementById('ab-rodape-mensagem').style.display = 'none'; } catch (_) { /* sem rodapé */ }
+        try { if (this.ligado) document.getElementById('ab-rodape-mensagem').textContent = 'Artesanal Blumenau: perfumaria artesanal e independente. Trabalhamos com contratipos e não temos vínculo com outras marcas.'; } catch (_) { /* sem rodapé */ }
       },
       linhas: async function () {
         const r = await fetch('/api/vitrine', { cache: 'no-store' });

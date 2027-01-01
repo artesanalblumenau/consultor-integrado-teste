@@ -8,7 +8,7 @@ import { buildHavePerfumeByNameReply } from '../server/geminiService.ts';
 import { corPrincipal } from '../src/domain/corDoFrasco.ts';
 import { lerReserva } from '../src/domain/listaReserva.ts';
 import { parseSheetRowsToCatalog } from '../src/domain/realCatalog.ts';
-import { buscaPeloNome, codigosDaBusca, CORES_DAS_FOTOS, corDoRotulo, CORES_ROTULO, esconderNomes, linhasSemNome, prepararPaginaDaVitrine, produtoSemNome } from '../src/domain/vitrineAb.ts';
+import { buscaPeloNome, codigosDaBusca, CORES_DAS_FOTOS, corDoRotulo, CORES_ROTULO, esconderNomes, linhasSemNome, prepararPaginaDaVitrine, produtoSemNome, RODAPE_PLANO_B } from '../src/domain/vitrineAb.ts';
 
 // Plano B (Luciano 01/01/2027, tarefa 167): "vai sair a foto do original e não vai mostrar mais nada escrito com o nome
 // da marca ou o nome do perfume, mas na busca aparece". Nasce desligado.
@@ -86,7 +86,10 @@ test('cor do rótulo parecida com a do frasco original; a coluna da planilha val
 });
 
 test('rodapé: a frase das marcas some sozinha no plano B e volta com ele desligado', () => {
-  assert.match(PAGINA, /if \(this\.ligado\) document\.getElementById\('ab-rodape-mensagem'\)\.style\.display = 'none'/);
+  // Luciano 11h22: no lugar da frase das marcas entra a frase nova (antes ficava vazio)
+  assert.ok(PAGINA.includes(`if (this.ligado) document.getElementById('ab-rodape-mensagem').textContent = '${RODAPE_PLANO_B}'`));
+  assert.ok(prepararPaginaDaVitrine(PAGINA, true).includes(`leading-relaxed">${RODAPE_PLANO_B}</div>`));
+  assert.deepEqual(sobrou(RODAPE_PLANO_B), []);
   assert.match(PAGINA, /if \(!dadosRodape \|\| window\.abPlanoB\) return;/);
   assert.match(PAGINA, /nomes das marcas são utilizados/);
   assert.doesNotMatch(prepararPaginaDaVitrine(PAGINA, true), /nomes das marcas são utilizados/);
