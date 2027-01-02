@@ -11,6 +11,7 @@ h1{font-size:24px;margin:0 0 16px;color:#e5bd67}
 #resposta.bom{border-color:#34d399}#resposta.ruim{border-color:#f87171}
 table{width:100%;border-collapse:collapse;margin:22px 0}td{padding:9px 6px;border-bottom:1px solid #2a3241;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:700}
 a{display:inline-block;padding:12px 20px;border-radius:999px;background:#e5bd67;color:#111;font-weight:700;text-decoration:none}
+button{margin:14px 0 0;padding:11px 19px;border-radius:999px;border:1px solid #6b7280;background:none;color:#d6d3d1;font:inherit;font-size:16px;cursor:pointer}button[hidden]{display:none}
 </style>
 </head>
 <body><main>
@@ -18,6 +19,7 @@ a{display:inline-block;padding:12px 20px;border-radius:999px;background:#e5bd67;
 <div id="resposta" role="status"></div>
 <table id="lista"></table>
 <a href="/?contar=nao">Marcar este navegador agora</a>
+<button id="voltar" type="button" hidden>Voltar a contar este navegador</button>
 </main>
 <script id="ver-marca">
 // Só para o Luciano (01/01/2027): o Edge dele perdia a marca ?contar=nao ao fechar. Esta página só OLHA a marca e deixa uma
@@ -39,6 +41,13 @@ a{display:inline-block;padding:12px 20px;border-radius:999px;background:#e5bd67;
   else if (vezes) texto = 'A marca sumiu, mas o resto ficou guardado. O defeito é do site: mande este print para o Claude.';
   else texto = 'Este navegador não tem nada guardado do site. Se você já abriu esta página nele, ele apaga tudo quando fecha.';
   var r = document.getElementById('resposta'); r.textContent = texto; r.className = tipo;
+  // Único lugar que tira a marca, e só com o clique: o ?contar=sim desligava sozinho quando o Edge abria o endereço adiantado.
+  var v = document.getElementById('voltar'); v.hidden = !marcado;
+  v.addEventListener('click', function () {
+    try { localStorage.removeItem('abNaoContar'); } catch (e) { /* segue para o cookie */ }
+    try { ['', ';domain=artesanalblumenau.com.br'].forEach(function (d) { document.cookie = 'abNaoContar=;path=/;max-age=0' + d; }); } catch (e) { /* idem */ }
+    location.reload();
+  });
   var sim = function (v) { return v ? 'SIM' : 'NÃO'; };
   [['Marca no lugar 1 (memória do site)', sim(marcaA)], ['Marca no lugar 2 (cookie)', sim(marcaB)],
     ['Anotação da vez passada no lugar 1', sim(antesA)], ['Anotação da vez passada no lugar 2', sim(antesB)],

@@ -1565,16 +1565,17 @@
 var K='abNaoContar',D=document,L=location,u=new URL(L.href),q=(u.searchParams.get('contar')||'').toLowerCase().replace('ã','a'),fora=false;
 try{fora=localStorage.getItem(K)==='1';}catch(e){}
 try{fora=fora||/abNaoContar=1/.test(D.cookie);}catch(e){}
-var usou=q==='nao'||q==='sim';if(usou)fora=q==='nao';
-if(fora||usou){
+var usou=q==='nao';if(usou)fora=true;
+if(fora){
 var ok=false;
-try{if(fora)localStorage.setItem(K,'1');else localStorage.removeItem(K);ok=true;}catch(e){}
-try{D.cookie=K+'=1;path=/;max-age='+(fora?34560000:0)+';SameSite=Lax'+(/artesanalblumenau\.com\.br$/.test(L.hostname)?';domain=artesanalblumenau.com.br':'');ok=ok||/abNaoContar=1/.test(D.cookie);}catch(e){}
+try{localStorage.setItem(K,'1');ok=true;}catch(e){}
+try{D.cookie=K+'=1;path=/;max-age=34560000;SameSite=Lax'+(/artesanalblumenau\.com\.br$/.test(L.hostname)?';domain=artesanalblumenau.com.br':'');ok=ok||/abNaoContar=1/.test(D.cookie);}catch(e){}
 }
 window.abNaoContar=function(){return fora;};
-if(!usou)return;
+if(!q)return;
 u.searchParams.delete('contar');history.replaceState(null,'',u.pathname+u.search+u.hash);
-var a=D.createElement('script');a.src='/site/aviso-visitas.js';a.dataset.r=!fora?'sim':ok?'nao':'erro';D.body.appendChild(a);
+if(!usou)return;
+var a=D.createElement('script');a.src='/site/aviso-visitas.js';a.dataset.r=ok?'nao':'erro';D.body.appendChild(a);
 })();
 </script>
   <script id="ab-top5-integration">

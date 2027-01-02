@@ -1,8 +1,7 @@
-// Aviso de quem abriu ?contar=nao ou ?contar=sim (Luciano 01/01/2027). Só é baixado nessa hora.
+// Aviso de quem abriu ?contar=nao (Luciano 01/01/2027). Só é baixado nessa hora.
 (function () {
   var textos = {
     nao: 'Pronto! Este navegador não conta mais nas visitas.',
-    sim: 'Pronto! Este navegador voltou a contar nas visitas.',
     erro: 'Este navegador não deixou guardar. As visitas continuam contando.',
   };
   var a = document.createElement('div');

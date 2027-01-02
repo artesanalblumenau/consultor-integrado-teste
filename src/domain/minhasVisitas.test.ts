@@ -64,12 +64,16 @@ test('minhas visitas: abriu ?contar=nao uma vez → nem essa entrada nem as pró
   assert.equal(n.textos.length, 1, 'o aviso só aparece ao usar o link');
 });
 
-test('minhas visitas: ?contar=sim volta a contar; "não" com acento também vale', () => {
+// Mudou de propósito em 01/01/2027: o ?contar=sim desligava a marca sozinho, porque o Edge e o Chrome abrem escondido o
+// endereço que sugerem enquanto a pessoa digita. Agora só o botão da página /site/minha-marca volta a contar.
+test('minhas visitas: ?contar=sim NÃO desliga mais a marca; "não" com acento também vale', () => {
   const n = navegador();
   n.abrir(SITE + '?contar=não'); assert.deepEqual(n.abrir(SITE).tipos, []);
-  assert.deepEqual(n.abrir(SITE + '?contar=sim').tipos, TUDO);
-  assert.deepEqual(n.abrir(SITE).tipos, TUDO);
-  assert.equal(n.textos[1], 'Pronto! Este navegador voltou a contar nas visitas.');
+  const sim = n.abrir(SITE + '?contar=sim');
+  assert.deepEqual([sim.tipos, sim.final], [[], '/']);
+  assert.deepEqual(n.abrir(SITE).tipos, []);
+  assert.equal(n.textos.length, 1);
+  assert.equal(n.cookies.abNaoContar, '1');
 });
 
 test('minhas visitas: basta um dos dois lugares guardar; sem nenhum, o aviso diz a verdade', () => {
