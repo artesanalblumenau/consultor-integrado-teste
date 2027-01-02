@@ -119,6 +119,7 @@ function registrarNoSite(itensSite: unknown[], extra?: unknown) {
   const guardado: Record<string, string> = {};
   const ctx: Record<string, unknown> = {
     navigator: { userAgent: 'PC' },
+    document: {}, // a página pergunta document.prerendering antes de contar a visita (01/01/2027)
     localStorage: { getItem: (k: string) => guardado[k] ?? null, setItem: (k: string, v: string) => { guardado[k] = v; } },
     fetch: (u: string) => { urls.push(u); return { catch() {} }; },
     encodeURIComponent, Date, Math, Number, String, Array, JSON, isFinite,

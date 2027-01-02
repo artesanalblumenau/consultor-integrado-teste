@@ -1930,8 +1930,9 @@ var a=D.createElement('script');a.src='/site/aviso-visitas.js';a.dataset.r=!fora
         return true;
       }catch(e){return false;}
     };
-    // Cada carregamento/entrada no site conta uma visita, inclusive atualização da página.
-    window.abRegistrarEvento('visita','');
+    // Cada entrada conta, também ao atualizar; página aberta adiantada, só ao aparecer.
+    var conta=()=>window.abRegistrarEvento('visita','');
+    document.prerendering?document.addEventListener('prerenderingchange',conta):conta();
   })();
   </script>
 
