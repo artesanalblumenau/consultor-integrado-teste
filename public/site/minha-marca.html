@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Minha marca - Artesanal Blumenau</title>
+<style>
+body{margin:0;background:#0d1117;color:#f5f5f4;font:18px/1.55 sans-serif}
+main{max-width:640px;margin:0 auto;padding:32px 20px}
+h1{font-size:24px;margin:0 0 16px;color:#e5bd67}
+#resposta{padding:18px 20px;border:2px solid #e5bd67;border-radius:14px;font-weight:700;font-size:20px}
+#resposta.bom{border-color:#34d399}#resposta.ruim{border-color:#f87171}
+table{width:100%;border-collapse:collapse;margin:22px 0}td{padding:9px 6px;border-bottom:1px solid #2a3241;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:700}
+a{display:inline-block;padding:12px 20px;border-radius:999px;background:#e5bd67;color:#111;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body><main>
+<h1>A marca das minhas visitas</h1>
+<div id="resposta" role="status"></div>
+<table id="lista"></table>
+<a href="/?contar=nao">Marcar este navegador agora</a>
+</main>
+<script id="ver-marca">
+// Só para o Luciano (01/01/2027): o Edge dele perdia a marca ?contar=nao ao fechar. Esta página só OLHA a marca e deixa uma
+// anotação própria (abOlhadas) nos dois lugares, para saber na próxima vez se o navegador apagou tudo ou só a marca.
+// Não conta visita e não manda nada para fora. Testes: src/domain/minhaMarca.test.ts
+(function () {
+  function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function bolo(k) { try { var m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } }
+  var marcaA = ler('abNaoContar') === '1', marcaB = bolo('abNaoContar') === '1';
+  var antesA = ler('abOlhadas'), antesB = bolo('abOlhadas');
+  var agora = new Date().toLocaleString('pt-BR');
+  var vezes = Math.max(Number(String(antesA || '').split('|')[0]) || 0, Number(String(antesB || '').split('|')[0]) || 0);
+  var ultima = String(antesA || antesB || '').split('|')[1] || '';
+  var nova = (vezes + 1) + '|' + agora;
+  try { localStorage.setItem('abOlhadas', nova); } catch (e) { /* não deixa guardar: aparece na lista */ }
+  try { document.cookie = 'abOlhadas=' + encodeURIComponent(nova) + ';path=/;max-age=34560000;SameSite=Lax'; } catch (e) { /* idem */ }
+  var marcado = marcaA || marcaB, texto, tipo = 'ruim';
+  if (marcado) { texto = 'Marca guardada: este navegador NÃO conta nas visitas.'; tipo = 'bom'; }
+  else if (vezes) texto = 'A marca sumiu, mas o resto ficou guardado. O defeito é do site: mande este print para o Claude.';
+  else texto = 'Este navegador não tem nada guardado do site. Se você já abriu esta página nele, ele apaga tudo quando fecha.';
+  var r = document.getElementById('resposta'); r.textContent = texto; r.className = tipo;
+  var sim = function (v) { return v ? 'SIM' : 'NÃO'; };
+  [['Marca no lugar 1 (memória do site)', sim(marcaA)], ['Marca no lugar 2 (cookie)', sim(marcaB)],
+    ['Anotação da vez passada no lugar 1', sim(antesA)], ['Anotação da vez passada no lugar 2', sim(antesB)],
+    ['Aceita guardar agora', sim(ler('abOlhadas') === nova) + ' / ' + sim(bolo('abOlhadas') === nova)],
+    ['Quantas vezes abriu esta página', String(vezes + 1)], ['Vez passada', ultima || '-'], ['Agora', agora],
+    ['Endereço', location.hostname]].forEach(function (l) {
+    var tr = document.createElement('tr');
+    l.forEach(function (c) { var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
+    document.getElementById('lista').appendChild(tr);
+  });
+})();
+</script>
+</body></html>
